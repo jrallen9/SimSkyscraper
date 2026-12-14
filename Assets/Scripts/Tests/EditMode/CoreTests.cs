@@ -53,6 +53,24 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ApplyingCommandsWhilePausedMatchesApplyingThemAtTheNextTick()
+        {
+            TowerSim paused = TestTower.NewSim(7), ticking = TestTower.NewSim(7);
+            foreach (TowerSim sim in new[] { paused, ticking })
+            {
+                sim.Enqueue(Command.PlaceRoom(TestBlueprints.Lobby, 8, 5, 0));
+                sim.Enqueue(Command.PlaceCorridor(8, 4, 0, 12, 1));
+            }
+            long before = paused.State.Clock.Tick;
+            paused.ApplyPendingCommands();
+            Assert.AreEqual(before, paused.State.Clock.Tick, "Applying commands must not advance the clock.");
+            Assert.AreEqual(1, paused.State.Rooms.Count);
+            TestTower.Run(paused, 50);
+            TestTower.Run(ticking, 50);
+            Assert.AreEqual(ticking.ComputeStateHash(), paused.ComputeStateHash());
+        }
+
+        [Test]
         public void HashReflectsState()
         {
             TowerSim a = TestTower.NewSim(1), b = TestTower.NewSim(2);

@@ -1,0 +1,144 @@
+using System;
+using System.IO;
+using Game.Presentation.UI;
+using Game.Presentation.Views;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+using Game.Simulation.Save;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Game.Presentation.Controllers
+{
+    /// <summary>
+    /// Composition root of the World scene: bakes the blueprints, creates the simulation and wires
+    /// the runner, camera, view, placement tool and HUD together. Everything on screen is created
+    /// here in code, so the scene file holds only this component and its two asset references.
+    /// </summary>
+    public sealed class WorldBootstrap : MonoBehaviour
+    {
+        public BlueprintCatalog Catalog;
+        public PanelSettings Panel;
+        public ulong Seed = 1;
+
+        public SimulationRunner Runner { get; private set; }
+        public TowerView View { get; private set; }
+        public CameraRig Rig { get; private set; }
+        public PlacementTool Tool { get; private set; }
+
+        private BlueprintDatabase _blueprints;
+
+        private void Start()
+        {
+            if (Catalog == null) { Debug.LogError("WorldBootstrap has no blueprint catalog assigned."); enabled = false; return; }
+            _blueprints = BlueprintBaker.Bake(Catalog);
+            var sim = new TowerSim(_blueprints, SimSettings.Default(Seed));
+
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                var camObject = new GameObject("Main Camera") { tag = "MainCamera" };
+                cam = camObject.AddComponent<Camera>();
+            }
+            cam.orthographic = true;
+            cam.orthographicSize = 12f;
+            cam.nearClipPlane = 1f;
+            cam.farClipPlane = 1000f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.55f, 0.62f, 0.7f);
+
+            if (FindAnyObjectByType<Light>() == null)
+            {
+                var lightObject = new GameObject("Sun");
+                Light sun = lightObject.AddComponent<Light>();
+                sun.type = LightType.Directional;
+                sun.intensity = 1.1f;
+                lightObject.transform.rotation = Quaternion.Euler(50f, 20f, 0f);
+            }
+
+            Runner = Child<SimulationRunner>("Simulation");
+            View = Child<TowerView>("Tower view");
+            Rig = Child<CameraRig>("Camera rig");
+            Tool = Child<PlacementTool>("Placement tool");
+
+            Rig.Camera = cam;
+            Tool.Runner = Runner;
+            Tool.Rig = Rig;
+
+            Runner.SimChanged += OnSimChanged;
+            Runner.Ticked += View.RefreshMoving;
+            Rig.FloorChanged += View.SetTopVisibleFloor;
+            Runner.SetSim(sim);
+            Runner.SetSpeed(0);
+
+            if (Panel != null)
+            {
+                var hudObject = new GameObject("HUD");
+                hudObject.transform.SetParent(transform, false);
+                UIDocument document = hudObject.AddComponent<UIDocument>();
+                document.panelSettings = Panel;
+                Hud hud = hudObject.AddComponent<Hud>();
+                hud.Document = document;
+                hud.Runner = Runner;
+                hud.Tool = Tool;
+                hud.Rig = Rig;
+                hud.View = View;
+                hud.World = this;
+                hud.Build();
+            }
+            else Debug.LogWarning("WorldBootstrap has no PanelSettings assigned, so there is no HUD. Run Game > Setup > Build World Scene.");
+        }
+
+        private T Child<T>(string name) where T : Component
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            return go.AddComponent<T>();
+        }
+
+        private void OnSimChanged(TowerSim sim)
+        {
+            View.Bind(sim);
+            Rig.Configure(sim.Grid.MinFloor, sim.Grid.MaxFloor, sim.Grid.Columns, sim.Grid.Rows);
+            View.SetTopVisibleFloor(Rig.SelectedFloor);
+        }
+
+        private static string QuickSavePath { get { return Path.Combine(Application.persistentDataPath, "QuickSave.sav"); } }
+
+        /// <summary>Writes the quick save. Returns a line for the status bar.</summary>
+        public string QuickSave()
+        {
+            try
+            {
+                string json = SaveCodec.Save(Runner.Sim, Application.version, "Tower", DateTime.UtcNow.ToString("o"));
+                SaveCodec.WriteFile(QuickSavePath, json);
+                return "Saved.";
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return "Could not save: " + e.Message;
+            }
+        }
+
+        /// <summary>Loads the quick save and rebuilds the picture from the loaded state.</summary>
+        public string QuickLoad()
+        {
+            try
+            {
+                if (!File.Exists(QuickSavePath)) return "There is no quick save yet.";
+                TowerSim sim; SaveHeader header; string error;
+                if (!SaveCodec.TryLoad(SaveCodec.ReadFile(QuickSavePath), _blueprints, out sim, out header, out error)) return "Could not load: " + error;
+                int speed = Runner.Speed;
+                Runner.SetSim(sim);
+                Runner.SetSpeed(speed);
+                return "Loaded.";
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return "Could not load: " + e.Message;
+            }
+        }
+    }
+}
