@@ -1,0 +1,531 @@
+# Formulas
+
+Status: first draft. This file is the single source of truth for simulation math. Code implements what is written here; if they differ, one of them is a bug. Change the formula here in the same commit as the code.
+
+Every constant is named, lives in `BalanceConstantsBlueprint` ([DataSchemas.md](../01_Architecture/DataSchemas.md), 1.7), and has a starting value below. **Starting values are untested guesses to begin tuning from, not balanced numbers.** **(OD-nn)** marks a dependency on [OpenDecisions.md](../00_Context/OpenDecisions.md).
+
+CLAUDE.md asks for "RCI demand, tax, land value, and utility propagation math". The tower versions are: R/C/W demand (section 8), rent and levy (9), desirability (5), and utility pools (12). The mapping is explained in [GamePillars.md](../00_Context/GamePillars.md).
+
+## 0. Conventions and helpers
+
+- One tick is one game minute; `TicksPerDay = 1440` (OD-17).
+- Money is integer minor units; results are rounded half away from zero at the point they enter the ledger (OD-16).
+- Scores are in 0 to 1 unless stated.
+
+```
+Clamp01(x)          = min(1, max(0, x))
+Lerp(a, b, t)       = a + (b - a) * Clamp01(t)
+Smoothstep(a, b, x) = t*t*(3 - 2t),  t = Clamp01((x - a) / (b - a))
+SoftCap(x)          = 1 - exp(-x)                    maps 0..inf to 0..1
+Approach(v, target, tau, dt) = v + (target - v) * (1 - exp(-dt / tau))
+```
+
+`Approach` is the standard smoother. `tau` is the time for about 63% of a change to arrive. Where a value should fall faster than it rises, there are two constants, `TauDown` and `TauUp`.
+
+Rules that apply to every formula here:
+
+1. No step functions on simulation quantities. Use `Smoothstep` or `SoftCap`.
+2. Every consequence (vacancy, tier loss, insolvency) goes through an accumulator with a grace period.
+3. A threshold that triggers a state change has a separate, more lenient threshold to undo it.
+4. Every term of every score is stored in the room's breakdown and shown in the inspector.
+
+## 1. Trip generation
+
+For each occupied room `r` with `N_r` occupants and archetype `a`, for each trip purpose `p`:
+
+```
+rate_p(tick) = N_present * HourlyRate_a,p[hour] / 60          trips per tick
+acc_r,p     += rate_p
+emit         = floor(acc_r,p);  acc_r,p -= emit
+```
+
+`N_present` is the number of the cohort currently at the origin of that purpose (people at home for `ToWork`, people at work for `ToHome`). `emit` people form one trip batch, merged into an existing batch of the same origin, destination and purpose if one was created in the last `BatchMergeTicks` and has not left the origin floor region.
+
+Destination choice for purposes without a fixed destination (`ToShop`, `ToFood`, `ToLeisure`): among reachable rooms offering that purpose, pick the highest
+
+```
+attract = TierMatch * FreeCapacityShare * StockFulfilment / (1 + routeTime / ShopTripScale)
+```
+
+with ties broken by room ID. `FreeCapacityShare = Clamp01(1 - visitors / VisitorCapacity)`.
+
+Outside commuters and visitors (OD-13) are generated at entrances the same way, from the entrance's catchment, limited by `ThroughputPerTick`.
+
+| Constant | Start | Unit |
+|---|---|---|
+| `BatchMergeTicks` | 5 | ticks |
+| `MaxBatchSize` | 40 | people |
+| `ShopTripScale` | 20 | ticks |
+
+## 2. Transport: time, capacity and wait
+
+All speeds are stylised (OD-17).
+
+**Walking** within a floor region: `ticks = cells / WalkCellsPerTick`, where `cells` is the walking distance through corridor cells between the two points (OD-07). No capacity limit in 1.0.
+
+**Stairs and escalators** from floor `f1` to `f2`, `n = |f2 - f1|`:
+
+```
+ticks = n * TicksPerFloor
+flow  = at most FlowPerTick people per tick per direction; excess queues at the foot
+```
+
+Stairs get a perceived-cost multiplier used for routing and trip stress, not for actual travel time:
+
+```
+stairEffort = 1 + (n / ComfortFloors)^2
+```
+
+**Elevators** are simulated car by car. For a car:
+
+```
+travelTicks(f1, f2) = |f2 - f1| / FloorsPerTick
+stopTicks           = StopTicks + boarders * BoardTicksPerPerson
+load               <= CarCapacity         a batch too large for the space left is split
+```
+
+Dispatch (OD-18, automatic): a car continues in its direction while there are calls or riders ahead, then reverses; an idle car goes to the nearest unanswered call; two cars in a bank do not answer the same call. Queues are first come, first served per floor and direction.
+
+**Planning estimate**, shown in the build preview and used to sanity-check the simulated result. For a bank with `C` cars serving `F` floors above its base, average stops per round trip `S = min(F, CarCapacity * StopsPerRiderFactor)`:
+
+```
+roundTrip   = 2 * F / FloorsPerTick + (S + 1) * StopTicks + 2 * CarCapacity * BoardTicksPerPerson
+capacity    = C * CarCapacity / roundTrip                 people per tick, one direction
+expectWait  = roundTrip / (2 * C)                         at light load
+utilisation = arrivalsPerTick / capacity
+expectWait' = expectWait * (1 + utilisation^2 / max(0.05, 1 - utilisation))   for utilisation < 1
+```
+
+At `utilisation >= 1` the queue grows without limit; the preview says "over capacity" instead of a number.
+
+**Measured wait**, the value everything else uses:
+
+```
+WaitEma[floor, dir] = Approach(WaitEma, lastBoardedWait, WaitEmaTau, dt)
+```
+
+updated each time a batch boards. If nobody has boarded for `WaitStaleTicks` and the queue is not empty, the oldest waiter's current wait is used, so a dead elevator cannot keep a good average.
+
+**Patience.** A batch that has waited `PatienceTicks` at one queue tries to reroute from where it is. If no other route is cheaper, it keeps waiting until `GiveUpFactor * PatienceTicks`, then abandons the trip: it walks back to its origin, the trip counts as failed, and `TripFailed` is raised. Nobody disappears.
+
+| Constant | Start | Unit |
+|---|---|---|
+| `WalkCellsPerTick` | 8 | cells |
+| `BoardTicksPerPerson` | 0.05 | ticks |
+| `StopsPerRiderFactor` | 0.5 | |
+| `WaitEmaTau` | 30 | ticks |
+| `WaitStaleTicks` | 20 | ticks |
+| `GiveUpFactor` | 2.5 | |
+
+Per-type values (`FloorsPerTick`, `StopTicks`, `CarCapacity`, `FlowPerTick`, `TicksPerFloor`, `ComfortFloors`) are in `TransportBlueprint`.
+
+## 3. Routing cost
+
+Cost of a route is the sum over its legs:
+
+```
+legCost(walk)      = cells / WalkCellsPerTick
+legCost(stairs)    = n * TicksPerFloor * stairEffort
+legCost(escalator) = n * TicksPerFloor + queueEstimate
+legCost(elevator)  = WaitEma[floor, dir] + travelTicks + StopTicks * expectedStops
+routeCost          = sum(legCost) + TransferPenalty * (verticalLegs - 1)
+```
+
+A batch with a cached route switches only if `newCost < oldCost * (1 - RouteSwitchMargin)`.
+
+| Constant | Start | Unit |
+|---|---|---|
+| `TransferPenalty` | 3 | ticks |
+| `RouteSwitchMargin` | 0.15 | |
+| `RouteRefreshTicks` | 15 | ticks |
+
+## 4. Nuisance
+
+Tower version of pollution and noise radii. For nuisance kind `k`, emitter `e` with strength `S_e` and radius `R_e`, at cell `c`:
+
+```
+dist(c, e)   = |dColumn| + FloorDistanceWeight_k * |dFloor|       measured from the emitter's nearest cell
+contrib_e(c) = S_e * max(0, 1 - dist / R_e)^2
+raw_k(c)     = sum over emitters of contrib_e(c)
+Nuisance_k(c)= SoftCap(raw_k(c))
+```
+
+A room's nuisance load is the sensitivity-weighted mean over the kinds, each kind averaged over the room's cells:
+
+```
+NuisanceLoad_r = sum_k(Sensitivity_r,k * Nuisance_k(r)) / sum_k(Sensitivity_r,k)
+```
+
+The quadratic falloff has no edge discontinuity. `SoftCap` means stacking emitters gives diminishing harm. Emitters are also receivers only of kinds they list a sensitivity for.
+
+| Constant | Start |
+|---|---|
+| `FloorDistanceWeight_Noise` | 3 |
+| `FloorDistanceWeight_Odour` | 2 |
+| `FloorDistanceWeight_Vibration` | 4 |
+| `FloorDistanceWeight_Crowd` | 6 |
+
+## 5. Desirability
+
+Tower version of land value. Per room, five component scores:
+
+```
+HeightScore  = Smoothstep(0, HeightFullFloor, floor)                    0 for below-ground floors
+AccessScore  = 1 - Smoothstep(AccessGoodTicks, AccessBadTicks, routeCostToNearestEntrance)
+QuietScore   = 1 - NuisanceLoad_r
+ServiceScore = weighted mean of Coverage_r,s over the services its archetype needs   (section 6)
+AmenityScore = SoftCap(sum over amenity rooms within AmenityRadius of AmenityValue * max(0, 1 - dist / AmenityRadius))
+
+target = (wH*HeightScore + wA*AccessScore + wQ*QuietScore + wS*ServiceScore + wM*AmenityScore)
+         / (wH + wA + wQ + wS + wM)
+Desirability_r = Approach(Desirability_r, target, DesirabilityTauDays, dt)
+```
+
+The weights `w*` come from the room's `DesirabilityWeights`, so each room type values different things: homes weight height and quiet, offices weight access and services, shops weight access and care little for height. A room type can give height a zero weight; ground-floor shops should not be punished for being low.
+
+| Constant | Start | Unit |
+|---|---|---|
+| `HeightFullFloor` | 80 | floors |
+| `AccessGoodTicks` | 5 | ticks |
+| `AccessBadTicks` | 40 | ticks |
+| `DesirabilityTauDays` | 3 | days |
+
+## 6. Service coverage
+
+Tower version of service radius and capacity. For service kind `s`, each facility `f` has `ReachTicks_f` and `Capacity_f`. Each room `r` that needs `s` has demand `d_r,s` per day.
+
+```
+reach_f(r)  = 1 - Smoothstep(ReachSoftStart * ReachTicks_f, ReachTicks_f, routeCost(f, r))
+```
+
+Assignment, in room ID order: each room is assigned to the facility with the highest `reach_f(r)` above zero. Then per facility:
+
+```
+load_f        = sum of d_r,s over assigned rooms
+fulfil_f      = min(1, Capacity_f / max(load_f, epsilon))
+Coverage_r,s  = reach_f(r) * fulfil_f
+```
+
+An overloaded facility serves everyone proportionally worse, never some rooms fully and others not at all. A room with no facility in reach has coverage 0. One pass per run; rooms do not re-shuffle to less loaded facilities in this draft (a second balancing pass is a known possible refinement).
+
+| Constant | Start |
+|---|---|
+| `ReachSoftStart` | 0.6 |
+
+## 7. Satisfaction and occupancy
+
+### 7.1 Factor scores
+
+Each occupied room computes these, all 0 to 1, higher is better:
+
+```
+TripScore     = 1 - Smoothstep(ComfortTripTicks, MaxTripTicks, avgTripTicks_r)
+                  then multiplied by (1 - TripFailWeight * failedTripShare_r)
+RentScore     = 1 - Smoothstep(1.0, RentToleranceMax, rentCharged / fairRent)       (section 9)
+ServiceScore  = as in section 5
+GoodsScore    = mean StockFulfilment over goods the room needs (section 11); 1 if it needs none
+QuietScore    = 1 - NuisanceLoad_r
+UtilityScore  = min over utilities of SupplyRatio (section 12); 1 before utilities exist
+CustomerScore = Clamp01(visitsPerDay / ExpectedVisits)       commercial rooms only
+StaffScore    = Clamp01(staffPresent / JobSlots)             workplaces and commercial only
+```
+
+`avgTripTicks_r` and `failedTripShare_r` are smoothed over `TripStatsTauDays` across the cohort's completed and failed trips.
+
+### 7.2 Satisfaction
+
+```
+target_r = sum_i(w_i * Factor_i) / sum_i(w_i)        over the factors that apply to the room's category
+tau      = SatTauDown if target_r < Satisfaction_r else SatTauUp
+Satisfaction_r = Approach(Satisfaction_r, target_r, tau, dt)
+```
+
+A weighted mean, not a product, so one bad factor hurts in proportion and cannot zero everything. The breakdown stores each `w_i`, `Factor_i` and the contribution `w_i * (Factor_i - 1) / sum(w)` so the inspector can list "what is costing this room the most".
+
+### 7.3 Move-out with grace and hysteresis
+
+Run daily per occupied room:
+
+```
+if   Satisfaction_r < MoveOutThreshold:
+        Grievance_r += (MoveOutThreshold - Satisfaction_r) / MoveOutThreshold
+elif Satisfaction_r > RecoverThreshold:
+        Grievance_r  = max(0, Grievance_r - GrievanceRecoveryPerDay)
+# between the two thresholds grievance holds steady
+
+warning raised  when Grievance_r >= WarningShare * MoveOutGraceDays
+tenant leaves   when Grievance_r >= MoveOutGraceDays
+```
+
+At the worst possible satisfaction a tenant still takes `MoveOutGraceDays` days to leave; at mild dissatisfaction it takes much longer. On leaving, the room becomes `Vacant`, keeps `LastBreakdown`, and `RoomOccupancyChanged` carries the top factor as the reason.
+
+### 7.4 Move-in
+
+Run daily per vacant, reachable room of category `X`:
+
+```
+MoveInProgress_r += MoveInRatePerDay * max(0, Demand_X) * Lerp(MoveInDesirabilityFloor, 1, Desirability_r)
+occupied when MoveInProgress_r >= 1        (then reset to 0)
+```
+
+New tenants start at `Satisfaction = NewTenantSatisfaction` and `Grievance = 0`. A room vacated in the last `RelistDays` has its rate multiplied by `RelistRateFactor`, so a room with an unfixed problem does not churn tenants every few days.
+
+### 7.5 Tenant tier (OD-14)
+
+Run daily per occupied room with `MaxTenantTier > 1`:
+
+```
+if   Desirability_r > TierUp[tier]   and Satisfaction_r > RecoverThreshold:  TierProgressDays += 1
+elif Desirability_r < TierDown[tier]:                                        TierProgressDays -= 1
+else: TierProgressDays moves 1 toward 0
+
+tier += 1 when TierProgressDays >=  TierDwellDays     (then reset)
+tier -= 1 when TierProgressDays <= -TierDwellDays     (then reset)
+```
+
+`TierDown[t] < TierUp[t-1]` always, so a room cannot flip between tiers on a small change. A higher tier multiplies rent by `TierRentMult[tier]`, spending by `TierSpendMult[tier]`, and raises the factor weights for services, goods and trips by `TierExpectationMult[tier]`.
+
+| Constant | Start | Unit |
+|---|---|---|
+| `TripFailWeight` | 0.5 | |
+| `TripStatsTauDays` | 2 | days |
+| `SatTauDown` | 1.5 | days |
+| `SatTauUp` | 3 | days |
+| `MoveOutThreshold` | 0.35 | |
+| `RecoverThreshold` | 0.5 | |
+| `MoveOutGraceDays` | 5 (per category override) | days |
+| `GrievanceRecoveryPerDay` | 0.5 | |
+| `WarningShare` | 0.3 | |
+| `MoveInRatePerDay` | 0.5 | |
+| `MoveInDesirabilityFloor` | 0.2 | |
+| `NewTenantSatisfaction` | 0.6 | |
+| `RelistDays` | 5 | days |
+| `RelistRateFactor` | 0.3 | |
+| `TierUp[1..]` | 0.6, 0.8 | |
+| `TierDown[2..]` | 0.45, 0.65 | |
+| `TierDwellDays` | 7 | days |
+| `TierRentMult[1..3]` | 1.0, 1.6, 2.4 | |
+| `TierSpendMult[1..3]` | 1.0, 1.4, 2.0 | |
+| `TierExpectationMult[1..3]` | 1.0, 1.3, 1.7 | |
+
+## 8. Demand (R/C/W)
+
+Tower version of RCI (OD-13). Computed daily. Each value is in -1 to 1; positive means vacant rooms of that category fill, negative means none do and the category's rent tolerance tightens (section 9).
+
+Inputs, all from occupied rooms and entrances:
+
+```
+Jobs        = sum of JobSlots in occupied workplaces, commercial and civic rooms
+LocalLabour = sum over homes of OccupantCount * WorkersPerOccupant
+OutsideLabour = min(sum of entrance CatchmentWorkers, entrance passenger capacity per day * CommuterShare)
+Labour      = LocalLabour + OutsideLabourWeight * OutsideLabour
+Spending    = sum over cohorts present of SpendingPerDay * TierSpendMult      residents, workers, visitors
+ShopCapacity= sum over occupied commercial rooms of VisitorCapacity * turnsPerDay * SpendPerVisit
+Vacancy_X   = vacant reachable rooms of X / all rooms of X         (0 if none built)
+```
+
+Demand:
+
+```
+jobBalance    = (Jobs - Labour) / max(Jobs + Labour, 1)            -1 .. 1; positive means unfilled jobs
+spendBalance  = (Spending - ShopCapacity) / max(Spending + ShopCapacity, 1)
+
+rawR = aR1 * jobBalance      + aR2 * (avgSat_R - 0.5) - aR3 * RentPressure_R + OutsidePull_R
+rawW = -aW1 * jobBalance     + aW2 * (avgSat_W - 0.5) - aW3 * RentPressure_W + OutsidePull_W
+rawC = aC1 * spendBalance    + aC2 * (avgSat_C - 0.5) - aC3 * RentPressure_C - aC4 * LevyPressure
+
+Demand_X = Approach(Demand_X, tanh(rawX), DemandTauDays, 1 day)
+```
+
+- Unfilled jobs pull residents in; surplus labour pulls workplaces in. Spending in excess of shop capacity pulls shops in.
+- `avgSat_X` with no rooms of X yet is 0.5, so the term is zero.
+- `RentPressure_X = Smoothstep(1.0, RentToleranceMax, RentSlider_X)`; `LevyPressure = Smoothstep(LevyFree, LevyMax, LevyRate)`.
+- `OutsidePull_X` is a small positive constant that keeps an empty tower from being stuck at zero demand. It shrinks as the tower grows: `OutsidePull_X = OutsidePullBase_X / (1 + rooms_X / OutsidePullHalfRooms)`.
+- Vacancy does not enter demand directly; it limits how fast demand converts to tenants through move-in (7.4).
+
+| Constant | Start |
+|---|---|
+| `aR1, aR2, aR3` | 1.2, 0.8, 1.0 |
+| `aW1, aW2, aW3` | 1.2, 0.8, 1.0 |
+| `aC1, aC2, aC3, aC4` | 1.5, 0.6, 0.8, 1.0 |
+| `OutsideLabourWeight` | 0.6 |
+| `CommuterShare` | 0.5 |
+| `OutsidePullBase_R, _W, _C` | 0.3, 0.3, 0.1 |
+| `OutsidePullHalfRooms` | 30 |
+| `DemandTauDays` | 2 |
+
+## 9. Income: rent, levy and fees
+
+Player role is a chartered tower authority (OD-12). CLAUDE.md's "tax" becomes rent sliders plus a commerce levy.
+
+**Rent**, daily, per occupied room:
+
+```
+fairRent_r    = BaseRent * TierRentMult[tier] * Lerp(FairRentFloor, FairRentCeiling, Desirability_r)
+rentCharged_r = BaseRent * TierRentMult[tier] * RentSlider_X
+```
+
+The player sets `RentSlider_X` per category between `RentSliderMin` and `RentSliderMax`. What the tenant thinks of it is `RentScore` in 7.1, which compares charged to fair: a desirable room tolerates a high slider, a poor one does not. So desirability raises income only if the player also sets rent to capture it, and overcharging poor rooms empties them, slowly.
+
+**Sales and levy**, accrued per visit, per commercial room:
+
+```
+sale        = SpendPerVisit * TierSpendMult[visitorTier] * StockFulfilment_r
+levyIncome  = sale * LevyRate
+```
+
+The cost of a high levy is `LevyPressure` on commercial demand (section 8). A per-shop profit model is not in this draft.
+
+Visits happen only when a customer batch physically arrives (section 1), and are capped by `VisitorCapacity`. A congested route means fewer arrivals and less levy.
+
+**Fees**: `FeePerUse` per person or freight unit through a garage or docking port.
+
+| Constant | Start |
+|---|---|
+| `FairRentFloor`, `FairRentCeiling` | 0.6, 1.4 |
+| `RentSliderMin`, `RentSliderMax` | 0.5, 2.0 |
+| `RentToleranceMax` | 1.6 |
+| `LevyFree`, `LevyMax` | 0.05, 0.30 |
+
+## 10. Costs: upkeep, wear, structure, charter
+
+**Room upkeep**, daily:
+
+```
+usage_r   = 1 if UpkeepIsFixed else Lerp(VacantUpkeepShare, 1, occupancyShare_r)
+upkeep_r  = BaseUpkeep * usage_r * (1 + WearUpkeepFactor * Wear_r)
+```
+
+Fixed-upkeep rooms cost the same full or empty. This is the "maintenance debt trap" and the build menu shows the daily figure before purchase.
+
+**Wear**, daily:
+
+```
+Wear_r += WearPerDay * (1 + WearUsageFactor * usageShare_r) - MaintenanceRepairPerDay * Coverage_r,Maintenance
+Wear_r  = Clamp01(Wear_r)
+```
+
+Wear raises upkeep, and above `WearNuisanceStart` it feeds a small penalty into `QuietScore` for the room itself and, for elevators, slows `FloorsPerTick` by up to `WearSpeedLoss`. This is the "aging infrastructure" late-game pressure.
+
+**Transport upkeep**, daily: `UpkeepBase + UpkeepPerFloor * floorsSpanned + UpkeepPerCar * cars`, times `(1 + WearUpkeepFactor * Wear)`.
+
+**Structural upkeep**, daily, for the whole tower. This is the main anti-snowball sink:
+
+```
+StructuralUpkeep = StructuralBase * builtCells * (1 + (topFloor / StructuralHeightScale)^StructuralExponent)
+```
+
+With `StructuralExponent > 1`, each added floor costs more to carry than the last, across every cell already built.
+
+**Charter fee**, daily: `CharterBase + CharterPerCell * builtCells`. A flat sink that exists from day one.
+
+**Interest**: if balance is negative, `interest = -balance * DebtInterestPerDay`.
+
+| Constant | Start |
+|---|---|
+| `VacantUpkeepShare` | 0.4 |
+| `WearUpkeepFactor` | 1.0 |
+| `WearPerDay` | 0.002 |
+| `WearUsageFactor` | 1.0 |
+| `MaintenanceRepairPerDay` | 0.006 |
+| `WearNuisanceStart` | 0.6 |
+| `WearSpeedLoss` | 0.3 |
+| `StructuralBase` | tune against rent per cell |
+| `StructuralHeightScale` | 60 floors |
+| `StructuralExponent` | 1.6 |
+| `CharterBase`, `CharterPerCell` | tune |
+| `DebtInterestPerDay` | 0.002 |
+
+Money values marked "tune" have no sensible start until the first rent table exists; milestone 1 sets them.
+
+## 11. Goods flow (milestone 3, OD-09)
+
+Per consuming room `r` and good `g`:
+
+```
+need_r,g       = GoodsDemand_r,g * activityShare_r                per day; activity is occupancy or visits
+bufferCap_r,g  = BufferDays * GoodsDemand_r,g
+Stock_r,g     -= min(Stock_r,g, need_r,g * dt)
+StockFulfilment_r,g = Smoothstep(0, LowStockShare, Stock_r,g / bufferCap_r,g)
+```
+
+A room keeps working at full effect until its buffer drops below `LowStockShare`, then degrades smoothly to zero at empty. Sales and `GoodsScore` scale with fulfilment.
+
+**Reorder**: when `Stock + onOrder < ReorderShare * bufferCap`, order `bufferCap - Stock - onOrder` from the nearest storage room holding `g` by freight route cost; if none holds enough, from an import entrance.
+
+**Imports**: each freight entrance accepts `ThroughputPerTick` freight units. Orders beyond that queue at the entrance. Cost is `ImportPrice_g * (1 + PriceVariation_g * priceWave(day))`, a slow seeded wave, not a market.
+
+**Movement**: freight batches use the freight graph and the same queue and car rules as section 2, with `UnitsPerFreightSlot`. Freight competes for freight elevator capacity. Nothing is delivered without a route.
+
+**Production** (one-step recipes):
+
+```
+staffShare  = Clamp01(staffPresent / StaffRequired)
+inputShare  = min over inputs of StockFulfilment
+output/day  = Outputs * staffShare * inputShare * UtilityScore
+```
+
+**Spoilage**: goods with `SpoilDays > 0` lose `Stock / SpoilDays` per day in storage. A sink that punishes over-ordering.
+
+**Waste**: every room produces `WasteOutput * activityShare` per day into its waste buffer. Sanitation coverage empties it. A buffer above `WasteNuisanceStart` of capacity emits odour nuisance rising smoothly to full strength at capacity.
+
+| Constant | Start |
+|---|---|
+| `BufferDays` | 2 |
+| `LowStockShare` | 0.25 |
+| `ReorderShare` | 0.5 |
+| `WasteNuisanceStart` | 0.5 |
+
+## 12. Utilities (milestone 3, OD-15)
+
+Per utility `u` (power, water, waste processing), tower-wide:
+
+```
+Supply_u     = sum of plant capacity * plantUtilisation
+Demand_u     = sum of room demand * activityShare
+Buffer_u    += (Supply_u - Demand_u) * dt,  clamped to 0 .. BufferCapacity_u
+SupplyRatio_u = 1                                       if Buffer_u > 0
+              = Clamp01(Supply_u / Demand_u)            if Buffer_u = 0
+```
+
+A room outside every mechanical room's floor band gets `SupplyRatio * OutOfBandShare`, and the band edge is blended with `Smoothstep` over `BandBlendFloors`, not cut off.
+
+`SupplyRatio` enters `UtilityScore` (7.1), production output (11) and, for power, elevator speed: `FloorsPerTick * Lerp(PowerMinSpeedShare, 1, SupplyRatio_power)`. Elevators slow under a shortfall; they do not stop.
+
+A shortfall therefore passes through three buffers before anyone leaves: the utility buffer, the satisfaction smoother, and the grievance grace period.
+
+| Constant | Start |
+|---|---|
+| `OutOfBandShare` | 0.5 |
+| `BandBlendFloors` | 3 |
+| `PowerMinSpeedShare` | 0.4 |
+
+## 13. Solvency
+
+Daily, after settlement:
+
+```
+Solvent      -> Warning       when Balance < 0
+Warning      -> Solvent       when Balance >= SolvencyRecoverBalance            (above zero: hysteresis)
+Warning      -> Receivership  when Balance < -DebtLimit for InsolvencyGraceDays consecutive days
+Receivership -> Solvent       when Balance >= SolvencyRecoverBalance and the recovery target is met
+```
+
+`DebtLimit = DebtLimitBase + DebtLimitPerCell * builtCells`, so a larger tower can carry more debt. What receivership does (forced loan, build restrictions, scenario failure) depends on OD-11.
+
+| Constant | Start |
+|---|---|
+| `InsolvencyGraceDays` | 7 |
+| `SolvencyRecoverBalance` | tune |
+| `DebtLimitBase`, `DebtLimitPerCell` | tune |
+
+## 14. Invariants the stress tests check
+
+1. No NaN or infinity in any stored value.
+2. Balance change over a day equals the sum of that day's ledger entries.
+3. People are conserved: occupants equal people present in rooms plus people in batches.
+4. Goods are conserved: stock change equals deliveries plus production minus consumption minus spoilage.
+5. All scores stay in 0 to 1 and demand in -1 to 1.
+6. From a healthy reference tower, removing one elevator bank does not cause more than `MaxCascadeVacancyShare` of rooms to vacate within `MoveOutGraceDays` days (no instant spiral).
+7. A reference tower left untouched for 10,000 ticks does not grow its balance faster than linearly (no snowball), and does not go insolvent if it started profitable.
+8. Restoring the removed elevator bank in test 6 returns average satisfaction to within a tolerance of its starting value (recoverable).

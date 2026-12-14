@@ -1,0 +1,225 @@
+# Data Schemas
+
+Status: first draft. Field names and types will change as systems are built; change this file in the same commit. **(OD-nn)** marks a dependency on [OpenDecisions.md](../00_Context/OpenDecisions.md).
+
+Two kinds of data:
+
+- **Blueprints**: static, read-only, authored. ScriptableObject assets under `Assets/Data/`, filled in bulk from CSV, baked at load into plain immutable definitions held by `BlueprintDatabase` (OD-06).
+- **Save data**: mutable simulation state, serialized to JSON ([ADR006](ADRs/ADR006_SaveModel.md)).
+
+Conventions for both:
+
+- IDs are stable lowercase strings with a type prefix: `room.office_small`, `transport.elevator_standard`, `good.food`. Never renamed after a save containing them has shipped; retire and add instead.
+- Money is a 64-bit integer in minor units (OD-16). Field names end in `Cost`, `Rent`, `Upkeep`, `Price`, `Fee`.
+- Time is in ticks (`...Ticks`) or days (`...Days`). One tick is one game minute (OD-17).
+- Rates are per day unless the name says otherwise.
+- Ratios and scores are floats in 0 to 1 unless stated.
+- The class name of each ScriptableObject ends in `Blueprint`; its baked plain form ends in `Def`.
+
+## 1. Blueprints
+
+### 1.1 RoomBlueprint
+
+One per room type. CSV: `Rooms.csv`, one row per room.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Id` | string | `room.*` |
+| `DisplayNameKey` | string | Localization key |
+| `Category` | enum | `Residential`, `Commercial`, `Workplace`, `Civic`, `Infrastructure`, `Entrance` (OD-13) |
+| `Width`, `Depth`, `Height` | int | Footprint in cells on the floor grid, and floors tall (OD-07) |
+| `Doors` | list | Door cells on the footprint edge with a facing; at least one must touch a walkable cell |
+| `PlacementRules` | flags | `GroundOnly`, `BelowGroundOnly`, `TopOnly`, `MinFloor`, `MaxFloor`, `NeedsExteriorCell` |
+| `MinFloor`, `MaxFloor` | int | Used when the matching flag is set |
+| `BuildCost` | money | |
+| `BaseUpkeep` | money per day | |
+| `UpkeepIsFixed` | bool | True: charged in full whether or not the room is used (debt-trap rooms) |
+| `BaseRent` | money per day | Zero for non-rentable rooms |
+| `MaxTenantTier` | int | 1 if the room has no tiers (OD-14) |
+| `CohortArchetypeId` | string | Who occupies it; empty for unoccupied rooms |
+| `OccupantCapacity` | int | Residents or staff at full occupancy |
+| `JobSlots` | int | Jobs offered |
+| `VisitorCapacity` | int | Customers or users served at one time |
+| `SpendPerVisit` | money | Commercial rooms |
+| `GoodsDemand` | list of `{GoodId, PerDay}` | Milestone 3 (OD-09) |
+| `RecipeId` | string | Production rooms only |
+| `Service` | `ServiceSpec` or none | See 1.2 |
+| `NuisanceEmitted` | list of `{Kind, Strength, Radius}` | Kinds: `Noise`, `Odour`, `Vibration`, `Crowd` |
+| `NuisanceSensitivity` | list of `{Kind, Weight}` | |
+| `DesirabilityWeights` | `{Height, Access, Quiet, Services, Amenity}` | Weights for this room type; see Formulas |
+| `AmenityValue`, `AmenityRadius` | float, int | What this room adds to neighbours' amenity score |
+| `Utilities` | `{PowerDemand, WaterDemand, WasteOutput}` | Milestone 3 (OD-15) |
+| `MoveOutGraceDays` | float | Overrides the category default if set |
+| `UnlockTechId` | string | Empty means available from the start |
+| `ViewPrefab` | asset reference | Not in CSV. Presentation only; stripped from the baked `RoomDef` |
+
+### 1.2 ServiceSpec (embedded in RoomBlueprint)
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | enum | `Security`, `Medical`, `Maintenance`, `Education`, `Sanitation`, more as designed |
+| `ReachTicks` | int | Maximum travel time through the transport graph |
+| `Capacity` | int | Demand units served per day |
+
+### 1.3 TransportBlueprint
+
+One per transport type: stairs, escalator, elevator variants. CSV: `Transport.csv`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Id` | string | `transport.*` |
+| `Kind` | enum | `Stairs`, `Escalator`, `Elevator` |
+| `Carries` | flags | `Passengers`, `Freight`, `ServiceStaff` |
+| `Width` | int | Cells wide per shaft or flight |
+| `MaxFloorsSpanned` | int | Per unit: stairs and escalators are short; elevators are limited by type |
+| `MaxCars` | int | Elevators |
+| `CarCapacity` | int | People, or freight units |
+| `FloorsPerTick` | float | Car speed |
+| `StopTicks` | float | Door and dwell time per stop |
+| `FlowPerTick` | int | Stairs and escalators: people per tick per direction |
+| `TicksPerFloor` | float | Stairs and escalators |
+| `ComfortFloors` | int | Stairs: floors people climb willingly |
+| `BuildCostBase`, `BuildCostPerFloor`, `BuildCostPerCar` | money | |
+| `UpkeepBase`, `UpkeepPerFloor`, `UpkeepPerCar` | money per day | |
+| `NuisanceEmitted` | list | As for rooms |
+| `UnlockTechId` | string | |
+
+Entrances (lobby, garage, transit station, loading dock, docking port) are rooms with `Category = Entrance` and an `EntranceSpec`:
+
+| Field | Type | Notes |
+|---|---|---|
+| `Carries` | flags | `Passengers`, `Freight` |
+| `ThroughputPerTick` | int | People or freight units that can enter or leave per tick |
+| `ArrivalPattern` | enum | `Continuous`, `Scheduled` |
+| `ScheduleIntervalTicks`, `BatchSize` | int | For scheduled arrivals (transit, docking port, OD-10) |
+| `CatchmentWorkers`, `CatchmentVisitors` | int | Outside people this entrance can supply per day (OD-13) |
+| `FeePerUse` | money | Parking, docking |
+
+### 1.4 CohortArchetypeBlueprint
+
+Who lives or works in a room and how they move. CSV: `Cohorts.csv` plus `Schedules.csv`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Id` | string | `cohort.*` |
+| `Role` | enum | `Resident`, `Worker`, `Visitor` |
+| `WorkersPerOccupant` | float | Residents: share who hold jobs |
+| `SpendingPerDay` | money | Per person, before tier multiplier |
+| `Schedules` | list of `ScheduleCurve` | One per trip purpose |
+| `ComfortTripTicks`, `MaxTripTicks` | int | Trip time that starts to hurt, and that is intolerable |
+| `PatienceTicks` | int | Queue wait before a batch gives up |
+| `ServiceNeeds` | list of `{Kind, Weight, DemandPerDay}` | |
+
+`ScheduleCurve`: `{Purpose, DayType, HourlyRate[24]}`. `Purpose` is one of `ToWork`, `ToHome`, `ToShop`, `ToFood`, `ToLeisure`, `ToService`, `LeaveTower`. `DayType` is `WorkDay` or `RestDay`. `HourlyRate[h]` is the share of the cohort that starts this kind of trip during hour `h`.
+
+### 1.5 GoodBlueprint and RecipeBlueprint (milestone 3, OD-09)
+
+`GoodBlueprint`: `Id` (`good.*`), `DisplayNameKey`, `ImportPrice`, `PriceVariation`, `UnitsPerFreightSlot`, `SpoilDays` (0 for none), `IsWaste`.
+
+`RecipeBlueprint`: `Id` (`recipe.*`), `Inputs` (at most two `{GoodId, PerDay}`), `Outputs` (`{GoodId, PerDay}`), `StaffRequired`.
+
+### 1.6 TechNodeBlueprint and PolicyBlueprint (milestone 4, OD-11)
+
+`TechNodeBlueprint`: `Id` (`tech.*`), `DisplayNameKey`, `ResearchCost`, `Prerequisites` (list of tech IDs), `Conditions` (list of `{Metric, Comparison, Value}`), `Unlocks` (list of blueprint IDs).
+
+`PolicyBlueprint`: `Id` (`policy.*`), `DisplayNameKey`, `CostPerDay`, `Modifiers` (list of `{Target, Operation, Value}`). Every modifier must name a constant or factor that appears in Formulas.md, so its effect can be shown in the inspector.
+
+### 1.7 BalanceConstantsBlueprint
+
+One asset. Every named constant in [Formulas.md](../02_Simulation/Formulas.md) is a field here, with the same name. CSV: `Balance.csv` with columns `Name, Value, Unit, Notes`. Baked into an immutable `BalanceDef`. No simulation code contains a numeric literal that is a tuning value.
+
+### 1.8 Validation (importer and pre-build)
+
+The importer and the pre-build check fail on: duplicate or missing IDs, references to unknown IDs, negative costs or capacities, a rentable room with zero capacity, a schedule curve whose rates sum above 1 for a purpose, a tech node with a prerequisite cycle, a room no tech or start set unlocks, a constant in `Balance.csv` with no matching field or the reverse.
+
+## 2. Save data
+
+Top-level JSON object. Derived data (floor regions, graph, routes, overlay caches) is not saved.
+
+```json
+{
+  "Header": {
+    "SaveFormatVersion": 1,
+    "GameVersion": "0.1.0",
+    "BlueprintHash": "…",
+    "SavedAtUtc": "…",
+    "TowerName": "…",
+    "Summary": { "Day": 12, "Population": 340, "Balance": 1250000 }
+  },
+  "Clock":   { "Tick": 17280, "DayType": "WorkDay" },
+  "Rng":     { "State": "…" },
+  "Grid":    { "Columns": 64, "Rows": 32, "MinFloor": -10, "MaxFloor": 120 },
+  "Rooms":   [ /* RoomState */ ],
+  "Transports": [ /* TransportState */ ],
+  "Batches": [ /* TripBatchState */ ],
+  "Logistics": { "Orders": [], "FreightBatches": [] },
+  "Utilities": { "Power": {}, "Water": {}, "Waste": {} },
+  "Economy": { "Balance": 1250000, "Sliders": {}, "Solvency": {}, "LedgerDays": [] },
+  "Demand":  { "Residential": 0.2, "Commercial": -0.1, "Workplace": 0.4 },
+  "Progression": { "ResearchPoints": 0, "UnlockedTech": [], "Policies": [] },
+  "PendingCommands": []
+}
+```
+
+The grid's occupancy array is not saved; it is rebuilt from room and transport rectangles, and a load fails loudly if two rectangles overlap.
+
+### 2.1 RoomState
+
+| Field | Type | Notes |
+|---|---|---|
+| `Id` | int | Unique within the save, never reused |
+| `BlueprintId` | string | |
+| `Column`, `Row`, `Floor` | int | Origin cell (OD-07) |
+| `Rotation` | int | 0 to 3, quarter turns |
+| `BuiltOnDay` | int | |
+| `Occupancy` | enum | `Vacant`, `Occupied`, `Unreachable`, `Closed` |
+| `OccupantCount` | int | |
+| `TenantTier` | int | |
+| `TierProgressDays` | float | Signed: toward upgrade or downgrade |
+| `MoveInProgress` | float | 0 to 1 accumulator |
+| `Grievance` | float | Days of accumulated grievance |
+| `Satisfaction`, `Desirability` | float | Smoothed values |
+| `LastBreakdown` | list of `{FactorId, Weight, Value}` | Kept after move-out so the player can see why |
+| `Wear` | float | 0 to 1 |
+| `Stock` | list of `{GoodId, Amount}` | |
+| `TripAccumulators` | list of float | One per schedule purpose; carries fractions between ticks |
+| `PeopleAway` | int | Occupants currently out of the room |
+
+### 2.2 TransportState
+
+| Field | Type | Notes |
+|---|---|---|
+| `Id` | int | |
+| `BlueprintId` | string | |
+| `Column`, `BottomFloor`, `TopFloor` | int | |
+| `ServedFloors` | list of int | Elevators |
+| `Cars` | list of `CarState` | `{Position, Direction, Load: [{BatchId}], StopTicksLeft, TargetFloor}` |
+| `Queues` | list of `{Floor, Direction, BatchIds}` | Order is arrival order |
+| `WaitEma` | list of `{Floor, Direction, Ticks}` | Smoothed measured wait |
+| `Wear` | float | |
+
+### 2.3 TripBatchState
+
+| Field | Type | Notes |
+|---|---|---|
+| `Id` | int | |
+| `Count` | int | People in the batch |
+| `OriginRoomId`, `DestinationRoomId` | int | An entrance room stands in for "outside" |
+| `Purpose` | enum | As in schedules |
+| `RouteLegs` | list of `{TransportId or Walk, FromFloor, ToFloor}` | Saved, so a load does not reroute people mid-trip |
+| `LegIndex`, `LegProgressTicks` | int | |
+| `StartedTick`, `WaitedTicks` | int | |
+
+### 2.4 Economy
+
+`Sliders`: `{RentResidential, RentCommercial, RentWorkplace, LevyCommercial}` as multipliers or rates (OD-12).
+
+`Solvency`: `{State: Solvent | Warning | Receivership, DaysInState, DebtLimit}`.
+
+`LedgerDay`: `{Day, Entries: [{Category, Amount}]}`. Categories: `Rent`, `Levy`, `Fees`, `Upkeep`, `TransportUpkeep`, `StructuralUpkeep`, `Wages`, `CharterFee`, `GoodsImport`, `Construction`, `Demolition`, `Policy`, `Interest`. Old days are rolled up into monthly totals after `LedgerDetailDays`.
+
+## 3. Versioning
+
+- `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`.
+- `GameVersion` is the build's semantic version.
+- `BlueprintHash` is a hash of all baked definitions. A mismatch on load is allowed (balance changes are normal) and is logged; it is included in crash reports.
