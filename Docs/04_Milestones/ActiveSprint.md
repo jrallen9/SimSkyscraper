@@ -17,7 +17,7 @@ These need an owner decision before the task that cites them can start. Everythi
 | B2 | Decided: layout accepted (OD-05) | Nothing |
 | B3 | OD-04: confirm the licence before third-party code or contributors are added | S1-02 (CI may add actions and packages) |
 | B4 | Decided: floors are 2D grids several rooms deep (OD-07). The sub-decisions proceed on their proposals | Nothing |
-| B5 | OD-03: title decided as SimSkyscraper. Still open: reword the README's "Modern Remake" line and get the title checked (owner) | Nothing technical; do before the repo is made public |
+| B5 | OD-03: title decided as SimSkyscraper. README reworded to "Futuristic Reimagining". Still open: get the title checked (owner) | Nothing technical; do before the repo is made public |
 
 ## Tasks
 

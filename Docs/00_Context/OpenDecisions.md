@@ -49,7 +49,7 @@ Entries are numbered for reference, not ranked. The suggested order to decide th
 
 ## OD-03. Title, trademark and "remake" framing
 
-**Decided (owner, 14 December 2026): the title is SimSkyscraper** (option B). The docs now use it. Two points below were not ruled on and stay open: a legal check of the "Sim" prefix before the store page goes public, and rewording the "Modern Remake" line in `README.md`.
+**Decided (owner, 14 December 2026): the title is SimSkyscraper** (option B). The docs now use it. The owner also ruled that the README says "Futuristic Reimagining" in place of "Modern Remake"; that edit is made. One point below was not ruled on and stays open: a legal check of the "Sim" prefix, and of naming the two older games in public text, before the store page goes public.
 
 **Issue.** Three linked problems.
 
