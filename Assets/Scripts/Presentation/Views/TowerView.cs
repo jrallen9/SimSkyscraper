@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
+using Game.Simulation.Tower;
 using UnityEngine;
 
 namespace Game.Presentation.Views
@@ -25,6 +26,7 @@ namespace Game.Presentation.Views
         private static readonly Color32 CarColour = new Color32(250, 210, 60, 255);
         private static readonly Color32 PersonColour = new Color32(30, 30, 30, 255);
         private static readonly Color32 QueueColour = new Color32(200, 50, 50, 255);
+        private static readonly Color32 DoorColour = new Color32(55, 40, 30, 255);
 
         private sealed class TransportView
         {
@@ -36,6 +38,7 @@ namespace Game.Presentation.Views
 
         private TowerSim _sim;
         private readonly Dictionary<int, GameObject> _rooms = new Dictionary<int, GameObject>();
+        private readonly Dictionary<int, GameObject> _roomBodies = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, GameObject> _corridors = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, TransportView> _transports = new Dictionary<int, TransportView>();
         private readonly Dictionary<int, Transform> _floors = new Dictionary<int, Transform>();
@@ -112,6 +115,7 @@ namespace Game.Presentation.Views
         public void Clear()
         {
             _rooms.Clear();
+            _roomBodies.Clear();
             _corridors.Clear();
             _transports.Clear();
             _floors.Clear();
@@ -173,7 +177,21 @@ namespace Game.Presentation.Views
             const float inset = 0.08f;
             Vector3 centre = WorldSpace.BoxCentre(room.Column, room.Row, room.Floor, room.Width, room.Depth, height);
             var size = new Vector3(room.Width * WorldSpace.CellSize - inset, height, room.Depth * WorldSpace.CellSize - inset);
-            _rooms[room.Id] = WorldSpace.NewBox("Room " + room.Id + " " + room.BlueprintId, FloorRoot(room.Floor), centre, size, RoomColour(room));
+            var root = new GameObject("Room " + room.Id + " " + room.BlueprintId);
+            root.transform.SetParent(FloorRoot(room.Floor), false);
+            _rooms[room.Id] = root;
+            _roomBodies[room.Id] = WorldSpace.NewBox("Body", root.transform, centre, size, RoomColour(room));
+
+            // Door markers: which way the room faces, and so where a corridor has to meet it.
+            float doorHeight = lobby ? 0.3f : WorldSpace.FloorHeight * 0.5f;
+            for (int i = 0; i < room.Def.Doors.Count; i++)
+            {
+                int column, row, stepColumn, stepRow;
+                Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out column, out row, out stepColumn, out stepRow);
+                Vector3 doorCentre, doorSize;
+                WorldSpace.DoorMarker(room.Column + column, room.Row + row, room.Floor, stepColumn, stepRow, doorHeight, out doorCentre, out doorSize);
+                WorldSpace.NewBox("Door", root.transform, doorCentre, doorSize, DoorColour);
+            }
         }
 
         private void RemoveRoom(int id)
@@ -181,6 +199,7 @@ namespace Game.Presentation.Views
             GameObject go;
             if (!_rooms.TryGetValue(id, out go)) return;
             _rooms.Remove(id);
+            _roomBodies.Remove(id);
             WorldSpace.Kill(go);
         }
 
@@ -188,7 +207,7 @@ namespace Game.Presentation.Views
         {
             GameObject go;
             RoomState room = _sim.FindRoom(id);
-            if (room == null || !_rooms.TryGetValue(id, out go)) return;
+            if (room == null || !_roomBodies.TryGetValue(id, out go)) return;
             WorldSpace.SetColour(go, RoomColour(room));
         }
 

@@ -31,7 +31,13 @@ namespace Game.Presentation.Controllers
         private static readonly Color32 InvalidColour = new Color32(230, 60, 50, 255);
         private static readonly Color32 DemolishColour = new Color32(240, 170, 40, 255);
 
+        private static readonly Color32 DoorColour = new Color32(255, 235, 60, 255);
+        private static readonly Color32 DoorMeetsWalkway = new Color32(60, 210, 230, 255);
+        private static readonly Color32 DoorNeedsWalkway = new Color32(255, 235, 60, 255);
+
         private GameObject _preview;
+        private GridOverlay _grid;
+        private readonly System.Collections.Generic.List<GameObject> _doorMarks = new System.Collections.Generic.List<GameObject>();
         private bool _dragging;
         private int _dragColumn, _dragRow, _dragFloor;
 
@@ -130,6 +136,7 @@ namespace Game.Presentation.Controllers
                     Footprint.Size(def, Rotation, out width, out depth);
                     Command command = Command.PlaceRoom(BlueprintId, column, row, floor, Rotation);
                     bool valid = Preview(sim, command, column, row, floor, width, depth, WorldSpace.FloorHeight * 0.7f, DisplayName(def.Id), false);
+                    ShowDoors(sim, def, column, row, floor);
                     if (valid && mouse.leftButton.wasPressedThisFrame) Runner.Enqueue(command);
                     break;
                 }
@@ -195,12 +202,64 @@ namespace Game.Presentation.Controllers
             _preview.transform.position = WorldSpace.BoxCentre(column, row, floor, width, depth, height) + new Vector3(0f, 0.02f, 0f);
             _preview.transform.localScale = new Vector3(width * WorldSpace.CellSize, height, depth * WorldSpace.CellSize);
             WorldSpace.SetColour(_preview, !valid ? InvalidColour : demolish ? DemolishColour : ValidColour);
+
+            if (_grid == null)
+            {
+                _grid = new GameObject("Placement grid").AddComponent<GridOverlay>();
+                _grid.transform.SetParent(transform, false);
+            }
+            _grid.Show(column, row, floor, width, depth, sim.Grid.Columns, sim.Grid.Rows, floor > sim.Grid.MinFloor);
+            HideDoors();
             return valid;
+        }
+
+        /// <summary>
+        /// Marks each door of the room being placed and the cell it opens onto. The landing cell is
+        /// cyan when a corridor, lobby or transport is already there, yellow when one is still needed.
+        /// </summary>
+        private void ShowDoors(TowerSim sim, RoomDef def, int column, int row, int floor)
+        {
+            int used = 0;
+            for (int i = 0; i < def.Doors.Count; i++)
+            {
+                int doorColumn, doorRow, stepColumn, stepRow;
+                Footprint.Door(def, Rotation, def.Doors[i], out doorColumn, out doorRow, out stepColumn, out stepRow);
+                doorColumn += column; doorRow += row;
+
+                Vector3 centre, size;
+                WorldSpace.DoorMarker(doorColumn, doorRow, floor, stepColumn, stepRow, WorldSpace.FloorHeight * 0.85f, out centre, out size);
+                GameObject door = DoorMark(used++);
+                door.transform.position = centre;
+                door.transform.localScale = size;
+                WorldSpace.SetColour(door, DoorColour);
+
+                int outColumn = doorColumn + stepColumn, outRow = doorRow + stepRow;
+                bool meets = sim.Grid.InBounds(outColumn, outRow, floor) && sim.Grid.IsWalkableAt(outColumn, outRow, floor);
+                GameObject landing = DoorMark(used++);
+                landing.transform.position = WorldSpace.BoxCentre(outColumn, outRow, floor, 1, 1, 0.16f) + new Vector3(0f, 0.04f, 0f);
+                landing.transform.localScale = new Vector3(0.8f, 0.16f, 0.8f);
+                WorldSpace.SetColour(landing, meets ? DoorMeetsWalkway : DoorNeedsWalkway);
+            }
+            for (int i = used; i < _doorMarks.Count; i++) _doorMarks[i].SetActive(false);
+        }
+
+        private GameObject DoorMark(int index)
+        {
+            while (_doorMarks.Count <= index) _doorMarks.Add(WorldSpace.NewBox("Door preview", transform, Vector3.zero, Vector3.one, DoorColour));
+            _doorMarks[index].SetActive(true);
+            return _doorMarks[index];
+        }
+
+        private void HideDoors()
+        {
+            for (int i = 0; i < _doorMarks.Count; i++) _doorMarks[i].SetActive(false);
         }
 
         private void HidePreview()
         {
             if (_preview != null) _preview.SetActive(false);
+            if (_grid != null) _grid.Hide();
+            HideDoors();
         }
 
         public static string ReasonText(RejectReason reason)

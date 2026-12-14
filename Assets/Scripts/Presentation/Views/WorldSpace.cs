@@ -69,6 +69,16 @@ namespace Game.Presentation.Views
             return go;
         }
 
+        /// <summary>
+        /// Box marking a door: it sits on the edge of the door's cell, on the side the door opens to,
+        /// and sticks out a little so the facing reads from any camera rotation.
+        /// </summary>
+        public static void DoorMarker(int column, int row, int floor, int stepColumn, int stepRow, float height, out Vector3 centre, out Vector3 size)
+        {
+            centre = CellCentre(column, row, floor) + new Vector3(stepColumn * 0.5f * CellSize, height * 0.5f, stepRow * 0.5f * CellSize);
+            size = stepColumn != 0 ? new Vector3(0.24f, height, 0.6f) : new Vector3(0.6f, height, 0.24f);
+        }
+
         public static void SetColour(GameObject go, Color32 colour)
         {
             go.GetComponent<MeshRenderer>().sharedMaterial = MaterialFor(colour);
