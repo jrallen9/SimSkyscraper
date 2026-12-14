@@ -74,7 +74,7 @@ namespace Game.Presentation.UI
             tools.style.backgroundColor = Panel;
             tools.style.paddingLeft = tools.style.paddingRight = tools.style.paddingTop = tools.style.paddingBottom = 6;
             tools.style.alignSelf = Align.FlexStart;
-            tools.style.width = 190;
+            tools.style.width = 240;
             middle.Add(tools);
             NewButton(tools, "Select / inspect", () => Tool.SetTool(ToolKind.Select));
             NewButton(tools, "Corridor (drag)", () => Tool.SetTool(ToolKind.Corridor));
@@ -151,6 +151,8 @@ namespace Game.Presentation.UI
             button.style.marginRight = 4;
             button.style.marginBottom = 3;
             button.style.unityTextAlign = TextAnchor.MiddleLeft;
+            button.style.whiteSpace = WhiteSpace.Normal;
+            button.style.overflow = Overflow.Hidden;
             parent.Add(button);
             return button;
         }

@@ -16,6 +16,24 @@ The editor version is stated in one place, `ProjectSettings/ProjectVersion.txt` 
 
 **Game > Setup > Apply Project Setup** (`Game.Editor.ProjectSetup.Run`) is what installed the packages and settings. Run it in batch mode without `-quit`, so it can finish installing packages before the editor exits.
 
+## Playing the current build
+
+Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a tool on the left and click on the ground plane; building works while paused.
+
+| Input | Action |
+|---|---|
+| W A S D or arrow keys, or right mouse drag | Pan |
+| Mouse wheel | Zoom |
+| Q, E | Turn the view a quarter turn |
+| R, F or Page Up, Page Down | Floor up, floor down (floors above the selected one are hidden) |
+| Space, 1, 2, 3 | Pause, 1x, 2x, 4x |
+| T | Turn the room being placed |
+| [ and ], - and = | Floors and cars of the elevator or stairs being placed |
+| O | Wait-time overlay |
+| Esc | Back to the select tool |
+
+**Game > Setup > Build World Scene** (`Game.Editor.SceneSetup.Run`) recreates the scene wiring, the HUD panel settings and the render pipeline assets if they are ever lost. **Game > Debug > Play Smoke Test** builds a small tower in play mode and saves a screenshot to `Logs/smoke.png`.
+
 ## Tests without Unity
 
 ```
