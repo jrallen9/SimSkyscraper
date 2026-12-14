@@ -183,7 +183,8 @@ namespace Game.Presentation.Views
             _roomBodies[room.Id] = WorldSpace.NewBox("Body", root.transform, centre, size, RoomColour(room));
 
             // Door markers: which way the room faces, and so where a corridor has to meet it.
-            float doorHeight = lobby ? 0.3f : WorldSpace.FloorHeight * 0.5f;
+            // Taller than the room body, so a door on the far side still shows above the roof.
+            float doorHeight = lobby ? 0.3f : WorldSpace.FloorHeight * 0.85f;
             for (int i = 0; i < room.Def.Doors.Count; i++)
             {
                 int column, row, stepColumn, stepRow;
