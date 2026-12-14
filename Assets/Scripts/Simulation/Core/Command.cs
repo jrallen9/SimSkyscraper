@@ -1,0 +1,61 @@
+using Game.Simulation.Blueprints;
+
+namespace Game.Simulation.Core
+{
+    public enum CommandKind
+    {
+        PlaceRoom = 0,
+        PlaceCorridor = 1,
+        PlaceTransport = 2,
+        Demolish = 3,
+        SetRentSlider = 4,
+    }
+
+    /// <summary>
+    /// The only way presentation changes the simulation (ADR007). Plain data, one flat class so
+    /// pending commands serialize without type tags. Build with the static factories.
+    /// </summary>
+    public sealed class Command
+    {
+        public int Id;
+        public CommandKind Kind;
+        public string BlueprintId;
+        public int Column;
+        public int Row;
+        public int Floor;
+        public int Width;
+        public int Depth;
+        public int Rotation;
+        public int TopFloor;
+        public int Cars;
+        public RoomCategory Category;
+        public float Value;
+
+        public static Command PlaceRoom(string blueprintId, int column, int row, int floor, int rotation = 0)
+        {
+            return new Command { Kind = CommandKind.PlaceRoom, BlueprintId = blueprintId, Column = column, Row = row, Floor = floor, Rotation = rotation };
+        }
+
+        /// <summary>Places corridor cells over a rectangle on one floor. Cells that are already corridor are skipped.</summary>
+        public static Command PlaceCorridor(int column, int row, int floor, int width, int depth)
+        {
+            return new Command { Kind = CommandKind.PlaceCorridor, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };
+        }
+
+        public static Command PlaceTransport(string blueprintId, int column, int row, int bottomFloor, int topFloor, int cars = 1)
+        {
+            return new Command { Kind = CommandKind.PlaceTransport, BlueprintId = blueprintId, Column = column, Row = row, Floor = bottomFloor, TopFloor = topFloor, Cars = cars };
+        }
+
+        /// <summary>Removes corridor cells in the rectangle and every room or transport that has a cell in it.</summary>
+        public static Command Demolish(int column, int row, int floor, int width = 1, int depth = 1)
+        {
+            return new Command { Kind = CommandKind.Demolish, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };
+        }
+
+        public static Command SetRentSlider(RoomCategory category, float value)
+        {
+            return new Command { Kind = CommandKind.SetRentSlider, Category = category, Value = value };
+        }
+    }
+}

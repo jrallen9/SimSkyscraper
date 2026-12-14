@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using Game.Simulation.Core;
+
+namespace Game.Simulation.Blueprints
+{
+    // Plain definition types (Docs/01_Architecture/DataSchemas.md section 1), with only the
+    // fields milestone 1 uses. The simulation reads these and never writes to them.
+    // They are [Serializable] so a blueprint asset can embed one and Unity can store it.
+
+    public enum RoomCategory
+    {
+        Residential = 0,
+        Commercial = 1,
+        Workplace = 2,
+        Entrance = 3,
+    }
+
+    [Flags]
+    public enum PlacementRules
+    {
+        None = 0,
+        GroundOnly = 1,
+        BelowGroundOnly = 2,
+        MinFloor = 4,
+        MaxFloor = 8,
+    }
+
+    /// <summary>North is +row, East is +column.</summary>
+    public enum Facing
+    {
+        North = 0,
+        East = 1,
+        South = 2,
+        West = 3,
+    }
+
+    public enum TransportKind
+    {
+        Stairs = 0,
+        Elevator = 1,
+    }
+
+    public enum CohortRole
+    {
+        /// <summary>Lives in the room; work is outside the tower.</summary>
+        Resident = 0,
+        /// <summary>Lives outside the tower; works in the room.</summary>
+        Worker = 1,
+    }
+
+    public enum TripPurpose
+    {
+        ToWork = 0,
+        ToHome = 1,
+        ToFood = 2,
+        /// <summary>Going back to the cohort's room after a visit.</summary>
+        Return = 3,
+        /// <summary>Leaving the tower for good after a move-out.</summary>
+        MoveOut = 4,
+    }
+
+    /// <summary>A door on the footprint edge: the cell it is in (unrotated, relative to the origin) and the side it opens to.</summary>
+    [Serializable]
+    public struct DoorDef
+    {
+        public int Column;
+        public int Row;
+        public Facing Facing;
+    }
+
+    [Serializable]
+    public sealed class RoomDef
+    {
+        public string Id = "";
+        public string DisplayNameKey = "";
+        public RoomCategory Category;
+        public int Width = 1;
+        public int Depth = 1;
+        public List<DoorDef> Doors = new List<DoorDef>();
+        /// <summary>People can walk through the room's cells (lobbies).</summary>
+        public bool Walkable;
+        public PlacementRules PlacementRules;
+        public int MinFloor;
+        public int MaxFloor;
+        public long BuildCost;
+        public long BaseUpkeep;
+        public bool UpkeepIsFixed;
+        public long BaseRent;
+        public string CohortArchetypeId = "";
+        public int OccupantCapacity;
+        public int JobSlots;
+        public int VisitorCapacity;
+        public long SpendPerVisit;
+        /// <summary>Visits per day at which CustomerScore reaches 1 (Formulas.md 7.1).</summary>
+        public int ExpectedVisitsPerDay;
+        /// <summary>Which trip purpose this room serves as a destination, if VisitorCapacity is above zero.</summary>
+        public TripPurpose VisitPurpose = TripPurpose.ToFood;
+        /// <summary>Zero means use the balance default.</summary>
+        public float MoveOutGraceDays;
+        // EntranceSpec, used when Category is Entrance.
+        public int ThroughputPerTick;
+        public int CatchmentWorkers;
+    }
+
+    [Serializable]
+    public sealed class TransportDef
+    {
+        public string Id = "";
+        public string DisplayNameKey = "";
+        public TransportKind Kind;
+        public int Width = 1;
+        public int MaxFloorsSpanned = 1;
+        public int MaxCars;
+        public int CarCapacity;
+        public float FloorsPerTick;
+        public float StopTicks;
+        public int FlowPerTick;
+        public float TicksPerFloor;
+        public int ComfortFloors = 1;
+        public long BuildCostBase;
+        public long BuildCostPerFloor;
+        public long BuildCostPerCar;
+        public long UpkeepBase;
+        public long UpkeepPerFloor;
+        public long UpkeepPerCar;
+    }
+
+    [Serializable]
+    public sealed class ScheduleCurveDef
+    {
+        public TripPurpose Purpose;
+        public DayType DayType;
+        /// <summary>24 values: the share of the people at the trip's origin who start this trip during each hour.</summary>
+        public float[] HourlyRate = new float[GameClock.HoursPerDay];
+    }
+
+    [Serializable]
+    public sealed class CohortArchetypeDef
+    {
+        public string Id = "";
+        public CohortRole Role;
+        public float WorkersPerOccupant;
+        public List<ScheduleCurveDef> Schedules = new List<ScheduleCurveDef>();
+        public int ComfortTripTicks;
+        public int MaxTripTicks;
+        public int PatienceTicks;
+    }
+
+    /// <summary>
+    /// Every named constant the milestone 1 formulas use, with the name it has in
+    /// Docs/02_Simulation/Formulas.md. No simulation system contains a tuning literal.
+    /// </summary>
+    [Serializable]
+    public sealed class BalanceDef
+    {
+        // Calendar (OD-17, OD-19)
+        public int StartHour;
+        public int DaysPerWeek;
+        public int WorkDaysPerWeek;
+        public int DailyTickOfDay;
+
+        // 1. Trip generation
+        public int BatchMergeTicks;
+        public int MaxBatchSize;
+        public float ShopTripScale;
+        public int VisitTicks;
+
+        // 2. Transport
+        public float WalkCellsPerTick;
+        public float BoardTicksPerPerson;
+        public float StopsPerRiderFactor;
+        public float WaitEmaTau;
+        public int WaitStaleTicks;
+        public float GiveUpFactor;
+        public int QueueOverflowPeople;
+
+        // 3. Routing
+        public float TransferPenalty;
+        public float RouteSwitchMargin;
+        public int RouteRefreshTicks;
+        public float ExpectedStopsPerFloor;
+
+        // 7. Satisfaction and occupancy
+        public int SatisfactionCadenceTicks;
+        public float TripFailWeight;
+        public float TripStatsTauDays;
+        public float SatTauDown;
+        public float SatTauUp;
+        public float SatWeightTrip;
+        public float SatWeightRent;
+        public float SatWeightStaff;
+        public float SatWeightCustomer;
+        public float MoveOutThreshold;
+        public float RecoverThreshold;
+        public float MoveOutGraceDays;
+        public float GrievanceRecoveryPerDay;
+        public float WarningShare;
+        public float MoveInRatePerDay;
+        public float MoveInDesirabilityFloor;
+        public float MoveInJitter;
+        public float NewTenantSatisfaction;
+        public int RelistDays;
+        public float RelistRateFactor;
+        public float DefaultDesirability;
+
+        // 8. Demand (reduced)
+        public float aR1;
+        public float aW1;
+        public float OutsideLabourWeight;
+        public float CommuterShare;
+        public float OutsidePullBase_R;
+        public float OutsidePullBase_W;
+        public float OutsidePullBase_C;
+        public float OutsidePullHalfRooms;
+        public float DemandTauDays;
+
+        // 9. Income
+        public float FairRentFloor;
+        public float FairRentCeiling;
+        public float RentSliderMin;
+        public float RentSliderMax;
+        public float RentToleranceMax;
+
+        // 10. Costs
+        public long StartingBalance;
+        public long CorridorBuildCost;
+        public long CorridorUpkeep;
+        public float VacantUpkeepShare;
+        public float StructuralBase;
+        public float StructuralHeightScale;
+        public float StructuralExponent;
+        public long CharterBase;
+        public float CharterPerCell;
+        public float DebtInterestPerDay;
+        public int LedgerDetailDays;
+    }
+}

@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+using Game.Simulation.Tower;
+
+namespace Game.Simulation.Transport
+{
+    /// <summary>
+    /// Moves batches along their routes every tick (Formulas.md section 2): walking, stairs with a
+    /// flow limit, and elevator cars simulated one by one with queues and automatic dispatch (OD-18).
+    /// </summary>
+    internal sealed class TransportSystem : ISimSystem
+    {
+        private const float AtFloorEpsilon = 0.0001f;
+
+        public string Name { get { return "Transport"; } }
+
+        public void Run(TowerSim sim)
+        {
+            List<BatchState> batches = sim.State.Batches;
+            List<TransportState> transports = sim.State.Transports;
+            if (batches.Count == 0 && sim.ClosingTransports == 0)
+            {
+                // Idle cars with nobody waiting have nothing to do.
+                return;
+            }
+
+            long tick = sim.State.Clock.Tick;
+            float giveUpFactor = sim.Balance.GiveUpFactor;
+            // New batches (splits) are appended while this runs; they are stepped from the next tick.
+            int count = batches.Count;
+            for (int i = 0; i < count; i++)
+            {
+                BatchState b = batches[i];
+                if (b.Count <= 0 || b.Phase == BatchPhase.Riding) continue;
+                if (b.NeedsReplan) { Trips.Replan(sim, b); continue; }
+                if (b.Phase == BatchPhase.Walking)
+                {
+                    RouteLeg leg = b.Legs[b.LegIndex];
+                    if (++b.LegProgressTicks < leg.Ticks) continue;
+                    b.Column = leg.ToColumn; b.Row = leg.ToRow;
+                    b.LegIndex++;
+                    Trips.BeginLeg(sim, b);
+                }
+                else if (b.Phase == BatchPhase.Queued)
+                {
+                    int patience = sim.RoomsById[b.CohortRoomId].Cohort.PatienceTicks;
+                    long waited = tick - b.QueueEnterTick;
+                    if (!b.TriedReroute && waited >= patience)
+                    {
+                        b.TriedReroute = true;
+                        Trips.TryReroute(sim, b);
+                    }
+                    else if (waited >= giveUpFactor * patience && Trips.CanGiveUp(b))
+                    {
+                        Trips.GiveUp(sim, b, TripFailReason.QueueTimeout);
+                    }
+                }
+            }
+
+            for (int i = 0; i < transports.Count; i++)
+            {
+                TransportState t = transports[i];
+                if (t.Def.Kind == TransportKind.Stairs) StepStairs(sim, t);
+                else for (int c = 0; c < t.Cars.Count; c++) StepCar(sim, t, t.Cars[c], c);
+            }
+
+            if (sim.ClosingTransports > 0) FinishClosing(sim);
+
+            // Sweep finished batches, keeping ID order.
+            int write = 0;
+            for (int i = 0; i < batches.Count; i++)
+            {
+                BatchState b = batches[i];
+                if (b.Count <= 0) { sim.BatchesById.Remove(b.Id); continue; }
+                batches[write++] = b;
+            }
+            if (write < batches.Count) batches.RemoveRange(write, batches.Count - write);
+        }
+
+        private static void RecordBoarding(TowerSim sim, QueueState q, long enqueuedTick)
+        {
+            long tick = sim.State.Clock.Tick;
+            float dt = Math.Max(1, tick - q.LastEmaTick);
+            q.WaitEma = SimMath.Approach(q.WaitEma, tick - enqueuedTick, sim.Balance.WaitEmaTau, dt);
+            q.LastEmaTick = tick;
+            q.LastBoardTick = tick;
+            if (q.Overflowing && q.People * 2 <= sim.Balance.QueueOverflowPeople) q.Overflowing = false;
+        }
+
+        /// <summary>A batch steps off a transport onto the landing cell and carries on.</summary>
+        private static void Land(TowerSim sim, BatchState b)
+        {
+            RouteLeg leg = b.Legs[b.LegIndex];
+            b.Floor = leg.ToFloor;
+            b.Column = leg.ToColumn;
+            b.Row = leg.ToRow;
+            b.LegIndex++;
+            b.Phase = BatchPhase.Walking;
+            if (b.NeedsReplan) Trips.Replan(sim, b);
+            else Trips.BeginLeg(sim, b);
+        }
+
+        // ---- Stairs ----
+
+        private static void StepStairs(TowerSim sim, TransportState t)
+        {
+            List<ClimbState> climbers = t.Climbers;
+            if (climbers.Count > 0)
+            {
+                int write = 0;
+                for (int i = 0; i < climbers.Count; i++)
+                {
+                    ClimbState c = climbers[i];
+                    c.TicksLeft -= 1f;
+                    if (c.TicksLeft <= 0f) { Land(sim, sim.BatchesById[c.BatchId]); continue; }
+                    climbers[write++] = c;
+                }
+                if (write < climbers.Count) climbers.RemoveRange(write, climbers.Count - write);
+            }
+            if (t.Closing) return;
+            for (int qi = 0; qi < 2; qi++)
+            {
+                QueueState q = t.Queues[qi];
+                int flow = t.Def.FlowPerTick;
+                while (flow > 0 && q.Entries.Count > 0)
+                {
+                    QueueEntry entry = q.Entries[0];
+                    BatchState b = sim.BatchesById[entry.BatchId];
+                    int take = Math.Min(b.Count, flow);
+                    BatchState rider = b;
+                    if (take < b.Count) rider = Trips.Split(sim, b, take);
+                    else q.Entries.RemoveAt(0);
+                    q.People -= take;
+                    flow -= take;
+                    rider.Phase = BatchPhase.Riding;
+                    RouteLeg leg = rider.Legs[rider.LegIndex];
+                    climbers.Add(new ClimbState { BatchId = rider.Id, TicksLeft = Math.Abs(leg.ToFloor - leg.FromFloor) * t.Def.TicksPerFloor });
+                    RecordBoarding(sim, q, entry.EnqueuedTick);
+                }
+            }
+        }
+
+        // ---- Elevators ----
+
+        private static int RidersStaying(TowerSim sim, CarState car, int floor)
+        {
+            int staying = 0;
+            for (int i = 0; i < car.Riders.Count; i++)
+            {
+                BatchState b = sim.BatchesById[car.Riders[i]];
+                if (b.Legs[b.LegIndex].ToFloor != floor) staying += b.Count;
+            }
+            return staying;
+        }
+
+        private static bool Callable(TransportState t, int floor, int direction, int carIndex)
+        {
+            if (direction == 0) return false;
+            if (direction > 0 ? floor >= t.TopFloor : floor <= t.BottomFloor) return false;
+            QueueState q = t.QueueAt(floor, direction);
+            return q.People > 0 && (q.ClaimCar < 0 || q.ClaimCar == carIndex);
+        }
+
+        /// <summary>Which queue the car would board at this floor right now; 0 for none.</summary>
+        private static int BoardDirection(TowerSim sim, TransportState t, CarState car, int carIndex, int floor)
+        {
+            if (t.Closing) return 0;
+            int staying = RidersStaying(sim, car, floor);
+            if (staying > 0)
+                return staying < t.Def.CarCapacity && Callable(t, floor, car.Direction, carIndex) ? car.Direction : 0;
+            if (car.HasTarget)
+            {
+                if (car.TargetFloor == floor) return car.TargetDirection;
+                int toward = car.TargetFloor > floor ? 1 : -1;
+                return Callable(t, floor, toward, carIndex) ? toward : 0;
+            }
+            if (car.Direction != 0 && Callable(t, floor, car.Direction, carIndex)) return car.Direction;
+            if (Callable(t, floor, 1, carIndex)) return 1;
+            if (Callable(t, floor, -1, carIndex)) return -1;
+            return 0;
+        }
+
+        private static void StepCar(TowerSim sim, TransportState t, CarState car, int carIndex)
+        {
+            if (car.StopTicksLeft > 0f)
+            {
+                car.StopTicksLeft -= 1f;
+                if (car.StopTicksLeft > 0f) return;
+                car.StopTicksLeft = 0f;
+            }
+            float move = t.Def.FloorsPerTick;
+            // A car passes at most FloorsPerTick floors a tick; the guard is that many decisions plus the start.
+            for (int guard = 0; guard < 64; guard++)
+            {
+                int floor = (int)Math.Round(car.Position);
+                if (Math.Abs(car.Position - floor) < AtFloorEpsilon)
+                {
+                    car.Position = floor;
+                    bool riderGetsOff = car.RiderCount > 0 && RidersStaying(sim, car, floor) < car.RiderCount;
+                    if (riderGetsOff || BoardDirection(sim, t, car, carIndex, floor) != 0)
+                    {
+                        Stop(sim, t, car, carIndex, floor);
+                        return;
+                    }
+                    ChooseDirection(sim, t, car, carIndex, floor);
+                    if (car.Direction == 0) return;
+                }
+                if (move <= 0f) return;
+                float next = car.Direction > 0 ? (float)Math.Floor(car.Position + AtFloorEpsilon) + 1f : (float)Math.Ceiling(car.Position - AtFloorEpsilon) - 1f;
+                float distance = Math.Abs(next - car.Position);
+                if (distance <= move + AtFloorEpsilon)
+                {
+                    car.Position = next;
+                    move -= distance;
+                    continue;
+                }
+                car.Position += car.Direction * move;
+                return;
+            }
+        }
+
+        private static void Stop(TowerSim sim, TransportState t, CarState car, int carIndex, int floor)
+        {
+            // Unload.
+            if (car.RiderCount > 0)
+            {
+                int write = 0;
+                for (int i = 0; i < car.Riders.Count; i++)
+                {
+                    BatchState b = sim.BatchesById[car.Riders[i]];
+                    if (b.Legs[b.LegIndex].ToFloor == floor)
+                    {
+                        car.RiderCount -= b.Count;
+                        Land(sim, b);
+                        continue;
+                    }
+                    car.Riders[write++] = car.Riders[i];
+                }
+                if (write < car.Riders.Count) car.Riders.RemoveRange(write, car.Riders.Count - write);
+            }
+
+            // Board.
+            int boarders = 0;
+            int direction = BoardDirection(sim, t, car, carIndex, floor);
+            bool atEnd = direction > 0 ? floor >= t.TopFloor : floor <= t.BottomFloor;
+            if (direction != 0 && !atEnd)
+            {
+                QueueState q = t.QueueAt(floor, direction);
+                int space = t.Def.CarCapacity - car.RiderCount;
+                while (space > 0 && q.Entries.Count > 0)
+                {
+                    QueueEntry entry = q.Entries[0];
+                    BatchState b = sim.BatchesById[entry.BatchId];
+                    int take = Math.Min(b.Count, space);
+                    BatchState rider = b;
+                    if (take < b.Count) rider = Trips.Split(sim, b, take);
+                    else q.Entries.RemoveAt(0);
+                    q.People -= take;
+                    space -= take;
+                    boarders += take;
+                    rider.Phase = BatchPhase.Riding;
+                    car.Riders.Add(rider.Id);
+                    car.RiderCount += take;
+                    RecordBoarding(sim, q, entry.EnqueuedTick);
+                }
+                if (q.ClaimCar == carIndex) q.ClaimCar = -1;
+                car.Direction = direction;
+            }
+            if (car.HasTarget && car.TargetFloor == floor && (direction == 0 || direction == car.TargetDirection))
+            {
+                if (!(car.TargetDirection > 0 ? floor >= t.TopFloor : floor <= t.BottomFloor))
+                {
+                    QueueState claimed = t.QueueAt(floor, car.TargetDirection);
+                    if (claimed.ClaimCar == carIndex) claimed.ClaimCar = -1;
+                }
+                car.HasTarget = false;
+            }
+            if (car.RiderCount == 0 && !car.HasTarget) car.Direction = 0;
+            car.StopTicksLeft = t.Def.StopTicks + boarders * sim.Balance.BoardTicksPerPerson;
+        }
+
+        /// <summary>
+        /// Dispatch (Formulas.md section 2): a car with riders keeps its direction; an empty car goes
+        /// to the call it has taken; an idle car takes the nearest call no other car has taken.
+        /// </summary>
+        private static void ChooseDirection(TowerSim sim, TransportState t, CarState car, int carIndex, int floor)
+        {
+            if (car.RiderCount > 0)
+            {
+                BatchState first = sim.BatchesById[car.Riders[0]];
+                car.Direction = first.Legs[first.LegIndex].ToFloor > floor ? 1 : -1;
+                return;
+            }
+            if (!car.HasTarget && !t.Closing)
+            {
+                QueueState best = null;
+                int bestDistance = int.MaxValue;
+                for (int i = 0; i < t.Queues.Count; i++)
+                {
+                    QueueState q = t.Queues[i];
+                    if (q.People <= 0 || q.ClaimCar >= 0) continue;
+                    int distance = Math.Abs(q.Floor - floor);
+                    if (distance < bestDistance) { bestDistance = distance; best = q; }
+                }
+                if (best != null)
+                {
+                    best.ClaimCar = carIndex;
+                    car.HasTarget = true;
+                    car.TargetFloor = best.Floor;
+                    car.TargetDirection = best.Direction;
+                }
+            }
+            if (!car.HasTarget) { car.Direction = 0; return; }
+            car.Direction = car.TargetFloor > floor ? 1 : (car.TargetFloor < floor ? -1 : 0);
+        }
+
+        // ---- Closing ----
+
+        /// <summary>The transport stops taking passengers. People waiting for it re-plan; riders finish their ride; it is removed when empty.</summary>
+        public static void BeginClose(TowerSim sim, TransportState t)
+        {
+            t.Closing = true;
+            sim.ClosingTransports++;
+            for (int i = 0; i < t.Queues.Count; i++)
+            {
+                QueueState q = t.Queues[i];
+                for (int e = 0; e < q.Entries.Count; e++)
+                {
+                    BatchState b = sim.BatchesById[q.Entries[e].BatchId];
+                    b.Phase = BatchPhase.Walking;
+                    b.NeedsReplan = true;
+                }
+                q.Entries.Clear();
+                q.People = 0;
+                q.ClaimCar = -1;
+                q.Overflowing = false;
+            }
+            for (int i = 0; i < t.Cars.Count; i++) t.Cars[i].HasTarget = false;
+            sim.MarkTransportDirty(t);
+            sim.Events.Raise(new TransportClosing { TransportId = t.Id });
+        }
+
+        private static void FinishClosing(TowerSim sim)
+        {
+            List<TransportState> transports = sim.State.Transports;
+            for (int i = transports.Count - 1; i >= 0; i--)
+            {
+                TransportState t = transports[i];
+                if (!t.Closing || t.Climbers.Count > 0) continue;
+                bool busy = false;
+                for (int c = 0; c < t.Cars.Count; c++) if (t.Cars[c].RiderCount > 0) busy = true;
+                if (busy) continue;
+                List<BatchState> batches = sim.State.Batches;
+                for (int b = 0; b < batches.Count && !busy; b++)
+                {
+                    BatchState batch = batches[b];
+                    if (batch.Count <= 0 || batch.Row != t.Row || batch.Floor < t.BottomFloor || batch.Floor > t.TopFloor) continue;
+                    if (batch.Column >= t.Column && batch.Column < t.Column + t.Def.Width) busy = true;
+                }
+                if (busy) continue;
+                sim.ClosingTransports--;
+                if (BuildRules.TransportSupportsOthers(sim, t))
+                {
+                    // Something was built on top while it emptied. It stays, and reopens.
+                    t.Closing = false;
+                    sim.MarkTransportDirty(t);
+                    continue;
+                }
+                BuildRules.RemoveTransport(sim, t);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Every RouteRefreshTicks: copies each elevator queue's smoothed wait into the whole-tick
+    /// snapshot routing prices with, and lets stranded batches try again. Routes that priced an
+    /// elevator are recomputed on next use when any snapshot changed.
+    /// </summary>
+    internal sealed class RoutingSystem : ISimSystem
+    {
+        public string Name { get { return "Routing"; } }
+
+        public void Run(TowerSim sim)
+        {
+            long tick = sim.State.Clock.Tick;
+            List<TransportState> transports = sim.State.Transports;
+            bool changed = false;
+            for (int i = 0; i < transports.Count; i++)
+            {
+                TransportState t = transports[i];
+                if (t.Def.Kind != TransportKind.Elevator) continue;
+                for (int qi = 0; qi < t.Queues.Count; qi++)
+                {
+                    QueueState q = t.Queues[qi];
+                    float wait = q.WaitEma;
+                    // A dead elevator must not keep a good average: use the oldest waiter's wait.
+                    if (q.Entries.Count > 0 && tick - q.LastBoardTick >= sim.Balance.WaitStaleTicks)
+                        wait = Math.Max(wait, tick - q.Entries[0].EnqueuedTick);
+                    int snapshot = (int)(wait + 0.5f);
+                    if (snapshot == q.RoutingWait) continue;
+                    q.RoutingWait = snapshot;
+                    changed = true;
+                }
+            }
+            if (changed) sim.Routes.WaitVersion++;
+
+            List<BatchState> batches = sim.State.Batches;
+            for (int i = 0; i < batches.Count; i++)
+                if (batches[i].Phase == BatchPhase.Stranded) batches[i].NeedsReplan = true;
+        }
+    }
+}

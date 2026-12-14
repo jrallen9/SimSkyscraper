@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Economy;
+using Game.Simulation.Population;
+using Game.Simulation.Tower;
+using Game.Simulation.Transport;
+
+namespace Game.Simulation.Core
+{
+    public struct SimSettings
+    {
+        public ulong Seed;
+        public int Columns;
+        public int Rows;
+        public int MinFloor;
+        public int MaxFloor;
+
+        public static SimSettings Default(ulong seed)
+        {
+            return new SimSettings { Seed = seed, Columns = 64, Rows = 32, MinFloor = 0, MaxFloor = 40 };
+        }
+    }
+
+    /// <summary>
+    /// The simulation root (SystemMap.md section 2). Owns the state, the blueprints, the scheduler,
+    /// the command queue and the event bus. Has no Unity dependency and is ticked by tests directly.
+    /// </summary>
+    public sealed class TowerSim
+    {
+        public readonly BlueprintDatabase Blueprints;
+        public readonly BalanceDef Balance;
+        public readonly TowerState State;
+        public readonly EventBus Events = new EventBus();
+        public readonly TowerGrid Grid;
+        public readonly SystemScheduler Scheduler = new SystemScheduler();
+
+        internal readonly TransportGraph Graph;
+        internal readonly RouteCache Routes;
+        internal readonly Dictionary<int, RoomState> RoomsById = new Dictionary<int, RoomState>();
+        internal readonly Dictionary<int, TransportState> TransportsById = new Dictionary<int, TransportState>();
+        internal readonly Dictionary<int, BatchState> BatchesById = new Dictionary<int, BatchState>();
+        internal readonly List<RoomState> Entrances = new List<RoomState>();
+        internal readonly bool[] FloorDirty;
+        /// <summary>Floors where a transport was added, removed, closed or reopened since the last topology rebuild.</summary>
+        internal readonly bool[] FloorTransportDirty;
+        internal readonly List<int> DirtyFloors = new List<int>();
+        internal bool TransportsDirty;
+        internal int ClosingTransports;
+
+        /// <summary>Creates a new, empty tower.</summary>
+        public TowerSim(BlueprintDatabase blueprints, SimSettings settings)
+            : this(blueprints, NewState(blueprints, settings))
+        {
+        }
+
+        private TowerSim(BlueprintDatabase blueprints, TowerState state)
+        {
+            if (blueprints == null) throw new ArgumentNullException("blueprints");
+            Blueprints = blueprints;
+            Balance = blueprints.Balance;
+            State = state;
+            Grid = new TowerGrid(state.Grid.Columns, state.Grid.Rows, state.Grid.MinFloor, state.Grid.MaxFloor);
+            FloorDirty = new bool[Grid.FloorCount];
+            FloorTransportDirty = new bool[Grid.FloorCount];
+            Graph = new TransportGraph(this);
+            Routes = new RouteCache(this);
+
+            int daily = GameClock.TicksPerDay - Balance.DailyTickOfDay;
+            Scheduler.Add(new CommandSystem());
+            Scheduler.Add(new ClockSystem());
+            Scheduler.Add(new TopologySystem());
+            Scheduler.Add(new TripGenerationSystem());
+            Scheduler.Add(new TransportSystem());
+            Scheduler.Add(new RoutingSystem(), Balance.RouteRefreshTicks);
+            Scheduler.Add(new VisitSystem());
+            Scheduler.Add(new SatisfactionSystem(), Balance.SatisfactionCadenceTicks);
+            Scheduler.Add(new OccupancySystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
+        }
+
+        private static TowerState NewState(BlueprintDatabase blueprints, SimSettings settings)
+        {
+            if (blueprints == null) throw new ArgumentNullException("blueprints");
+            BalanceDef balance = blueprints.Balance;
+            var state = new TowerState();
+            state.Grid.Columns = settings.Columns;
+            state.Grid.Rows = settings.Rows;
+            state.Grid.MinFloor = settings.MinFloor;
+            state.Grid.MaxFloor = settings.MaxFloor;
+            state.Rng.State = settings.Seed;
+            state.Clock.Tick = (long)balance.StartHour * GameClock.TicksPerHour;
+            state.Economy.Balance = balance.StartingBalance;
+            for (int i = 0; i < state.Economy.RentSliders.Length; i++) state.Economy.RentSliders[i] = 1f;
+            return state;
+        }
+
+        /// <summary>
+        /// Builds a simulation around loaded state: binds blueprints, rebuilds the grid, regions and
+        /// transport graph. Returns false with a message instead of throwing when the state is not usable.
+        /// </summary>
+        public static bool TryFromState(BlueprintDatabase blueprints, TowerState state, out TowerSim sim, out string error)
+        {
+            sim = null;
+            error = null;
+            if (state == null || state.Grid == null || state.Clock == null || state.Economy == null || state.Demand == null || state.Rng == null)
+            {
+                error = "The save has no tower state.";
+                return false;
+            }
+            if (state.Grid.Columns < 1 || state.Grid.Rows < 1 || state.Grid.MinFloor > 0 || state.Grid.MaxFloor < 0 ||
+                state.Grid.Columns > 1024 || state.Grid.Rows > 1024 || state.Grid.MaxFloor - state.Grid.MinFloor > 1024)
+            {
+                error = "The save has invalid grid bounds.";
+                return false;
+            }
+            var result = new TowerSim(blueprints, state);
+            if (!result.BindLoadedState(out error)) return false;
+            sim = result;
+            return true;
+        }
+
+        private bool BindLoadedState(out string error)
+        {
+            error = null;
+            foreach (RoomState room in State.Rooms)
+            {
+                RoomDef def;
+                if (!Blueprints.TryGetRoom(room.BlueprintId, out def)) { error = "The save uses a room type this version does not have: '" + room.BlueprintId + "'."; return false; }
+                BindRoom(room, def);
+                if (!Grid.InBounds(room.Column, room.Row, room.Floor) || !Grid.InBounds(room.Column + room.Width - 1, room.Row + room.Depth - 1, room.Floor))
+                { error = "Room " + room.Id + " lies outside the grid."; return false; }
+                for (int r = 0; r < room.Depth; r++)
+                    for (int c = 0; c < room.Width; c++)
+                    {
+                        int index = Grid.Index(room.Column + c, room.Row + r, room.Floor);
+                        if (Grid.Kind[index] != CellKind.Empty) { error = "Room " + room.Id + " overlaps another object."; return false; }
+                        Grid.Set(index, def.Walkable ? CellKind.WalkableRoom : CellKind.Room, room.Id);
+                    }
+                RoomsById[room.Id] = room;
+                if (def.Category == RoomCategory.Entrance) Entrances.Add(room);
+            }
+            int total = Grid.FloorCount * Grid.CellsPerFloor;
+            foreach (int cell in State.CorridorCells)
+            {
+                if (cell < 0 || cell >= total || Grid.Kind[cell] != CellKind.Empty) { error = "A corridor cell overlaps another object."; return false; }
+                Grid.Set(cell, CellKind.Corridor, 0);
+            }
+            foreach (TransportState transport in State.Transports)
+            {
+                TransportDef def;
+                if (!Blueprints.TryGetTransport(transport.BlueprintId, out def)) { error = "The save uses a transport type this version does not have: '" + transport.BlueprintId + "'."; return false; }
+                transport.Def = def;
+                if (transport.TopFloor <= transport.BottomFloor || !Grid.InBounds(transport.Column, transport.Row, transport.BottomFloor) ||
+                    !Grid.InBounds(transport.Column + def.Width - 1, transport.Row, transport.TopFloor))
+                { error = "Transport " + transport.Id + " lies outside the grid."; return false; }
+                for (int f = transport.BottomFloor; f <= transport.TopFloor; f++)
+                    for (int c = 0; c < def.Width; c++)
+                    {
+                        int index = Grid.Index(transport.Column + c, transport.Row, f);
+                        if (Grid.Kind[index] != CellKind.Empty) { error = "Transport " + transport.Id + " overlaps another object."; return false; }
+                        Grid.Set(index, CellKind.Transport, transport.Id);
+                    }
+                TransportsById[transport.Id] = transport;
+                if (transport.Closing) ClosingTransports++;
+            }
+            foreach (BatchState batch in State.Batches)
+            {
+                if (!RoomsById.ContainsKey(batch.CohortRoomId)) { error = "A trip batch refers to a missing room."; return false; }
+                BatchesById[batch.Id] = batch;
+            }
+            TopologySystem.RebuildAll(this);
+            return true;
+        }
+
+        internal void BindRoom(RoomState room, RoomDef def)
+        {
+            room.Def = def;
+            CohortArchetypeDef cohort;
+            Blueprints.TryGetCohort(def.CohortArchetypeId, out cohort);
+            room.Cohort = cohort;
+            int w, d;
+            Footprint.Size(def, room.Rotation, out w, out d);
+            room.Width = w;
+            room.Depth = d;
+            int curves = cohort == null ? 0 : cohort.Schedules.Count;
+            if (room.TripAccumulators == null || room.TripAccumulators.Length != curves) room.TripAccumulators = new float[curves];
+        }
+
+        // ---- Commands and queries ----
+
+        /// <summary>Queues a command for the start of the next tick and returns its ID.</summary>
+        public int Enqueue(Command command)
+        {
+            if (command == null) throw new ArgumentNullException("command");
+            command.Id = State.NextCommandId++;
+            State.PendingCommands.Add(command);
+            return command.Id;
+        }
+
+        /// <summary>The same validation the command system uses, as a read-only query for build previews.</summary>
+        public RejectReason Validate(Command command, out long cost)
+        {
+            return BuildRules.Validate(this, command, out cost);
+        }
+
+        public RejectReason Validate(Command command)
+        {
+            long cost;
+            return BuildRules.Validate(this, command, out cost);
+        }
+
+        public RoomState FindRoom(int id)
+        {
+            RoomState room;
+            RoomsById.TryGetValue(id, out room);
+            return room;
+        }
+
+        public TransportState FindTransport(int id)
+        {
+            TransportState transport;
+            TransportsById.TryGetValue(id, out transport);
+            return transport;
+        }
+
+        public int CurrentDay { get { return GameClock.Day(State.Clock.Tick); } }
+
+        public DayType CurrentDayType
+        {
+            get { return GameClock.DayTypeOf(CurrentDay, Balance.DaysPerWeek, Balance.WorkDaysPerWeek); }
+        }
+
+        /// <summary>Number of route computations since construction. Tests use it to check cache invalidation.</summary>
+        public int RouteComputations { get { return Routes.Computations; } }
+
+        /// <summary>Cost of the cheapest route between two rooms under Formulas.md section 3, or a negative value if there is none.</summary>
+        public float RouteCost(int fromRoomId, int toRoomId)
+        {
+            RoomState from = FindRoom(fromRoomId), to = FindRoom(toRoomId);
+            if (from == null || to == null) return -1f;
+            RouteEntry entry = Routes.Get(from, to);
+            return entry.Found ? entry.Cost : -1f;
+        }
+
+        public ulong ComputeStateHash()
+        {
+            return StateHasher.Hash(State);
+        }
+
+        // ---- Tick ----
+
+        public void Tick()
+        {
+            Scheduler.RunTick(this, State.Clock.Tick + 1);
+            Events.Flush();
+        }
+
+        // ---- Shared helpers for systems ----
+
+        internal void MarkFloorDirty(int floor)
+        {
+            int i = floor - Grid.MinFloor;
+            if (FloorDirty[i]) return;
+            FloorDirty[i] = true;
+            DirtyFloors.Add(floor);
+        }
+
+        /// <summary>The set of transports serving these floors changed.</summary>
+        internal void MarkTransportDirty(TransportState t)
+        {
+            for (int f = t.BottomFloor; f <= t.TopFloor; f++)
+            {
+                MarkFloorDirty(f);
+                FloorTransportDirty[f - Grid.MinFloor] = true;
+            }
+            TransportsDirty = true;
+        }
+
+        /// <summary>Every change to the balance goes through here, so the ledger always explains it.</summary>
+        internal void Post(LedgerCategory category, long amount)
+        {
+            if (amount == 0) return;
+            LedgerDay day = Ledger.Today(this);
+            day.Amounts[(int)category] += amount;
+            State.Economy.Balance += amount;
+        }
+
+        internal void AddBatch(BatchState batch)
+        {
+            State.Batches.Add(batch);
+            BatchesById.Add(batch.Id, batch);
+        }
+
+        /// <summary>
+        /// People conservation (ADR002): for every room, the cohort equals the people present,
+        /// outside, visiting and in trip batches. Returns false with a description when broken.
+        /// </summary>
+        public bool CheckPeopleConservation(out string problem)
+        {
+            problem = null;
+            var inBatches = new Dictionary<int, int>();
+            foreach (BatchState b in State.Batches)
+            {
+                if (b.Count < 0) { problem = "Batch " + b.Id + " has count " + b.Count; return false; }
+                int n;
+                inBatches.TryGetValue(b.CohortRoomId, out n);
+                inBatches[b.CohortRoomId] = n + b.Count;
+            }
+            var atVisit = new Dictionary<int, int>();
+            var visitors = new Dictionary<int, int>();
+            foreach (VisitState v in State.Visits)
+            {
+                int n;
+                atVisit.TryGetValue(v.CohortRoomId, out n);
+                atVisit[v.CohortRoomId] = n + v.Count;
+                visitors.TryGetValue(v.RoomId, out n);
+                visitors[v.RoomId] = n + v.Count;
+            }
+            foreach (RoomState r in State.Rooms)
+            {
+                int batches, visiting, visitorsHere;
+                inBatches.TryGetValue(r.Id, out batches);
+                atVisit.TryGetValue(r.Id, out visiting);
+                visitors.TryGetValue(r.Id, out visitorsHere);
+                if (r.OccupantCount < 0 || r.Present < 0 || r.Outside < 0 || r.AtVisit < 0 || r.Visitors < 0)
+                { problem = "Room " + r.Id + " has a negative people count"; return false; }
+                if (r.AtVisit != visiting) { problem = "Room " + r.Id + " AtVisit " + r.AtVisit + " but visits hold " + visiting; return false; }
+                if (r.Visitors != visitorsHere) { problem = "Room " + r.Id + " Visitors " + r.Visitors + " but visits hold " + visitorsHere; return false; }
+                if (r.OccupantCount != r.Present + r.Outside + r.AtVisit + batches)
+                {
+                    problem = "Room " + r.Id + ": " + r.OccupantCount + " occupants but " + r.Present + " present + " + r.Outside +
+                              " outside + " + r.AtVisit + " visiting + " + batches + " in batches";
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    internal sealed class ClockSystem : ISimSystem
+    {
+        public string Name { get { return "Clock"; } }
+
+        public void Run(TowerSim sim)
+        {
+            long tick = ++sim.State.Clock.Tick;
+            if (GameClock.Minute(tick) != 0) return;
+            int day = GameClock.Day(tick);
+            if (GameClock.TickOfDay(tick) == 0)
+                sim.Events.Raise(new DayChanged { Day = day, DayType = sim.CurrentDayType });
+            sim.Events.Raise(new HourChanged { Tick = tick, Day = day, Hour = GameClock.Hour(tick) });
+        }
+    }
+}
