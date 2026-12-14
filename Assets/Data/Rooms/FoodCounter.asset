@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2dda44b9624f985e62c9da0a7e2be88, type: 3}
+  m_Name: FoodCounter
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: room.food_counter
+    DisplayNameKey: room.food_counter.name
+    Category: 1
+    Width: 3
+    Depth: 2
+    Doors:
+    - Column: 1
+      Row: 0
+      Facing: 2
+    Walkable: 0
+    PlacementRules: 0
+    MinFloor: 0
+    MaxFloor: 0
+    BuildCost: 1500000
+    BaseUpkeep: 10000
+    UpkeepIsFixed: 0
+    BaseRent: 45000
+    CohortArchetypeId: 
+    OccupantCapacity: 0
+    JobSlots: 4
+    VisitorCapacity: 12
+    SpendPerVisit: 1200
+    ExpectedVisitsPerDay: 40
+    VisitPurpose: 2
+    MoveOutGraceDays: 0
+    ThroughputPerTick: 0
+    CatchmentWorkers: 0

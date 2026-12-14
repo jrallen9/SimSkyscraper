@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5ced103a308c31bb08076b99e5d443c, type: 3}
+  m_Name: BlueprintCatalog
+  m_EditorClassIdentifier: 
+  Rooms:
+  - {fileID: 11400000, guid: a0eccc22d2eed83715b6d49c4a10a338, type: 2}
+  - {fileID: 11400000, guid: 3e5a3b829e6d3da92f1292e0babc2404, type: 2}
+  - {fileID: 11400000, guid: 5e73e3c55a7283d5c147f17b315af779, type: 2}
+  - {fileID: 11400000, guid: cfc2fad370dd44cdcc98efed6613d14c, type: 2}
+  Transports:
+  - {fileID: 11400000, guid: f7e38a2c18082cf582f020b526a07d49, type: 2}
+  - {fileID: 11400000, guid: d76e44ca7c2d2b6896e3a80d591e1a49, type: 2}
+  Cohorts:
+  - {fileID: 11400000, guid: f150b1a66bb7e04e8f4fa56f5a3d3af6, type: 2}
+  - {fileID: 11400000, guid: 4741a30f4712da82250b2dd0bf4647c1, type: 2}
+  Balance: {fileID: 11400000, guid: fe47f0edb398a65d39dcf937b45b3c36, type: 2}

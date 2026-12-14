@@ -1,0 +1,184 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54a8a3af016b6bb285785eb287fcf0e1, type: 3}
+  m_Name: Resident
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: cohort.resident
+    Role: 0
+    WorkersPerOccupant: 0.6
+    Schedules:
+    - Purpose: 0
+      DayType: 0
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.15
+      - 0.45
+      - 0.5
+      - 0.3
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+    - Purpose: 1
+      DayType: 0
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.2
+      - 0.5
+      - 0.6
+      - 0.5
+      - 0.5
+      - 0.5
+      - 0.5
+      - 0.5
+    - Purpose: 2
+      DayType: 0
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.1
+      - 0.1
+      - 0
+      - 0
+      - 0
+    - Purpose: 0
+      DayType: 1
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.1
+      - 0.1
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+    - Purpose: 1
+      DayType: 1
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.3
+      - 0.4
+      - 0.5
+      - 0.5
+      - 0.5
+      - 0.5
+      - 0.5
+      - 0.5
+      - 0.5
+      - 0.5
+    - Purpose: 2
+      DayType: 1
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.15
+      - 0.1
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.15
+      - 0.1
+      - 0
+      - 0
+      - 0
+      - 0
+    ComfortTripTicks: 20
+    MaxTripTicks: 60
+    PatienceTicks: 15
