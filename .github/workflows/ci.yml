@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  # Compiles Assets/Scripts/Simulation with the plain .NET SDK against stub Unity types and runs the
+  # same NUnit tests the Unity Test Runner runs. Needs no Unity licence.
+  headless-tests:
+    name: Simulation tests (headless)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run simulation tests
+        run: dotnet test Tools/Headless/Game.Tests --logger "trx;LogFileName=results.trx" --results-directory TestResults
+      - name: Blueprint assets match the in-code set
+        run: |
+          dotnet run --project Tools/Headless/AssetGen -- .
+          git diff --exit-code -- Assets/Data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: headless-test-results
+          path: TestResults
+
+  # The one place the editor version is stated is ProjectSettings/ProjectVersion.txt.
+  editor-version:
+    name: Read editor version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
+
+  # Off until the repository variable UNITY_CI_ENABLED is "true". Turn it on once GameCI publishes an
+  # editor image for the pinned version and the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD
+  # repository secrets exist. See Docs/03_Workflows/BuildAndRelease.md.
+  unity-editmode:
+    name: EditMode tests (Unity)
+    needs: editor-version
+    if: vars.UNITY_CI_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-test-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-test-
+      - uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ needs.editor-version.outputs.version }}
+          testMode: editmode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: EditMode test results
+
+  build-windows:
+    name: Windows build
+    needs: [editor-version, headless-tests, unity-editmode]
+    if: vars.UNITY_CI_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-win-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-win-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ needs.editor-version.outputs.version }}
+          targetPlatform: StandaloneWindows64
+          buildName: SimSkyscraper
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SimSkyscraper-Windows
+          path: build/StandaloneWindows64
