@@ -10,7 +10,7 @@ Entries are numbered for reference, not ranked. The suggested order to decide th
 
 ## OD-01. Engine version and scripting language
 
-**Decided (owner, 14 December 2026): C# on Unity 6.7 LTS.** Still to do when the project is created: pin the exact 6000.7 patch and confirm GameCI has an image for it.
+**Decided (owner, 14 December 2026): C# on Unity 6.7 LTS.** **Pinned: `6000.7.0f1`** (the 9 December 2026 release, the only 6000.7 build found on 14 December 2026), in `ProjectSettings/ProjectVersion.txt`. GameCI had no `unityci/editor` image for it on that date; the newest found was `6000.6.7f1`. The Unity jobs in CI stay off until an image exists (ActiveSprint S1-02). The pin has not been confirmed by opening the project, because no editor was installed anywhere it could be tried.
 
 **Issue.** CLAUDE.md's tech stack says "Unity 6.6 (GDScript)". GDScript is the Godot engine's language. Unity uses C#, and the rest of CLAUDE.md assumes C# throughout (asmdefs, MonoBehaviour, ScriptableObject, "Pure C#").
 
@@ -400,6 +400,8 @@ Note: these options were written for a one-room-deep tower. With the OD-07 decis
 - B. Adopt Unity Jobs and Burst in the simulation from the start.
 
 **Recommendation: A.** At the scale in OD-08 a cohort simulation should fit in the tick budget on one thread; that is a judgment to be tested by the benchmark, not a measurement. Starting single-threaded keeps determinism simple. Which JSON library (Unity's Newtonsoft package or another) is to be chosen when the save task starts; record it in ADR006.
+
+**Sprint 1 note (not an owner decision).** The save task used no library: a small JSON reader and writer lives in the simulation assembly, so the "only CoreModule" rule holds and the same code runs outside Unity. Reasoning in ADR006. Switching to Newtonsoft later would change only `SaveJson.cs`.
 
 ---
 

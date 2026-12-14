@@ -1,0 +1,49 @@
+* text=auto
+
+# Source and text
+*.cs text diff=csharp
+*.md text
+*.json text
+*.asmdef text
+*.csproj text
+*.props text
+*.yml text
+*.uss text
+*.uxml text
+*.csv text
+*.shader text
+*.hlsl text
+*.sh text eol=lf
+
+# Unity YAML: text, LF, and never auto-merged as plain text. Configure UnityYAMLMerge
+# locally as the "unityyamlmerge" merge driver to merge these properly.
+*.meta text eol=lf
+*.unity text eol=lf merge=unityyamlmerge
+*.prefab text eol=lf merge=unityyamlmerge
+*.asset text eol=lf merge=unityyamlmerge
+*.mat text eol=lf merge=unityyamlmerge
+*.anim text eol=lf merge=unityyamlmerge
+*.controller text eol=lf merge=unityyamlmerge
+*.inputactions text eol=lf
+
+# Binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.psd binary
+*.tga binary
+*.tif binary
+*.exr binary
+*.hdr binary
+*.fbx binary
+*.blend binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.zip binary
+*.save binary

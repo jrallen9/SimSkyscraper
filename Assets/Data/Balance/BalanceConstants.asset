@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f66e1413946f5bef142bbc775f26699, type: 3}
+  m_Name: BalanceConstants
+  m_EditorClassIdentifier: 
+  Constants:
+    StartHour: 6
+    DaysPerWeek: 7
+    WorkDaysPerWeek: 5
+    DailyTickOfDay: 180
+    BatchMergeTicks: 5
+    MaxBatchSize: 40
+    ShopTripScale: 20
+    VisitTicks: 30
+    WalkCellsPerTick: 8
+    BoardTicksPerPerson: 0.05
+    StopsPerRiderFactor: 0.5
+    WaitEmaTau: 30
+    WaitStaleTicks: 20
+    GiveUpFactor: 2.5
+    QueueOverflowPeople: 60
+    TransferPenalty: 3
+    RouteSwitchMargin: 0.15
+    RouteRefreshTicks: 15
+    ExpectedStopsPerFloor: 0.25
+    SatisfactionCadenceTicks: 60
+    TripFailWeight: 1
+    TripStatsTauDays: 2
+    SatTauDown: 1.5
+    SatTauUp: 3
+    SatWeightTrip: 3
+    SatWeightRent: 1
+    SatWeightStaff: 1
+    SatWeightCustomer: 2
+    MoveOutThreshold: 0.35
+    RecoverThreshold: 0.5
+    MoveOutGraceDays: 5
+    GrievanceRecoveryPerDay: 0.5
+    WarningShare: 0.3
+    MoveInRatePerDay: 0.5
+    MoveInDesirabilityFloor: 0.2
+    MoveInJitter: 0.5
+    NewTenantSatisfaction: 0.6
+    RelistDays: 5
+    RelistRateFactor: 0.3
+    DefaultDesirability: 0.5
+    aR1: 1.2
+    aW1: 1.2
+    OutsideLabourWeight: 0.6
+    CommuterShare: 0.5
+    OutsidePullBase_R: 0.3
+    OutsidePullBase_W: 0.3
+    OutsidePullBase_C: 0.1
+    OutsidePullHalfRooms: 30
+    DemandTauDays: 2
+    FairRentFloor: 0.6
+    FairRentCeiling: 1.4
+    RentSliderMin: 0.5
+    RentSliderMax: 2
+    RentToleranceMax: 1.6
+    StartingBalance: 60000000
+    CorridorBuildCost: 20000
+    CorridorUpkeep: 200
+    VacantUpkeepShare: 0.4
+    StructuralBase: 100
+    StructuralHeightScale: 60
+    StructuralExponent: 1.6
+    CharterBase: 20000
+    CharterPerCell: 50
+    DebtInterestPerDay: 0.002
+    LedgerDetailDays: 30

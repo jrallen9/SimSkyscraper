@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Writes the blueprint assets under Assets/Data from the in-code milestone 1 set:
+       run this project with the repository root as its one argument (see Tools/Headless/README.md).
+       A stopgap until the CSV importer exists (ADR005). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../../Assets/Scripts/Tests/EditMode/TestBlueprints.cs" />
+    <ProjectReference Include="../Game.Simulation/Game.Simulation.csproj" />
+    <ProjectReference Include="../UnityStubs/UnityStubs.csproj" />
+  </ItemGroup>
+</Project>

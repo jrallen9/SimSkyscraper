@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using Game.Simulation.Blueprints;
+
+namespace Game.Simulation.Core
+{
+    // All mutable simulation state (DataSchemas.md section 2). Public fields only, so the
+    // hasher and the save serializer cover every field by reflection. Fields marked
+    // [NonSerialized] are derived caches that are rebuilt on load and are not hashed.
+
+    public sealed class TowerState
+    {
+        public ClockState Clock = new ClockState();
+        public RngState Rng = new RngState();
+        public GridState Grid = new GridState();
+        public int NextRoomId = 1;
+        public int NextTransportId = 1;
+        public int NextBatchId = 1;
+        public int NextCommandId = 1;
+        /// <summary>Sorted by Id.</summary>
+        public List<RoomState> Rooms = new List<RoomState>();
+        /// <summary>Global cell indices of corridor cells, sorted ascending.</summary>
+        public List<int> CorridorCells = new List<int>();
+        /// <summary>Sorted by Id.</summary>
+        public List<TransportState> Transports = new List<TransportState>();
+        /// <summary>Sorted by Id.</summary>
+        public List<BatchState> Batches = new List<BatchState>();
+        public List<VisitState> Visits = new List<VisitState>();
+        public EconomyState Economy = new EconomyState();
+        public DemandState Demand = new DemandState();
+        public List<Command> PendingCommands = new List<Command>();
+    }
+
+    public sealed class ClockState
+    {
+        public long Tick;
+    }
+
+    public sealed class RngState
+    {
+        public ulong State;
+    }
+
+    public sealed class GridState
+    {
+        public int Columns;
+        public int Rows;
+        public int MinFloor;
+        public int MaxFloor;
+    }
+
+    public struct FactorEntry
+    {
+        public FactorId Factor;
+        public float Weight;
+        public float Value;
+    }
+
+    public sealed class RoomState
+    {
+        public int Id;
+        public string BlueprintId = "";
+        public int Column;
+        public int Row;
+        public int Floor;
+        public int Rotation;
+        public int BuiltOnDay;
+        public OccupancyState Occupancy;
+        public bool Reachable = true;
+        public bool DemolishWhenVacant;
+
+        // The cohort. Every person is in exactly one of: Present (in this room), Outside (left the
+        // tower through an entrance), AtVisit (inside another room as a visitor) or a trip batch.
+        public int OccupantCount;
+        public int Present;
+        public int Outside;
+        public int AtVisit;
+        /// <summary>Other cohorts' people currently visiting this room.</summary>
+        public int Visitors;
+        /// <summary>One per schedule curve of the archetype; carries fractions between ticks.</summary>
+        public float[] TripAccumulators = new float[0];
+
+        public float MoveInProgress;
+        public int VacatedOnDay = -1;
+        public float Grievance;
+        public bool WarningActive;
+        public float Satisfaction;
+        public float Desirability;
+        /// <summary>Kept after a move-out so the player can see why.</summary>
+        public List<FactorEntry> LastBreakdown = new List<FactorEntry>();
+        public FactorId TopFactor;
+
+        // Trip statistics: sums for the current period, and the smoothed values.
+        public long TripTicksSum;
+        public int TripsCompleted;
+        public int TripsFailed;
+        public bool HasTripStats;
+        public float AvgTripTicks;
+        public float FailedTripShare;
+
+        public int PeakPresentToday;
+        public float Attendance = 1f;
+        public int VisitsToday;
+        public int VisitsYesterday;
+        public bool HasVisitStats;
+
+        [NonSerialized] public RoomDef Def;
+        [NonSerialized] public CohortArchetypeDef Cohort;
+        [NonSerialized] public int Width;
+        [NonSerialized] public int Depth;
+        [NonSerialized] public bool HasAccess;
+        [NonSerialized] public int AccessColumn;
+        [NonSerialized] public int AccessRow;
+        /// <summary>Entrances: people who may still pass this tick.</summary>
+        [NonSerialized] public int ThroughputLeft;
+
+        public CellRect Rect { get { return new CellRect(Column, Row, Floor, Width, Depth); } }
+    }
+
+    public struct QueueEntry
+    {
+        public int BatchId;
+        public long EnqueuedTick;
+    }
+
+    public sealed class QueueState
+    {
+        public int Floor;
+        /// <summary>+1 up, -1 down.</summary>
+        public int Direction;
+        public List<QueueEntry> Entries = new List<QueueEntry>();
+        public int People;
+        public float WaitEma;
+        public long LastEmaTick;
+        public long LastBoardTick;
+        /// <summary>Whole-tick snapshot of the wait that routing uses, refreshed every RouteRefreshTicks.</summary>
+        public int RoutingWait;
+        /// <summary>Index of the car that has taken this call, or -1.</summary>
+        public int ClaimCar = -1;
+        public bool Overflowing;
+    }
+
+    public sealed class CarState
+    {
+        public float Position;
+        public int Direction;
+        public float StopTicksLeft;
+        public bool HasTarget;
+        public int TargetFloor;
+        public int TargetDirection;
+        public List<int> Riders = new List<int>();
+        public int RiderCount;
+    }
+
+    public struct ClimbState
+    {
+        public int BatchId;
+        public float TicksLeft;
+    }
+
+    public sealed class TransportState
+    {
+        public int Id;
+        public string BlueprintId = "";
+        public int Column;
+        public int Row;
+        public int BottomFloor;
+        public int TopFloor;
+        public int CarCount;
+        public bool Closing;
+        public List<CarState> Cars = new List<CarState>();
+        /// <summary>Elevators: two per floor, index (floor - BottomFloor) * 2 + (up ? 1 : 0). Stairs: index 0 down, 1 up.</summary>
+        public List<QueueState> Queues = new List<QueueState>();
+        public List<ClimbState> Climbers = new List<ClimbState>();
+
+        [NonSerialized] public TransportDef Def;
+        [NonSerialized] public int FlowLeftUp;
+        [NonSerialized] public int FlowLeftDown;
+
+        public QueueState QueueAt(int floor, int direction)
+        {
+            if (Def.Kind == TransportKind.Stairs) return Queues[direction > 0 ? 1 : 0];
+            return Queues[(floor - BottomFloor) * 2 + (direction > 0 ? 1 : 0)];
+        }
+    }
+
+    public enum LegKind
+    {
+        Walk = 0,
+        Ride = 1,
+    }
+
+    public struct RouteLeg
+    {
+        public LegKind Kind;
+        public int TransportId;
+        public int FromFloor;
+        public int ToFloor;
+        /// <summary>Cell the leg ends on (on ToFloor).</summary>
+        public int ToColumn;
+        public int ToRow;
+        /// <summary>Walk legs: whole ticks the walk takes.</summary>
+        public int Ticks;
+    }
+
+    public enum BatchPhase
+    {
+        Walking = 0,
+        Queued = 1,
+        Riding = 2,
+        /// <summary>No route from where it stands. Retries on the routing cadence.</summary>
+        Stranded = 3,
+    }
+
+    public sealed class BatchState
+    {
+        public int Id;
+        public int Count;
+        public int CohortRoomId;
+        public int OriginRoomId;
+        public int DestinationRoomId;
+        public TripPurpose Purpose;
+        /// <summary>Gave up and is going back to OriginRoomId.</summary>
+        public bool Returning;
+        public List<RouteLeg> Legs = new List<RouteLeg>();
+        public int LegIndex;
+        public int LegProgressTicks;
+        public BatchPhase Phase;
+        public int Column;
+        public int Row;
+        public int Floor;
+        public long StartedTick;
+        public long QueueEnterTick;
+        public bool TriedReroute;
+        public bool NeedsReplan;
+    }
+
+    public struct VisitState
+    {
+        public int RoomId;
+        public int CohortRoomId;
+        public int Count;
+        public long LeaveTick;
+    }
+
+    public enum LedgerCategory
+    {
+        Rent = 0,
+        Upkeep = 1,
+        TransportUpkeep = 2,
+        StructuralUpkeep = 3,
+        CharterFee = 4,
+        Construction = 5,
+        Interest = 6,
+        Count = 7,
+    }
+
+    public sealed class LedgerDay
+    {
+        public int Day;
+        public long StartBalance;
+        public long[] Amounts = new long[(int)LedgerCategory.Count];
+    }
+
+    public sealed class EconomyState
+    {
+        public long Balance;
+        /// <summary>Indexed by RoomCategory.</summary>
+        public float[] RentSliders = new float[4];
+        public List<LedgerDay> LedgerDays = new List<LedgerDay>();
+    }
+
+    public sealed class DemandState
+    {
+        public float Residential;
+        public float Commercial;
+        public float Workplace;
+    }
+}

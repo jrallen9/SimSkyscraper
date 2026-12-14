@@ -1,0 +1,98 @@
+using Game.Simulation.Blueprints;
+
+namespace Game.Simulation.Core
+{
+    /// <summary>A box of cells on one floor.</summary>
+    public struct CellRect
+    {
+        public int Column;
+        public int Row;
+        public int Floor;
+        public int Width;
+        public int Depth;
+
+        public CellRect(int column, int row, int floor, int width, int depth)
+        {
+            Column = column; Row = row; Floor = floor; Width = width; Depth = depth;
+        }
+
+        public bool Contains(int column, int row, int floor)
+        {
+            return floor == Floor && column >= Column && column < Column + Width && row >= Row && row < Row + Depth;
+        }
+    }
+
+    /// <summary>Why a command was refused. Each value maps to player-readable text in presentation.</summary>
+    public enum RejectReason
+    {
+        None = 0,
+        UnknownBlueprint,
+        OutOfBounds,
+        CellsOccupied,
+        Unsupported,
+        WrongFloor,
+        InsufficientFunds,
+        NothingToDemolish,
+        WouldRemoveSupport,
+        CellsInUse,
+        InvalidSpan,
+        InvalidCarCount,
+        InvalidRotation,
+        InvalidValue,
+    }
+
+    public enum TripFailReason
+    {
+        None = 0,
+        NoRoute,
+        QueueTimeout,
+        DestinationFull,
+        DestinationClosed,
+    }
+
+    public enum OccupancyState
+    {
+        Vacant = 0,
+        Occupied = 1,
+        MovingOut = 2,
+    }
+
+    /// <summary>Satisfaction factors (Formulas.md 7.1). Also used as the reason code for a move-out.</summary>
+    public enum FactorId
+    {
+        None = 0,
+        Trip,
+        Rent,
+        Staff,
+        Customer,
+        Evicted,
+    }
+
+    public struct CommandAccepted { public int CommandId; }
+    public struct CommandRejected { public int CommandId; public RejectReason Reason; }
+
+    public struct RoomPlaced { public int RoomId; public string BlueprintId; public CellRect Rect; public int Rotation; }
+    public struct RoomRemoved { public int RoomId; public string BlueprintId; public CellRect Rect; }
+    public struct CorridorChanged { public CellRect Rect; public bool Added; }
+    public struct TransportPlaced { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
+    public struct TransportRemoved { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
+    /// <summary>The transport stopped taking passengers and will be removed once it is empty.</summary>
+    public struct TransportClosing { public int TransportId; }
+
+    public struct TopologyChanged { public int Floor; }
+    public struct RoomReachabilityChanged { public int RoomId; public bool Reachable; }
+
+    public struct HourChanged { public long Tick; public int Day; public int Hour; }
+    public struct DayChanged { public int Day; public DayType DayType; }
+
+    public struct RoomOccupancyChanged { public int RoomId; public OccupancyState Old; public OccupancyState New; public FactorId Reason; }
+    public struct RoomWarningRaised { public int RoomId; public FactorId TopFactor; }
+    public struct RoomWarningCleared { public int RoomId; }
+
+    public struct TripFailed { public int OriginRoomId; public int DestinationRoomId; public int Count; public TripFailReason Reason; }
+    public struct QueueOverflow { public int TransportId; public int Floor; public int QueueLength; }
+
+    public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
+    public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
+    public struct RentSliderChanged { public RoomCategory Category; public float Value; }
+}

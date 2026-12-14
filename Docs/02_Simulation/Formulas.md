@@ -529,3 +529,25 @@ Receivership -> Solvent       when Balance >= SolvencyRecoverBalance and the rec
 6. From a healthy reference tower, removing one elevator bank does not cause more than `MaxCascadeVacancyShare` of rooms to vacate within `MoveOutGraceDays` days (no instant spiral).
 7. A reference tower left untouched for 10,000 ticks does not grow its balance faster than linearly (no snowball), and does not go insolvent if it started profitable.
 8. Restoring the removed elevator bank in test 6 returns average satisfaction to within a tolerance of its starting value (recoverable).
+
+## 15. Milestone 1 as built (sprint 1)
+
+What the code runs today, where it is narrower than or different from the sections above. The numbers are the starting set in `Assets/Data` (generated from `TestBlueprints.cs`). None of them is tuned.
+
+**Scope.** Factors in use: Trip, Rent, Staff (workplaces and commercial), Customer (commercial). Service, Goods, Quiet and Utility scores are not computed. `Desirability` is the constant `DefaultDesirability` (0.5). Demand uses the section 8 loop with the outside pulls only. Income is rent; costs are room upkeep (reduced to `VacantUpkeepShare` when vacant), corridor and transport upkeep, structural upkeep, the charter fee and interest on a negative balance. There is no levy, wear, tier or solvency state yet. Money is whole integer units throughout.
+
+**Satisfaction weights.** Trip 3, Rent 1, Staff 1, Customer 2, with `TripFailWeight = 1`. With lower trip weight or a fail weight under 1, a room whose every trip fails could not fall below `MoveOutThreshold` (0.35), so bad transport could never cause a move-out. `SatTauDown = 1.5` days, `SatTauUp = 3` days, `MoveOutThreshold = 0.35`, `RecoverThreshold = 0.5`, `MoveOutGraceDays = 5`, `GrievanceRecoveryPerDay = 0.5`, `WarningShare = 0.3`.
+
+**Move-out is two steps.** When grievance reaches the limit the room becomes `MovingOut`: no new trips start and people out of the room come home or leave by an entrance. It becomes `Vacant` when the last person is accounted for. Demolishing an occupied room does the same and removes the room when it empties. Removing a transport marks it `Closing`: it takes no new riders and is removed once its cars and queues are empty.
+
+**Move-in jitter.** The daily step in 7.4 is multiplied by `1 + MoveInJitter * (u - 0.5)` with `u` drawn from the seeded generator (`MoveInJitter = 0.5`). Without it every identical room filled on the same day. `MoveInRatePerDay = 0.5`, `RelistDays = 5`, `RelistRateFactor = 0.3`, `NewTenantSatisfaction = 0.6`.
+
+**Visits.** A food or shop trip stays `VisitTicks = 30` at the destination, then returns. A destination admits at most `ThroughputPerTick` people per tick and holds at most `VisitorCapacity`.
+
+**Routing.** Elevator ride cost adds `ExpectedStopsPerFloor = 0.25` stops per floor travelled, each costing the blueprint's `StopTicks`. `TransferPenalty = 3`, `RouteSwitchMargin = 0.15`. Waits used by routing are a snapshot of each queue's measured wait, refreshed every `RouteRefreshTicks = 15`; a cached route that used a wait is dropped when the snapshot changes, and a route is dropped when a floor it walks on or lands on is edited. A cached route therefore always equals a freshly computed one, which the save-and-continue hash test relies on.
+
+**Wait estimate accuracy.** In the single-bank test the measured morning wait was 12.9 ticks against a section 2 estimate of 22. The test accepts the measurement within 50 percent of the estimate. The estimate is good enough for a build preview and too loose for anything else; tightening it is a tuning task.
+
+**Batches.** Trips with the same origin, destination and purpose that start within `BatchMergeTicks = 5` merge, up to `MaxBatchSize = 40`. A queue past `QueueOverflowPeople = 60` raises an overflow event. `PatienceTicks` is per transport blueprint; `GiveUpFactor = 2.5`.
+
+**Known from a 30-day run of the scripted 20-floor tower.** People are conserved and no value leaves its range. The single elevator bank is far too small: about 1,500 trips a work day time out in the queue. Daily income is about 59,400 against 17,000 of costs, so the tower is comfortably profitable with no effort. Invariant 7 (no snowball) is not tested yet. Both are for the M1 tuning pass.

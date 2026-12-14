@@ -1,0 +1,164 @@
+using System.Collections.Generic;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+
+namespace Game.Tests
+{
+    /// <summary>
+    /// The milestone 1 blueprint set, built in code. It must stay equal to the assets under
+    /// Assets/Data (BlueprintTests checks that in the editor); the assets are generated from this
+    /// by Tools/Headless/AssetGen until the CSV importer exists.
+    /// All numbers are untested starting values (Formulas.md).
+    /// </summary>
+    public static class TestBlueprints
+    {
+        public const string Lobby = "room.lobby";
+        public const string Office = "room.office_small";
+        public const string Apartment = "room.apartment_small";
+        public const string FoodCounter = "room.food_counter";
+        public const string Stairs = "transport.stairs";
+        public const string Elevator = "transport.elevator_standard";
+        public const string Resident = "cohort.resident";
+        public const string OfficeWorker = "cohort.office_worker";
+
+        public static BlueprintDatabase Build()
+        {
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), Balance());
+        }
+
+        /// <summary>The same set with enough money that tests can build freely.</summary>
+        public static BlueprintDatabase BuildRich()
+        {
+            BalanceDef balance = Balance();
+            balance.StartingBalance = 100000000000L;
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance);
+        }
+
+        public static List<RoomDef> Rooms()
+        {
+            var south = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } };
+            return new List<RoomDef>
+            {
+                new RoomDef
+                {
+                    Id = Lobby, DisplayNameKey = "room.lobby.name", Category = RoomCategory.Entrance,
+                    Width = 8, Depth = 4, Walkable = true, PlacementRules = PlacementRules.GroundOnly,
+                    BuildCost = 500000, BaseUpkeep = 5000, UpkeepIsFixed = true,
+                    ThroughputPerTick = 20, CatchmentWorkers = 60,
+                },
+                new RoomDef
+                {
+                    Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
+                    Width = 4, Depth = 3, Doors = new List<DoorDef>(south),
+                    BuildCost = 2000000, BaseUpkeep = 12000, BaseRent = 60000,
+                    CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12,
+                },
+                new RoomDef
+                {
+                    Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
+                    Width = 3, Depth = 3, Doors = new List<DoorDef>(south),
+                    BuildCost = 1200000, BaseUpkeep = 6000, BaseRent = 30000,
+                    CohortArchetypeId = Resident, OccupantCapacity = 3,
+                },
+                new RoomDef
+                {
+                    Id = FoodCounter, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
+                    Width = 3, Depth = 2, Doors = new List<DoorDef>(south),
+                    BuildCost = 1500000, BaseUpkeep = 10000, BaseRent = 45000,
+                    JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
+                    VisitPurpose = TripPurpose.ToFood,
+                },
+            };
+        }
+
+        public static List<TransportDef> Transports()
+        {
+            return new List<TransportDef>
+            {
+                new TransportDef
+                {
+                    Id = Stairs, DisplayNameKey = "transport.stairs.name", Kind = TransportKind.Stairs,
+                    Width = 1, MaxFloorsSpanned = 4, FlowPerTick = 6, TicksPerFloor = 2f, ComfortFloors = 2,
+                    BuildCostBase = 300000, BuildCostPerFloor = 100000, UpkeepBase = 2000, UpkeepPerFloor = 500,
+                },
+                new TransportDef
+                {
+                    Id = Elevator, DisplayNameKey = "transport.elevator_standard.name", Kind = TransportKind.Elevator,
+                    Width = 1, MaxFloorsSpanned = 30, MaxCars = 4, CarCapacity = 16, FloorsPerTick = 1f, StopTicks = 1f,
+                    BuildCostBase = 2000000, BuildCostPerFloor = 300000, BuildCostPerCar = 1000000,
+                    UpkeepBase = 20000, UpkeepPerFloor = 2000, UpkeepPerCar = 10000,
+                },
+            };
+        }
+
+        private static ScheduleCurveDef Curve(TripPurpose purpose, DayType dayType, params float[] hourAndRate)
+        {
+            var curve = new ScheduleCurveDef { Purpose = purpose, DayType = dayType };
+            for (int i = 0; i + 1 < hourAndRate.Length; i += 2) curve.HourlyRate[(int)hourAndRate[i]] = hourAndRate[i + 1];
+            return curve;
+        }
+
+        public static List<CohortArchetypeDef> Cohorts()
+        {
+            return new List<CohortArchetypeDef>
+            {
+                new CohortArchetypeDef
+                {
+                    Id = Resident, Role = CohortRole.Resident, WorkersPerOccupant = 0.6f,
+                    ComfortTripTicks = 20, MaxTripTicks = 60, PatienceTicks = 15,
+                    Schedules = new List<ScheduleCurveDef>
+                    {
+                        Curve(TripPurpose.ToWork, DayType.WorkDay, 6, 0.15f, 7, 0.45f, 8, 0.5f, 9, 0.3f),
+                        Curve(TripPurpose.ToHome, DayType.WorkDay, 16, 0.2f, 17, 0.5f, 18, 0.6f, 19, 0.5f, 20, 0.5f, 21, 0.5f, 22, 0.5f, 23, 0.5f),
+                        Curve(TripPurpose.ToFood, DayType.WorkDay, 19, 0.1f, 20, 0.1f),
+                        Curve(TripPurpose.ToWork, DayType.RestDay, 10, 0.1f, 11, 0.1f),
+                        Curve(TripPurpose.ToHome, DayType.RestDay, 14, 0.3f, 15, 0.4f, 16, 0.5f, 17, 0.5f, 18, 0.5f, 19, 0.5f, 20, 0.5f, 21, 0.5f, 22, 0.5f, 23, 0.5f),
+                        Curve(TripPurpose.ToFood, DayType.RestDay, 12, 0.15f, 13, 0.1f, 18, 0.15f, 19, 0.1f),
+                    },
+                },
+                new CohortArchetypeDef
+                {
+                    Id = OfficeWorker, Role = CohortRole.Worker, WorkersPerOccupant = 1f,
+                    ComfortTripTicks = 20, MaxTripTicks = 60, PatienceTicks = 15,
+                    Schedules = new List<ScheduleCurveDef>
+                    {
+                        Curve(TripPurpose.ToWork, DayType.WorkDay, 7, 0.3f, 8, 0.7f, 9, 0.8f, 10, 0.8f, 11, 0.5f),
+                        Curve(TripPurpose.ToHome, DayType.WorkDay, 16, 0.2f, 17, 0.6f, 18, 0.8f, 19, 0.9f, 20, 0.9f, 21, 0.9f, 22, 0.9f, 23, 0.9f),
+                        Curve(TripPurpose.ToFood, DayType.WorkDay, 12, 0.3f, 13, 0.2f),
+                    },
+                },
+            };
+        }
+
+        public static BalanceDef Balance()
+        {
+            return new BalanceDef
+            {
+                StartHour = 6, DaysPerWeek = 7, WorkDaysPerWeek = 5, DailyTickOfDay = 180,
+
+                BatchMergeTicks = 5, MaxBatchSize = 40, ShopTripScale = 20f, VisitTicks = 30,
+
+                WalkCellsPerTick = 8f, BoardTicksPerPerson = 0.05f, StopsPerRiderFactor = 0.5f,
+                WaitEmaTau = 30f, WaitStaleTicks = 20, GiveUpFactor = 2.5f, QueueOverflowPeople = 60,
+
+                TransferPenalty = 3f, RouteSwitchMargin = 0.15f, RouteRefreshTicks = 15, ExpectedStopsPerFloor = 0.25f,
+
+                SatisfactionCadenceTicks = 60, TripFailWeight = 1f, TripStatsTauDays = 2f, SatTauDown = 1.5f, SatTauUp = 3f,
+                SatWeightTrip = 3f, SatWeightRent = 1f, SatWeightStaff = 1f, SatWeightCustomer = 2f,
+                MoveOutThreshold = 0.35f, RecoverThreshold = 0.5f, MoveOutGraceDays = 5f, GrievanceRecoveryPerDay = 0.5f,
+                WarningShare = 0.3f, MoveInRatePerDay = 0.5f, MoveInDesirabilityFloor = 0.2f, MoveInJitter = 0.5f, NewTenantSatisfaction = 0.6f,
+                RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
+
+                aR1 = 1.2f, aW1 = 1.2f, OutsideLabourWeight = 0.6f, CommuterShare = 0.5f,
+                OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
+                OutsidePullHalfRooms = 30f, DemandTauDays = 2f,
+
+                FairRentFloor = 0.6f, FairRentCeiling = 1.4f, RentSliderMin = 0.5f, RentSliderMax = 2f, RentToleranceMax = 1.6f,
+
+                StartingBalance = 60000000, CorridorBuildCost = 20000, CorridorUpkeep = 200,
+                VacantUpkeepShare = 0.4f, StructuralBase = 100f, StructuralHeightScale = 60f, StructuralExponent = 1.6f,
+                CharterBase = 20000, CharterPerCell = 50f, DebtInterestPerDay = 0.002f, LedgerDetailDays = 30,
+            };
+        }
+    }
+}

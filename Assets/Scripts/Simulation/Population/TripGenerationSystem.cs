@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+using Game.Simulation.Tower;
+using Game.Simulation.Transport;
+
+namespace Game.Simulation.Population
+{
+    /// <summary>
+    /// Cohorts emit trip batches from their schedule curves through a fractional accumulator
+    /// (Formulas.md section 1). People who come from outside enter through an entrance and are
+    /// limited by its throughput. Also completes move-outs once a room's people have all left.
+    /// </summary>
+    internal sealed class TripGenerationSystem : ISimSystem
+    {
+        public string Name { get { return "TripGeneration"; } }
+
+        public void Run(TowerSim sim)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            if (rooms.Count == 0) return;
+
+            for (int i = rooms.Count - 1; i >= 0; i--)
+            {
+                RoomState room = rooms[i];
+                if (room.Occupancy == OccupancyState.MovingOut && room.Outside == room.OccupantCount && room.Visitors == 0)
+                    OccupancySystem.FinishMoveOut(sim, room);
+            }
+            for (int i = 0; i < sim.Entrances.Count; i++) sim.Entrances[i].ThroughputLeft = sim.Entrances[i].Def.ThroughputPerTick;
+
+            long tick = sim.State.Clock.Tick;
+            int hour = GameClock.Hour(tick);
+            DayType dayType = sim.CurrentDayType;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                CohortArchetypeDef cohort = room.Cohort;
+                if (cohort == null || room.Occupancy == OccupancyState.Vacant) continue;
+                if (room.Occupancy == OccupancyState.MovingOut)
+                {
+                    if (room.Present > 0) Emit(sim, room, TripPurpose.MoveOut, room.Present);
+                    continue;
+                }
+                List<ScheduleCurveDef> curves = cohort.Schedules;
+                for (int s = 0; s < curves.Count; s++)
+                {
+                    ScheduleCurveDef curve = curves[s];
+                    if (curve.DayType != dayType) continue;
+                    float rate = curve.HourlyRate[hour];
+                    if (rate <= 0f) continue;
+                    int available = StartsInRoom(cohort.Role, curve.Purpose) ? room.Present : room.Outside;
+                    if (available <= 0) continue;
+                    float acc = room.TripAccumulators[s] + available * rate / GameClock.TicksPerHour;
+                    int emit = Math.Min((int)acc, available);
+                    acc -= emit;
+                    if (emit > 0) acc += Emit(sim, room, curve.Purpose, emit);
+                    room.TripAccumulators[s] = Math.Min(acc, available);
+                }
+            }
+        }
+
+        /// <summary>Residents live in the room and work outside; workers live outside and work in the room.</summary>
+        private static bool StartsInRoom(CohortRole role, TripPurpose purpose)
+        {
+            if (purpose == TripPurpose.ToWork) return role == CohortRole.Resident;
+            if (purpose == TripPurpose.ToHome) return role == CohortRole.Worker;
+            return true;
+        }
+
+        /// <summary>Starts a trip for count people. Returns how many could not start yet because the entrance is at its throughput limit.</summary>
+        private static int Emit(TowerSim sim, RoomState room, TripPurpose purpose, int count)
+        {
+            if (purpose == TripPurpose.ToFood)
+            {
+                RouteEntry route;
+                RoomState shop = ChooseVisitRoom(sim, room, purpose, out route);
+                if (shop == null) return 0; // nowhere to go; not a failed trip
+                room.Present -= count;
+                Trips.Spawn(sim, room, room, shop, purpose, count, route.Legs);
+                return 0;
+            }
+
+            bool fromRoom = purpose == TripPurpose.MoveOut || StartsInRoom(room.Cohort.Role, purpose);
+            RouteEntry path;
+            RoomState entrance = Trips.BestEntrance(sim, room, fromRoom, out path);
+            if (entrance == null)
+            {
+                room.TripsFailed += count;
+                RoomState any = sim.Entrances.Count > 0 ? sim.Entrances[0] : null;
+                int anyId = any == null ? 0 : any.Id;
+                sim.Events.Raise(new TripFailed { OriginRoomId = fromRoom ? room.Id : anyId, DestinationRoomId = fromRoom ? anyId : room.Id, Count = count, Reason = TripFailReason.NoRoute });
+                return 0;
+            }
+            if (fromRoom)
+            {
+                room.Present -= count;
+                Trips.Spawn(sim, room, room, entrance, purpose, count, path.Legs);
+                return 0;
+            }
+            int pass = Math.Min(count, entrance.ThroughputLeft);
+            if (pass > 0)
+            {
+                entrance.ThroughputLeft -= pass;
+                room.Outside -= pass;
+                Trips.Spawn(sim, room, entrance, room, purpose, pass, path.Legs);
+            }
+            return count - pass;
+        }
+
+        /// <summary>Destination choice of Formulas.md section 1, with tier match and stock fulfilment at 1 until those systems exist.</summary>
+        private static RoomState ChooseVisitRoom(TowerSim sim, RoomState from, TripPurpose purpose, out RouteEntry bestRoute)
+        {
+            bestRoute = null;
+            RoomState best = null;
+            float bestAttract = 0f;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState r = rooms[i];
+                if (r.Def.VisitorCapacity <= 0 || r.Def.VisitPurpose != purpose || r.Occupancy != OccupancyState.Occupied || !r.Reachable) continue;
+                RouteEntry route = sim.Routes.Get(from, r);
+                if (!route.Found) continue;
+                float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity);
+                float attract = free / (1f + route.Cost / sim.Balance.ShopTripScale);
+                if (attract > bestAttract) { bestAttract = attract; best = r; bestRoute = route; }
+            }
+            return best;
+        }
+    }
+
+    /// <summary>Ends visits when their time is up: the visitors set off back to their own room.</summary>
+    internal sealed class VisitSystem : ISimSystem
+    {
+        public string Name { get { return "Visit"; } }
+
+        public void Run(TowerSim sim)
+        {
+            List<VisitState> visits = sim.State.Visits;
+            if (visits.Count == 0) return;
+            long tick = sim.State.Clock.Tick;
+            int write = 0;
+            int count = visits.Count;
+            for (int i = 0; i < count; i++)
+            {
+                VisitState v = visits[i];
+                if (v.LeaveTick > tick) { visits[write++] = v; continue; }
+                RoomState place = sim.RoomsById[v.RoomId];
+                RoomState cohort = sim.RoomsById[v.CohortRoomId];
+                RouteEntry route = sim.Routes.Get(place, cohort);
+                if (!route.Found)
+                {
+                    // No way home right now. They stay put and try again; nobody vanishes.
+                    v.LeaveTick = tick + sim.Balance.RouteRefreshTicks;
+                    visits[write++] = v;
+                    continue;
+                }
+                place.Visitors -= v.Count;
+                cohort.AtVisit -= v.Count;
+                Trips.Spawn(sim, cohort, place, cohort, TripPurpose.Return, v.Count, route.Legs);
+            }
+            // Spawn can append new visits (a return trip of zero length cannot, but keep them if it ever does).
+            for (int i = count; i < visits.Count; i++) visits[write++] = visits[i];
+            if (write < visits.Count) visits.RemoveRange(write, visits.Count - write);
+        }
+    }
+
+    /// <summary>Per-room satisfaction and its stored breakdown (Formulas.md 7.1 and 7.2, reduced to the factors milestone 1 has).</summary>
+    internal sealed class SatisfactionSystem : ISimSystem
+    {
+        public string Name { get { return "Satisfaction"; } }
+
+        public void Run(TowerSim sim)
+        {
+            BalanceDef balance = sim.Balance;
+            float dtDays = (float)balance.SatisfactionCadenceTicks / GameClock.TicksPerDay;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Occupancy != OccupancyState.Occupied) continue;
+                FoldTripStats(room, balance, dtDays);
+
+                RoomDef def = room.Def;
+                room.LastBreakdown.Clear();
+                if (room.Cohort != null)
+                {
+                    float trip = 1f;
+                    if (room.HasTripStats)
+                        trip = (1f - SimMath.Smoothstep(room.Cohort.ComfortTripTicks, room.Cohort.MaxTripTicks, room.AvgTripTicks)) *
+                               (1f - balance.TripFailWeight * room.FailedTripShare);
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Trip, Weight = balance.SatWeightTrip, Value = trip });
+                }
+                float fairRent = def.BaseRent * SimMath.Lerp(balance.FairRentFloor, balance.FairRentCeiling, room.Desirability);
+                float charged = def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category];
+                float rent = fairRent > 0f ? 1f - SimMath.Smoothstep(1f, balance.RentToleranceMax, charged / fairRent) : 1f;
+                room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Rent, Weight = balance.SatWeightRent, Value = rent });
+                if (def.Category == RoomCategory.Workplace && room.Cohort != null)
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Staff, Weight = balance.SatWeightStaff, Value = SimMath.Clamp01(room.Attendance) });
+                if (def.Category == RoomCategory.Commercial && def.ExpectedVisitsPerDay > 0)
+                {
+                    float customer = room.HasVisitStats ? SimMath.Clamp01((float)room.VisitsYesterday / def.ExpectedVisitsPerDay) : 1f;
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Customer, Weight = balance.SatWeightCustomer, Value = customer });
+                }
+
+                float sum = 0f, weights = 0f, worst = 0f;
+                FactorId top = FactorId.None;
+                for (int f = 0; f < room.LastBreakdown.Count; f++)
+                {
+                    FactorEntry e = room.LastBreakdown[f];
+                    sum += e.Weight * e.Value;
+                    weights += e.Weight;
+                    float loss = e.Weight * (1f - e.Value);
+                    if (loss > worst) { worst = loss; top = e.Factor; }
+                }
+                room.TopFactor = top;
+                float target = weights > 0f ? sum / weights : 1f;
+                float tau = target < room.Satisfaction ? balance.SatTauDown : balance.SatTauUp;
+                room.Satisfaction = SimMath.Clamp01(SimMath.Approach(room.Satisfaction, target, tau, dtDays));
+            }
+        }
+
+        private static void FoldTripStats(RoomState room, BalanceDef balance, float dtDays)
+        {
+            int trips = room.TripsCompleted + room.TripsFailed;
+            if (trips == 0) return;
+            float failShare = (float)room.TripsFailed / trips;
+            if (!room.HasTripStats)
+            {
+                room.HasTripStats = true;
+                room.FailedTripShare = failShare;
+                room.AvgTripTicks = room.TripsCompleted > 0 ? (float)room.TripTicksSum / room.TripsCompleted : 0f;
+            }
+            else
+            {
+                room.FailedTripShare = SimMath.Approach(room.FailedTripShare, failShare, balance.TripStatsTauDays, dtDays);
+                if (room.TripsCompleted > 0)
+                    room.AvgTripTicks = SimMath.Approach(room.AvgTripTicks, (float)room.TripTicksSum / room.TripsCompleted, balance.TripStatsTauDays, dtDays);
+            }
+            room.TripTicksSum = 0;
+            room.TripsCompleted = 0;
+            room.TripsFailed = 0;
+        }
+    }
+
+    /// <summary>
+    /// Daily: grievance with a grace period and hysteresis, warnings, move-out and move-in
+    /// (Formulas.md 7.3 and 7.4; anti-pattern D1). A tenant never leaves in one step: the cohort
+    /// walks out through an entrance, and the room is vacant when the last person has gone.
+    /// </summary>
+    internal sealed class OccupancySystem : ISimSystem
+    {
+        public string Name { get { return "Occupancy"; } }
+
+        public void Run(TowerSim sim)
+        {
+            BalanceDef balance = sim.Balance;
+            int day = sim.CurrentDay;
+            // The period that just ended is mostly the previous calendar day.
+            bool wasWorkDay = GameClock.DayTypeOf(Math.Max(0, day - 1), balance.DaysPerWeek, balance.WorkDaysPerWeek) == DayType.WorkDay;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                RoomDef def = room.Def;
+                if (room.Occupancy == OccupancyState.Occupied)
+                {
+                    room.VisitsYesterday = room.VisitsToday;
+                    room.VisitsToday = 0;
+                    room.HasVisitStats = true;
+                    if (room.Cohort != null && room.Cohort.Role == CohortRole.Worker && wasWorkDay && room.OccupantCount > 0)
+                        room.Attendance = (float)room.PeakPresentToday / room.OccupantCount;
+                    room.PeakPresentToday = room.Present;
+
+                    float grace = def.MoveOutGraceDays > 0f ? def.MoveOutGraceDays : balance.MoveOutGraceDays;
+                    if (room.Satisfaction < balance.MoveOutThreshold)
+                        room.Grievance += (balance.MoveOutThreshold - room.Satisfaction) / balance.MoveOutThreshold;
+                    else if (room.Satisfaction > balance.RecoverThreshold)
+                        room.Grievance = Math.Max(0f, room.Grievance - balance.GrievanceRecoveryPerDay);
+
+                    bool warn = room.Grievance >= balance.WarningShare * grace;
+                    if (warn && !room.WarningActive)
+                    {
+                        room.WarningActive = true;
+                        sim.Events.Raise(new RoomWarningRaised { RoomId = room.Id, TopFactor = room.TopFactor });
+                    }
+                    else if (!warn && room.WarningActive)
+                    {
+                        room.WarningActive = false;
+                        sim.Events.Raise(new RoomWarningCleared { RoomId = room.Id });
+                    }
+                    if (room.Grievance >= grace) BeginMoveOut(sim, room, room.TopFactor);
+                }
+                else if (room.Occupancy == OccupancyState.Vacant && room.Reachable && def.BaseRent > 0 && !room.DemolishWhenVacant)
+                {
+                    float demand = DemandFor(sim.State.Demand, def.Category);
+                    float rate = balance.MoveInRatePerDay * Math.Max(0f, demand) *
+                                 SimMath.Lerp(balance.MoveInDesirabilityFloor, 1f, room.Desirability);
+                    if (room.VacatedOnDay >= 0 && day - room.VacatedOnDay < balance.RelistDays) rate *= balance.RelistRateFactor;
+                    // Seeded jitter, so identical rooms do not all fill on the same day.
+                    if (rate > 0f) rate *= 1f + balance.MoveInJitter * (2f * SimRandom.NextFloat(ref sim.State.Rng.State) - 1f);
+                    room.MoveInProgress += rate;
+                    if (room.MoveInProgress >= 1f) MoveIn(sim, room);
+                }
+            }
+        }
+
+        private static float DemandFor(DemandState demand, RoomCategory category)
+        {
+            switch (category)
+            {
+                case RoomCategory.Residential: return demand.Residential;
+                case RoomCategory.Commercial: return demand.Commercial;
+                case RoomCategory.Workplace: return demand.Workplace;
+                default: return 0f;
+            }
+        }
+
+        /// <summary>New tenants start outside the tower and arrive through an entrance on their own schedule.</summary>
+        internal static void MoveIn(TowerSim sim, RoomState room)
+        {
+            room.MoveInProgress = 0f;
+            room.Occupancy = OccupancyState.Occupied;
+            room.OccupantCount = room.Cohort != null ? room.Def.OccupantCapacity : 0;
+            room.Outside = room.OccupantCount;
+            room.Present = 0;
+            room.Satisfaction = sim.Balance.NewTenantSatisfaction;
+            room.Grievance = 0f;
+            room.WarningActive = false;
+            room.HasTripStats = false;
+            room.HasVisitStats = false;
+            room.TripTicksSum = 0;
+            room.TripsCompleted = 0;
+            room.TripsFailed = 0;
+            room.Attendance = 1f;
+            room.PeakPresentToday = 0;
+            room.VisitsToday = 0;
+            room.TopFactor = FactorId.None;
+            for (int i = 0; i < room.TripAccumulators.Length; i++) room.TripAccumulators[i] = 0f;
+            sim.Events.Raise(new RoomOccupancyChanged { RoomId = room.Id, Old = OccupancyState.Vacant, New = OccupancyState.Occupied, Reason = FactorId.None });
+        }
+
+        internal static void BeginMoveOut(TowerSim sim, RoomState room, FactorId reason)
+        {
+            room.Occupancy = OccupancyState.MovingOut;
+            room.TopFactor = reason;
+            sim.Events.Raise(new RoomOccupancyChanged { RoomId = room.Id, Old = OccupancyState.Occupied, New = OccupancyState.MovingOut, Reason = reason });
+        }
+
+        internal static void FinishMoveOut(TowerSim sim, RoomState room)
+        {
+            room.Occupancy = OccupancyState.Vacant;
+            room.OccupantCount = 0;
+            room.Outside = 0;
+            room.MoveInProgress = 0f;
+            room.Grievance = 0f;
+            room.VacatedOnDay = sim.CurrentDay;
+            if (room.WarningActive)
+            {
+                room.WarningActive = false;
+                sim.Events.Raise(new RoomWarningCleared { RoomId = room.Id });
+            }
+            // LastBreakdown and TopFactor are kept so the vacant room still shows why the tenant left.
+            sim.Events.Raise(new RoomOccupancyChanged { RoomId = room.Id, Old = OccupancyState.MovingOut, New = OccupancyState.Vacant, Reason = room.TopFactor });
+            if (!room.DemolishWhenVacant) return;
+            room.DemolishWhenVacant = false;
+            TowerGrid grid = sim.Grid;
+            for (int r = 0; r < room.Depth; r++)
+                for (int c = 0; c < room.Width; c++)
+                {
+                    int column = room.Column + c, row = room.Row + r;
+                    if (room.Floor >= 0 && room.Floor < grid.MaxFloor && grid.Kind[grid.Index(column, row, room.Floor + 1)] != CellKind.Empty) return;
+                    if (room.Floor <= 0 && room.Floor > grid.MinFloor && grid.Kind[grid.Index(column, row, room.Floor - 1)] != CellKind.Empty) return;
+                }
+            BuildRules.RemoveRoom(sim, room);
+        }
+    }
+}

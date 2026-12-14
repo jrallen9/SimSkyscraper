@@ -15,7 +15,8 @@ These need an owner decision before the task that cites them can start. Everythi
 |---|---|---|
 | B1 | Decided: C# on Unity 6.7 LTS (OD-01) | Nothing |
 | B2 | Decided: layout accepted (OD-05) | Nothing |
-| B3 | OD-04: confirm the licence before third-party code or contributors are added | S1-02 (CI may add actions and packages) |
+| B3 | OD-04: confirm the licence before third-party code or contributors are added | Turning on the GameCI jobs in S1-02. The headless job already uses GitHub's own actions and NUnit as a test-only dependency; nothing third-party ships in the game |
+| B6 | Install Unity Hub and editor 6000.7.0f1 on the development PC and sign in (no Unity was found there on 14 December 2026) | The rest of S1-01, the GameCI half of S1-02, S1-10 |
 | B4 | Decided: floors are 2D grids several rooms deep (OD-07). The sub-decisions proceed on their proposals | Nothing |
 | B5 | OD-03: title decided as SimSkyscraper. README reworded to "Futuristic Reimagining". Still open: get the title checked (owner) | Nothing technical; do before the repo is made public |
 
@@ -23,7 +24,7 @@ These need an owner decision before the task that cites them can start. Everythi
 
 ### S1-01. Create the Unity project and assemblies
 
-Status: Blocked (B1, B2)
+Status: In progress (B6). Done without the editor: folder layout, five assembly definitions, `.gitignore`, `.gitattributes`, three scene files, hand-written `.meta` files, the architecture test, and the editor version pinned to `6000.7.0f1` in `ProjectSettings/ProjectVersion.txt`. Not done: opening the project, package install and project settings (run **Game > Setup > Apply Project Setup**, see [BuildAndRelease.md](../03_Workflows/BuildAndRelease.md)), and the "no errors or warnings in the console" check. Nothing here has been imported by Unity yet.
 
 - Create the project at the repo root with the decided editor version, URP, UI Toolkit, Input System and the Test Framework.
 - Create the folder layout and the five assembly definitions from OD-05. Root namespace `Game`.
@@ -41,7 +42,7 @@ Context: [SystemMap.md](../01_Architecture/SystemMap.md) section 1, [AntiPattern
 
 ### S1-02. Continuous integration
 
-Status: Todo (after S1-01; B3)
+Status: In progress (B3, B6). A headless job runs the simulation tests with the .NET SDK on every push and pull request. GameCI has no image for `6000.7.0f1` yet (checked 14 December 2026; newest found `6000.6.7f1`), so the GameCI EditMode and Windows build jobs are written but switched off behind the repository variable `UNITY_CI_ENABLED`, and have never run. No workaround was chosen; waiting for the image is the default.
 
 - GitHub Actions workflow using GameCI: run EditMode tests on every push and pull request; build a Windows player on the main branch.
 - Confirm GameCI has an image for the pinned editor version. If not, report back before choosing a workaround (OD-01).
@@ -56,7 +57,7 @@ Context: CLAUDE.md "Build Lifecycle Tasks".
 
 ### S1-03. Tick core
 
-Status: Todo (after S1-01)
+Status: Done in the headless build (62 tests). Not yet run in the Unity Test Runner (B6).
 
 - `TowerSim` root with `Tick()`. `GameClock` (tick, minute, hour, day, day type). System scheduler with fixed order, cadence and offset.
 - Command queue (applied at tick start, accepted or rejected with reason code). Event bus (queued in tick, delivered after).
@@ -74,7 +75,7 @@ Context: [ADR001](../01_Architecture/ADRs/ADR001_DeterministicTickSimulation.md)
 
 ### S1-04. Blueprint definitions for the slice
 
-Status: Todo (after S1-03)
+Status: Done in the headless build. Assets under `Assets/Data` are generated from the in-code set by `Tools/Headless/AssetGen`; the test that compares assets with code runs only in the editor and has not run yet (B6).
 
 - Plain definition types `RoomDef`, `TransportDef`, `CohortArchetypeDef`, `BalanceDef` and a `BlueprintDatabase` keyed by string ID, with only the fields M1 uses.
 - Matching ScriptableObject classes and a bake function. No CSV importer yet.
@@ -91,7 +92,7 @@ Context: [DataSchemas.md](../01_Architecture/DataSchemas.md) section 1, [ADR005]
 
 ### S1-05. Tower grid and placement commands
 
-Status: Todo (after S1-04)
+Status: Done in the headless build. Not yet run in the Unity Test Runner (B6).
 
 - Grid with `(column, row, floor)` cells. `PlaceRoom` (with rotation), `PlaceCorridor`, `PlaceTransport`, `Demolish` commands with validation: in bounds, cells free, support below (no floating rooms), placement flags. A room is flagged unreachable unless a door touches a walkable cell.
 - Validation exposed as a read-only query for previews.
@@ -108,7 +109,7 @@ Context: [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md), AntiPatterns A6.
 
 ### S1-06. Transport graph, reachability and routing
 
-Status: Todo (after S1-05)
+Status: Done in the headless build. Not yet run in the Unity Test Runner (B6).
 
 - Graph of floor regions and the lobby entrance, with walk, stairs and elevator edges. Reachability flag per room. Shortest-cost routing with a route cache and dirty invalidation.
 
@@ -122,7 +123,7 @@ Context: [ADR004](../01_Architecture/ADRs/ADR004_TransportGraph.md), [Formulas.m
 
 ### S1-07. Cohorts, trip generation and elevator simulation
 
-Status: Todo (after S1-06)
+Status: Done in the headless build. The measured wait is within 50 percent of the section 2 estimate, not closer; see Formulas section 15. Not yet run in the Unity Test Runner (B6).
 
 - Cohorts on occupied rooms. Schedule-driven trip batches for work, home and food, plus outside commuters at the lobby. Batch merge and split.
 - Stairs flow limit. Elevator cars with capacity, speed, stop time, queues and automatic dispatch (OD-18). Measured wait average. Patience, reroute, give-up and `TripFailed`.
@@ -138,7 +139,7 @@ Context: [ADR002](../01_Architecture/ADRs/ADR002_CohortAgentsAndTripBatches.md),
 
 ### S1-08. Economy and occupancy, reduced
 
-Status: Todo (after S1-07)
+Status: Done in the headless build, with the weights in Formulas section 15. Constants are untuned: the scripted 20-floor tower has too few elevators and is strongly profitable. Not yet run in the Unity Test Runner (B6).
 
 - Integer-money ledger with categories. Build cost, daily rent with one slider per category, room and transport upkeep, structural upkeep, charter fee.
 - Satisfaction from trip, rent, staff or customer factors with the stored breakdown. Grievance, warning, move-out with grace; move-in from a simplified demand value (job balance plus outside pull only).
@@ -155,7 +156,7 @@ Context: Formulas sections 7, 8 (reduced), 9, 10; AntiPatterns D1, D4, D5.
 
 ### S1-09. Minimal save and load
 
-Status: Todo (after S1-08)
+Status: Done in the headless build. JSON is written and read by a small reader and writer inside the simulation assembly (ADR006). Not yet run in the Unity Test Runner (B6).
 
 - Serialize `TowerState` with a header (format version 1, game version). Rebuild derived data on load. Choose the JSON library and record it in ADR006 (OD-21).
 
@@ -169,7 +170,7 @@ Context: [ADR006](../01_Architecture/ADRs/ADR006_SaveModel.md), DataSchemas sect
 
 ### S1-10. First on-screen tower
 
-Status: Todo
+Status: Blocked (B6)
 
 - `SimulationRunner` with pause, 1x, 2x, 4x. Orthographic isometric camera with pan, zoom, four fixed rotations and floor selection that hides the floors above.
 - Greybox room and transport views built from events and rebuilt from state on load. Elevator cars and a pooled sample of pedestrians drawn from live batches.
