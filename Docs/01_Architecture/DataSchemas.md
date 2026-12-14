@@ -223,3 +223,43 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 - `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`.
 - `GameVersion` is the build's semantic version.
 - `BlueprintHash` is a hash of all baked definitions. A mismatch on load is allowed (balance changes are normal) and is logged; it is included in crash reports.
+
+## 4. Save data as built (format version 1, sprint 1)
+
+Section 2 is the target shape. This is what format version 1 contains. The source of truth is `Assets/Scripts/Simulation/Core/TowerState.cs`: every public field is saved and hashed, every `[NonSerialized]` field is derived and rebuilt on load.
+
+File: gzip of `{ "Header": {…}, "State": {…} }`. `Header` is as in section 2. `State` is `TowerState`:
+
+| Field | Notes |
+|---|---|
+| `Clock.Tick` | Day, hour and day type are computed from the tick |
+| `Rng.State` | 64-bit generator state |
+| `Grid` | `Columns`, `Rows`, `MinFloor`, `MaxFloor` |
+| `NextRoomId`, `NextTransportId`, `NextBatchId`, `NextCommandId` | IDs are never reused |
+| `Rooms` | Below |
+| `CorridorCells` | Cell indices of corridor cells; corridors are not rooms |
+| `Transports`, `Batches` | Below |
+| `Visits` | People currently inside a food or shop room: `RoomId`, `CohortRoomId`, `Count`, `LeaveTick` |
+| `Economy` | `Balance`, `RentSliders` (one per room category), `LedgerDays` |
+| `Demand` | `Residential`, `Commercial`, `Workplace` |
+| `PendingCommands` | Commands queued but not yet applied |
+
+Not in version 1: `Logistics`, `Utilities`, `Progression`, solvency state.
+
+**RoomState.** `Id`, `BlueprintId`, `Column`, `Row`, `Floor`, `Rotation`, `BuiltOnDay`, `Occupancy`, `Reachable`, `DemolishWhenVacant`, `OccupantCount`, `Present`, `Outside`, `AtVisit`, `Visitors`, `TripAccumulators`, `MoveInProgress`, `VacatedOnDay`, `Grievance`, `WarningActive`, `Satisfaction`, `Desirability`, `LastBreakdown`, `TopFactor`, the trip statistics (`TripTicksSum`, `TripsCompleted`, `TripsFailed`, `HasTripStats`, `AvgTripTicks`, `FailedTripShare`) and the attendance and visit statistics (`PeakPresentToday`, `Attendance`, `VisitsToday`, `VisitsYesterday`, `HasVisitStats`).
+
+- `Occupancy` is `Vacant`, `Occupied` or `MovingOut`. Reachability is the separate `Reachable` flag, so an occupied room that loses its route stays occupied and its tenants complain, rather than changing state.
+- `PeopleAway` from section 2.1 is replaced by counts of where the occupants are: `Present` in the room, `Outside` the tower, `AtVisit` in another room. The rest are in batches. The conservation check is `OccupantCount = Present + Outside + AtVisit + people in this room's batches`.
+- `Visitors` is other rooms' people currently inside this room.
+- `TenantTier`, `TierProgressDays`, `Wear` and `Stock` are not in version 1.
+
+**TransportState.** `Id`, `BlueprintId`, `Column`, `Row`, `BottomFloor`, `TopFloor`, `CarCount`, `Closing`, `Cars`, `Queues`, `Climbers`.
+
+- `CarState`: `Position` (floor, fractional), `Direction`, `StopTicksLeft`, `HasTarget`, `TargetFloor`, `TargetDirection`, `Riders` (batch IDs), `RiderCount`.
+- `QueueState`, one per floor and direction: `Entries` (`BatchId`, `EnqueuedTick`, in arrival order), `People`, `WaitEma`, `LastEmaTick`, `LastBoardTick`, `RoutingWait` (the snapshot routing uses), `ClaimCar` (the car answering the call, or -1), `Overflowing`. The measured wait lives here rather than in a separate `WaitEma` list.
+- `Climbers`: batches on stairs, `BatchId` and `TicksLeft`.
+- `ServedFloors` is not in version 1; an elevator serves every floor in its range.
+
+**BatchState.** `Id`, `Count`, `CohortRoomId` (whose people these are), `OriginRoomId`, `DestinationRoomId`, `Purpose`, `Returning`, `Legs`, `LegIndex`, `LegProgressTicks`, `Phase`, `Column`, `Row`, `Floor`, `StartedTick`, `QueueEnterTick`, `TriedReroute`, `NeedsReplan`. A leg is `Kind` (walk or ride), `TransportId`, `FromFloor`, `ToFloor`, `ToColumn`, `ToRow`, `Ticks`.
+
+**LedgerDay.** `Day`, `StartBalance`, `Amounts` (one whole-unit total per `LedgerCategory`). The balance at the end of a day equals `StartBalance` plus the sum of `Amounts`; a test checks it. Days older than `LedgerDetailDays` are dropped; monthly roll-up is not built yet.

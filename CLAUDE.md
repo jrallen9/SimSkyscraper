@@ -7,7 +7,7 @@ Players will construct businesses, offices, research and civil administration, e
 The theme of the game is a space science fiction space opera blended with hard sci-fi realism to allow for expimental technologies and systems in the near future (100-200 years from present day)
 
 ## Tech Stack
-- **Engine:** Unity 6.6 (GDScript)
+- **Engine:** Unity 6.7 LTS, editor 6000.7.0f1 (C#)
 - **UI:** Unity UI Toolkit
 - **Data:** JSON resource files
 - **Audio:** Unity Built-in Audio System
