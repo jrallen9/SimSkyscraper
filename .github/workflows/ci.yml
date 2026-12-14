@@ -13,6 +13,7 @@ permissions:
   contents: read
   checks: write
 
+# This repository uses SHA-256 object IDs. actions/checkout before v7 cannot check it out.
 jobs:
   # Compiles Assets/Scripts/Simulation with the plain .NET SDK against stub Unity types and runs the
   # same NUnit tests the Unity Test Runner runs. Needs no Unity licence.
@@ -20,7 +21,7 @@ jobs:
     name: Simulation tests (headless)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -43,7 +44,7 @@ jobs:
     outputs:
       version: ${{ steps.read.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: read
         run: |
           echo "version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
@@ -57,7 +58,7 @@ jobs:
     if: vars.UNITY_CI_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/cache@v4
         with:
           path: Library
@@ -80,7 +81,7 @@ jobs:
     if: vars.UNITY_CI_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/cache@v4
         with:
           path: Library
