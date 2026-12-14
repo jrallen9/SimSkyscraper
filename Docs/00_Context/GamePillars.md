@@ -2,7 +2,7 @@
 
 Status: first draft for owner review. Source of directives: `CLAUDE.md`. Anything marked **(OD-nn)** depends on an entry in [OpenDecisions.md](OpenDecisions.md); this doc proceeds on the recommended option there and nothing marked that way is final.
 
-The game has no confirmed title (OD-03). These docs call it "the game" and "the tower".
+The title is SimSkyscraper (OD-03, decided). These docs mostly say "the game" and "the tower".
 
 ## What the game is
 
@@ -14,7 +14,7 @@ It is an original game in the tower-sim genre. It does not recreate any existing
 
 ## Core fantasy
 
-You are the operator of a vertical city. You see the whole machine at once, cut open, and every part of it is yours to arrange. When the morning rush clears the lobby in good order because of where you put the express elevators, that is the game.
+You are the operator of a vertical city. You see the whole machine at once, can open any floor, and every part of it is yours to arrange. When the morning rush clears the lobby in good order because of where you put the express elevators, that is the game.
 
 Three feelings the game must deliver:
 
@@ -50,7 +50,7 @@ Nothing in this loop needs a menu deeper than two levels.
 
 ### 1. Circulation is the game
 
-The transport network (walkable floor spans, stairs, escalators, elevators, lobbies, garages, transit stations, docking ports) is the tower's circulatory system. It carries people, goods and service coverage. A room that cannot be reached does not function. Congestion throttles commutes, customer visits and deliveries, and all three feed money and satisfaction.
+The transport network (corridors, stairs, escalators, elevators, lobbies, garages, transit stations, docking ports) is the tower's circulatory system. It carries people, goods and service coverage. A room that cannot be reached does not function. Congestion throttles commutes, customer visits and deliveries, and all three feed money and satisfaction.
 
 This is the tower translation of CLAUDE.md's road rule ("every building should validate road access; congestion throttles deliveries and commutes").
 
@@ -101,7 +101,7 @@ CLAUDE.md's "Game Design Context" is written for a city builder. This is how eac
 
 | CLAUDE.md principle | Tower equivalent | Notes |
 |---|---|---|
-| Roads as the circulatory system; road access | Transport network of walkable floor spans plus vertical links; every room needs a route to an entrance | Obvious mapping |
+| Roads as the circulatory system; road access | Transport network of walkable floor regions plus vertical links; every room needs a route to an entrance | Obvious mapping |
 | Roads carry power, water and services | People, goods and service reach travel the transport network. Power, water and waste use utility risers and plant rooms, not elevators | Design choice, OD-15 |
 | RCI interdependence | Residential, Commercial, Workplace demand loop, with outside commuters and visitors arriving through entrances | Design choice, OD-13 |
 | Service radius (travel time along roads) and capacity | Service reach measured as travel time through the transport network, plus a throughput cap per facility | Obvious mapping |
@@ -111,9 +111,9 @@ CLAUDE.md's "Game Design Context" is written for a city builder. This is how eac
 | Taxes as sliders | Rent sliders per room category and a levy on in-tower commerce | Design choice, OD-12 |
 | Power blackouts, water shortages, overflowing landfills | Power, water and waste as capacity pools with buffers and rationing | Design choice, OD-15 |
 | Maintenance debt traps (universities, docking bay, maglev depots) | High fixed upkeep on top-tier civic and transport rooms: university, docking port, transit station | Obvious mapping |
-| Data map modes | Overlays drawn on the tower cutaway from simulation arrays | Depends on view, OD-07 |
+| Data map modes | Overlays drawn on the selected floor's plan from simulation arrays, with a per-floor summary on the whole-tower view | Follows OD-07 |
 | Abstract agents; 50,000-population city | Cohorts per room and trip batches; target tower scale is a separate budget | Design choice, OD-08 |
-| Dirty chunks for road edits | Dirty floor spans and transport components, recomputed when a build action commits | Obvious mapping |
+| Dirty chunks for road edits | Dirty floor regions and transport components, recomputed when a build action commits | Obvious mapping |
 | Aging infrastructure, land scarcity in late game | Wear, structural upkeep that grows with height, shaft space competing with rentable space | Obvious mapping |
 
 ## Out of scope for 1.0
@@ -128,4 +128,4 @@ CLAUDE.md's "Game Design Context" is written for a city builder. This is how eac
 - Mod tools and Steam Workshop. The data pipeline should not block them later (OD-06).
 - Console and mobile ports.
 - Story campaign with characters and dialogue. Scenarios with goals are in scope (OD-11).
-- Linux as a supported release platform, unless the owner decides otherwise (OD-02).
+- Linux as a release platform (OD-02, decided: Windows and macOS).

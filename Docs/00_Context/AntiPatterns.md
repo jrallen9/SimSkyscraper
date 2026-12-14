@@ -90,7 +90,7 @@ Where the original is written in city terms (roads, tiles, cities), the tower re
 
 **Forbidden:** rebuilding the whole transport graph or re-running every route when the player places one room or drags a corridor across twenty cells.
 
-**Instead:** edits mark the affected floor spans and transport components dirty. Recalculation runs once when the build action commits (mouse release or confirm), and only for dirty parts.
+**Instead:** edits mark the affected floor regions and transport components dirty. Recalculation runs once when the build action commits (mouse release or confirm), and only for dirty parts.
 
 ### A7. Balance data in code or prefabs
 

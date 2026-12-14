@@ -32,7 +32,7 @@ Ordering principles:
 
 - Unity project, assemblies, CI running EditMode tests on every push.
 - Tick core: clock, scheduler, commands, events, speed control.
-- Tower grid and placement with validation and preview. Cutaway view and camera (OD-07).
+- Tower grid and placement with validation and preview. Floors are 2D grids several rooms deep, with corridor cells and room doors; isometric camera with a floor-selection view (OD-07).
 - Four room types: lobby (the entrance), office, apartment, food shop. Two transport types: stairs and one standard elevator. No drawn corridors (see ADR003).
 - Transport graph, reachability, routing, queues, simulated elevator cars.
 - Cohorts and trip batches for home to work and to food, on a work-day schedule, with outside commuters through the lobby.
@@ -49,7 +49,7 @@ Ordering principles:
 - The EditMode stress test runs 10,000 ticks on a scripted tower with invariants 1, 2, 3 and 5 of Formulas.md section 14 passing.
 - No type from outside `UnityEngine.CoreModule` is referenced by `Game.Simulation`; the enforcement test passes.
 - Playtest with at least five people who are not on the project: most keep playing past the handout's goal unprompted, and most can say in their own words why a tenant left. If not, the milestone repeats with changes; later milestones do not start.
-- Decisions recorded for OD-01, OD-05, OD-07, OD-17 and OD-18, informed by the prototype.
+- Decisions recorded for OD-17, OD-18 and the OD-07 sub-decisions (view method, plate size, corridor rule), informed by the prototype.
 
 **Deferred.** Desirability and nuisance, tenant tiers, services, goods, utilities, research, policies, escalators, garages, transit, docking port, save migration, CSV importer (blueprints are hand-made assets or in-code for this milestone), production art, audio, tutorial, localization, macOS build.
 
@@ -171,7 +171,7 @@ Ordering principles:
 **Scope.**
 
 - Performance to the OD-08 budgets on the minimum-spec machine: tick time, frame time, allocations, load and save time. Threading only if measurements require it (OD-21).
-- Platform builds for the decided platforms (OD-02). Steam integration: cloud saves, achievements, rich presence as chosen.
+- Platform builds for the decided platforms (OD-02). Windows and macOS are decided. Steam integration: cloud saves, achievements, rich presence as chosen.
 - Crash and exception reporting with save snapshot attached (vendor per OD-22).
 - Build pipeline complete: one-click build, CI builds on tags, automated upload to Steam branches, strip checks. `BuildAndRelease.md` written.
 - Save migration proven across every fixture. Autosave and corruption recovery.
@@ -224,4 +224,4 @@ Ordering principles:
 - A patch can go from fix to public branch through the testing branch with the automated pipeline.
 - A 1.0 fixture save is archived.
 
-**Deferred to post-1.0.** Deeper space layer and off-map contracts, larger tower scale, mod support, native Linux if not already chosen, new settings (OD-19 options B and C), elevator scheduling depth if not already in.
+**Deferred to post-1.0.** Deeper space layer and off-map contracts, larger tower scale, mod support, native Linux, new settings (OD-19 options B and C), elevator scheduling depth if not already in.

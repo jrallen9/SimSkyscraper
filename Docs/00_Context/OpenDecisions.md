@@ -2,13 +2,15 @@
 
 Every choice that `CLAUDE.md` leaves open, ambiguous or self-contradictory, plus design choices that came out of translating its city-builder principles to a tower. Each entry has options, a recommendation and the reason. The other planning docs proceed on the recommended option and point back here with the entry ID, so nothing is decided silently.
 
-Nothing here is decided until the owner says so. When an entry is decided, record the decision in the entry, update the docs that cite it, and write or update an ADR if it is technical.
+Nothing here is decided until the owner says so. Entries the owner has ruled on carry a **Decided** line under the heading; the options and reasoning are kept as the record. Decided so far: OD-01, OD-02, OD-03, OD-05, OD-07. When an entry is decided, record the decision in the entry, update the docs that cite it, and write or update an ADR if it is technical.
 
 Entries are numbered for reference, not ranked. The suggested order to decide them is at the end.
 
 ---
 
 ## OD-01. Engine version and scripting language
+
+**Decided (owner, 14 December 2026): C# on Unity 6.7 LTS.** Still to do when the project is created: pin the exact 6000.7 patch and confirm GameCI has an image for it.
 
 **Issue.** CLAUDE.md's tech stack says "Unity 6.6 (GDScript)". GDScript is the Godot engine's language. Unity uses C#, and the rest of CLAUDE.md assumes C# throughout (asmdefs, MonoBehaviour, ScriptableObject, "Pure C#").
 
@@ -31,6 +33,8 @@ Entries are numbered for reference, not ranked. The suggested order to decide th
 
 ## OD-02. Target platforms
 
+**Decided (owner, 14 December 2026): the game ships on Windows and macOS.** Linux is not a release platform. Still open: Windows 11 only or Windows 10 as well, and Apple Silicon only or Intel too.
+
 **Issue.** CLAUDE.md says Windows, Linux and macOS. The project's stated goal elsewhere says Windows 11 and macOS only.
 
 **Options.**
@@ -45,6 +49,8 @@ Entries are numbered for reference, not ranked. The suggested order to decide th
 
 ## OD-03. Title, trademark and "remake" framing
 
+**Decided (owner, 14 December 2026): the title is SimSkyscraper** (option B). The docs now use it. Two points below were not ruled on and stay open: a legal check of the "Sim" prefix before the store page goes public, and rewording the "Modern Remake" line in `README.md`.
+
 **Issue.** Three linked problems.
 
 1. CLAUDE.md calls it the "SkyScraper project"; the repository is "SimSkyscraper".
@@ -57,7 +63,7 @@ Entries are numbered for reference, not ranked. The suggested order to decide th
 - B. Keep "SimSkyscraper" as the shipping title.
 - C. Use "SkyScraper" as the title. It is generic and hard to protect or search for.
 
-**Recommendation: A.** The code and docs written in this phase use no title at all. The README and CLAUDE.md were not modified in this phase by instruction; rewording them is an owner action.
+**Recommendation at the time: A.** The README and CLAUDE.md were not modified in this phase by instruction; rewording them is an owner action.
 
 ---
 
@@ -80,6 +86,8 @@ Selling GPL software is allowed, but the licence requires offering source to rec
 ---
 
 ## OD-05. Project layout
+
+**Decided (owner, 14 December 2026): the layout below is accepted,** including the five assembly definitions and everything Unity compiles under `Assets/`.
 
 **Issue.** CLAUDE.md's layout tree is ambiguous:
 
@@ -169,6 +177,21 @@ Rules that make it work:
 
 ## OD-07. View, camera and floor-plate depth
 
+**Decided (owner, 14 December 2026): isometric, with floors several rooms deep. Each floor is a 2D grid.** This is neither option A nor the first-milestone recommendation below; it is closest to option C's grid with the whole-tower isometric view kept. [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md) is rewritten for it.
+
+What the decision opens, each with a proposal the docs proceed on until the owner rules:
+
+| Sub-decision | Proposal |
+|---|---|
+| Seeing inside a deep floor | Whole tower visible from outside when zoomed out; selecting a floor hides the floors above it and shows that floor's plan. Test in the milestone 1 camera prototype |
+| Camera rotation | Four fixed 90-degree views, orthographic |
+| Floor-plate size | Fixed maximum footprint per save, proposed 64 columns by 32 rows; the player builds the plate out cell by cell inside it |
+| Movement on a floor | Explicit corridor cells. A room works only if one of its door cells touches a corridor, lobby or transport cell. Without this a room in the middle of a deep floor has no defined way in |
+| Exterior cells | Cells on the plate edge count as having a window; this feeds desirability |
+| Overlays | Drawn per floor on the selected floor's plan, plus a per-floor summary colour on the whole-tower view |
+
+Cost to note: art, routing and UI all grow compared with a one-room-deep tower, and the scale numbers in OD-08 need restating for a deep plate.
+
 **Issue.** 3D isometric is fixed. How the player sees inside the tower is not, and it decides the grid, the art pipeline and the overlays. CLAUDE.md also says placement is "grid/tile-based like Satisfactory", which suggests a full 3D grid but does not say so.
 
 **Options.**
@@ -190,6 +213,8 @@ Depends on this: [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md), overlay 
 **Issue.** CLAUDE.md's numbers are for a city (50,000 citizens, a "50,000-population benchmark city"). A tower needs its own targets: floors, width, rooms, population, elevator count, and the machine they must run on.
 
 **Options.**
+
+Note: these options were written for a one-room-deep tower. With the OD-07 decision the width figure becomes a floor plate (proposed 64 by 32 cells); room and population counts need restating once the milestone 1 prototype shows how much of a plate players fill.
 
 - A. Mid scale: about 120 floors above ground and 10 below, about 200 columns wide, about 5,000 rooms, about 20,000 people associated with the tower (residents, workers and peak visitors), about 80 elevator shafts.
 - B. Megastructure scale: 300 or more floors, 50,000 or more people. Fits the setting; multiplies art, routing and UI cost.
@@ -433,7 +458,7 @@ Small contradictions in CLAUDE.md that need a one-line ruling each.
 
 ## Suggested order of decision
 
-Most blocking first. The first five block creating the Unity project or writing any public text.
+Most blocking first. OD-01, OD-02, OD-03, OD-05 and OD-07 are decided; they stay in the list for reference.
 
 1. OD-01 Engine version and language
 2. OD-07 View, camera and floor-plate depth

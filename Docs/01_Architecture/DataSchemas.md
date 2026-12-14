@@ -27,7 +27,8 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `Id` | string | `room.*` |
 | `DisplayNameKey` | string | Localization key |
 | `Category` | enum | `Residential`, `Commercial`, `Workplace`, `Civic`, `Infrastructure`, `Entrance` (OD-13) |
-| `Width`, `Height` | int | Footprint in cells; depth is 1 (OD-07) |
+| `Width`, `Depth`, `Height` | int | Footprint in cells on the floor grid, and floors tall (OD-07) |
+| `Doors` | list | Door cells on the footprint edge with a facing; at least one must touch a walkable cell |
 | `PlacementRules` | flags | `GroundOnly`, `BelowGroundOnly`, `TopOnly`, `MinFloor`, `MaxFloor`, `NeedsExteriorCell` |
 | `MinFloor`, `MaxFloor` | int | Used when the matching flag is set |
 | `BuildCost` | money | |
@@ -133,7 +134,7 @@ The importer and the pre-build check fail on: duplicate or missing IDs, referenc
 
 ## 2. Save data
 
-Top-level JSON object. Derived data (floor spans, graph, routes, overlay caches) is not saved.
+Top-level JSON object. Derived data (floor regions, graph, routes, overlay caches) is not saved.
 
 ```json
 {
@@ -147,7 +148,7 @@ Top-level JSON object. Derived data (floor spans, graph, routes, overlay caches)
   },
   "Clock":   { "Tick": 17280, "DayType": "WorkDay" },
   "Rng":     { "State": "…" },
-  "Grid":    { "Columns": 200, "MinFloor": -10, "MaxFloor": 120, "Depth": 1 },
+  "Grid":    { "Columns": 64, "Rows": 32, "MinFloor": -10, "MaxFloor": 120 },
   "Rooms":   [ /* RoomState */ ],
   "Transports": [ /* TransportState */ ],
   "Batches": [ /* TripBatchState */ ],
@@ -168,7 +169,8 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 |---|---|---|
 | `Id` | int | Unique within the save, never reused |
 | `BlueprintId` | string | |
-| `Column`, `Floor`, `Depth` | int | Lower-left cell; `Depth` is 0 (OD-07) |
+| `Column`, `Row`, `Floor` | int | Origin cell (OD-07) |
+| `Rotation` | int | 0 to 3, quarter turns |
 | `BuiltOnDay` | int | |
 | `Occupancy` | enum | `Vacant`, `Occupied`, `Unreachable`, `Closed` |
 | `OccupantCount` | int | |

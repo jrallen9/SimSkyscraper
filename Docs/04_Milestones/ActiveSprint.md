@@ -13,11 +13,11 @@ These need an owner decision before the task that cites them can start. Everythi
 
 | ID | Decision | Blocks |
 |---|---|---|
-| B1 | OD-01: confirm C# and the Unity version | S1-01 |
-| B2 | OD-05: confirm the folder and assembly layout | S1-01 |
+| B1 | Decided: C# on Unity 6.7 LTS (OD-01) | Nothing |
+| B2 | Decided: layout accepted (OD-05) | Nothing |
 | B3 | OD-04: confirm the licence before third-party code or contributors are added | S1-02 (CI may add actions and packages) |
-| B4 | OD-07: confirm cutaway slab as the starting view for the prototype | S1-10 |
-| B5 | OD-03: reword README and CLAUDE.md overview (owner edit; they describe a remake of named games) | Nothing technical; do before the repo is made public |
+| B4 | Decided: floors are 2D grids several rooms deep (OD-07). The sub-decisions proceed on their proposals | Nothing |
+| B5 | OD-03: title decided as SimSkyscraper. Still open: reword the README's "Modern Remake" line and get the title checked (owner) | Nothing technical; do before the repo is made public |
 
 ## Tasks
 
@@ -93,15 +93,15 @@ Context: [DataSchemas.md](../01_Architecture/DataSchemas.md) section 1, [ADR005]
 
 Status: Todo (after S1-04)
 
-- Grid with `(column, floor, depth)` cells, depth fixed at 0. `PlaceRoom`, `PlaceTransport`, `Demolish` commands with validation: in bounds, cells free, support below (no floating rooms), placement flags.
+- Grid with `(column, row, floor)` cells. `PlaceRoom` (with rotation), `PlaceCorridor`, `PlaceTransport`, `Demolish` commands with validation: in bounds, cells free, support below (no floating rooms), placement flags. A room is flagged unreachable unless a door touches a walkable cell.
 - Validation exposed as a read-only query for previews.
-- Dirty-floor marking. Floor span builder.
+- Dirty-floor marking. Floor region builder (flood fill over walkable cells).
 
 Acceptance:
 
 - Each rejection reason has a test: out of bounds, overlap, unsupported, wrong floor for type.
-- Placing a room of width 4 as one command marks its floor dirty once and rebuilds spans once.
-- Demolishing a room that splits a floor produces two spans.
+- Placing a room of width 4 as one command marks its floor dirty once and rebuilds regions once.
+- Demolishing a corridor cell that splits a floor produces two regions.
 - `RoomPlaced` and `RoomRemoved` events carry the ID and cell rectangle.
 
 Context: [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md), AntiPatterns A6.
@@ -110,7 +110,7 @@ Context: [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md), AntiPatterns A6.
 
 Status: Todo (after S1-05)
 
-- Graph of spans and the lobby entrance, with walk, stairs and elevator edges. Reachability flag per room. Shortest-cost routing with a route cache and dirty invalidation.
+- Graph of floor regions and the lobby entrance, with walk, stairs and elevator edges. Reachability flag per room. Shortest-cost routing with a route cache and dirty invalidation.
 
 Acceptance:
 
@@ -169,9 +169,9 @@ Context: [ADR006](../01_Architecture/ADRs/ADR006_SaveModel.md), DataSchemas sect
 
 ### S1-10. First on-screen tower
 
-Status: Blocked (B4)
+Status: Todo
 
-- `SimulationRunner` with pause, 1x, 2x, 4x. Isometric cutaway camera with pan and zoom.
+- `SimulationRunner` with pause, 1x, 2x, 4x. Orthographic isometric camera with pan, zoom, four fixed rotations and floor selection that hides the floors above.
 - Greybox room and transport views built from events and rebuilt from state on load. Elevator cars and a pooled sample of pedestrians drawn from live batches.
 - Placement tool with a valid or invalid preview and the rejection reason.
 - HUD: balance, date and time, speed. Room inspector with the satisfaction breakdown. One overlay (measured wait time per floor).
@@ -182,7 +182,7 @@ Acceptance:
 - Deleting every view GameObject and triggering a rebuild restores the picture with no change to the state hash.
 - UI updates come from events or once-per-tick snapshots; a code search finds no simulation mutation outside the command queue.
 - At 4x the simulation does not skip ticks; if the frame cannot keep up, game time slows.
-- The camera prototype has been shown to the owner with OD-07's options side by side (option A built; option B mocked) and a decision recorded.
+- The camera prototype has been shown to the owner and the OD-07 sub-decisions (view method, plate size, corridor rule) are recorded.
 
 Context: SystemMap section 2, AntiPatterns A2, A3, A5, A8.
 

@@ -18,7 +18,7 @@ Rules:
 
 - `Game.Simulation` uses `UnityEngine` only for the `ScriptableObject` base class of blueprint assets. No `MonoBehaviour`, `GameObject`, `Transform`, `Time`, `Debug`, `UnityEngine.Random` or `Resources`. A test enforces this by scanning the assembly's type references.
 - Nothing in `Game.Simulation` references `Game.Presentation`. Dependency flows one way.
-- Five assemblies, not CLAUDE.md's three; see OD-05.
+- Five assemblies, not CLAUDE.md's three (OD-05, decided).
 
 ## 2. Simulation and presentation split
 
@@ -42,9 +42,9 @@ Rules:
 
 Details and field lists are in [DataSchemas.md](DataSchemas.md).
 
-- **Tower grid.** Cells addressed by `(column, floor, depth)`, with depth fixed at 0 for now (OD-07, [ADR003](ADRs/ADR003_TowerGrid.md)). Floor 0 is ground; negative floors are below ground. Each cell holds the ID of the room or transport element occupying it, or none. Rooms are rectangles of cells.
-- **Floor spans.** A maximal run of connected walkable cells on one floor. Spans are the horizontal nodes of the transport graph.
-- **Transport graph.** Nodes are floor spans and entrances. Edges are walking within a span, and stairs, escalators and elevator service between spans ([ADR004](ADRs/ADR004_TransportGraph.md)). There is a passenger graph and a freight graph over the same structure with different edge permissions.
+- **Tower grid.** Cells addressed by `(column, row, floor)`: each floor is a 2D grid several rooms deep (OD-07 decided, [ADR003](ADRs/ADR003_TowerGrid.md)). Floor 0 is ground; negative floors are below ground. Each cell holds the ID of the room or transport element occupying it, or none. Rooms are boxes of cells with door cells; corridors are explicit walkable cells (proposed).
+- **Floor regions.** A maximal set of connected walkable cells (corridor, lobby, transport) on one floor. Regions are the horizontal nodes of the transport graph.
+- **Transport graph.** Nodes are floor regions and entrances. Edges are walking within a region, and stairs, escalators and elevator service between regions ([ADR004](ADRs/ADR004_TransportGraph.md)). There is a passenger graph and a freight graph over the same structure with different edge permissions.
 - **Rooms.** A `RoomInstance` has a blueprint ID, cell rectangle, occupancy state, cohort, tenant tier (OD-14), satisfaction and desirability with their factor breakdowns, stock buffers and wear.
 - **Cohorts and trip batches.** A cohort is the group of people attached to one room (residents of a home, staff of an office). A trip batch is a count of people travelling together from one room to another on one route ([ADR002](ADRs/ADR002_CohortAgentsAndTripBatches.md)).
 - **Field layers.** Per-cell or per-room float arrays (nuisance by kind, desirability, service coverage by kind, wait time, footfall, stock fulfilment, utility supply ratio). Every layer implements one interface (`IOverlayLayer`: ID, value range, sample by cell or room) so any of them can be drawn as an overlay without new simulation code.
@@ -58,7 +58,7 @@ One tick is one game minute; 1,440 ticks make a day (OD-17). Systems run in the 
 |---|---|---|---|
 | 1 | `CommandSystem` | 1 | Validates and applies queued commands. Marks grid regions and transport components dirty |
 | 2 | `ClockSystem` | 1 | Advances time. Raises hour, day and month boundaries that later systems key on |
-| 3 | `TopologySystem` | on dirty | Rebuilds dirty floor spans and transport components; invalidates affected routes; revalidates room reachability |
+| 3 | `TopologySystem` | on dirty | Rebuilds dirty floor regions and transport components; invalidates affected routes; revalidates room reachability |
 | 4 | `TripGenerationSystem` | 1 | Cohorts emit trip batches from schedule curves |
 | 5 | `TransportSystem` | 1 | Moves batches along routes; runs queues, elevator cars, stairs and escalator flow; records wait and trip times |
 | 6 | `RoutingSystem` | 15, sliced | Refreshes edge costs from smoothed waits; recomputes stale routes |
@@ -120,7 +120,7 @@ Proposed in [ADR006](ADRs/ADR006_SaveModel.md).
 - A save is a serialization of `TowerState` plus a header. Nothing is read from the scene.
 - Header: save format version (integer), game version (semantic version), blueprint content hash, creation time, play statistics for the load screen.
 - Body: clock and tick, random generator state, grid and rooms, transport elements and elevator car states, cohorts, trip batches in flight, stock and orders, field layers that cannot be recomputed cheaply, ledger, demand, progression, policies and sliders, pending commands.
-- Derived data is not saved: floor spans, the transport graph, routes, overlay caches. They are rebuilt on load. A test asserts that save, load, tick N gives the same state hash as tick N without saving.
+- Derived data is not saved: floor regions, the transport graph, routes, overlay caches. They are rebuilt on load. A test asserts that save, load, tick N gives the same state hash as tick N without saving.
 - Blueprints are referenced by stable string ID. A missing ID on load is reported by name; the room is replaced by a placeholder, the load does not crash.
 - Format: JSON, compressed, written to a temporary file and then renamed so a crash cannot corrupt an existing save.
 - Migration: a chain of functions keyed on save format version, each upgrading one version. If no path exists the game refuses the save with a clear message. Reference saves from each milestone live in `SaveFixtures/` and are loaded by tests.

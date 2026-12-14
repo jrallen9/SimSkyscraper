@@ -39,7 +39,7 @@ acc_r,p     += rate_p
 emit         = floor(acc_r,p);  acc_r,p -= emit
 ```
 
-`N_present` is the number of the cohort currently at the origin of that purpose (people at home for `ToWork`, people at work for `ToHome`). `emit` people form one trip batch, merged into an existing batch of the same origin, destination and purpose if one was created in the last `BatchMergeTicks` and has not left the origin span.
+`N_present` is the number of the cohort currently at the origin of that purpose (people at home for `ToWork`, people at work for `ToHome`). `emit` people form one trip batch, merged into an existing batch of the same origin, destination and purpose if one was created in the last `BatchMergeTicks` and has not left the origin floor region.
 
 Destination choice for purposes without a fixed destination (`ToShop`, `ToFood`, `ToLeisure`): among reachable rooms offering that purpose, pick the highest
 
@@ -61,7 +61,7 @@ Outside commuters and visitors (OD-13) are generated at entrances the same way, 
 
 All speeds are stylised (OD-17).
 
-**Walking** along a span: `ticks = cells / WalkCellsPerTick`. No capacity limit in 1.0.
+**Walking** within a floor region: `ticks = cells / WalkCellsPerTick`, where `cells` is the walking distance through corridor cells between the two points (OD-07). No capacity limit in 1.0.
 
 **Stairs and escalators** from floor `f1` to `f2`, `n = |f2 - f1|`:
 
