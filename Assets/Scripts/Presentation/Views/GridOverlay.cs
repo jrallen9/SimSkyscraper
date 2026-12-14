@@ -16,7 +16,7 @@ namespace Game.Presentation.Views
         /// <summary>Cells the grid on the floor below reaches beyond the footprint on every side.</summary>
         public int LowerFloorMargin = 6;
         public Color SameFloorColour = new Color(1f, 1f, 1f, 0.55f);
-        public Color LowerFloorColour = new Color(1f, 1f, 1f, 0.28f);
+        public Color LowerFloorColour = new Color(0.45f, 0.75f, 1f, 0.4f);
         /// <summary>Height above the floor below at which its grid is drawn: just over the room tops.</summary>
         public float LowerFloorLift = WorldSpace.FloorHeight * 0.7f + 0.03f;
 
