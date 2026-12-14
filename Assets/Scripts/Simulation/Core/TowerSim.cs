@@ -67,9 +67,9 @@ namespace Game.Simulation.Core
             Routes = new RouteCache(this);
 
             int daily = GameClock.TicksPerDay - Balance.DailyTickOfDay;
-            Scheduler.Add(new CommandSystem());
+            Scheduler.Add(_commandSystem);
             Scheduler.Add(new ClockSystem());
-            Scheduler.Add(new TopologySystem());
+            Scheduler.Add(_topologySystem);
             Scheduler.Add(new TripGenerationSystem());
             Scheduler.Add(new TransportSystem());
             Scheduler.Add(new RoutingSystem(), Balance.RouteRefreshTicks);
@@ -250,6 +250,22 @@ namespace Game.Simulation.Core
         }
 
         // ---- Tick ----
+
+        private readonly CommandSystem _commandSystem = new CommandSystem();
+        private readonly TopologySystem _topologySystem = new TopologySystem();
+
+        /// <summary>
+        /// Applies queued commands now, without advancing the clock, so the player can build while
+        /// paused. Runs the same two steps a tick starts with, so "apply, then tick" leaves the same
+        /// state as "tick".
+        /// </summary>
+        public void ApplyPendingCommands()
+        {
+            if (State.PendingCommands.Count == 0) return;
+            _commandSystem.Run(this);
+            _topologySystem.Run(this);
+            Events.Flush();
+        }
 
         public void Tick()
         {

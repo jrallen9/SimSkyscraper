@@ -1,0 +1,236 @@
+using System;
+using Game.Presentation.Views;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+using Game.Simulation.Tower;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Game.Presentation.Controllers
+{
+    public enum ToolKind
+    {
+        Select = 0,
+        Room = 1,
+        Corridor = 2,
+        Transport = 3,
+        Demolish = 4,
+    }
+
+    /// <summary>
+    /// Turns mouse input into build commands. Shows a preview coloured by the simulation's own
+    /// validation and the reason a placement is refused. Changes the simulation only by enqueueing
+    /// commands on the runner.
+    /// </summary>
+    public sealed class PlacementTool : MonoBehaviour
+    {
+        public SimulationRunner Runner;
+        public CameraRig Rig;
+
+        private static readonly Color32 ValidColour = new Color32(60, 220, 90, 255);
+        private static readonly Color32 InvalidColour = new Color32(230, 60, 50, 255);
+        private static readonly Color32 DemolishColour = new Color32(240, 170, 40, 255);
+
+        private GameObject _preview;
+        private bool _dragging;
+        private int _dragColumn, _dragRow, _dragFloor;
+
+        public ToolKind Tool { get; private set; }
+        public string BlueprintId { get; private set; }
+        public int Rotation { get; private set; }
+        /// <summary>Floors a new transport spans, counted from the selected floor upward.</summary>
+        public int TransportFloors { get; private set; } = 5;
+        public int TransportCars { get; private set; } = 1;
+
+        /// <summary>One line for the HUD: what would be built and its cost, or why it cannot be.</summary>
+        public string Status { get; private set; } = "";
+
+        /// <summary>False while the pointer is over the UI.</summary>
+        public bool PointerInWorld = true;
+
+        public event Action<int> RoomSelected;
+        public event Action<int> TransportSelected;
+        public event Action SelectionCleared;
+        public event Action ToolChanged;
+
+        public void SetTool(ToolKind tool, string blueprintId = null)
+        {
+            Tool = tool;
+            BlueprintId = blueprintId;
+            Rotation = 0;
+            _dragging = false;
+            TransportDef transport;
+            if (tool == ToolKind.Transport && Runner.Sim.Blueprints.TryGetTransport(blueprintId, out transport))
+            {
+                TransportFloors = Mathf.Clamp(TransportFloors, 2, Mathf.Max(2, transport.MaxFloorsSpanned));
+                TransportCars = Mathf.Clamp(TransportCars, transport.MaxCars > 0 ? 1 : 0, transport.MaxCars);
+            }
+            if (ToolChanged != null) ToolChanged();
+        }
+
+        public void AdjustTransportFloors(int delta)
+        {
+            TransportDef def;
+            int max = Runner.Sim.Blueprints.TryGetTransport(BlueprintId, out def) ? Mathf.Max(2, def.MaxFloorsSpanned) : 2;
+            TransportFloors = Mathf.Clamp(TransportFloors + delta, 2, max);
+            if (ToolChanged != null) ToolChanged();
+        }
+
+        public void AdjustTransportCars(int delta)
+        {
+            TransportDef def;
+            if (!Runner.Sim.Blueprints.TryGetTransport(BlueprintId, out def) || def.MaxCars <= 0) return;
+            TransportCars = Mathf.Clamp(TransportCars + delta, 1, def.MaxCars);
+            if (ToolChanged != null) ToolChanged();
+        }
+
+        private void Update()
+        {
+            if (Runner == null || Runner.Sim == null || Rig == null) return;
+            Keyboard keys = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return;
+
+            if (keys != null)
+            {
+                if (keys.escapeKey.wasPressedThisFrame) SetTool(ToolKind.Select);
+                if (keys.tKey.wasPressedThisFrame && Tool == ToolKind.Room) Rotation = (Rotation + 1) % 4;
+                if (Tool == ToolKind.Transport)
+                {
+                    if (keys.leftBracketKey.wasPressedThisFrame) AdjustTransportFloors(-1);
+                    if (keys.rightBracketKey.wasPressedThisFrame) AdjustTransportFloors(1);
+                    if (keys.minusKey.wasPressedThisFrame) AdjustTransportCars(-1);
+                    if (keys.equalsKey.wasPressedThisFrame) AdjustTransportCars(1);
+                }
+            }
+
+            int floor = _dragging ? _dragFloor : Rig.SelectedFloor;
+            int column = 0, row = 0;
+            bool overWorld = PointerInWorld && Rig.ScreenToCell(mouse.position.ReadValue(), floor, out column, out row);
+            if (!overWorld && !_dragging)
+            {
+                HidePreview();
+                if (Tool != ToolKind.Select) Status = "";
+                return;
+            }
+
+            TowerSim sim = Runner.Sim;
+            switch (Tool)
+            {
+                case ToolKind.Select:
+                    HidePreview();
+                    if (overWorld && mouse.leftButton.wasPressedThisFrame) Select(sim, column, row, floor);
+                    break;
+
+                case ToolKind.Room:
+                {
+                    RoomDef def;
+                    if (!sim.Blueprints.TryGetRoom(BlueprintId, out def)) { HidePreview(); break; }
+                    int width, depth;
+                    Footprint.Size(def, Rotation, out width, out depth);
+                    Command command = Command.PlaceRoom(BlueprintId, column, row, floor, Rotation);
+                    bool valid = Preview(sim, command, column, row, floor, width, depth, WorldSpace.FloorHeight * 0.7f, DisplayName(def.Id), false);
+                    if (valid && mouse.leftButton.wasPressedThisFrame) Runner.Enqueue(command);
+                    break;
+                }
+
+                case ToolKind.Transport:
+                {
+                    TransportDef def;
+                    if (!sim.Blueprints.TryGetTransport(BlueprintId, out def)) { HidePreview(); break; }
+                    int top = floor + TransportFloors - 1;
+                    Command command = Command.PlaceTransport(BlueprintId, column, row, floor, top, TransportCars);
+                    string label = DisplayName(def.Id) + ", floors " + floor + " to " + top + (def.MaxCars > 0 ? ", " + TransportCars + " car(s)" : "");
+                    bool valid = Preview(sim, command, column, row, floor, def.Width, 1, WorldSpace.FloorHeight * TransportFloors, label, false);
+                    if (valid && mouse.leftButton.wasPressedThisFrame) Runner.Enqueue(command);
+                    break;
+                }
+
+                case ToolKind.Corridor:
+                case ToolKind.Demolish:
+                {
+                    bool demolish = Tool == ToolKind.Demolish;
+                    if (!_dragging && mouse.leftButton.wasPressedThisFrame && overWorld)
+                    {
+                        _dragging = true; _dragColumn = column; _dragRow = row; _dragFloor = floor;
+                    }
+                    int c0 = _dragging ? Mathf.Min(_dragColumn, column) : column;
+                    int r0 = _dragging ? Mathf.Min(_dragRow, row) : row;
+                    int w = _dragging ? Mathf.Abs(column - _dragColumn) + 1 : 1;
+                    int d = _dragging ? Mathf.Abs(row - _dragRow) + 1 : 1;
+                    Command command = demolish ? Command.Demolish(c0, r0, floor, w, d) : Command.PlaceCorridor(c0, r0, floor, w, d);
+                    bool valid = Preview(sim, command, c0, r0, floor, w, d, demolish ? WorldSpace.FloorHeight * 0.8f : 0.2f,
+                        demolish ? "Demolish" : "Corridor " + w + " by " + d, demolish);
+                    if (_dragging && mouse.leftButton.wasReleasedThisFrame)
+                    {
+                        _dragging = false;
+                        if (valid && overWorld) Runner.Enqueue(command);
+                    }
+                    break;
+                }
+            }
+        }
+
+        private void Select(TowerSim sim, int column, int row, int floor)
+        {
+            if (sim.Grid.InBounds(column, row, floor))
+            {
+                int cell = sim.Grid.Index(column, row, floor);
+                CellKind kind = sim.Grid.Kind[cell];
+                if (kind == CellKind.Room || kind == CellKind.WalkableRoom) { if (RoomSelected != null) RoomSelected(sim.Grid.Owner[cell]); return; }
+                if (kind == CellKind.Transport) { if (TransportSelected != null) TransportSelected(sim.Grid.Owner[cell]); return; }
+            }
+            if (SelectionCleared != null) SelectionCleared();
+        }
+
+        private bool Preview(TowerSim sim, Command command, int column, int row, int floor, int width, int depth, float height, string label, bool demolish)
+        {
+            long cost;
+            RejectReason reason = sim.Validate(command, out cost);
+            bool valid = reason == RejectReason.None;
+            Status = valid ? label + (cost != 0 ? "  cost " + cost.ToString("N0") : "") : label + "  cannot be done: " + ReasonText(reason);
+
+            if (_preview == null) _preview = WorldSpace.NewBox("Placement preview", transform, Vector3.zero, Vector3.one, ValidColour);
+            _preview.SetActive(true);
+            _preview.transform.position = WorldSpace.BoxCentre(column, row, floor, width, depth, height) + new Vector3(0f, 0.02f, 0f);
+            _preview.transform.localScale = new Vector3(width * WorldSpace.CellSize, height, depth * WorldSpace.CellSize);
+            WorldSpace.SetColour(_preview, !valid ? InvalidColour : demolish ? DemolishColour : ValidColour);
+            return valid;
+        }
+
+        private void HidePreview()
+        {
+            if (_preview != null) _preview.SetActive(false);
+        }
+
+        public static string ReasonText(RejectReason reason)
+        {
+            switch (reason)
+            {
+                case RejectReason.None: return "";
+                case RejectReason.UnknownBlueprint: return "unknown building type";
+                case RejectReason.OutOfBounds: return "outside the building plot";
+                case RejectReason.CellsOccupied: return "the space is already built on";
+                case RejectReason.Unsupported: return "nothing underneath to stand on";
+                case RejectReason.WrongFloor: return "not allowed on this floor";
+                case RejectReason.InsufficientFunds: return "not enough money";
+                case RejectReason.NothingToDemolish: return "nothing here to demolish";
+                case RejectReason.WouldRemoveSupport: return "something above rests on this";
+                case RejectReason.CellsInUse: return "still in use";
+                case RejectReason.InvalidSpan: return "it cannot span these floors";
+                case RejectReason.InvalidCarCount: return "wrong number of cars";
+                case RejectReason.InvalidRotation: return "it cannot face that way";
+                default: return reason.ToString();
+            }
+        }
+
+        /// <summary>Readable name from a blueprint ID until localisation exists: "room.office_small" gives "Office small".</summary>
+        public static string DisplayName(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "";
+            int dot = id.IndexOf('.');
+            string tail = (dot >= 0 ? id.Substring(dot + 1) : id).Replace('_', ' ');
+            return tail.Length == 0 ? id : char.ToUpperInvariant(tail[0]) + tail.Substring(1);
+        }
+    }
+}
