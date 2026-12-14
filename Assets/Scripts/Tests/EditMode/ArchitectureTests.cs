@@ -32,8 +32,10 @@ namespace Game.Tests
             foreach (AssemblyName reference in Simulation.GetReferencedAssemblies())
             {
                 string name = reference.Name;
+                // Unity.Scripting: Unity's compiler adds RequiredByAssemblyAttribute and
+                // StubBodyIfTypeNotInstantiatedAttribute from it; our source uses neither.
                 bool allowed = name == "UnityEngine.CoreModule" || name == "UnityEngine" || name == "mscorlib" || name == "netstandard" ||
-                               name == "System" || name.StartsWith("System.", StringComparison.Ordinal);
+                               name == "Unity.Scripting" || name == "System" || name.StartsWith("System.", StringComparison.Ordinal);
                 Assert.IsTrue(allowed, "Game.Simulation references " + name + ".");
             }
         }
