@@ -45,7 +45,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
 
   # Off until the repository variable UNITY_CI_ENABLED is "true". Turn it on once GameCI publishes an
   # editor image for the pinned version and the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD
