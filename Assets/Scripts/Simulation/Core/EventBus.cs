@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Simulation.Core
 {
@@ -37,10 +38,14 @@ namespace Game.Simulation.Core
             }
         }
 
+        // Never reset: TypeId<T>.Id values outlive a Play session without domain reload,
+        // so a restarted counter would hand out IDs already in use.
+        [NoAutoStaticsCleanup]
         private static int _typeCount;
 
         private static class TypeId<T>
         {
+            [NoAutoStaticsCleanup]
             public static readonly int Id = _typeCount++;
         }
 

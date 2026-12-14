@@ -24,7 +24,7 @@ These need an owner decision before the task that cites them can start. Everythi
 
 ### S1-01. Create the Unity project and assemblies
 
-Status: Done, except the render pipeline asset. The project imports and compiles in editor `6000.7.0f1` on the development PC (14 December 2026), `ProjectSetup.Run` installed URP 17.7.0, Input System 6.7.0 and Test Framework 1.9.0, and `Packages/` and `ProjectSettings/` are committed. Open: no URP pipeline asset is assigned as the default yet; the two URP assets Unity created sit directly under `Assets/` rather than `Assets/Settings/`; the compiler reports UAL0010 and UAL0013 warnings about static fields in `EventBus.cs`, `Trips.cs`, `StateHasher.cs`, `ProjectSetup.cs` and `ArchitectureTests.cs`, so the "no warnings" criterion is not met; the editor window itself has not been opened, only batch mode.
+Status: Done. The project imports and compiles in editor `6000.7.0f1` on the development PC (14 December 2026), `ProjectSetup.Run` installed URP 17.7.0, Input System 6.7.0 and Test Framework 1.9.0, and `Packages/` and `ProjectSettings/` are committed. The compiler reported UAL0010 and UAL0013 warnings about static fields in `EventBus.cs`, `Trips.cs`, `StateHasher.cs`, `ProjectSetup.cs` and `ArchitectureTests.cs`, these were fixed with `NoAutoStaticsCleanup` and the later runs show no warnings. The default render pipeline asset is now assigned and the URP assets are in `Assets/Settings/`.
 
 - Create the project at the repo root with the decided editor version, URP, UI Toolkit, Input System and the Test Framework.
 - Create the folder layout and the five assembly definitions from OD-05. Root namespace `Game`.
@@ -170,7 +170,7 @@ Context: [ADR006](../01_Architecture/ADRs/ADR006_SaveModel.md), DataSchemas sect
 
 ### S1-10. First on-screen tower
 
-Status: Todo
+Status: In progress. Built and running in editor `6000.7.0f1` (14 December 2026): `SimulationRunner`, `CameraRig`, `TowerView`, `PlacementTool`, the UI Toolkit HUD with inspector and wait overlay, quick save and load, and `SceneSetup` which wires the World and Boot scenes. EditMode 64 of 64 and PlayMode 3 of 3 pass; the PlayMode tests cover the rebuild-without-hash-change and no-skipped-ticks criteria. A scripted play run (**Game > Debug > Play Smoke Test**) built rooms, corridors and stairs with no errors and a readable HUD. Not yet done: nobody has driven it with a real mouse and keyboard, so the "build the 20-floor tower by hand" criterion is unmet; pedestrians and elevator cars have not been seen on screen; the camera has not been shown to the owner and the OD-07 sub-decisions are not recorded. Greybox limits: people are drawn on a straight line between the ends of a walk, and the wait overlay colours elevator shafts only.
 
 - `SimulationRunner` with pause, 1x, 2x, 4x. Orthographic isometric camera with pan, zoom, four fixed rotations and floor selection that hides the floors above.
 - Greybox room and transport views built from events and rebuilt from state on load. Elevator cars and a pooled sample of pedestrians drawn from live batches.

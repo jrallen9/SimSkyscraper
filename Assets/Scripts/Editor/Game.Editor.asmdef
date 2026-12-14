@@ -3,7 +3,9 @@
     "rootNamespace": "Game.Editor",
     "references": [
         "Game.Simulation",
-        "Game.Presentation"
+        "Game.Presentation",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using Game.Simulation.Core;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Tests
 {
@@ -16,6 +17,7 @@ namespace Game.Tests
             "UnityEngine.Random", "UnityEngine.Debug", "UnityEngine.Resources", "UnityEngine.Component", "UnityEngine.Behaviour",
         };
 
+        [NoAutoStaticsCleanup]
         private static readonly Assembly Simulation = typeof(TowerSim).Assembly;
 
         private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -107,6 +109,7 @@ namespace Game.Tests
             if (name != null && Array.IndexOf(Forbidden, name) >= 0) problems.Add(where + " -> " + name);
         }
 
+        [NoAutoStaticsCleanup]
         private static Dictionary<short, OpCode> _opCodes;
 
         private static Dictionary<short, OpCode> OpCodeTable()

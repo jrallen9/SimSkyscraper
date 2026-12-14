@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -21,6 +22,8 @@ namespace Game.Editor
         private const string UiFolder = "Assets/Settings/UI";
         private const string ThemePath = UiFolder + "/RuntimeTheme.tss";
         private const string PanelPath = UiFolder + "/HudPanelSettings.asset";
+        private const string PipelinePath = SettingsFolder + "/UrpPipeline.asset";
+        private const string RendererPath = SettingsFolder + "/UrpRenderer.asset";
         private const string CatalogPath = "Assets/Data/BlueprintCatalog.asset";
 
         [MenuItem("Game/Setup/Build World Scene")]
@@ -49,11 +52,12 @@ namespace Game.Editor
             Debug.Log("Scene setup finished.");
         }
 
-        /// <summary>Moves the URP assets Unity created into Assets/Settings and makes the pipeline asset the default.</summary>
+        /// <summary>Moves the URP assets Unity created into Assets/Settings, creates the pipeline asset if there
+        /// is none, and makes it the default.</summary>
         private static void AssignRenderPipeline()
         {
             if (!AssetDatabase.IsValidFolder(SettingsFolder)) AssetDatabase.CreateFolder("Assets", "Settings");
-            foreach (string filter in new[] { "t:RenderPipelineAsset", "t:ScriptableRendererData" })
+            foreach (string filter in new[] { "t:RenderPipelineAsset", "t:ScriptableRendererData", "t:RenderPipelineGlobalSettings", "t:VolumeProfile" })
                 foreach (string guid in AssetDatabase.FindAssets(filter, new[] { "Assets" }))
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -63,7 +67,13 @@ namespace Game.Editor
                 }
 
             string[] pipelines = AssetDatabase.FindAssets("t:RenderPipelineAsset", new[] { "Assets" });
-            if (pipelines.Length == 0) { Debug.LogWarning("Scene setup: no render pipeline asset found; the built-in renderer stays active."); return; }
+            if (pipelines.Length == 0)
+            {
+                var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(renderer, RendererPath);
+                AssetDatabase.CreateAsset(UniversalRenderPipelineAsset.Create(renderer), PipelinePath);
+                pipelines = new[] { AssetDatabase.AssetPathToGUID(PipelinePath) };
+            }
             var pipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(AssetDatabase.GUIDToAssetPath(pipelines[0]));
             if (GraphicsSettings.defaultRenderPipeline != pipeline) GraphicsSettings.defaultRenderPipeline = pipeline;
         }
