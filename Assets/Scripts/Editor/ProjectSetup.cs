@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEditor.PackageManager.Requests;
@@ -26,6 +27,8 @@ namespace Game.Editor
             "Assets/Scenes/World.unity",
         };
 
+        // Tracks a request in flight; resetting it on Play would lose the request.
+        [NoAutoStaticsCleanup]
         private static AddAndRemoveRequest _request;
 
         [MenuItem("Game/Setup/Apply Project Setup")]

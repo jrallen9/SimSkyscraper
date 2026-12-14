@@ -25,3 +25,9 @@ namespace UnityEngine
         public int order { get; set; }
     }
 }
+
+namespace Unity.Scripting.LifecycleManagement
+{
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.Event)]
+    public sealed class NoAutoStaticsCleanupAttribute : Attribute { }
+}

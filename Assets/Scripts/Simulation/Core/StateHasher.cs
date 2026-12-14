@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Simulation.Core
 {
@@ -70,6 +71,8 @@ namespace Game.Simulation.Core
     /// <summary>Field lists shared by the hasher and the save serializer: public instance fields, declaration order, minus [NonSerialized].</summary>
     public static class ReflectionCache
     {
+        // Reflection cache: stays valid for as long as the types are loaded.
+        [NoAutoStaticsCleanup]
         private static readonly Dictionary<Type, FieldInfo[]> FieldMap = new Dictionary<Type, FieldInfo[]>();
 
         public static FieldInfo[] Fields(Type type)

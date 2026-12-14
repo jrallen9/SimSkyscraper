@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Game.Presentation.Views
 {
     /// <summary>Grid-to-world mapping and the shared greybox mesh and materials.</summary>
-    public static class WorldSpace
+    public static partial class WorldSpace
     {
         public const float CellSize = 1f;
         public const float FloorHeight = 1.5f;
@@ -25,8 +26,11 @@ namespace Game.Presentation.Views
             return new Vector3((column + width * 0.5f) * CellSize, floor * FloorHeight + height * 0.5f, (row + depth * 0.5f) * CellSize);
         }
 
+        [AutoStaticsCleanup]
         private static Mesh _cube;
+        [AutoStaticsCleanup]
         private static Shader _shader;
+        [AutoStaticsCleanup]
         private static readonly Dictionary<Color32, Material> Materials = new Dictionary<Color32, Material>();
 
         public static Mesh Cube

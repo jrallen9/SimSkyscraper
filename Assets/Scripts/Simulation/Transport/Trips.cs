@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Game.Simulation.Transport
 {
@@ -12,7 +13,8 @@ namespace Game.Simulation.Transport
     /// </summary>
     internal static class Trips
     {
-        [ThreadStatic] private static List<RouteLeg> _scratch;
+        // Scratch buffer: its contents never carry over between calls.
+        [ThreadStatic, NoAutoStaticsCleanup] private static List<RouteLeg> _scratch;
 
         private static List<RouteLeg> Scratch
         {
