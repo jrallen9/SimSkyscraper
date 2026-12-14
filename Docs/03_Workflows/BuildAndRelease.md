@@ -8,15 +8,13 @@ The editor version is stated in one place, `ProjectSettings/ProjectVersion.txt` 
 
 ## First open on a new machine
 
-No `Packages/manifest.json` or project settings are committed yet, because the package versions that ship with the pinned editor could not be checked without the editor (see ActiveSprint S1-01). On first open:
+`Packages/` and `ProjectSettings/` are committed, so a fresh clone opens directly:
 
 1. Install Unity Hub and editor `6000.7.0f1` with Windows Build Support (and Mac Build Support on a Mac).
-2. Open the repository root as a project. Unity creates `Packages/`, `ProjectSettings/` and `Library/`.
-3. Run **Game > Setup > Apply Project Setup**. It installs URP, the Input System and the Test Framework, sets text serialization and visible meta files, and adds the three scenes to the build list. From a command line: `Unity -batchmode -quit -projectPath . -executeMethod Game.Editor.ProjectSetup.Run`.
-4. Open **Window > General > Test Runner** and run the EditMode tests.
-5. Commit `Packages/` and `ProjectSettings/`.
+2. Add the repository root in Unity Hub and open it.
+3. Open **Window > General > Test Runner** and run the EditMode tests. From a command line: `Unity -batchmode -projectPath . -runTests -testPlatform EditMode -testResults Logs/editmode.xml -logFile Logs/editmode.log`.
 
-`ProjectSetup.cs`, the three scene files and the `.meta` files in this repository were written by hand and have not been opened in the editor yet. Expect Unity to rewrite some of them on first import; commit what it writes.
+**Game > Setup > Apply Project Setup** (`Game.Editor.ProjectSetup.Run`) is what installed the packages and settings. Run it in batch mode without `-quit`, so it can finish installing packages before the editor exits.
 
 ## Tests without Unity
 
