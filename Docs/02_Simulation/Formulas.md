@@ -553,6 +553,8 @@ What the code runs today, where it is narrower than or different from the sectio
 
 After the pass, same tower: one shaft with two cars fails about 760 trips a day and loses tenants from the top floors (satisfaction 0.52 on floors 15 to 19); one shaft with four cars holds everyone at 0.61 on the top floors; two four-car shafts give 0.72 there. Ten floors run well on two cars (0.84). Costs are about 39 per cent of income at full occupancy (2.35M of 6.03M), up from 29. These are still starting values: the owner has not played them yet.
 
+**Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 20, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
+
 **Visits.** A food or shop trip stays `VisitTicks = 30` at the destination, then returns. A destination admits at most `ThroughputPerTick` people per tick and holds at most `VisitorCapacity`.
 
 **Routing.** Elevator ride cost adds `ExpectedStopsPerFloor = 0.25` stops per floor travelled, each costing the blueprint's `StopTicks`. `TransferPenalty = 3`, `RouteSwitchMargin = 0.15`. Waits used by routing are a snapshot of each queue's measured wait, refreshed every `RouteRefreshTicks = 15`; a cached route that used a wait is dropped when the snapshot changes, and a route is dropped when a floor it walks on or lands on is edited. A cached route therefore always equals a freshly computed one, which the save-and-continue hash test relies on.

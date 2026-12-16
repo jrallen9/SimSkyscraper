@@ -101,6 +101,7 @@ namespace Game.Presentation.Views
                 sim.Events.Subscribe<FloorChanged>(OnFloorChanged);
                 sim.Events.Subscribe<TransportPlaced>(OnTransportPlaced);
                 sim.Events.Subscribe<TransportRemoved>(OnTransportRemoved);
+                sim.Events.Subscribe<TransportChanged>(OnTransportChanged);
                 sim.Events.Subscribe<RoomOccupancyChanged>(OnOccupancyChanged);
                 sim.Events.Subscribe<RoomReachabilityChanged>(OnReachabilityChanged);
             }
@@ -116,6 +117,7 @@ namespace Game.Presentation.Views
             _sim.Events.Unsubscribe<FloorChanged>(OnFloorChanged);
             _sim.Events.Unsubscribe<TransportPlaced>(OnTransportPlaced);
             _sim.Events.Unsubscribe<TransportRemoved>(OnTransportRemoved);
+            _sim.Events.Unsubscribe<TransportChanged>(OnTransportChanged);
             _sim.Events.Unsubscribe<RoomOccupancyChanged>(OnOccupancyChanged);
             _sim.Events.Unsubscribe<RoomReachabilityChanged>(OnReachabilityChanged);
         }
@@ -426,6 +428,15 @@ namespace Game.Presentation.Views
 
         private void OnTransportPlaced(TransportPlaced e) { TransportState t = _sim.FindTransport(e.TransportId); if (t != null) AddTransport(t); }
         private void OnTransportRemoved(TransportRemoved e) { RemoveTransport(e.TransportId); }
+
+        /// <summary>An extended shaft or a new car: draw the transport again from its state.</summary>
+        private void OnTransportChanged(TransportChanged e)
+        {
+            RemoveTransport(e.TransportId);
+            TransportState t = _sim.FindTransport(e.TransportId);
+            if (t != null) AddTransport(t);
+            RefreshMoving();
+        }
 
         // ---- Things that move: cars, people, overlay. A once-per-tick snapshot. ----
 

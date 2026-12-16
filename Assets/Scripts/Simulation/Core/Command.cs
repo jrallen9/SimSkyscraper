@@ -10,6 +10,8 @@ namespace Game.Simulation.Core
         Demolish = 3,
         SetRentSlider = 4,
         PlaceFloor = 5,
+        ExtendTransport = 6,
+        AddTransportCars = 7,
     }
 
     /// <summary>
@@ -31,6 +33,8 @@ namespace Game.Simulation.Core
         public int Cars;
         public RoomCategory Category;
         public float Value;
+        /// <summary>Room or transport the command acts on, for commands that change something already built.</summary>
+        public int TargetId;
 
         public static Command PlaceRoom(string blueprintId, int column, int row, int floor, int rotation = 0)
         {
@@ -52,6 +56,18 @@ namespace Game.Simulation.Core
         public static Command PlaceTransport(string blueprintId, int column, int row, int bottomFloor, int topFloor, int cars = 1)
         {
             return new Command { Kind = CommandKind.PlaceTransport, BlueprintId = blueprintId, Column = column, Row = row, Floor = bottomFloor, TopFloor = topFloor, Cars = cars };
+        }
+
+        /// <summary>Raises the top of a transport that is already built to a higher floor. The new floors need floor plate.</summary>
+        public static Command ExtendTransport(int transportId, int newTopFloor)
+        {
+            return new Command { Kind = CommandKind.ExtendTransport, TargetId = transportId, TopFloor = newTopFloor };
+        }
+
+        /// <summary>Adds cars to an elevator that is already built.</summary>
+        public static Command AddTransportCars(int transportId, int cars = 1)
+        {
+            return new Command { Kind = CommandKind.AddTransportCars, TargetId = transportId, Cars = cars };
         }
 
         /// <summary>
