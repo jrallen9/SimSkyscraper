@@ -11,8 +11,12 @@ namespace Game.Presentation.Controllers
     /// </summary>
     public sealed class SimulationRunner : MonoBehaviour
     {
-        /// <summary>Ticks per real second at 1x. One tick is one game minute.</summary>
-        public float TicksPerSecond = 8f;
+        /// <summary>
+        /// Ticks per real second at 1x. One tick is one game minute, so at 2 a game day takes
+        /// twelve real minutes at 1x: slow enough to follow one person or one elevator car
+        /// (owner playtest, 16 December 2026). The faster speeds are for getting through days.
+        /// </summary>
+        public float TicksPerSecond = 2f;
 
         /// <summary>
         /// Upper bound on ticks in one frame. When a frame cannot keep up, the backlog is dropped,
@@ -20,7 +24,10 @@ namespace Game.Presentation.Controllers
         /// </summary>
         public int MaxTicksPerFrame = 8;
 
-        private static readonly int[] Speeds = { 0, 1, 2, 4, 8 };
+        /// <summary>Speeds the player can pick, as multiples of <see cref="TicksPerSecond"/>. 0 is pause.</summary>
+        public static int[] AvailableSpeeds { get { return (int[])Speeds.Clone(); } }
+
+        private static readonly int[] Speeds = { 0, 1, 2, 4, 8, 16, 32 };
         private float _accumulator;
 
         public TowerSim Sim { get; private set; }

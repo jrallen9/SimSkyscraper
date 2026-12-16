@@ -27,7 +27,7 @@ namespace Game.Presentation.UI
         private Label _balance, _clock, _demand, _floor, _status, _inspector, _toolHint;
         private VisualElement _inspectorPanel;
         private readonly List<Button> _speedButtons = new List<Button>();
-        private readonly int[] _speeds = { 0, 1, 2, 4, 8 };
+        private readonly int[] _speeds = SimulationRunner.AvailableSpeeds;
         private int _selectedRoom, _selectedTransport;
         private Button _extendButton, _addCarButton;
 
@@ -56,6 +56,7 @@ namespace Game.Presentation.UI
             VisualElement top = Bar(root);
             top.style.flexDirection = FlexDirection.Row;
             top.style.alignItems = Align.Center;
+            top.style.flexWrap = Wrap.Wrap; // the bar holds many buttons; on a narrow window they wrap instead of vanishing
             _balance = Text(top, "Balance");
             _clock = Text(top, "Day");
             _demand = Text(top, "");
@@ -220,6 +221,8 @@ namespace Game.Presentation.UI
                 if (keys.digit2Key.wasPressedThisFrame) Runner.SetSpeed(2);
                 if (keys.digit3Key.wasPressedThisFrame) Runner.SetSpeed(4);
                 if (keys.digit4Key.wasPressedThisFrame) Runner.SetSpeed(8);
+                if (keys.digit5Key.wasPressedThisFrame) Runner.SetSpeed(16);
+                if (keys.digit6Key.wasPressedThisFrame) Runner.SetSpeed(32);
                 if (keys.oKey.wasPressedThisFrame) View.WaitOverlay = !View.WaitOverlay;
             }
 
