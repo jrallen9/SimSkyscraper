@@ -31,6 +31,7 @@ namespace Game.Presentation.Views
         private static readonly Color32 MovingOut = new Color32(230, 140, 40, 255);
         /// <summary>A tenant who is thinking of leaving: the room turns yellow before it turns orange and empties.</summary>
         private static readonly Color32 Warning = new Color32(240, 215, 60, 255);
+        private static readonly Color32 QueueBackRankColour = new Color32(255, 170, 160, 255);
         private static readonly Color32 QueueOverflowColour = new Color32(120, 10, 10, 255);
 
         private static readonly Color32 Unreachable = new Color32(150, 40, 40, 255);
@@ -618,7 +619,7 @@ namespace Game.Presentation.Views
         {
             int figures = Mathf.Min(queue.People, MaxQueueFigures);
             if (figures <= 0) return 0f;
-            // Past a full line, people form further ranks behind the first: each a little higher and half a step along, so heads stay countable.
+            // Past a full line, people form further ranks behind the first: each standing higher and drawn lighter, so the front rank keeps its gaps and the heads behind show above it.
             int perRank = Mathf.Max(1, QueueLineFullPeople);
             float spacing = QueueSpacing;
             Color32 colour = queue.Overflowing ? QueueOverflowColour : QueueColour;
@@ -628,11 +629,11 @@ namespace Game.Presentation.Views
                     _queueFigures.Add(WorldSpace.NewBox("Waiting", _moving, Vector3.zero, new Vector3(PersonWidth, PersonHeight, 0.08f), QueueColour));
                 GameObject figure = _queueFigures[_queueFiguresUsed++];
                 int rank = i / perRank;
-                Vector3 p = WorldSpace.LayerCentre(edge + direction * (i % perRank + 1 + rank * 0.5f) * spacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
-                p.y += rank * 0.16f;
+                Vector3 p = WorldSpace.LayerCentre(edge + direction * (i % perRank + 1) * spacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
+                p.y += rank * 0.32f;
                 p.z += rank * 0.02f;
                 figure.transform.position = p;
-                WorldSpace.SetColour(figure, colour);
+                WorldSpace.SetColour(figure, rank == 0 ? colour : Color32.Lerp(colour, QueueBackRankColour, Mathf.Min(rank, 2) * 0.5f));
                 figure.SetActive(true);
             }
             return Mathf.Min(figures, perRank) * spacing + QueueSpacing * 3f;
