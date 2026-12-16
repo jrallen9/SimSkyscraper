@@ -94,7 +94,7 @@ namespace Game.Simulation.Economy
                 bool occupied = room.Occupancy == OccupancyState.Occupied;
                 if (occupied) rent += SimMath.RoundMoney((double)def.BaseRent * economy.RentSliders[(int)def.Category]);
                 float usage = def.UpkeepIsFixed ? 1f : SimMath.Lerp(balance.VacantUpkeepShare, 1f, occupied ? 1f : 0f);
-                upkeep += SimMath.RoundMoney((double)def.BaseUpkeep * usage);
+                upkeep += SimMath.RoundMoney((double)room.Scaled(def.BaseUpkeep) * usage);
             }
             List<TransportState> transports = sim.State.Transports;
             for (int i = 0; i < transports.Count; i++)

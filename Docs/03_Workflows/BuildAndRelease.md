@@ -25,9 +25,12 @@ Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a 
 | W A S D or arrow keys, or right mouse drag | Pan |
 | Mouse wheel | Zoom |
 | Space, 1, 2, 3, 4, 5, 6 | Pause, 1x, 2x, 4x, 8x, 16x, 32x. At 1x a game minute takes half a second |
-| Floor tool | Drag sideways to lay floor on the level under the mouse. Rooms, stairs and elevators only go on floor, and the floor is what people walk along |
-| [ and ], - and = | Floors and cars of the elevator or stairs being placed, counted up from the floor under the mouse. The span shortens to the floors that are built |
-| Select tool, click an elevator or stairs | Shows a green handle above its top floor: drag it up to extend over built floors. The inspector has buttons to extend by one floor and to add a car |
+| Floor tool | Drag sideways to lay floor on the level under the mouse. Hold Shift and click to fill the open space out to the nearest floor on that level. A floor can reach 4 tiles past the floor below it, then 3, 2 and 1 on the levels above. Basements go down to level -10 |
+| Lobby | Click for the standard width, or press and drag sideways for any width |
+| Elevator tool | Click for one floor, or press and drag up or down for more. It lays its own floor tile on each level and can stand in front of a room, but not in front of a door |
+| Stairs tool | One flight, two floors. Place the next flight on the top landing to chain a stairwell |
+| - and = | Cars of the elevator being placed |
+| Select tool, click an elevator | Shows green handles above its top and below its bottom: drag one to extend the shaft, down into the basement too. The inspector has buttons to extend up by one floor and to add a car |
 | O | Wait-time overlay |
 | Esc | Back to the select tool |
 

@@ -21,6 +21,8 @@ namespace Game.Presentation.Views
         public const float PeopleZ = 0.14f;
         public const float CarZ = 0.3f;
         public const float DoorZ = 0.42f;
+        /// <summary>Stairs and elevator shafts stand in front of the rooms and their doors, behind the cars and the people.</summary>
+        public const float ShaftZ = 0.36f;
         public const float RoomZ = 0.72f;
         public const float RoomDepth = 0.5f;
         public const float BackdropZ = 1f;

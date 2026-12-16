@@ -36,9 +36,10 @@ namespace Game.Simulation.Core
         /// <summary>Room or transport the command acts on, for commands that change something already built.</summary>
         public int TargetId;
 
-        public static Command PlaceRoom(string blueprintId, int column, int row, int floor, int rotation = 0)
+        /// <summary>width is for rooms that can be stretched (a lobby); 0 builds the blueprint's own width.</summary>
+        public static Command PlaceRoom(string blueprintId, int column, int row, int floor, int rotation = 0, int width = 0)
         {
-            return new Command { Kind = CommandKind.PlaceRoom, BlueprintId = blueprintId, Column = column, Row = row, Floor = floor, Rotation = rotation };
+            return new Command { Kind = CommandKind.PlaceRoom, BlueprintId = blueprintId, Column = column, Row = row, Floor = floor, Rotation = rotation, Width = width };
         }
 
         /// <summary>Lays bare floor plate over a rectangle on one floor. Cells that already have plate are skipped.</summary>
@@ -52,10 +53,13 @@ namespace Game.Simulation.Core
             return new Command { Kind = CommandKind.PlaceTransport, BlueprintId = blueprintId, Column = column, Row = row, Floor = bottomFloor, TopFloor = topFloor, Cars = cars };
         }
 
-        /// <summary>Raises the top of a transport that is already built to a higher floor. The new floors need floor plate.</summary>
-        public static Command ExtendTransport(int transportId, int newTopFloor)
+        /// <summary>
+        /// Extends a transport that is already built to the given floor: upward if it is above the
+        /// top, downward if it is below the bottom. Floor plate is laid under the shaft where it is missing.
+        /// </summary>
+        public static Command ExtendTransport(int transportId, int toFloor)
         {
-            return new Command { Kind = CommandKind.ExtendTransport, TargetId = transportId, TopFloor = newTopFloor };
+            return new Command { Kind = CommandKind.ExtendTransport, TargetId = transportId, TopFloor = toFloor };
         }
 
         /// <summary>Adds cars to an elevator that is already built.</summary>
@@ -65,8 +69,9 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>
-        /// Removes every room or transport that has a cell in the rectangle. Floor plate under
-        /// them stays; a rectangle that holds nothing but bare plate removes the plate.
+        /// A rectangle wider than one cell removes every room and transport that has a cell in it.
+        /// A single cell removes what is in front there: the stairs or elevator if there is one,
+        /// otherwise the room. Floor plate stays; a rectangle that holds nothing but bare plate removes the plate.
         /// </summary>
         public static Command Demolish(int column, int row, int floor, int width = 1, int depth = 1)
         {

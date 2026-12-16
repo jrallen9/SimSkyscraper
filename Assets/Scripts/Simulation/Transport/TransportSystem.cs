@@ -361,13 +361,6 @@ namespace Game.Simulation.Transport
                 }
                 if (busy) continue;
                 sim.ClosingTransports--;
-                if (BuildRules.TransportSupportsOthers(sim, t))
-                {
-                    // Something was built on top while it emptied. It stays, and reopens.
-                    t.Closing = false;
-                    sim.MarkTransportDirty(t);
-                    continue;
-                }
                 BuildRules.RemoveTransport(sim, t);
             }
         }

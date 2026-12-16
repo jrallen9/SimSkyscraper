@@ -28,6 +28,7 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `DisplayNameKey` | string | Localization key |
 | `Category` | enum | `Residential`, `Commercial`, `Workplace`, `Civic`, `Infrastructure`, `Entrance` (OD-13) |
 | `Width`, `Depth`, `Height` | int | Footprint in cells on the floor grid, and floors tall (OD-07) |
+| `MinWidth`, `MaxWidth` | int | Above zero, the room can be built at any width in this range (the lobby); cost and upkeep scale with width |
 | `Doors` | list | Door cells on the footprint. The first door's cell is where the room's people step onto the floor |
 | `PlacementRules` | flags | `GroundOnly`, `BelowGroundOnly`, `TopOnly`, `MinFloor`, `MaxFloor`, `NeedsExteriorCell` |
 | `MinFloor`, `MaxFloor` | int | Used when the matching flag is set |
@@ -71,7 +72,7 @@ One per transport type: stairs, escalator, elevator variants. CSV: `Transport.cs
 | `Kind` | enum | `Stairs`, `Escalator`, `Elevator` |
 | `Carries` | flags | `Passengers`, `Freight`, `ServiceStaff` |
 | `Width` | int | Cells wide per shaft or flight |
-| `MaxFloorsSpanned` | int | Per unit: stairs and escalators are short; elevators are limited by type |
+| `MinFloorsSpanned`, `MaxFloorsSpanned` | int | Fewest and most floors between the bottom and top landing. Stairs are 1 and 1 (one flight, two floors). An elevator is 0 to its type's limit: it starts on one floor and is extended |
 | `MaxCars` | int | Elevators |
 | `CarCapacity` | int | People, or freight units |
 | `FloorsPerTick` | float | Car speed |
@@ -148,7 +149,7 @@ Top-level JSON object. Derived data (floor regions, graph, routes, overlay cache
   },
   "Clock":   { "Tick": 17280, "DayType": "WorkDay" },
   "Rng":     { "State": "…" },
-  "Grid":    { "Columns": 96, "Rows": 1, "MinFloor": 0, "MaxFloor": 40 },
+  "Grid":    { "Columns": 96, "Rows": 1, "MinFloor": -10, "MaxFloor": 40 },
   "Rooms":   [ /* RoomState */ ],
   "Transports": [ /* TransportState */ ],
   "Batches": [ /* TripBatchState */ ],
@@ -246,7 +247,7 @@ File: gzip of `{ "Header": {…}, "State": {…} }`. `Header` is as in section 2
 
 Not in version 1: `Logistics`, `Utilities`, `Progression`, solvency state.
 
-**RoomState.** `Id`, `BlueprintId`, `Column`, `Row`, `Floor`, `Rotation`, `BuiltOnDay`, `Occupancy`, `Reachable`, `DemolishWhenVacant`, `OccupantCount`, `Present`, `Outside`, `AtVisit`, `Visitors`, `TripAccumulators`, `MoveInProgress`, `VacatedOnDay`, `Grievance`, `WarningActive`, `Satisfaction`, `Desirability`, `LastBreakdown`, `TopFactor`, the trip statistics (`TripTicksSum`, `TripsCompleted`, `TripsFailed`, `HasTripStats`, `AvgTripTicks`, `FailedTripShare`) and the attendance and visit statistics (`PeakPresentToday`, `Attendance`, `VisitsToday`, `VisitsYesterday`, `HasVisitStats`).
+**RoomState.** `Id`, `BlueprintId`, `Column`, `Row`, `Floor`, `Rotation`, `StretchWidth` (width of a stretched room, 0 for the blueprint's), `BuiltOnDay`, `Occupancy`, `Reachable`, `DemolishWhenVacant`, `OccupantCount`, `Present`, `Outside`, `AtVisit`, `Visitors`, `TripAccumulators`, `MoveInProgress`, `VacatedOnDay`, `Grievance`, `WarningActive`, `Satisfaction`, `Desirability`, `LastBreakdown`, `TopFactor`, the trip statistics (`TripTicksSum`, `TripsCompleted`, `TripsFailed`, `HasTripStats`, `AvgTripTicks`, `FailedTripShare`) and the attendance and visit statistics (`PeakPresentToday`, `Attendance`, `VisitsToday`, `VisitsYesterday`, `HasVisitStats`).
 
 - `Occupancy` is `Vacant`, `Occupied` or `MovingOut`. Reachability is the separate `Reachable` flag, so an occupied room that loses its route stays occupied and its tenants complain, rather than changing state.
 - `PeopleAway` from section 2.1 is replaced by counts of where the occupants are: `Present` in the room, `Outside` the tower, `AtVisit` in another room. The rest are in batches. The conservation check is `OccupantCount = Present + Outside + AtVisit + people in this room's batches`.

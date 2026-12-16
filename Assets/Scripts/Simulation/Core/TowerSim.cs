@@ -18,7 +18,7 @@ namespace Game.Simulation.Core
 
         public static SimSettings Default(ulong seed)
         {
-            return new SimSettings { Seed = seed, Columns = 96, Rows = 1, MinFloor = 0, MaxFloor = 40 };
+            return new SimSettings { Seed = seed, Columns = 96, Rows = 1, MinFloor = -10, MaxFloor = 40 };
         }
     }
 
@@ -158,16 +158,12 @@ namespace Game.Simulation.Core
                 TransportDef def;
                 if (!Blueprints.TryGetTransport(transport.BlueprintId, out def)) { error = "The save uses a transport type this version does not have: '" + transport.BlueprintId + "'."; return false; }
                 transport.Def = def;
-                if (transport.TopFloor <= transport.BottomFloor || !Grid.InBounds(transport.Column, transport.Row, transport.BottomFloor) ||
+                if (transport.TopFloor < transport.BottomFloor || !Grid.InBounds(transport.Column, transport.Row, transport.BottomFloor) ||
                     !Grid.InBounds(transport.Column + def.Width - 1, transport.Row, transport.TopFloor))
                 { error = "Transport " + transport.Id + " lies outside the grid."; return false; }
                 for (int f = transport.BottomFloor; f <= transport.TopFloor; f++)
                     for (int c = 0; c < def.Width; c++)
-                    {
-                        int index = Grid.Index(transport.Column + c, transport.Row, f);
-                        if (Grid.Kind[index] != CellKind.Empty) { error = "Transport " + transport.Id + " overlaps another object."; return false; }
-                        Grid.Set(index, CellKind.Transport, transport.Id);
-                    }
+                        if (!Grid.Plate[Grid.Index(transport.Column + c, transport.Row, f)]) { error = "The save is damaged: transport " + transport.Id + " stands on no floor."; return false; }
                 TransportsById[transport.Id] = transport;
                 if (transport.Closing) ClosingTransports++;
             }
@@ -190,6 +186,7 @@ namespace Game.Simulation.Core
             room.Cohort = cohort;
             int w, d;
             Footprint.Size(def, room.Rotation, out w, out d);
+            if (room.StretchWidth > 0) w = room.StretchWidth;
             room.Width = w;
             room.Depth = d;
             int curves = cohort == null ? 0 : cohort.Schedules.Count;
@@ -282,6 +279,39 @@ namespace Game.Simulation.Core
         }
 
         // ---- Shared helpers for systems ----
+
+        /// <summary>The stairs or elevator with a cell here, or null. An elevator wins over stairs, and open over closing.</summary>
+        public TransportState TransportAt(int column, int row, int floor)
+        {
+            TransportState found = null;
+            List<TransportState> transports = State.Transports;
+            for (int i = 0; i < transports.Count; i++)
+            {
+                TransportState t = transports[i];
+                if (!t.Covers(column, row, floor)) continue;
+                if (found == null || (found.Closing && !t.Closing) || (found.Def.Kind != TransportKind.Elevator && t.Def.Kind == TransportKind.Elevator && !t.Closing)) found = t;
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The run of cells a quick fill of floor would lay from this cell: outward both ways until
+        /// floor that already exists, the edge of the plot, or the last cell the floors below can carry.
+        /// False if the cell already has floor or cannot be built on.
+        /// </summary>
+        public bool FloorFillSpan(int column, int row, int floor, out int start, out int width)
+        {
+            start = column; width = 0;
+            if (!Grid.InBounds(column, row, floor) || Grid.Plate[Grid.Index(column, row, floor)] || !Grid.IsSupported(column, row, floor)) return false;
+            int left = column, right = column;
+            while (left > 0 && !Grid.Plate[Grid.Index(left - 1, row, floor)] && Grid.IsSupported(left - 1, row, floor)) left--;
+            while (right < Grid.Columns - 1 && !Grid.Plate[Grid.Index(right + 1, row, floor)] && Grid.IsSupported(right + 1, row, floor)) right++;
+            start = left; width = right - left + 1;
+            return true;
+        }
+
+        /// <summary>Scratch list for the floor cells a shaft would lay under itself.</summary>
+        internal readonly List<int> PlatePlan = new List<int>();
 
         internal void MarkFloorDirty(int floor)
         {

@@ -77,6 +77,9 @@ namespace Game.Simulation.Blueprints
         public RoomCategory Category;
         public int Width = 1;
         public int Depth = 1;
+        /// <summary>Above zero, the room can be built wider or narrower than Width, from MinWidth to MaxWidth cells. Cost and upkeep scale with the width.</summary>
+        public int MaxWidth;
+        public int MinWidth;
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;
         public int MinFloor;
@@ -108,7 +111,10 @@ namespace Game.Simulation.Blueprints
         public string DisplayNameKey = "";
         public TransportKind Kind;
         public int Width = 1;
+        /// <summary>Most floors between the bottom and the top landing. Zero floors spanned is a shaft on a single floor.</summary>
         public int MaxFloorsSpanned = 1;
+        /// <summary>Fewest floors between the bottom and the top landing: 0 for an elevator that starts on one floor, 1 for a flight of stairs.</summary>
+        public int MinFloorsSpanned;
         public int MaxCars;
         public int CarCapacity;
         public float FloorsPerTick;

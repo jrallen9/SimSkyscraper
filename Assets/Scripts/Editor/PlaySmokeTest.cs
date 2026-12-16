@@ -263,7 +263,8 @@ namespace Game.Editor
             for (int floor = 0; floor <= 1; floor++)
                 foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 0, floor));
             runner.Enqueue(Command.PlaceRoom("room.apartment_small", 22, 0, 1));
-            runner.Enqueue(Command.PlaceTransport("transport.stairs", 17, 0, 0, 2));
+            runner.Enqueue(Command.PlaceTransport("transport.stairs", 17, 0, 0, 1));
+            runner.Enqueue(Command.PlaceTransport("transport.stairs", 17, 0, 1, 2));
             runner.Enqueue(Command.PlaceTransport("transport.elevator_standard", 19, 0, 0, 1, 1));
             // Columns 28 to 33 on floor 1 stay bare: the placement preview goes there.
             runner.SetSpeed(4);

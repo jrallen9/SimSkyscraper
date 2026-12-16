@@ -9,9 +9,11 @@ namespace Game.Simulation.Tower
     /// Validation and application of build commands (ADR003, ADR007). Validate is a pure query,
     /// used both by the command system and by build previews.
     ///
-    /// Floor first (owner ruling 2026-12-16): rooms and shafts can only be placed on
-    /// floor plate. Plate is what carries the support rule, so everything else needs no support
-    /// check of its own, and demolishing what stands on plate never removes support.
+    /// Floor first (owner ruling 2026-12-16): rooms and shafts stand on floor plate. Plate is
+    /// what carries the support rule, so everything else needs no support check of its own, and
+    /// demolishing what stands on plate never removes support. Stairs and elevators stand in
+    /// front of rooms and may share cells with them, but not with a room's door; a shaft lays
+    /// the plate it needs under itself.
     /// </summary>
     internal static class BuildRules
     {
@@ -65,6 +67,12 @@ namespace Game.Simulation.Tower
             if (c.Rotation < 0 || c.Rotation > 3) return RejectReason.InvalidRotation;
             int w, d;
             Footprint.Size(def, c.Rotation, out w, out d);
+            if (c.Width > 0 && c.Width != w)
+            {
+                // Only a stretchable room (a lobby) takes a width of its own.
+                if (def.MaxWidth <= 0 || c.Width < System.Math.Max(1, def.MinWidth) || c.Width > def.MaxWidth) return RejectReason.InvalidValue;
+                w = c.Width;
+            }
             TowerGrid grid = sim.Grid;
             if (!grid.InBounds(c.Column, c.Row, c.Floor) || !grid.InBounds(c.Column + w - 1, c.Row + d - 1, c.Floor)) return RejectReason.OutOfBounds;
             if ((def.PlacementRules & PlacementRules.GroundOnly) != 0 && c.Floor != 0) return RejectReason.WrongFloor;
@@ -77,7 +85,14 @@ namespace Game.Simulation.Tower
             for (int r = 0; r < d; r++)
                 for (int col = 0; col < w; col++)
                     if (!grid.Plate[grid.Index(c.Column + col, c.Row + r, c.Floor)]) return RejectReason.NoFloor;
-            cost = def.BuildCost;
+            // Stairs and elevators already here stay in front of the room, but not in front of its door.
+            for (int i = 0; i < def.Doors.Count; i++)
+            {
+                int dc, dr, sc, sr;
+                Footprint.Door(def, c.Rotation, def.Doors[i], out dc, out dr, out sc, out sr);
+                if (sim.TransportAt(c.Column + dc, c.Row + dr, c.Floor) != null) return RejectReason.BlocksDoor;
+            }
+            cost = w != def.Width && def.Width > 0 ? def.BuildCost * w / def.Width : def.BuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
 
@@ -93,6 +108,7 @@ namespace Game.Simulation.Tower
                 Row = c.Row,
                 Floor = c.Floor,
                 Rotation = c.Rotation,
+                StretchWidth = c.Width > 0 && c.Width != def.Width && def.MaxWidth > 0 ? c.Width : 0,
                 BuiltOnDay = sim.CurrentDay,
                 Satisfaction = sim.Balance.NewTenantSatisfaction,
                 Desirability = sim.Balance.DefaultDesirability,
@@ -108,6 +124,22 @@ namespace Game.Simulation.Tower
             sim.MarkFloorDirty(room.Floor);
             sim.Post(LedgerCategory.Construction, -cost);
             sim.Events.Raise(new RoomPlaced { RoomId = room.Id, BlueprintId = def.Id, Rect = room.Rect, Rotation = room.Rotation });
+        }
+
+        /// <summary>True if the cell is the door cell of a room.</summary>
+        private static bool IsDoorCell(TowerSim sim, int column, int row, int floor)
+        {
+            TowerGrid grid = sim.Grid;
+            int index = grid.Index(column, row, floor);
+            if (grid.Kind[index] != CellKind.Room) return false;
+            RoomState room = sim.RoomsById[grid.Owner[index]];
+            for (int i = 0; i < room.Def.Doors.Count; i++)
+            {
+                int dc, dr, sc, sr;
+                Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out dc, out dr, out sc, out sr);
+                if (room.Column + dc == column && room.Row + dr == row) return true;
+            }
+            return false;
         }
 
         internal static void RemoveRoom(TowerSim sim, RoomState room)
@@ -165,6 +197,70 @@ namespace Game.Simulation.Tower
 
         // ---- Transports ----
 
+        /// <summary>
+        /// Checks the cells of a shaft, or of the part being added to one, against what is already
+        /// there, and plans the floor plate it has to lay under itself. <paramref name="self"/> is
+        /// the transport being extended, or null.
+        /// </summary>
+        private static RejectReason CheckShaft(TowerSim sim, TransportDef def, TransportState self, int column, int row, int lo, int hi, List<int> plate)
+        {
+            TowerGrid grid = sim.Grid;
+            plate.Clear();
+            // Another shaft: stairs may meet stairs end to end, sharing one landing, to form a stairwell. Nothing else overlaps.
+            List<TransportState> transports = sim.State.Transports;
+            for (int i = 0; i < transports.Count; i++)
+            {
+                TransportState t = transports[i];
+                if (t == self || t.Row != row || t.Column + t.Def.Width <= column || column + def.Width <= t.Column) continue;
+                if (t.TopFloor < lo || t.BottomFloor > hi) continue;
+                bool chain = def.Kind == TransportKind.Stairs && t.Def.Kind == TransportKind.Stairs && self == null &&
+                             t.Column == column && t.Def.Width == def.Width && (t.TopFloor == lo || t.BottomFloor == hi) && hi > lo && t.TopFloor > t.BottomFloor;
+                if (!chain) return RejectReason.CellsOccupied;
+            }
+            for (int f = lo; f <= hi; f++)
+                for (int col = 0; col < def.Width; col++)
+                    if (IsDoorCell(sim, column + col, row, f)) return RejectReason.BlocksDoor;
+
+            // The shaft lays floor under itself where there is none. Each new cell has to be carried
+            // like any other floor: work outward from the ground so a cell can rest on the one just planned.
+            bool supported = true;
+            for (int f = System.Math.Max(lo, 0); f <= hi && supported; f++) supported = PlanPlate(grid, column, row, f, def.Width, plate);
+            for (int f = System.Math.Min(hi, -1); f >= lo && supported; f--) supported = PlanPlate(grid, column, row, f, def.Width, plate);
+            for (int i = 0; i < plate.Count; i++) grid.Plate[plate[i]] = false; // the plan only; nothing is built here
+            return supported ? RejectReason.None : RejectReason.Unsupported;
+        }
+
+        private static bool PlanPlate(TowerGrid grid, int column, int row, int floor, int width, List<int> plate)
+        {
+            for (int col = 0; col < width; col++)
+            {
+                int index = grid.Index(column + col, row, floor);
+                if (grid.Plate[index]) continue;
+                if (!grid.IsSupported(column + col, row, floor)) return false;
+                grid.Plate[index] = true;
+                plate.Add(index);
+            }
+            return true;
+        }
+
+        /// <summary>Lays planned plate cells, floor by floor, and raises the events for them.</summary>
+        private static void LayPlate(TowerSim sim, List<int> plate)
+        {
+            TowerGrid grid = sim.Grid;
+            List<int> cells = sim.State.FloorCells;
+            for (int i = 0; i < plate.Count; i++)
+            {
+                int index = plate[i];
+                if (grid.Plate[index]) continue;
+                grid.SetPlate(index, true);
+                cells.Insert(~cells.BinarySearch(index), index);
+                int column, row, floor;
+                grid.Decompose(index, out column, out row, out floor);
+                sim.MarkFloorDirty(floor);
+                sim.Events.Raise(new FloorChanged { Rect = new CellRect(column, row, floor, 1, 1), Added = true });
+            }
+        }
+
         private static RejectReason ValidateTransport(TowerSim sim, Command c, out long cost)
         {
             cost = 0;
@@ -173,18 +269,14 @@ namespace Game.Simulation.Tower
             int bottom = c.Floor, top = c.TopFloor;
             TowerGrid grid = sim.Grid;
             if (!grid.InBounds(c.Column, c.Row, bottom) || !grid.InBounds(c.Column + def.Width - 1, c.Row, bottom)) return RejectReason.OutOfBounds;
-            if (top <= bottom || top - bottom > def.MaxFloorsSpanned) return RejectReason.InvalidSpan;
+            if (top - bottom < def.MinFloorsSpanned || top < bottom || top - bottom > def.MaxFloorsSpanned) return RejectReason.InvalidSpan;
             if (top > grid.MaxFloor) return RejectReason.OutOfBounds;
             int cars = def.Kind == TransportKind.Elevator ? c.Cars : 0;
             if (def.Kind == TransportKind.Elevator && (cars < 1 || cars > def.MaxCars)) return RejectReason.InvalidCarCount;
-            for (int f = bottom; f <= top; f++)
-                for (int col = 0; col < def.Width; col++)
-                    if (grid.Kind[grid.Index(c.Column + col, c.Row, f)] != CellKind.Empty) return RejectReason.CellsOccupied;
-            // The shaft passes through the floor plate of every floor it serves.
-            for (int f = bottom; f <= top; f++)
-                for (int col = 0; col < def.Width; col++)
-                    if (!grid.Plate[grid.Index(c.Column + col, c.Row, f)]) return RejectReason.NoFloor;
-            cost = def.BuildCostBase + def.BuildCostPerFloor * (top - bottom + 1) + def.BuildCostPerCar * cars;
+            List<int> plate = sim.PlatePlan;
+            RejectReason shaft = CheckShaft(sim, def, null, c.Column, c.Row, bottom, top, plate);
+            if (shaft != RejectReason.None) return shaft;
+            cost = def.BuildCostBase + def.BuildCostPerFloor * (top - bottom + 1) + def.BuildCostPerCar * cars + plate.Count * sim.Balance.FloorBuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
 
@@ -192,6 +284,9 @@ namespace Game.Simulation.Tower
         {
             TransportDef def;
             sim.Blueprints.TryGetTransport(c.BlueprintId, out def);
+            List<int> plate = sim.PlatePlan;
+            CheckShaft(sim, def, null, c.Column, c.Row, c.Floor, c.TopFloor, plate);
+            LayPlate(sim, plate);
             var t = new TransportState
             {
                 Id = sim.State.NextTransportId++,
@@ -219,14 +314,21 @@ namespace Game.Simulation.Tower
             }
             sim.State.Transports.Add(t);
             sim.TransportsById.Add(t.Id, t);
-            for (int f = t.BottomFloor; f <= t.TopFloor; f++)
-                for (int col = 0; col < def.Width; col++) sim.Grid.Set(sim.Grid.Index(t.Column + col, t.Row, f), CellKind.Transport, t.Id);
             sim.MarkTransportDirty(t);
             sim.Post(LedgerCategory.Construction, -cost);
             sim.Events.Raise(new TransportPlaced { TransportId = t.Id, BlueprintId = def.Id, Column = t.Column, Row = t.Row, BottomFloor = t.BottomFloor, TopFloor = t.TopFloor });
         }
 
         // ---- Changing a built transport ----
+
+        /// <summary>The floors an extension to <paramref name="to"/> adds: above the top or below the bottom. False if it adds none.</summary>
+        private static bool ExtensionRange(TransportState t, int to, out int lo, out int hi)
+        {
+            lo = hi = 0;
+            if (to > t.TopFloor) { lo = t.TopFloor + 1; hi = to; return true; }
+            if (to < t.BottomFloor) { lo = to; hi = t.BottomFloor - 1; return true; }
+            return false;
+        }
 
         private static RejectReason ValidateExtend(TowerSim sim, Command c, out long cost)
         {
@@ -235,16 +337,14 @@ namespace Game.Simulation.Tower
             if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing) return RejectReason.UnknownTarget;
             TransportDef def = t.Def;
             TowerGrid grid = sim.Grid;
-            int top = c.TopFloor;
-            if (top <= t.TopFloor || top - t.BottomFloor > def.MaxFloorsSpanned) return RejectReason.InvalidSpan;
-            if (top > grid.MaxFloor) return RejectReason.OutOfBounds;
-            for (int f = t.TopFloor + 1; f <= top; f++)
-                for (int col = 0; col < def.Width; col++)
-                    if (grid.Kind[grid.Index(t.Column + col, t.Row, f)] != CellKind.Empty) return RejectReason.CellsOccupied;
-            for (int f = t.TopFloor + 1; f <= top; f++)
-                for (int col = 0; col < def.Width; col++)
-                    if (!grid.Plate[grid.Index(t.Column + col, t.Row, f)]) return RejectReason.NoFloor;
-            cost = def.BuildCostPerFloor * (top - t.TopFloor);
+            int lo, hi;
+            if (!ExtensionRange(t, c.TopFloor, out lo, out hi)) return RejectReason.InvalidSpan;
+            if (System.Math.Max(hi, t.TopFloor) - System.Math.Min(lo, t.BottomFloor) > def.MaxFloorsSpanned) return RejectReason.InvalidSpan;
+            if (hi > grid.MaxFloor || lo < grid.MinFloor) return RejectReason.OutOfBounds;
+            List<int> plate = sim.PlatePlan;
+            RejectReason shaft = CheckShaft(sim, def, t, t.Column, t.Row, lo, hi, plate);
+            if (shaft != RejectReason.None) return shaft;
+            cost = def.BuildCostPerFloor * (hi - lo + 1) + plate.Count * sim.Balance.FloorBuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
 
@@ -252,19 +352,24 @@ namespace Game.Simulation.Tower
         {
             TransportState t = sim.TransportsById[c.TargetId];
             TransportDef def = t.Def;
-            int oldTop = t.TopFloor;
-            t.TopFloor = c.TopFloor;
+            int lo, hi;
+            ExtensionRange(t, c.TopFloor, out lo, out hi);
+            List<int> plate = sim.PlatePlan;
+            CheckShaft(sim, def, t, t.Column, t.Row, lo, hi, plate);
+            LayPlate(sim, plate);
+            bool down = hi < t.BottomFloor;
+            if (down) t.BottomFloor = lo; else t.TopFloor = hi;
             if (def.Kind == TransportKind.Elevator)
             {
-                // Queues are indexed by floor from the bottom, so new floors append in order.
+                // Queues are indexed by floor from the bottom: floors added above append, floors added below go in front.
                 long tick = sim.State.Clock.Tick;
                 float expectWait = ElevatorPlanning.Estimate(def, t.CarCount, t.TopFloor - t.BottomFloor, sim.Balance).ExpectWait;
-                for (int f = oldTop + 1; f <= t.TopFloor; f++)
+                var added = new List<QueueState>();
+                for (int f = lo; f <= hi; f++)
                     for (int dir = -1; dir <= 1; dir += 2)
-                        t.Queues.Add(new QueueState { Floor = f, Direction = dir, WaitEma = expectWait, RoutingWait = (int)(expectWait + 0.5f), LastEmaTick = tick, LastBoardTick = tick });
+                        added.Add(new QueueState { Floor = f, Direction = dir, WaitEma = expectWait, RoutingWait = (int)(expectWait + 0.5f), LastEmaTick = tick, LastBoardTick = tick });
+                if (down) t.Queues.InsertRange(0, added); else t.Queues.AddRange(added);
             }
-            for (int f = oldTop + 1; f <= t.TopFloor; f++)
-                for (int col = 0; col < def.Width; col++) sim.Grid.Set(sim.Grid.Index(t.Column + col, t.Row, f), CellKind.Transport, t.Id);
             sim.MarkTransportDirty(t);
             sim.Post(LedgerCategory.Construction, -cost);
             sim.Events.Raise(new TransportChanged { TransportId = t.Id, BottomFloor = t.BottomFloor, TopFloor = t.TopFloor, CarCount = t.CarCount });
@@ -289,23 +394,8 @@ namespace Game.Simulation.Tower
             sim.Events.Raise(new TransportChanged { TransportId = t.Id, BottomFloor = t.BottomFloor, TopFloor = t.TopFloor, CarCount = t.CarCount });
         }
 
-        /// <summary>True if taking the transport's cells away would leave something above or below it unsupported.</summary>
-        internal static bool TransportSupportsOthers(TowerSim sim, TransportState t)
-        {
-            TowerGrid grid = sim.Grid;
-            for (int col = 0; col < t.Def.Width; col++)
-            {
-                // An end that stands on floor plate leaves the plate behind, which still supports.
-                if (t.TopFloor >= 0 && t.TopFloor < grid.MaxFloor && !grid.Plate[grid.Index(t.Column + col, t.Row, t.TopFloor)] && grid.HasStructure(grid.Index(t.Column + col, t.Row, t.TopFloor + 1))) return true;
-                if (t.BottomFloor <= 0 && t.BottomFloor > grid.MinFloor && !grid.Plate[grid.Index(t.Column + col, t.Row, t.BottomFloor)] && grid.HasStructure(grid.Index(t.Column + col, t.Row, t.BottomFloor - 1))) return true;
-            }
-            return false;
-        }
-
         internal static void RemoveTransport(TowerSim sim, TransportState t)
         {
-            for (int f = t.BottomFloor; f <= t.TopFloor; f++)
-                for (int col = 0; col < t.Def.Width; col++) sim.Grid.Set(sim.Grid.Index(t.Column + col, t.Row, f), CellKind.Empty, 0);
             sim.MarkTransportDirty(t);
             sim.State.Transports.Remove(t);
             sim.TransportsById.Remove(t.Id);
@@ -330,37 +420,42 @@ namespace Game.Simulation.Tower
             if (!grid.InBounds(c.Column, c.Row, c.Floor) || !grid.InBounds(c.Column + c.Width - 1, c.Row + c.Depth - 1, c.Floor)) return RejectReason.OutOfBounds;
             if (targets == null) targets = new DemolishTargets();
             targets.Rect = new CellRect(c.Column, c.Row, c.Floor, c.Width, c.Depth);
+            bool single = c.Width == 1 && c.Depth == 1;
+            List<TransportState> transports = sim.State.Transports;
+            if (single)
+            {
+                // One cell takes what is in front: the shaft if there is one, otherwise the room behind it.
+                TransportState front = sim.TransportAt(c.Column, c.Row, c.Floor);
+                if (front != null) targets.Transports.Add(front);
+            }
+            else
+            {
+                for (int i = 0; i < transports.Count; i++)
+                {
+                    TransportState t = transports[i];
+                    if (c.Floor < t.BottomFloor || c.Floor > t.TopFloor || t.Row < c.Row || t.Row >= c.Row + c.Depth) continue;
+                    if (t.Column + t.Def.Width <= c.Column || t.Column >= c.Column + c.Width) continue;
+                    targets.Transports.Add(t);
+                }
+            }
+            bool shaftInRect = targets.Transports.Count > 0;
             for (int r = 0; r < c.Depth; r++)
                 for (int col = 0; col < c.Width; col++)
                 {
                     int index = grid.Index(c.Column + col, c.Row + r, c.Floor);
-                    switch (grid.Kind[index])
+                    if (grid.Kind[index] == CellKind.Room)
                     {
-                        case CellKind.Empty: if (grid.Plate[index]) targets.FloorCells.Add(index); break;
-                        case CellKind.Room:
-                            RoomState room = sim.RoomsById[grid.Owner[index]];
-                            if (!targets.Rooms.Contains(room)) targets.Rooms.Add(room);
-                            break;
-                        case CellKind.Transport:
-                            TransportState t = sim.TransportsById[grid.Owner[index]];
-                            if (!targets.Transports.Contains(t)) targets.Transports.Add(t);
-                            break;
+                        if (single && shaftInRect) continue;
+                        RoomState room = sim.RoomsById[grid.Owner[index]];
+                        if (!targets.Rooms.Contains(room)) targets.Rooms.Add(room);
                     }
+                    else if (grid.Plate[index]) targets.FloorCells.Add(index);
                 }
             if (targets.Rooms.Count > 0 || targets.Transports.Count > 0) targets.FloorCells.Clear();
             else if (targets.FloorCells.Count == 0) return RejectReason.NothingToDemolish;
 
-            // Support: nothing that stays may rest on a cell that goes.
-            foreach (int cell in targets.FloorCells)
-                if (SupportsSomethingKept(sim, cell, targets, true)) return RejectReason.WouldRemoveSupport;
-            foreach (RoomState room in targets.Rooms)
-                for (int r = 0; r < room.Depth; r++)
-                    for (int col = 0; col < room.Width; col++)
-                        if (SupportsSomethingKept(sim, grid.Index(room.Column + col, room.Row + r, room.Floor), targets)) return RejectReason.WouldRemoveSupport;
-            foreach (TransportState t in targets.Transports)
-                for (int f = t.BottomFloor; f <= t.TopFloor; f++)
-                    for (int col = 0; col < t.Def.Width; col++)
-                        if (SupportsSomethingKept(sim, grid.Index(t.Column + col, t.Row, f), targets)) return RejectReason.WouldRemoveSupport;
+            // Support: no floor that stays may be left hanging past what the rule allows.
+            if (targets.FloorCells.Count > 0 && RemovingPlateBreaksSupport(grid, targets)) return RejectReason.WouldRemoveSupport;
 
             // Nobody may be standing on floor that disappears at once.
             foreach (BatchState b in sim.State.Batches)
@@ -372,27 +467,31 @@ namespace Game.Simulation.Tower
             return RejectReason.None;
         }
 
-        private static bool SupportsSomethingKept(TowerSim sim, int cell, DemolishTargets targets, bool removingPlate = false)
+        /// <summary>Takes the plate away on paper and looks at every floor cell that leaned on it.</summary>
+        private static bool RemovingPlateBreaksSupport(TowerGrid grid, DemolishTargets targets)
         {
-            TowerGrid grid = sim.Grid;
-            if (grid.Plate[cell] && !removingPlate) return false; // the plate under it stays and still supports
-            int column, row, floor;
-            grid.Decompose(cell, out column, out row, out floor);
-            if (floor >= 0 && floor < grid.MaxFloor && IsKept(sim, grid.Index(column, row, floor + 1), targets)) return true;
-            if (floor <= 0 && floor > grid.MinFloor && IsKept(sim, grid.Index(column, row, floor - 1), targets)) return true;
-            return false;
-        }
-
-        private static bool IsKept(TowerSim sim, int cell, DemolishTargets targets)
-        {
-            TowerGrid grid = sim.Grid;
-            if (grid.Plate[cell]) return true; // the rectangle is on one floor, so plate on another floor always stays
-            switch (grid.Kind[cell])
+            CellRect rect = targets.Rect;
+            foreach (int cell in targets.FloorCells) grid.Plate[cell] = false;
+            bool broken = false;
+            if (rect.Floor >= 0)
             {
-                case CellKind.Empty: return false;
-                case CellKind.Transport: return !targets.Transports.Contains(sim.TransportsById[grid.Owner[cell]]);
-                default: return !targets.Rooms.Contains(sim.RoomsById[grid.Owner[cell]]);
+                for (int g = rect.Floor + 1; g <= rect.Floor + TowerGrid.MaxOverhang + 1 && g <= grid.MaxFloor && !broken; g++)
+                {
+                    int reach = TowerGrid.MaxOverhang + 1 - (g - rect.Floor);
+                    int from = System.Math.Max(0, rect.Column - reach), to = System.Math.Min(grid.Columns - 1, rect.Column + rect.Width - 1 + reach);
+                    for (int r = rect.Row; r < rect.Row + rect.Depth && !broken; r++)
+                        for (int col = from; col <= to; col++)
+                            if (grid.Plate[grid.Index(col, r, g)] && !grid.IsSupported(col, r, g)) { broken = true; break; }
+                }
             }
+            else if (rect.Floor > grid.MinFloor)
+            {
+                for (int r = rect.Row; r < rect.Row + rect.Depth && !broken; r++)
+                    for (int col = rect.Column; col < rect.Column + rect.Width; col++)
+                        if (grid.Plate[grid.Index(col, r, rect.Floor - 1)] && !grid.IsSupported(col, r, rect.Floor - 1)) { broken = true; break; }
+            }
+            foreach (int cell in targets.FloorCells) grid.Plate[cell] = true;
+            return broken;
         }
 
         private static void ApplyDemolish(TowerSim sim, DemolishTargets targets)

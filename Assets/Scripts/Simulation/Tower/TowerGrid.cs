@@ -8,7 +8,7 @@ namespace Game.Simulation.Tower
         Empty = 0,
         Room = 1,
         // 2 and 3 were the walkable room and the corridor of the deep-floor model (retired 16 December 2026).
-        Transport = 4,
+        // 4 was Transport: stairs and elevators now stand in front of rooms and are not in the cell layer.
     }
 
     /// <summary>
@@ -25,7 +25,7 @@ namespace Game.Simulation.Tower
         public readonly int CellsPerFloor;
 
         public readonly CellKind[] Kind;
-        /// <summary>Room or transport ID occupying the cell; 0 for none.</summary>
+        /// <summary>ID of the room occupying the cell; 0 for none. Stairs and elevators stand in front of rooms and are found through TowerSim.TransportAt.</summary>
         public readonly int[] Owner;
         /// <summary>Region ID for walkable cells (the lowest cell index in the region), -1 otherwise.</summary>
         public readonly int[] Region;
@@ -133,16 +133,33 @@ namespace Game.Simulation.Tower
             }
         }
 
+        /// <summary>Most cells a floor may reach out past the floor directly below it.</summary>
+        public const int MaxOverhang = 4;
+
         /// <summary>
-        /// Support rule (ADR003): the ground floor is always buildable, a cell above ground needs
-        /// the cell below it built, a cell below ground needs the cell above it built. Bare floor
-        /// plate counts as built.
+        /// Support rule for floor plate (ADR003, owner ruling 16 December 2026).
+        /// Ground floor: anywhere on the plot. Basements: level -1 anywhere, deeper levels under plate
+        /// on the level above. Above ground a floor may step out past the floors below it: a cell must
+        /// be within 4 cells of plate one level down, within 3 of plate two levels down, 2 of three
+        /// down, 1 of four down, and must have plate directly under it five levels down.
         /// </summary>
         public bool IsSupported(int column, int row, int floor)
         {
-            if (floor == 0) return true;
-            int other = floor > 0 ? floor - 1 : floor + 1;
-            return HasStructure(Index(column, row, other));
+            if (floor == 0 || floor == -1) return true;
+            if (floor < 0) return Plate[Index(column, row, floor + 1)];
+            for (int k = 1; k <= MaxOverhang + 1 && floor - k >= 0; k++)
+                if (!HasPlateWithin(column, row, floor - k, MaxOverhang + 1 - k)) return false;
+            return true;
+        }
+
+        /// <summary>True if any cell of the row within <paramref name="reach"/> columns has plate.</summary>
+        public bool HasPlateWithin(int column, int row, int floor, int reach)
+        {
+            int from = Math.Max(0, column - reach), to = Math.Min(Columns - 1, column + reach);
+            int start = Index(0, row, floor);
+            for (int c = from; c <= to; c++)
+                if (Plate[start + c]) return true;
+            return false;
         }
 
         /// <summary>Flood fill over the plate cells of one floor: each unbroken run of floor is one region.</summary>

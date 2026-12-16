@@ -52,6 +52,7 @@ namespace Game.Presentation.Views
         private const float ClearHeight = WorldSpace.FloorHeight - SlabThickness;
         private const float PersonHeight = 0.7f;
         private const float PersonWidth = 0.16f;
+        private const int StairSteps = 6;
 
         /// <summary>One floor's plate: its slab, the wall behind it and the walls at the ends of each run of floor.</summary>
         private sealed class PlateView
@@ -409,16 +410,58 @@ namespace Game.Presentation.Views
             if (_transports.ContainsKey(transport.Id)) return;
             TransportDef def = transport.Def;
             var view = new TransportView { BottomFloor = transport.BottomFloor, IsElevator = def.Kind == TransportKind.Elevator };
-            for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++)
+            if (view.IsElevator)
             {
-                // A shaft fills its column from slab to ceiling at the back; cars and people are drawn in front of it.
-                float height = ClearHeight - 0.02f;
-                Vector3 centre = WorldSpace.LayerCentre(transport.Column, floor, def.Width, height, WorldSpace.RoomZ);
-                var size = new Vector3(def.Width * WorldSpace.CellSize - 0.1f, height, WorldSpace.RoomDepth);
-                view.Segments.Add(WorldSpace.NewBox("Transport " + transport.Id + " floor " + floor, FloorRoot(floor), centre, size,
-                    view.IsElevator ? ShaftColour : StairsColour));
+                for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++)
+                {
+                    // A shaft is a thin panel from slab to ceiling in front of whatever room is behind it; cars and people are drawn in front of it.
+                    float height = ClearHeight - 0.02f;
+                    Vector3 centre = WorldSpace.LayerCentre(transport.Column, floor, def.Width, height, WorldSpace.ShaftZ);
+                    var size = new Vector3(def.Width * WorldSpace.CellSize - 0.1f, height, 0.04f);
+                    view.Segments.Add(WorldSpace.NewBox("Transport " + transport.Id + " floor " + floor, FloorRoot(floor), centre, size, ShaftColour));
+                }
+            }
+            else
+            {
+                // One object per floor, as for a shaft: a flight on each floor but the top, which gets the landing.
+                for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++) AddFlight(view, transport, floor);
             }
             _transports[transport.Id] = view;
+        }
+
+        /// <summary>
+        /// One flight of stairs: steps climbing across the cell from one floor to the next. The direction
+        /// turns with every floor, so flights stacked on one another read as a stairwell. On the top floor
+        /// of the stairs there is only the landing the last flight arrives at.
+        /// </summary>
+        private void AddFlight(TransportView view, TransportState transport, int floor)
+        {
+            bool climbsRight = (floor & 1) == 0;
+            float width = transport.Def.Width * WorldSpace.CellSize - 0.1f;
+            float left = transport.Column * WorldSpace.CellSize + 0.05f;
+            float stepWidth = width / StairSteps, rise = WorldSpace.FloorHeight / StairSteps;
+            float thickness = rise * 1.5f;
+            var flight = new GameObject("Transport " + transport.Id + " floor " + floor);
+            flight.transform.SetParent(FloorRoot(floor), false);
+            view.Segments.Add(flight);
+            if (floor == transport.TopFloor)
+            {
+                // The flight below climbed the other way, so it arrives on this floor's opposite side.
+                float arrival = climbsRight ? left + stepWidth : left + width - stepWidth;
+                WorldSpace.NewBox("Landing", flight.transform, new Vector3(arrival, WorldSpace.FloorY(floor) + 0.05f, WorldSpace.ShaftZ - 0.01f),
+                    new Vector3(stepWidth * 2f, 0.1f, 0.04f), StairsColour);
+                return;
+            }
+            for (int i = 0; i < StairSteps; i++)
+            {
+                int across = climbsRight ? i : StairSteps - 1 - i;
+                var centre = new Vector3(left + (across + 0.5f) * stepWidth, WorldSpace.FloorY(floor) + (i + 1) * rise - thickness * 0.5f, WorldSpace.ShaftZ);
+                // The first tread would otherwise dip into the slab it stands on.
+                float bottom = Mathf.Max(centre.y - thickness * 0.5f, WorldSpace.FloorY(floor));
+                float top = centre.y + thickness * 0.5f;
+                centre.y = (bottom + top) * 0.5f;
+                WorldSpace.NewBox("Step " + i, flight.transform, centre, new Vector3(stepWidth, top - bottom, 0.04f), StairsColour);
+            }
         }
 
         private void RemoveTransport(int id)
@@ -439,7 +482,14 @@ namespace Game.Presentation.Views
         private void OnWarningRaised(RoomWarningRaised e) { RecolourRoom(e.RoomId); }
         private void OnWarningCleared(RoomWarningCleared e) { RecolourRoom(e.RoomId); }
 
-        private void OnTransportPlaced(TransportPlaced e) { TransportState t = _sim.FindTransport(e.TransportId); if (t != null) AddTransport(t); }
+        private void OnTransportPlaced(TransportPlaced e)
+        {
+            TransportState t = _sim.FindTransport(e.TransportId);
+            if (t == null) return;
+            AddTransport(t);
+            // Draws the new cars now: while the game is paused there is no tick to do it.
+            RefreshMoving();
+        }
         private void OnTransportRemoved(TransportRemoved e) { RemoveTransport(e.TransportId); }
 
         /// <summary>An extended shaft or a new car: draw the transport again from its state.</summary>

@@ -51,11 +51,11 @@ namespace Game.Tests
             TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildReference());
             TestTower.BuildGround(sim);
             for (int f = 1; f <= 3; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, TestTower.ElevatorColumn, 1));
-            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.ElevatorColumn, 0, 0, 3));
+            TestTower.Stairwell(sim, TestTower.ElevatorColumn, 0, 3);
             RoomState office = TestTower.StackOffices(sim, 16, 3);
-            // Walk from the door at column 17 to the stairs at 24: 7 cells. Stairs 3 floors: 3 * 2 * (1 + (3/2)^2) = 19.5.
-            // Walk from the stairs at 24 to the lobby at 26: 2 cells. One ride, so no transfer penalty.
-            float expected = 7f / 8f + 19.5f + 2f / 8f;
+            // Walk from the door at column 17 to the stairs at 24: 7 cells. Three flights of one floor each: 3 * 2 * (1 + (1/2)^2) = 7.5.
+            // Changing from one flight to the next is a transfer: two penalties of 3. Walk from the stairs at 24 to the lobby at 26: 2 cells.
+            float expected = 7f / 8f + 7.5f + 6f + 2f / 8f;
             Assert.AreEqual(expected, sim.RouteCost(office.Id, Lobby(sim).Id), 1e-4f);
         }
 

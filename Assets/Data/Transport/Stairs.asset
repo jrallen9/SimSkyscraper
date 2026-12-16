@@ -17,7 +17,8 @@ MonoBehaviour:
     DisplayNameKey: transport.stairs.name
     Kind: 0
     Width: 1
-    MaxFloorsSpanned: 4
+    MaxFloorsSpanned: 1
+    MinFloorsSpanned: 1
     MaxCars: 0
     CarCapacity: 0
     FloorsPerTick: 0

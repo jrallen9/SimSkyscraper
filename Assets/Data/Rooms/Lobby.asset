@@ -18,6 +18,8 @@ MonoBehaviour:
     Category: 3
     Width: 8
     Depth: 1
+    MaxWidth: 96
+    MinWidth: 2
     Doors: []
     PlacementRules: 1
     MinFloor: 0
