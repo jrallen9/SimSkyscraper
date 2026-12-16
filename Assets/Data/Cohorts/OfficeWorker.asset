@@ -98,6 +98,6 @@ MonoBehaviour:
       - 0
       - 0
       - 0
-    ComfortTripTicks: 20
-    MaxTripTicks: 60
+    ComfortTripTicks: 30
+    MaxTripTicks: 75
     PatienceTicks: 15

@@ -21,7 +21,7 @@ MonoBehaviour:
     MaxBatchSize: 40
     ShopTripScale: 20
     VisitTicks: 30
-    WalkCellsPerTick: 8
+    WalkCellsPerTick: 2
     BoardTicksPerPerson: 0.05
     StopsPerRiderFactor: 0.5
     WaitEmaTau: 30
@@ -33,7 +33,7 @@ MonoBehaviour:
     RouteRefreshTicks: 15
     ExpectedStopsPerFloor: 0.25
     SatisfactionCadenceTicks: 60
-    TripFailWeight: 1
+    TripFailWeight: 2
     TripStatsTauDays: 2
     SatTauDown: 1.5
     SatTauUp: 3

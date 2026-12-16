@@ -156,7 +156,7 @@ namespace Game.Tests
             var failed = TestTower.Record<TripFailed>(sim);
             var removed = TestTower.Record<TransportRemoved>(sim);
             Send(sim, lobby, office, 30);
-            // Walk to the shaft, the car loads 16 and leaves; 14 are still waiting.
+            // Walk to the shaft, the car loads a full car and leaves; the rest are still waiting.
             int aboard = 0;
             for (int i = 0; i < 40 && aboard == 0; i++)
             {
@@ -164,7 +164,7 @@ namespace Game.Tests
                 CarState car = sim.State.Transports[0].Cars[0];
                 if (car.RiderCount > 0 && car.Position > 0.5f) aboard = car.RiderCount;
             }
-            Assert.AreEqual(16, aboard);
+            Assert.AreEqual(sim.State.Transports[0].Def.CarCapacity, aboard);
             TestTower.Do(sim, Command.Demolish(TestTower.ElevatorColumn, TestTower.CorridorRow, 3));
             Assert.AreEqual(0, removed.Count, "It cannot vanish with people in it.");
             for (int i = 0; i < 300; i++) { sim.Tick(); AssertConserved(sim); }

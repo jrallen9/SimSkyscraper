@@ -110,7 +110,7 @@ updated each time a batch boards. If nobody has boarded for `WaitStaleTicks` and
 
 | Constant | Start | Unit |
 |---|---|---|
-| `WalkCellsPerTick` | 8 | cells |
+| `WalkCellsPerTick` | 2 | cells |
 | `BoardTicksPerPerson` | 0.05 | ticks |
 | `StopsPerRiderFactor` | 0.5 | |
 | `WaitEmaTau` | 30 | ticks |
@@ -220,7 +220,7 @@ Each occupied room computes these, all 0 to 1, higher is better:
 
 ```
 TripScore     = 1 - Smoothstep(ComfortTripTicks, MaxTripTicks, avgTripTicks_r)
-                  then multiplied by (1 - TripFailWeight * failedTripShare_r)
+                  then multiplied by Clamp01(1 - TripFailWeight * failedTripShare_r)
 RentScore     = 1 - Smoothstep(1.0, RentToleranceMax, rentCharged / fairRent)       (section 9)
 ServiceScore  = as in section 5
 GoodsScore    = mean StockFulfilment over goods the room needs (section 11); 1 if it needs none
@@ -287,7 +287,7 @@ tier -= 1 when TierProgressDays <= -TierDwellDays     (then reset)
 
 | Constant | Start | Unit |
 |---|---|---|
-| `TripFailWeight` | 0.5 | |
+| `TripFailWeight` | 2 | |
 | `TripStatsTauDays` | 2 | days |
 | `SatTauDown` | 1.5 | days |
 | `SatTauUp` | 3 | days |
@@ -536,11 +536,22 @@ What the code runs today, where it is narrower than or different from the sectio
 
 **Scope.** Factors in use: Trip, Rent, Staff (workplaces and commercial), Customer (commercial). Service, Goods, Quiet and Utility scores are not computed. `Desirability` is the constant `DefaultDesirability` (0.5). Demand uses the section 8 loop with the outside pulls only. Income is rent; costs are room upkeep (reduced to `VacantUpkeepShare` when vacant), corridor and transport upkeep, structural upkeep, the charter fee and interest on a negative balance. There is no levy, wear, tier or solvency state yet. Money is whole integer units throughout.
 
-**Satisfaction weights.** Trip 3, Rent 1, Staff 1, Customer 2, with `TripFailWeight = 1`. With lower trip weight or a fail weight under 1, a room whose every trip fails could not fall below `MoveOutThreshold` (0.35), so bad transport could never cause a move-out. `SatTauDown = 1.5` days, `SatTauUp = 3` days, `MoveOutThreshold = 0.35`, `RecoverThreshold = 0.5`, `MoveOutGraceDays = 5`, `GrievanceRecoveryPerDay = 0.5`, `WarningShare = 0.3`.
+**Satisfaction weights.** Trip 3, Rent 1, Staff 1, Customer 2, with `TripFailWeight = 2` (half the trips failing takes the trip factor to zero; the product is clamped at zero). With lower trip weight or a fail weight under 1, a room whose every trip fails could not fall below `MoveOutThreshold` (0.35), so bad transport could never cause a move-out. `SatTauDown = 1.5` days, `SatTauUp = 3` days, `MoveOutThreshold = 0.35`, `RecoverThreshold = 0.5`, `MoveOutGraceDays = 5`, `GrievanceRecoveryPerDay = 0.5`, `WarningShare = 0.3`.
 
 **Move-out is two steps.** When grievance reaches the limit the room becomes `MovingOut`: no new trips start and people out of the room come home or leave by an entrance. It becomes `Vacant` when the last person is accounted for. Demolishing an occupied room does the same and removes the room when it empties. Removing a transport marks it `Closing`: it takes no new riders and is removed once its cars and queues are empty.
 
 **Move-in is hourly and by chance (owner ruling, 15 December 2026: a room can take tenants as soon as it is built).** Section 7.4's daily accumulator is replaced. Every game hour, each vacant, reachable room with rent is let with chance `Clamp01(MoveInRatePerDay * max(0, Demand_X) * Lerp(MoveInDesirabilityFloor, 1, Desirability_r) / 24)`, drawn from the seeded generator, times `RelistRateFactor` if it was vacated in the last `RelistDays`. `MoveInRatePerDay = 6`. A new tower starts with demand `InitialDemand_R = 1`, `InitialDemand_W = 1`, `InitialDemand_C = 0.6` instead of zero; the daily demand step then pulls it toward the section 8 value. In the scripted four-floor tower the first tenants arrive within the first hour, people are walking the same morning, and about 23 of 25 rooms are let by the end of day one. `MoveInProgress` stays in the save format but is no longer used, and `MoveInJitter` is gone. `RelistDays = 5`, `RelistRateFactor = 0.3`, `NewTenantSatisfaction = 0.6`.
+
+**Floor plate.** Laying floor costs `FloorBuildCost = 4,000` a cell. Plate has no upkeep line of its own: it counts as a built cell, so it pays structural upkeep and the charter fee per cell whether or not anything stands on it. Building on plate adds no further built cells.
+
+**First tuning pass (16 December 2026).** Measured on the scripted tower (per floor: four offices of 12, two apartments of 3, one shaft), 30 game days, tenants arriving on their own. Before the pass a 20-floor tower with one two-car shaft failed about 1,040 trips a day, kept every tenant, and earned 6.03M a day against 1.72M of costs. Changes:
+
+- Walking: `WalkCellsPerTick` 8 to 2, so a walk lasts long enough to be seen. `ComfortTripTicks` 20 to 30 and `MaxTripTicks` 60 to 75 to allow for the longer walks.
+- Standard elevator: `FloorsPerTick` 1 to 2, `StopTicks` 1 to 0.5, `CarCapacity` 16 to 20. At one floor a game minute a four-car shaft moved about 80 people an hour against a morning peak near 770.
+- `TripFailWeight` 1 to 2, so failed trips cost tenants.
+- Room upkeep up by half (office 18,000, apartment 9,000, food counter 15,000 a day).
+
+After the pass, same tower: one shaft with two cars fails about 760 trips a day and loses tenants from the top floors (satisfaction 0.52 on floors 15 to 19); one shaft with four cars holds everyone at 0.61 on the top floors; two four-car shafts give 0.72 there. Ten floors run well on two cars (0.84). Costs are about 39 per cent of income at full occupancy (2.35M of 6.03M), up from 29. These are still starting values: the owner has not played them yet.
 
 **Visits.** A food or shop trip stays `VisitTicks = 30` at the destination, then returns. A destination admits at most `ThroughputPerTick` people per tick and holds at most `VisitorCapacity`.
 

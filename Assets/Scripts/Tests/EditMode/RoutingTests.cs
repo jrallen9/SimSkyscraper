@@ -12,7 +12,7 @@ namespace Game.Tests
         [Test]
         public void ARoomOnAFloorWithNoStairsOrElevatorIsUnreachableUntilStairsAreAdded()
         {
-            TowerSim sim = TestTower.NewSim();
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildReference());
             TestTower.BuildGround(sim);
             TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, 1, TestTower.ElevatorColumn, 1));
             var changes = TestTower.Record<RoomReachabilityChanged>(sim);
@@ -36,7 +36,7 @@ namespace Game.Tests
         [Test]
         public void WalkOnlyCostMatchesTheFormula()
         {
-            TowerSim sim = TestTower.NewSim();
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildReference());
             TestTower.BuildGround(sim);
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, TestTower.RoomRow, 0));
             RoomState office = TestTower.LastRoom(sim);
@@ -48,7 +48,7 @@ namespace Game.Tests
         [Test]
         public void StairsCostUsesTheEffortMultiplier()
         {
-            TowerSim sim = TestTower.NewSim();
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildReference());
             TestTower.BuildGround(sim);
             for (int f = 1; f <= 3; f++) TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, f, TestTower.ElevatorColumn, 1));
             TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.ElevatorColumn, TestTower.CorridorRow, 0, 3));
@@ -62,7 +62,7 @@ namespace Game.Tests
         [Test]
         public void ElevatorCostUsesTheGivenWait()
         {
-            TowerSim sim = TestTower.NewSim();
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildReference());
             TestTower.BuildGround(sim);
             for (int f = 1; f <= 10; f++) TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, f, TestTower.ElevatorColumn, 1));
             TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, TestTower.CorridorRow, 0, 10));
@@ -81,7 +81,7 @@ namespace Game.Tests
         [Test]
         public void ATransferBetweenTwoRidesCostsThePenalty()
         {
-            TowerSim sim = TestTower.NewSim();
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildReference());
             TestTower.BuildGround(sim);
             // Ground: corridor to column 26, stairs A at column 27 (floors 0-1), a corridor cell at 28 to carry stairs B.
             TestTower.Do(sim, Command.PlaceCorridor(24, TestTower.CorridorRow, 0, 3, 1));
@@ -101,7 +101,7 @@ namespace Game.Tests
         [Test]
         public void EditingFloorTenDoesNotRecomputeRoutesThatUseOnlyLowFloors()
         {
-            TowerSim sim = TestTower.NewSim();
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildReference());
             TestTower.BuildScripted(sim, 10, 1);
             RoomState lobby = Lobby(sim);
             RoomState low = null, high = null;

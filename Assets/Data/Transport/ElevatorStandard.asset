@@ -19,9 +19,9 @@ MonoBehaviour:
     Width: 1
     MaxFloorsSpanned: 30
     MaxCars: 4
-    CarCapacity: 16
-    FloorsPerTick: 1
-    StopTicks: 1
+    CarCapacity: 20
+    FloorsPerTick: 2
+    StopTicks: 0.5
     FlowPerTick: 0
     TicksPerFloor: 0
     ComfortFloors: 1

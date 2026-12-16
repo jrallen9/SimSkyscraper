@@ -3,6 +3,7 @@ using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using Game.Simulation.Tower;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Game.Presentation.Views
 {
@@ -24,9 +25,25 @@ namespace Game.Presentation.Views
         private static readonly Color32 ShaftColour = new Color32(70, 80, 110, 255);
         private static readonly Color32 StairsColour = new Color32(140, 110, 80, 255);
         private static readonly Color32 CarColour = new Color32(250, 210, 60, 255);
+        private static readonly Color32 CarFullColour = new Color32(235, 95, 30, 255);
         private static readonly Color32 PersonColour = new Color32(30, 30, 30, 255);
         private static readonly Color32 QueueColour = new Color32(200, 50, 50, 255);
         private static readonly Color32 DoorColour = new Color32(55, 40, 30, 255);
+        private static readonly Color32 SlabColour = new Color32(96, 108, 124, 255);
+        private static readonly Color32 WallColour = new Color32(52, 60, 74, 255);
+
+        /// <summary>Height of the outer wall above its floor. Low, so it frames a floor without hiding the rooms on it.</summary>
+        public float OuterWallHeight = 0.5f;
+        private const float OuterWallThickness = 0.1f;
+        private const float SlabThickness = 0.12f;
+
+        /// <summary>One floor's plate: a slab mesh and the wall around its outer edge.</summary>
+        private sealed class PlateView
+        {
+            public GameObject Root;
+            public Mesh Slab;
+            public Mesh Walls;
+        }
 
         private sealed class TransportView
         {
@@ -42,6 +59,10 @@ namespace Game.Presentation.Views
         private readonly Dictionary<int, GameObject> _corridors = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, TransportView> _transports = new Dictionary<int, TransportView>();
         private readonly Dictionary<int, Transform> _floors = new Dictionary<int, Transform>();
+        private readonly Dictionary<int, PlateView> _plates = new Dictionary<int, PlateView>();
+        private readonly List<Vector3> _meshVertices = new List<Vector3>();
+        private readonly List<Vector3> _meshNormals = new List<Vector3>();
+        private readonly List<int> _meshTriangles = new List<int>();
         private readonly List<GameObject> _pedestrians = new List<GameObject>();
         private Transform _structure;
         private Transform _moving;
@@ -59,6 +80,9 @@ namespace Game.Presentation.Views
             }
         }
 
+        /// <summary>Number of floors that show a floor slab.</summary>
+        public int FloorSlabCount { get { return _plates.Count; } }
+
         public bool WaitOverlay
         {
             get { return _overlay; }
@@ -74,6 +98,7 @@ namespace Game.Presentation.Views
                 sim.Events.Subscribe<RoomPlaced>(OnRoomPlaced);
                 sim.Events.Subscribe<RoomRemoved>(OnRoomRemoved);
                 sim.Events.Subscribe<CorridorChanged>(OnCorridorChanged);
+                sim.Events.Subscribe<FloorChanged>(OnFloorChanged);
                 sim.Events.Subscribe<TransportPlaced>(OnTransportPlaced);
                 sim.Events.Subscribe<TransportRemoved>(OnTransportRemoved);
                 sim.Events.Subscribe<RoomOccupancyChanged>(OnOccupancyChanged);
@@ -88,6 +113,7 @@ namespace Game.Presentation.Views
             _sim.Events.Unsubscribe<RoomPlaced>(OnRoomPlaced);
             _sim.Events.Unsubscribe<RoomRemoved>(OnRoomRemoved);
             _sim.Events.Unsubscribe<CorridorChanged>(OnCorridorChanged);
+            _sim.Events.Unsubscribe<FloorChanged>(OnFloorChanged);
             _sim.Events.Unsubscribe<TransportPlaced>(OnTransportPlaced);
             _sim.Events.Unsubscribe<TransportRemoved>(OnTransportRemoved);
             _sim.Events.Unsubscribe<RoomOccupancyChanged>(OnOccupancyChanged);
@@ -105,6 +131,15 @@ namespace Game.Presentation.Views
             Clear();
             if (_sim == null) return;
             TowerState state = _sim.State;
+            int lastFloor = int.MinValue;
+            for (int i = 0; i < state.FloorCells.Count; i++)
+            {
+                // The list is sorted, so the cells of one floor are together.
+                int floor = state.FloorCells[i] / _sim.Grid.CellsPerFloor + _sim.Grid.MinFloor;
+                if (floor == lastFloor) continue;
+                lastFloor = floor;
+                RebuildPlate(floor);
+            }
             for (int i = 0; i < state.Rooms.Count; i++) AddRoom(state.Rooms[i]);
             for (int i = 0; i < state.CorridorCells.Count; i++) AddCorridorCell(state.CorridorCells[i]);
             for (int i = 0; i < state.Transports.Count; i++) AddTransport(state.Transports[i]);
@@ -119,6 +154,8 @@ namespace Game.Presentation.Views
             _corridors.Clear();
             _transports.Clear();
             _floors.Clear();
+            foreach (PlateView plate in _plates.Values) { WorldSpace.Kill(plate.Slab); WorldSpace.Kill(plate.Walls); }
+            _plates.Clear();
             _pedestrians.Clear();
             if (_structure != null) WorldSpace.Kill(_structure.gameObject);
             if (_moving != null) WorldSpace.Kill(_moving.gameObject);
@@ -230,6 +267,120 @@ namespace Game.Presentation.Views
             WorldSpace.Kill(go);
         }
 
+        // ---- Floor plate: one slab mesh and one wall mesh per floor, rebuilt when that floor's plate changes ----
+
+        private void RebuildPlate(int floor)
+        {
+            TowerGrid grid = _sim.Grid;
+            PlateView plate;
+            if (!_plates.TryGetValue(floor, out plate))
+            {
+                plate = new PlateView { Root = new GameObject("Floor plate") };
+                plate.Root.transform.SetParent(FloorRoot(floor), false);
+                plate.Slab = PlateLayer(plate.Root.transform, "Slab", SlabColour);
+                plate.Walls = PlateLayer(plate.Root.transform, "Outer walls", WallColour);
+                _plates[floor] = plate;
+            }
+
+            float y = WorldSpace.FloorY(floor);
+            float cell = WorldSpace.CellSize;
+            int cells = 0;
+
+            // Slab: the top face of every plate cell, a hair under floor level so nothing standing on it flickers.
+            ClearMeshLists();
+            for (int row = 0; row < grid.Rows; row++)
+                for (int column = 0; column < grid.Columns; column++)
+                {
+                    if (!grid.Plate[grid.Index(column, row, floor)]) continue;
+                    cells++;
+                    float x0 = column * cell, x1 = x0 + cell, z0 = row * cell, z1 = z0 + cell;
+                    Quad(new Vector3(x0, y - 0.01f, z0), new Vector3(x0, y - 0.01f, z1), new Vector3(x1, y - 0.01f, z1), new Vector3(x1, y - 0.01f, z0), Vector3.up);
+                }
+            FillMesh(plate.Slab);
+
+            // Outer wall: along every plate edge that has no plate on its other side. It also closes the slab's rim.
+            ClearMeshLists();
+            float bottom = y - SlabThickness, top = y + OuterWallHeight, t = OuterWallThickness;
+            for (int row = 0; row < grid.Rows; row++)
+                for (int column = 0; column < grid.Columns; column++)
+                {
+                    if (!grid.Plate[grid.Index(column, row, floor)]) continue;
+                    float x0 = column * cell, x1 = x0 + cell, z0 = row * cell, z1 = z0 + cell;
+                    if (!HasPlate(grid, column - 1, row, floor)) Box(new Vector3(x0, bottom, z0), new Vector3(x0 + t, top, z1));
+                    if (!HasPlate(grid, column + 1, row, floor)) Box(new Vector3(x1 - t, bottom, z0), new Vector3(x1, top, z1));
+                    if (!HasPlate(grid, column, row - 1, floor)) Box(new Vector3(x0, bottom, z0), new Vector3(x1, top, z0 + t));
+                    if (!HasPlate(grid, column, row + 1, floor)) Box(new Vector3(x0, bottom, z1 - t), new Vector3(x1, top, z1));
+                }
+            FillMesh(plate.Walls);
+
+            if (cells == 0)
+            {
+                WorldSpace.Kill(plate.Slab);
+                WorldSpace.Kill(plate.Walls);
+                WorldSpace.Kill(plate.Root);
+                _plates.Remove(floor);
+            }
+        }
+
+        private static bool HasPlate(TowerGrid grid, int column, int row, int floor)
+        {
+            return grid.InBounds(column, row, floor) && grid.Plate[grid.Index(column, row, floor)];
+        }
+
+        private static Mesh PlateLayer(Transform parent, string layerName, Color32 colour)
+        {
+            var go = new GameObject(layerName);
+            go.transform.SetParent(parent, false);
+            var mesh = new Mesh { name = layerName, indexFormat = IndexFormat.UInt32 };
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = WorldSpace.MaterialFor(colour);
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return mesh;
+        }
+
+        private void ClearMeshLists()
+        {
+            _meshVertices.Clear();
+            _meshNormals.Clear();
+            _meshTriangles.Clear();
+        }
+
+        private void FillMesh(Mesh mesh)
+        {
+            mesh.Clear();
+            mesh.SetVertices(_meshVertices);
+            mesh.SetNormals(_meshNormals);
+            mesh.SetTriangles(_meshTriangles, 0);
+            mesh.RecalculateBounds();
+        }
+
+        /// <summary>Adds a quad that faces the given way, whatever order its corners come in.</summary>
+        private void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+        {
+            int first = _meshVertices.Count;
+            _meshVertices.Add(a); _meshVertices.Add(b); _meshVertices.Add(c); _meshVertices.Add(d);
+            for (int i = 0; i < 4; i++) _meshNormals.Add(outward);
+            // Unity draws the side on which the corners run clockwise.
+            bool flip = Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0f;
+            _meshTriangles.Add(first); _meshTriangles.Add(flip ? first + 2 : first + 1); _meshTriangles.Add(flip ? first + 1 : first + 2);
+            _meshTriangles.Add(first); _meshTriangles.Add(flip ? first + 3 : first + 2); _meshTriangles.Add(flip ? first + 2 : first + 3);
+        }
+
+        private void Box(Vector3 min, Vector3 max)
+        {
+            Vector3 a = new Vector3(min.x, min.y, min.z), b = new Vector3(max.x, min.y, min.z), c = new Vector3(max.x, min.y, max.z), d = new Vector3(min.x, min.y, max.z);
+            Vector3 e = new Vector3(min.x, max.y, min.z), f = new Vector3(max.x, max.y, min.z), g = new Vector3(max.x, max.y, max.z), h = new Vector3(min.x, max.y, max.z);
+            Quad(e, f, g, h, Vector3.up);
+            Quad(a, b, c, d, Vector3.down);
+            Quad(a, b, f, e, Vector3.back);
+            Quad(d, c, g, h, Vector3.forward);
+            Quad(a, d, h, e, Vector3.left);
+            Quad(b, c, g, f, Vector3.right);
+        }
+
+        private void OnFloorChanged(FloorChanged e) { RebuildPlate(e.Rect.Floor); }
+
         private void AddTransport(TransportState transport)
         {
             if (_transports.ContainsKey(transport.Id)) return;
@@ -301,6 +452,10 @@ namespace Game.Presentation.Views
                     Vector3 p = WorldSpace.CellCentre(transport.Column + c % width, transport.Row, position);
                     p.y += WorldSpace.FloorHeight * 0.3f + 0.1f;
                     car.transform.position = p;
+                    // Riders are not drawn one by one: the car turns from yellow to orange as it fills.
+                    int capacity = Mathf.Max(1, transport.Def.CarCapacity);
+                    int load = Mathf.Min(4, Mathf.CeilToInt(4f * transport.Cars[c].RiderCount / capacity));
+                    WorldSpace.SetColour(car, Color32.Lerp(CarColour, CarFullColour, load / 4f));
                 }
                 for (int s = 0; s < view.Segments.Count; s++)
                 {
@@ -333,14 +488,14 @@ namespace Game.Presentation.Views
                     }
                 }
                 GameObject person = Pedestrian(used++);
-                float height = 0.35f + Mathf.Min(batch.Count, 12) * 0.05f;
+                float height = 0.45f + Mathf.Min(batch.Count, 12) * 0.05f;
                 Vector3 p = WorldSpace.CellCentre(column, row, batch.Floor);
                 // Spread batches sharing a cell so a queue reads as a crowd.
                 p.x += ((batch.Id * 7) % 5 - 2) * 0.12f;
                 p.z += ((batch.Id * 3) % 5 - 2) * 0.12f;
                 p.y += height * 0.5f + 0.1f;
                 person.transform.position = p;
-                person.transform.localScale = new Vector3(0.22f, height, 0.22f);
+                person.transform.localScale = new Vector3(0.32f, height, 0.32f);
                 WorldSpace.SetColour(person, batch.Phase == BatchPhase.Queued || batch.Phase == BatchPhase.Stranded ? QueueColour : PersonColour);
                 person.SetActive(true);
             }

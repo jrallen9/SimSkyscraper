@@ -188,7 +188,7 @@ namespace Game.Simulation.Population
                     float trip = 1f;
                     if (room.HasTripStats)
                         trip = (1f - SimMath.Smoothstep(room.Cohort.ComfortTripTicks, room.Cohort.MaxTripTicks, room.AvgTripTicks)) *
-                               (1f - balance.TripFailWeight * room.FailedTripShare);
+                               SimMath.Clamp01(1f - balance.TripFailWeight * room.FailedTripShare);
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Trip, Weight = balance.SatWeightTrip, Value = trip });
                 }
                 float fairRent = def.BaseRent * SimMath.Lerp(balance.FairRentFloor, balance.FairRentCeiling, room.Desirability);

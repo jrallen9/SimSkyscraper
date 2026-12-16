@@ -77,6 +77,7 @@ namespace Game.Presentation.UI
             tools.style.width = 240;
             middle.Add(tools);
             NewButton(tools, "Select / inspect", () => Tool.SetTool(ToolKind.Select));
+            NewButton(tools, "Floor (drag)  " + Runner.Sim.Balance.FloorBuildCost.ToString("N0") + " a tile", () => Tool.SetTool(ToolKind.Floor));
             NewButton(tools, "Corridor (drag)", () => Tool.SetTool(ToolKind.Corridor));
             BlueprintDatabase blueprints = Runner.Sim.Blueprints;
             for (int i = 0; i < blueprints.Rooms.Count; i++)
@@ -217,8 +218,9 @@ namespace Game.Presentation.UI
             {
                 case ToolKind.Room: _toolHint.text = "Click to place. T turns it. The yellow post is the door; the tile in front of it turns cyan when it meets a corridor."; break;
                 case ToolKind.Transport: _toolHint.text = "Spans " + Tool.TransportFloors + " floors up from the selected floor ([ and ]). Cars: " + Tool.TransportCars + " (- and =)."; break;
+                case ToolKind.Floor: _toolHint.text = "Drag out floor first. Rooms, corridors, stairs and elevators can only go on floor. An upper floor needs floor beneath it. Outer walls follow the edge."; break;
                 case ToolKind.Corridor: _toolHint.text = "Drag out a rectangle of corridor."; break;
-                case ToolKind.Demolish: _toolHint.text = "Drag over what to remove."; break;
+                case ToolKind.Demolish: _toolHint.text = "Drag over what to remove. Bare floor goes only when nothing stands on it or above it."; break;
                 default: _toolHint.text = "Click a room or elevator to inspect it. WASD pans, wheel zooms, Q and E turn, R and F change floor, Space pauses."; break;
             }
         }
