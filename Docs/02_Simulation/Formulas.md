@@ -291,7 +291,7 @@ tier -= 1 when TierProgressDays <= -TierDwellDays     (then reset)
 | `TripStatsTauDays` | 2 | days |
 | `SatTauDown` | 1.5 | days |
 | `SatTauUp` | 3 | days |
-| `MoveOutThreshold` | 0.35 | |
+| `MoveOutThreshold` | 0.45 | |
 | `RecoverThreshold` | 0.5 | |
 | `MoveOutGraceDays` | 5 (per category override) | days |
 | `GrievanceRecoveryPerDay` | 0.5 | |
@@ -536,7 +536,7 @@ What the code runs today, where it is narrower than or different from the sectio
 
 **Scope.** Factors in use: Trip, Rent, Staff (workplaces and commercial), Customer (commercial). Service, Goods, Quiet and Utility scores are not computed. `Desirability` is the constant `DefaultDesirability` (0.5). Demand uses the section 8 loop with the outside pulls only. Income is rent; costs are room upkeep (reduced to `VacantUpkeepShare` when vacant), corridor and transport upkeep, structural upkeep, the charter fee and interest on a negative balance. There is no levy, wear, tier or solvency state yet. Money is whole integer units throughout.
 
-**Satisfaction weights.** Trip 3, Rent 1, Staff 1, Customer 2, with `TripFailWeight = 2` (half the trips failing takes the trip factor to zero; the product is clamped at zero). With lower trip weight or a fail weight under 1, a room whose every trip fails could not fall below `MoveOutThreshold` (0.35), so bad transport could never cause a move-out. `SatTauDown = 1.5` days, `SatTauUp = 3` days, `MoveOutThreshold = 0.35`, `RecoverThreshold = 0.5`, `MoveOutGraceDays = 5`, `GrievanceRecoveryPerDay = 0.5`, `WarningShare = 0.3`.
+**Satisfaction weights.** Trip 4, Rent 1, Staff 1, Customer 2, with `TripFailWeight = 2` (half the trips failing takes the trip factor to zero; the product is clamped at zero). With lower trip weight or a fail weight under 1, a room whose every trip fails could not fall below `MoveOutThreshold`, so bad transport could never cause a move-out. `SatTauDown = 1.5` days, `SatTauUp = 3` days, `MoveOutThreshold = 0.45`, `RecoverThreshold = 0.6`, `MoveOutGraceDays = 5`, `GrievanceRecoveryPerDay = 0.5`, `WarningShare = 0.3`.
 
 **Move-out is two steps.** When grievance reaches the limit the room becomes `MovingOut`: no new trips start and people out of the room come home or leave by an entrance. It becomes `Vacant` when the last person is accounted for. Demolishing an occupied room does the same and removes the room when it empties. Removing a transport marks it `Closing`: it takes no new riders and is removed once its cars and queues are empty.
 
@@ -552,6 +552,8 @@ What the code runs today, where it is narrower than or different from the sectio
 - Room upkeep up by half (office 18,000, apartment 9,000, food counter 15,000 a day).
 
 After the pass, same tower: one shaft with two cars fails about 760 trips a day and loses tenants from the top floors (satisfaction 0.52 on floors 15 to 19); one shaft with four cars holds everyone at 0.61 on the top floors; two four-car shafts give 0.72 there. Ten floors run well on two cars (0.84). Costs are about 39 per cent of income at full occupancy (2.35M of 6.03M), up from 29. These are still starting values: the owner has not played them yet.
+
+**Correction, same day (the elevator lesson).** The move-out figures above were measured before the trip factor was clamped at zero. With the clamp, satisfaction in the worst rooms settled near 0.37, just above the old `MoveOutThreshold` of 0.35, so an undersized elevator crowded its landings but no tenant ever warned or left. Fixed by `SatWeightTrip` 3 to 4, `MoveOutThreshold` 0.35 to 0.45 and `RecoverThreshold` 0.5 to 0.6. On the 20-floor scripted tower with one two-car shaft, seed 7: a landing overflows on day 1, the first tenant warns on day 9, the first moves out on day 20, and 29 of 120 have left by day 30, mostly from the upper half. With two four-car shafts nobody leaves. The test `AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors` holds this order.
 
 **Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 20, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
 

@@ -37,12 +37,12 @@ MonoBehaviour:
     TripStatsTauDays: 2
     SatTauDown: 1.5
     SatTauUp: 3
-    SatWeightTrip: 3
+    SatWeightTrip: 4
     SatWeightRent: 1
     SatWeightStaff: 1
     SatWeightCustomer: 2
-    MoveOutThreshold: 0.35
-    RecoverThreshold: 0.5
+    MoveOutThreshold: 0.45
+    RecoverThreshold: 0.6
     MoveOutGraceDays: 5
     GrievanceRecoveryPerDay: 0.5
     WarningShare: 0.3

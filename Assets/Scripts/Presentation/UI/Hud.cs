@@ -30,6 +30,15 @@ namespace Game.Presentation.UI
         private readonly int[] _speeds = { 0, 1, 2, 4, 8 };
         private int _selectedRoom, _selectedTransport;
         private Button _extendButton, _addCarButton;
+
+        /// <summary>One row of the alert list: where to look, and what to select when it is clicked.</summary>
+        private struct Alert { public string Text; public int Floor; public int RoomId; public int TransportId; }
+        private const int MaxAlertRows = 6;
+        private VisualElement _alertPanel;
+        private Label _alertSummary;
+        private readonly List<Button> _alertRows = new List<Button>();
+        private readonly List<Alert> _alerts = new List<Alert>();
+        private long _alertsTick = -1;
         private readonly StringBuilder _text = new StringBuilder(512);
         private string _lastStatus = "";
 
@@ -96,6 +105,33 @@ namespace Game.Presentation.UI
             _toolHint.style.whiteSpace = WhiteSpace.Normal;
             _toolHint.style.fontSize = 11;
 
+            // Right column: the alert list above the inspector.
+            var right = new VisualElement();
+            right.pickingMode = PickingMode.Ignore;
+            right.style.alignSelf = Align.FlexStart;
+            right.style.width = 300;
+            middle.Add(right);
+
+            _alertPanel = new VisualElement();
+            _alertPanel.style.backgroundColor = Panel;
+            _alertPanel.style.paddingLeft = _alertPanel.style.paddingRight = 8;
+            _alertPanel.style.paddingTop = _alertPanel.style.paddingBottom = 6;
+            _alertPanel.style.marginBottom = 6;
+            _alertPanel.style.display = DisplayStyle.None;
+            right.Add(_alertPanel);
+            _alertSummary = Text(_alertPanel, "");
+            _alertSummary.style.whiteSpace = WhiteSpace.Normal;
+            _alertSummary.style.color = new Color(1f, 0.85f, 0.35f, 1f);
+            _alertRows.Clear();
+            for (int i = 0; i < MaxAlertRows; i++)
+            {
+                int row = i;
+                Button button = NewButton(_alertPanel, "", () => OpenAlert(row));
+                button.style.fontSize = 11;
+                _alertRows.Add(button);
+            }
+            _alertsTick = -1;
+
             _inspectorPanel = new VisualElement();
             _inspectorPanel.style.backgroundColor = Panel;
             _inspectorPanel.style.paddingLeft = _inspectorPanel.style.paddingRight = 8;
@@ -103,7 +139,7 @@ namespace Game.Presentation.UI
             _inspectorPanel.style.alignSelf = Align.FlexStart;
             _inspectorPanel.style.width = 300;
             _inspectorPanel.style.display = DisplayStyle.None;
-            middle.Add(_inspectorPanel);
+            right.Add(_inspectorPanel);
             _inspector = Text(_inspectorPanel, "");
             _inspector.style.whiteSpace = WhiteSpace.Normal;
             _extendButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
@@ -240,6 +276,88 @@ namespace Game.Presentation.UI
             DemandState demand = sim.State.Demand;
             _demand.text = "Demand  homes " + demand.Residential.ToString("+0.00;-0.00") + "  shops " + demand.Commercial.ToString("+0.00;-0.00") +
                            "  offices " + demand.Workplace.ToString("+0.00;-0.00");
+            // The alert list walks every room, so it is rebuilt a few times a game hour, not every tick.
+            if (_alertsTick < 0 || tick < _alertsTick || tick - _alertsTick >= 10) { _alertsTick = tick; RefreshAlerts(sim); }
+            RefreshInspector();
+        }
+
+        /// <summary>
+        /// The elevator lesson, in words: crowded landings, tenants thinking of leaving, tenants
+        /// moving out, and rooms a tenant has left. Worst first; click a row to go there.
+        /// </summary>
+        private void RefreshAlerts(TowerSim sim)
+        {
+            _alerts.Clear();
+            int crowded = 0, unhappy = 0, leaving = 0, left = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < rooms.Count; i++)
+                {
+                    RoomState room = rooms[i];
+                    bool movingOut = room.Occupancy == OccupancyState.MovingOut && room.TopFactor != FactorId.Evicted;
+                    bool warned = room.Occupancy == OccupancyState.Occupied && room.WarningActive;
+                    if (pass == 0)
+                    {
+                        if (movingOut) leaving++;
+                        else if (warned) unhappy++;
+                        else if (room.Occupancy == OccupancyState.Vacant && room.LastBreakdown.Count > 0 && room.TopFactor != FactorId.None && room.TopFactor != FactorId.Evicted) left++;
+                    }
+                    if (!(pass == 0 ? movingOut : warned)) continue;
+                    _alerts.Add(new Alert
+                    {
+                        Floor = room.Floor, RoomId = room.Id,
+                        Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + (movingOut ? ": moving out" : ": thinking of leaving") +
+                               (room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : ""),
+                    });
+                }
+            int warnAt = Mathf.Max(1, sim.Balance.QueueOverflowPeople / 2);
+            List<TransportState> transports = sim.State.Transports;
+            for (int i = 0; i < transports.Count; i++)
+            {
+                TransportState transport = transports[i];
+                QueueState worst = null;
+                for (int q = 0; q < transport.Queues.Count; q++)
+                {
+                    QueueState queue = transport.Queues[q];
+                    if ((queue.Overflowing || queue.People >= warnAt) && (worst == null || queue.People > worst.People)) worst = queue;
+                }
+                if (worst == null) continue;
+                crowded++;
+                // Crowded landings go first: they are the cause, the unhappy rooms are the effect.
+                _alerts.Insert(crowded - 1, new Alert
+                {
+                    Floor = worst.Floor, TransportId = transport.Id,
+                    Text = PlacementTool.DisplayName(transport.Def.Id) + ": " + worst.People + " waiting on floor " + worst.Floor +
+                           ", about " + worst.WaitEma.ToString("0") + " min. Add cars or another shaft.",
+                });
+            }
+
+            bool any = crowded + unhappy + leaving + left > 0;
+            _alertPanel.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!any) return;
+            _text.Length = 0;
+            _text.Append("ALERTS");
+            if (crowded > 0) _text.Append("\nCrowded elevators: ").Append(crowded);
+            if (unhappy > 0) _text.Append("\nTenants thinking of leaving: ").Append(unhappy).Append(" (yellow rooms)");
+            if (leaving > 0) _text.Append("\nTenants moving out: ").Append(leaving).Append(" (orange rooms)");
+            if (left > 0) _text.Append("\nRooms a tenant has left: ").Append(left).Append(". Click one to see why.");
+            _alertSummary.text = _text.ToString();
+            for (int i = 0; i < _alertRows.Count; i++)
+            {
+                bool used = i < _alerts.Count;
+                _alertRows[i].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
+                if (used) _alertRows[i].text = _alerts[i].Text;
+            }
+        }
+
+        /// <summary>Goes to the floor of an alert and opens what it is about in the inspector.</summary>
+        private void OpenAlert(int row)
+        {
+            if (row < 0 || row >= _alerts.Count) return;
+            Alert alert = _alerts[row];
+            Rig.SetFloor(alert.Floor);
+            _selectedRoom = alert.RoomId;
+            _selectedTransport = alert.TransportId;
             RefreshInspector();
         }
 

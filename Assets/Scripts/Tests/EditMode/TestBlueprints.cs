@@ -160,8 +160,8 @@ namespace Game.Tests
                 TransferPenalty = 3f, RouteSwitchMargin = 0.15f, RouteRefreshTicks = 15, ExpectedStopsPerFloor = 0.25f,
 
                 SatisfactionCadenceTicks = 60, TripFailWeight = 2f, TripStatsTauDays = 2f, SatTauDown = 1.5f, SatTauUp = 3f,
-                SatWeightTrip = 3f, SatWeightRent = 1f, SatWeightStaff = 1f, SatWeightCustomer = 2f,
-                MoveOutThreshold = 0.35f, RecoverThreshold = 0.5f, MoveOutGraceDays = 5f, GrievanceRecoveryPerDay = 0.5f,
+                SatWeightTrip = 4f, SatWeightRent = 1f, SatWeightStaff = 1f, SatWeightCustomer = 2f,
+                MoveOutThreshold = 0.45f, RecoverThreshold = 0.6f, MoveOutGraceDays = 5f, GrievanceRecoveryPerDay = 0.5f,
                 WarningShare = 0.3f, MoveInRatePerDay = 6f, MoveInDesirabilityFloor = 0.2f, NewTenantSatisfaction = 0.6f,
                 RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
 

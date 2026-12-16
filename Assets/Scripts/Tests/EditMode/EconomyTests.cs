@@ -284,6 +284,53 @@ namespace Game.Tests
                 Assert.Less(sim.State.Clock.Tick - b.StartedTick, 5 * GameClock.TicksPerDay, "A batch has been travelling for days.");
         }
 
+        /// <summary>
+        /// The elevator lesson (milestone 1): an undersized elevator shows up as crowded landings,
+        /// then warnings, then tenants leaving the upper floors, in that order and not at once.
+        /// The same tower with enough elevators keeps everyone.
+        /// </summary>
+        [Test]
+        public void AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors()
+        {
+            TowerSim sim = new TowerSim(TestBlueprints.BuildRich(), SimSettings.Default(7));
+            TestTower.BuildScripted(sim, 19, 2);
+            int firstOverflowDay = -1, firstWarningDay = -1, firstMoveOutDay = -1, moveOuts = 0, upperMoveOuts = 0, tripWarnings = 0, warnings = 0;
+            sim.Events.Subscribe<QueueOverflow>(e => { if (firstOverflowDay < 0) firstOverflowDay = sim.CurrentDay; });
+            sim.Events.Subscribe<RoomWarningRaised>(e =>
+            {
+                warnings++;
+                if (e.TopFactor == FactorId.Trip) tripWarnings++;
+                if (firstWarningDay < 0) firstWarningDay = sim.CurrentDay;
+            });
+            sim.Events.Subscribe<RoomOccupancyChanged>(e =>
+            {
+                if (e.New != OccupancyState.MovingOut || e.Reason == FactorId.Evicted) return;
+                moveOuts++;
+                if (sim.FindRoom(e.RoomId).Floor >= 10) upperMoveOuts++;
+                if (firstMoveOutDay < 0) firstMoveOutDay = sim.CurrentDay;
+            });
+            TestTower.Run(sim, 30 * GameClock.TicksPerDay);
+
+            Assert.GreaterOrEqual(firstOverflowDay, 0, "A landing overflows.");
+            Assert.Greater(warnings, 0, "Tenants warn before they leave.");
+            Assert.Greater(tripWarnings * 2, warnings, "Most warnings name getting around as the cause.");
+            Assert.Greater(moveOuts, 0, "Some tenants leave in the end.");
+            Assert.Greater(upperMoveOuts * 2, moveOuts, "Mostly from the upper half of the tower.");
+            Assert.LessOrEqual(firstOverflowDay, firstWarningDay, "Crowding comes first.");
+            Assert.Less(firstWarningDay, firstMoveOutDay, "The warning comes before the move-out.");
+            Assert.GreaterOrEqual(firstMoveOutDay - firstWarningDay, 2, "The player gets days, not hours, to react.");
+            Assert.Greater(Count(sim, OccupancyState.Occupied), sim.State.Rooms.Count / 2, "It degrades; it does not collapse.");
+
+            // The same tower with two four-car shafts.
+            TowerSim sized = new TowerSim(TestBlueprints.BuildRich(), SimSettings.Default(7));
+            TestTower.BuildScripted(sized, 19, 4);
+            TestTower.Do(sized, Command.PlaceTransport(TestBlueprints.Elevator, 12, 3, 0, 19, 4));
+            int sizedMoveOuts = 0;
+            sized.Events.Subscribe<RoomOccupancyChanged>(e => { if (e.New == OccupancyState.MovingOut && e.Reason != FactorId.Evicted) sizedMoveOuts++; });
+            TestTower.Run(sized, 30 * GameClock.TicksPerDay);
+            Assert.AreEqual(0, sizedMoveOuts, "Enough elevators: nobody leaves.");
+        }
+
         private static int Count(TowerSim sim, OccupancyState state)
         {
             int n = 0;
