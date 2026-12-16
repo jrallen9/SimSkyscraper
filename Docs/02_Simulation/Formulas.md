@@ -61,7 +61,7 @@ Outside commuters and visitors (OD-13) are generated at entrances the same way, 
 
 All speeds are stylised (OD-17).
 
-**Walking** within a floor region: `ticks = cells / WalkCellsPerTick`, where `cells` is the walking distance through corridor cells between the two points (OD-07). No capacity limit in 1.0.
+**Walking** within a floor region: `ticks = cells / WalkCellsPerTick`, where `cells` is the distance along the floor between the two points, which in the side-on model is the difference in columns (OD-07, ADR003). No capacity limit in 1.0.
 
 **Stairs and escalators** from floor `f1` to `f2`, `n = |f2 - f1|`:
 
@@ -534,7 +534,7 @@ Receivership -> Solvent       when Balance >= SolvencyRecoverBalance and the rec
 
 What the code runs today, where it is narrower than or different from the sections above. The numbers are the starting set in `Assets/Data` (generated from `TestBlueprints.cs`). None of them is tuned.
 
-**Scope.** Factors in use: Trip, Rent, Staff (workplaces and commercial), Customer (commercial). Service, Goods, Quiet and Utility scores are not computed. `Desirability` is the constant `DefaultDesirability` (0.5). Demand uses the section 8 loop with the outside pulls only. Income is rent; costs are room upkeep (reduced to `VacantUpkeepShare` when vacant), corridor and transport upkeep, structural upkeep, the charter fee and interest on a negative balance. There is no levy, wear, tier or solvency state yet. Money is whole integer units throughout.
+**Scope.** Factors in use: Trip, Rent, Staff (workplaces and commercial), Customer (commercial). Service, Goods, Quiet and Utility scores are not computed. `Desirability` is the constant `DefaultDesirability` (0.5). Demand uses the section 8 loop with the outside pulls only. Income is rent; costs are room upkeep (reduced to `VacantUpkeepShare` when vacant), transport upkeep, structural upkeep, the charter fee and interest on a negative balance. There is no levy, wear, tier or solvency state yet. Money is whole integer units throughout.
 
 **Satisfaction weights.** Trip 4, Rent 1, Staff 1, Customer 2, with `TripFailWeight = 2` (half the trips failing takes the trip factor to zero; the product is clamped at zero). With lower trip weight or a fail weight under 1, a room whose every trip fails could not fall below `MoveOutThreshold`, so bad transport could never cause a move-out. `SatTauDown = 1.5` days, `SatTauUp = 3` days, `MoveOutThreshold = 0.45`, `RecoverThreshold = 0.6`, `MoveOutGraceDays = 5`, `GrievanceRecoveryPerDay = 0.5`, `WarningShare = 0.3`.
 

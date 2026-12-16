@@ -1,31 +1,42 @@
 # ADR003: Tower grid
 
-**Status:** Accepted for the grid shape (owner decision on OD-07, 14 December 2026: isometric, floors several rooms deep, a 2D grid per floor). Plate size, corridor rule and view method are Proposed (OD-07 sub-decisions, OD-08).
+**Status:** Accepted. Owner decision of 16 December 2026 (OD-07): the tower is a **side-on cross-section with floors one room deep**. This replaces the decision of 14 December 2026 (isometric view, floors several rooms deep with corridor cells), which is kept below as history. Plot size is Proposed (OD-08).
 
 ## Context
 
-CLAUDE.md fixes grid-based placement and a 3D isometric view. The owner has decided that each floor is a 2D grid several rooms deep. The grid shape decides room footprints, routing on a floor, overlays and art.
+The first prototype used an isometric view over floors several rooms deep, with corridors as explicit cells. After playing it the owner found that "isometric corridors are hard to observe traffic flow and room placements", and that queues at the elevators could not be seen forming. The game is about moving people between floors, so the view has to show every floor, every shaft and every queue at once.
 
 ## Decision
 
-- Cells are addressed by `(column, row, floor)`. Column and row are the two axes of a floor; floor is the vertical index.
-- Floor 0 is the ground floor. Negative floors are below ground.
-- A room is an axis-aligned box of cells: width by depth on one floor, and one or more floors tall. A cell holds at most one room, corridor or transport element.
-- A room has one or more door cells on its edge, with a facing. Rooms can be rotated in 90-degree steps.
-- **Corridors are explicit cells (proposed).** Corridor, lobby and transport cells are walkable. A room functions only if a door touches a walkable cell.
-- Connected walkable cells on one floor form a **floor region**. Regions replace the one-dimensional spans of the earlier draft.
-- **Floor comes first (owner ruling, 16 December 2026: "you can not place rooms with out a floor").** Floor plate is its own layer under the cell contents: a cell either has plate or not, whatever stands on it. Rooms, corridors and transport shafts can only be placed where every cell has plate, on the ground floor too. This lets the player lay out floors and their outer walls on the lower levels first and fill in rooms and corridors afterwards.
-- Support rule (overhangs are a later question): plate on floor 0 can be laid anywhere on the plot. Plate above ground needs plate directly below it. Plate below ground needs plate directly above it, so basements are dug downward from the ground floor. Because everything stands on plate, plate is the only thing that needs a support check.
-- Demolition takes what stands on the floor first and leaves the plate; a rectangle that holds only bare plate removes the plate. Removing plate is refused if plate on the next floor rests on it.
-- Outer walls are not simulated. The view draws a low wall along every plate edge that has no plate on the other side.
-- The grid has fixed maximum bounds per save (proposed 64 columns by 32 rows; floors per OD-08) and is stored as flat arrays indexed by cell.
+- The tower is seen from the side. A cell is addressed by `(column, row, floor)`; the default plot has **one row**, so in practice a cell is a column on a floor. The row is kept in the address and in the save so that a deeper plot stays possible without a format change.
+- Floor 0 is the ground floor. Negative floors are below ground (not used yet).
+- A room is a run of cells on one floor, one cell deep. A cell holds at most one room or transport element. Rooms cannot be turned; the rotation field stays in the data and is always 0.
+- **Floor comes first (owner ruling, 16 December 2026: "you can not place rooms with out a floor").** Floor plate is its own layer under the cell contents. Rooms and transport shafts can only be placed where every cell has plate, on the ground floor too.
+- **The floor is the walkway.** A cell is walkable exactly when it has plate, whatever stands on it: people walk along the front of the floor, past the rooms. There are no corridor cells and no corridor command.
+- An unbroken run of plate on one floor is a **floor region**. A gap in the plate splits a floor into two regions.
+- A room is entered at its door cell (the cell of its first door, or its first cell if it has none). A room always stands on plate, so it always has a way in; whether it can be let depends on **reachability**: its region must connect, through stairs and elevators, to an entrance.
+- Support rule: plate on floor 0 can be laid anywhere on the plot. Plate above ground needs plate directly below it. Because everything stands on plate, plate is the only thing that needs a support check.
+- Demolition takes what stands on the floor first and leaves the plate; a rectangle that holds only bare plate removes the plate. Removing plate is refused if plate on the next floor rests on it, or while people are standing on it.
+- Outer walls are not simulated. The view draws a wall at each end of a run of plate.
+- The plot has fixed bounds per save (proposed 96 columns, floors 0 to 40) and is stored as flat arrays indexed by cell.
 - Edits mark the touched floors dirty. Regions are rebuilt only for dirty floors when the build command is applied.
 - Field layers (nuisance, desirability and others) are arrays over the same cell index so they can be drawn as overlays directly.
 
+## View
+
+- An orthographic camera looks at the cut face. It pans along the columns and up the floors and zooms; there is no rotation and no selected floor.
+- Rooms stand at the back of their floor. People are drawn in front of them, walking along the floor.
+- People waiting for an elevator stand in line on the floor beside the shaft, one figure per person: going up on its left, going down on its right. The length of the line is the size of the queue.
+- Build tools act on the floor under the mouse.
+
 ## Consequences
 
-- Floor layout is a real design space: corridor length, room depth and window access all trade against each other.
-- Walking on a floor is two-dimensional. Distances inside a region come from a per-floor flood fill, cached until the floor is dirty.
-- The whole tower cannot be read from one cut face. The view needs a floor-selection mode, and overlays are per floor with a whole-tower summary.
-- Room art needs to read from four sides and from above.
-- Cell count per floor is much higher than in a one-room-deep tower; the performance budget in OD-08 must be restated and tested.
+- Traffic can be read at a glance: every floor, shaft and queue is on screen at once.
+- Layout on a floor is one-dimensional: what matters is how far a room is from the stairs and elevators, and where the shafts stand.
+- Walking distance on a floor is the difference in columns. Shafts do not block the walkway.
+- Room art only has to read from the front.
+- Saves made with the deep-floor model (save format 1) cannot be loaded. Save format 2 starts with this model; loading a format 1 save is refused with a message that says why.
+
+## History
+
+14 December 2026: the owner chose an isometric view with floors several rooms deep, each floor a 2D grid, with explicit corridor cells and rooms that needed a door touching a walkable cell. Built in sprint 1 and played by the owner on 14 to 16 December 2026. Replaced by the decision above.

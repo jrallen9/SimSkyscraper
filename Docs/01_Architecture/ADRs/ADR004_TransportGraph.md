@@ -1,6 +1,6 @@
 # ADR004: Transport graph and routing
 
-**Status:** Accepted in principle (CLAUDE.md: transport as the circulatory system, pathfinding for sim people, dirty sub-graph updates, no rerouting everything per tile change). Graph shape follows ADR003 (floors are 2D grids, OD-07 decided); the corridor rule it relies on is Proposed. Threading is Proposed, pending OD-21.
+**Status:** Accepted in principle (CLAUDE.md: transport as the circulatory system, pathfinding for sim people, dirty sub-graph updates, no rerouting everything per tile change). Graph shape follows ADR003 (side-on tower, a floor region is an unbroken run of floor plate; OD-07 decided 16 December 2026). Threading is Proposed, pending OD-21.
 
 ## Context
 
