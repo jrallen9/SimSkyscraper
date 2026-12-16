@@ -112,7 +112,13 @@ namespace Game.Tests
                 sim.Tick();
             }
             Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, ElevatorColumn, 0, 0, topFloor, cars));
-            Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, StairsColumn, 0, 0, System.Math.Min(4, topFloor)));
+            Stairwell(sim, StairsColumn, 0, System.Math.Min(4, topFloor));
+        }
+
+        /// <summary>A chain of two-floor stairs in one column, from the bottom floor to the top floor.</summary>
+        public static void Stairwell(TowerSim sim, int column, int bottomFloor, int topFloor)
+        {
+            for (int f = bottomFloor; f < topFloor; f++) Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, column, 0, f, f + 1));
         }
 
         /// <summary>One office per floor at the given column from the ground up. Returns the top one. Its door is at column + 1.</summary>

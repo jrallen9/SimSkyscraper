@@ -64,6 +64,8 @@ namespace Game.Simulation.Core
         public int Row;
         public int Floor;
         public int Rotation;
+        /// <summary>Width in cells of a stretched room (a lobby); 0 means the blueprint's width.</summary>
+        public int StretchWidth;
         public int BuiltOnDay;
         public OccupancyState Occupancy;
         public bool Reachable = true;
@@ -115,6 +117,12 @@ namespace Game.Simulation.Core
         [NonSerialized] public int ThroughputLeft;
 
         public CellRect Rect { get { return new CellRect(Column, Row, Floor, Width, Depth); } }
+
+        /// <summary>Build cost or upkeep of the blueprint scaled to this room's width.</summary>
+        public long Scaled(long blueprintAmount)
+        {
+            return StretchWidth > 0 && Def.Width > 0 ? blueprintAmount * StretchWidth / Def.Width : blueprintAmount;
+        }
     }
 
     public struct QueueEntry
@@ -181,6 +189,12 @@ namespace Game.Simulation.Core
         {
             if (Def.Kind == TransportKind.Stairs) return Queues[direction > 0 ? 1 : 0];
             return Queues[(floor - BottomFloor) * 2 + (direction > 0 ? 1 : 0)];
+        }
+
+        /// <summary>True if the shaft has a cell at this column, row and floor.</summary>
+        public bool Covers(int column, int row, int floor)
+        {
+            return row == Row && floor >= BottomFloor && floor <= TopFloor && column >= Column && column < Column + Def.Width;
         }
     }
 

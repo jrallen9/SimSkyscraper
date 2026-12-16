@@ -164,13 +164,11 @@ namespace Game.Tests
             Assert.IsFalse(top.Reachable);
 
             long cost;
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.ExtendTransport(shaft.Id, 4)), "No floor under the new shaft cells yet.");
-            for (int f = 3; f <= 4; f++) TestTower.Do(sim, Command.PlaceFloor(TestTower.ElevatorColumn, 0, f, 1, 1));
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, 2)), "Not higher than it is.");
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, def.MaxFloorsSpanned + 1)));
             Assert.AreEqual(RejectReason.UnknownTarget, sim.Validate(Command.ExtendTransport(999, 4)));
             Assert.AreEqual(RejectReason.None, sim.Validate(Command.ExtendTransport(shaft.Id, 4), out cost));
-            Assert.AreEqual(2 * def.BuildCostPerFloor, cost);
+            Assert.AreEqual(2 * def.BuildCostPerFloor + 2 * sim.Balance.FloorBuildCost, cost, "Two floors of shaft and the two floor tiles it lays under itself.");
 
             var changed = TestTower.Record<TransportChanged>(sim);
             long before = sim.State.Economy.Balance;
@@ -179,7 +177,8 @@ namespace Game.Tests
             Assert.AreEqual(4, shaft.TopFloor);
             Assert.AreEqual(10, shaft.Queues.Count, "Two queues for each of five floors.");
             Assert.AreEqual(4, shaft.QueueAt(4, -1).Floor);
-            Assert.AreEqual(Game.Simulation.Tower.CellKind.Transport, sim.Grid.Kind[sim.Grid.Index(TestTower.ElevatorColumn, 0, 4)]);
+            Assert.AreSame(shaft, sim.TransportAt(TestTower.ElevatorColumn, 0, 4));
+            Assert.IsTrue(sim.Grid.Plate[sim.Grid.Index(TestTower.ElevatorColumn, 0, 4)], "The shaft laid its own floor tile.");
             Assert.AreEqual(4, changed[0].TopFloor);
             Assert.IsTrue(top.Reachable, "The new top floor is served.");
 
@@ -238,7 +237,7 @@ namespace Game.Tests
         {
             RoomState lobby; List<RoomState> offices;
             TowerSim sim = Shaft(3, 1, out lobby, out offices);
-            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.StairsColumn, 0, 0, 3));
+            TestTower.Stairwell(sim, TestTower.StairsColumn, 0, 3);
             RoomState office = offices[3];
             var failed = TestTower.Record<TripFailed>(sim);
             Send(sim, lobby, office, 30);
@@ -260,7 +259,7 @@ namespace Game.Tests
             Assert.IsTrue(sawClimbers, "The people left waiting took the stairs.");
             foreach (TripFailed f in failed) Assert.Fail("Trip failed: " + f.Reason + " x" + f.Count + " from " + f.OriginRoomId + " to " + f.DestinationRoomId);
             Assert.AreEqual(30, office.Present);
-            Assert.AreEqual(1, sim.State.Transports.Count);
+            Assert.AreEqual(3, sim.State.Transports.Count, "The elevator is gone; the three flights of stairs remain.");
         }
 
         [Test]
@@ -303,9 +302,9 @@ namespace Game.Tests
         {
             RoomState lobby; List<RoomState> offices;
             TowerSim sim = Shaft(2, 1, out lobby, out offices, false);
-            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.ElevatorColumn, 0, 0, 2));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.ElevatorColumn, 0, 0, 1));
             TransportState stairs = sim.State.Transports[0];
-            RoomState office = offices[2];
+            RoomState office = offices[1];
             Send(sim, lobby, office, 40);
             int maxStarted = 0, last = 0;
             for (int i = 0; i < 60; i++)

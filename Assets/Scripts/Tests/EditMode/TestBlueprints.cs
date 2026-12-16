@@ -59,7 +59,7 @@ namespace Game.Tests
                 new RoomDef
                 {
                     Id = Lobby, DisplayNameKey = "room.lobby.name", Category = RoomCategory.Entrance,
-                    Width = 8, Depth = 1, PlacementRules = PlacementRules.GroundOnly,
+                    Width = 8, Depth = 1, MinWidth = 2, MaxWidth = 96, PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 500000, BaseUpkeep = 5000, UpkeepIsFixed = true,
                     ThroughputPerTick = 20, CatchmentWorkers = 60,
                 },
@@ -95,7 +95,7 @@ namespace Game.Tests
                 new TransportDef
                 {
                     Id = Stairs, DisplayNameKey = "transport.stairs.name", Kind = TransportKind.Stairs,
-                    Width = 1, MaxFloorsSpanned = 4, FlowPerTick = 6, TicksPerFloor = 2f, ComfortFloors = 2,
+                    Width = 1, MinFloorsSpanned = 1, MaxFloorsSpanned = 1, FlowPerTick = 6, TicksPerFloor = 2f, ComfortFloors = 2,
                     BuildCostBase = 300000, BuildCostPerFloor = 100000, UpkeepBase = 2000, UpkeepPerFloor = 500,
                 },
                 new TransportDef

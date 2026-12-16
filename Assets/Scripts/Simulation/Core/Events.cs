@@ -43,6 +43,8 @@ namespace Game.Simulation.Core
         /// <summary>The command names a room or transport that does not exist or is being removed.</summary>
         UnknownTarget,
         InvalidValue,
+        /// <summary>Stairs or an elevator would stand in front of a room's door.</summary>
+        BlocksDoor,
     }
 
     public enum TripFailReason
