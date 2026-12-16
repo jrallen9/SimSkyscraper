@@ -20,6 +20,12 @@ namespace Game.Presentation.Views
 
         private static readonly Color32 Vacant = new Color32(150, 150, 150, 255);
         private static readonly Color32 MovingOut = new Color32(230, 140, 40, 255);
+        /// <summary>A tenant who is thinking of leaving: the room turns yellow before it turns orange and empties.</summary>
+        private static readonly Color32 Warning = new Color32(240, 215, 60, 255);
+        private static readonly Color32 QueueOverflowColour = new Color32(120, 10, 10, 255);
+
+        /// <summary>People waiting at one landing that draw the queue bar at full height.</summary>
+        public int QueueBarFullPeople = 60;
         private static readonly Color32 Unreachable = new Color32(150, 40, 40, 255);
         private static readonly Color32 CorridorColour = new Color32(205, 205, 195, 255);
         private static readonly Color32 ShaftColour = new Color32(70, 80, 110, 255);
@@ -51,6 +57,8 @@ namespace Game.Presentation.Views
             public bool IsElevator;
             public readonly List<GameObject> Segments = new List<GameObject>();
             public readonly List<GameObject> Cars = new List<GameObject>();
+            /// <summary>One bar per shaft floor, made when that landing first has a queue. Null until then.</summary>
+            public readonly List<GameObject> QueueBars = new List<GameObject>();
         }
 
         private TowerSim _sim;
@@ -104,6 +112,8 @@ namespace Game.Presentation.Views
                 sim.Events.Subscribe<TransportChanged>(OnTransportChanged);
                 sim.Events.Subscribe<RoomOccupancyChanged>(OnOccupancyChanged);
                 sim.Events.Subscribe<RoomReachabilityChanged>(OnReachabilityChanged);
+                sim.Events.Subscribe<RoomWarningRaised>(OnWarningRaised);
+                sim.Events.Subscribe<RoomWarningCleared>(OnWarningCleared);
             }
             Rebuild();
         }
@@ -120,6 +130,8 @@ namespace Game.Presentation.Views
             _sim.Events.Unsubscribe<TransportChanged>(OnTransportChanged);
             _sim.Events.Unsubscribe<RoomOccupancyChanged>(OnOccupancyChanged);
             _sim.Events.Unsubscribe<RoomReachabilityChanged>(OnReachabilityChanged);
+            _sim.Events.Unsubscribe<RoomWarningRaised>(OnWarningRaised);
+            _sim.Events.Unsubscribe<RoomWarningCleared>(OnWarningCleared);
         }
 
         private void OnDestroy()
@@ -205,6 +217,7 @@ namespace Game.Presentation.Views
             if (!room.Reachable) return Unreachable;
             if (room.Occupancy == OccupancyState.Vacant) return Vacant;
             if (room.Occupancy == OccupancyState.MovingOut) return MovingOut;
+            if (room.WarningActive) return Warning;
             return CategoryColour(room.Def.Category);
         }
 
@@ -406,6 +419,7 @@ namespace Game.Presentation.Views
             _transports.Remove(id);
             for (int i = 0; i < view.Segments.Count; i++) WorldSpace.Kill(view.Segments[i]);
             for (int i = 0; i < view.Cars.Count; i++) WorldSpace.Kill(view.Cars[i]);
+            for (int i = 0; i < view.QueueBars.Count; i++) WorldSpace.Kill(view.QueueBars[i]);
         }
 
         // ---- Events ----
@@ -414,6 +428,8 @@ namespace Game.Presentation.Views
         private void OnRoomRemoved(RoomRemoved e) { RemoveRoom(e.RoomId); }
         private void OnOccupancyChanged(RoomOccupancyChanged e) { RecolourRoom(e.RoomId); }
         private void OnReachabilityChanged(RoomReachabilityChanged e) { RecolourRoom(e.RoomId); }
+        private void OnWarningRaised(RoomWarningRaised e) { RecolourRoom(e.RoomId); }
+        private void OnWarningCleared(RoomWarningCleared e) { RecolourRoom(e.RoomId); }
 
         private void OnCorridorChanged(CorridorChanged e)
         {
@@ -454,15 +470,21 @@ namespace Game.Presentation.Views
                 while (view.Cars.Count < transport.Cars.Count)
                     view.Cars.Add(WorldSpace.NewBox("Car", _moving, Vector3.zero, new Vector3(0.7f, WorldSpace.FloorHeight * 0.6f, 0.7f), CarColour));
                 int width = Mathf.Max(1, transport.Def.Width);
+                // Cars share the shaft side by side, each in its own lane, so parked cars do not hide one another.
+                int lanes = Mathf.Max(1, transport.Cars.Count);
+                float lane = width * WorldSpace.CellSize * 0.9f / lanes;
+                float carWidth = Mathf.Min(0.7f, lane * 0.85f);
                 for (int c = 0; c < view.Cars.Count; c++)
                 {
                     GameObject car = view.Cars[c];
                     if (c >= transport.Cars.Count) { car.SetActive(false); continue; }
                     float position = transport.Cars[c].Position;
                     car.SetActive(position <= _topVisibleFloor + 0.5f);
-                    Vector3 p = WorldSpace.CellCentre(transport.Column + c % width, transport.Row, position);
+                    Vector3 p = WorldSpace.CellCentre(transport.Column + (width - 1) * 0.5f, transport.Row, position);
+                    p.x += (c - (lanes - 1) * 0.5f) * lane;
                     p.y += WorldSpace.FloorHeight * 0.3f + 0.1f;
                     car.transform.position = p;
+                    car.transform.localScale = new Vector3(carWidth, WorldSpace.FloorHeight * 0.6f, 0.7f);
                     // Riders are not drawn one by one: the car turns from yellow to orange as it fills.
                     int capacity = Mathf.Max(1, transport.Def.CarCapacity);
                     int load = Mathf.Min(4, Mathf.CeilToInt(4f * transport.Cars[c].RiderCount / capacity));
@@ -478,6 +500,7 @@ namespace Game.Presentation.Views
                         colour = Color.Lerp(new Color(0.2f, 0.75f, 0.3f), new Color(0.9f, 0.15f, 0.1f), Mathf.Clamp01(wait / OverlayWorstWait));
                     }
                     WorldSpace.SetColour(view.Segments[s], colour);
+                    RefreshQueueBar(transport, view, s);
                 }
             }
 
@@ -511,6 +534,37 @@ namespace Game.Presentation.Views
                 person.SetActive(true);
             }
             for (int i = used; i < _pedestrians.Count; i++) _pedestrians[i].SetActive(false);
+        }
+
+        /// <summary>
+        /// A red bar beside the landing that grows with the number of people waiting there, so a
+        /// crowded elevator can be read from across the tower. Dark red once the queue overflows.
+        /// </summary>
+        private void RefreshQueueBar(TransportState transport, TransportView view, int segment)
+        {
+            int floor = view.BottomFloor + segment;
+            QueueState up = transport.QueueAt(floor, 1), down = transport.QueueAt(floor, -1);
+            int people = up.People + down.People;
+            while (view.QueueBars.Count <= segment) view.QueueBars.Add(null);
+            GameObject bar = view.QueueBars[segment];
+            if (people <= 0 || floor > _topVisibleFloor)
+            {
+                if (bar != null) bar.SetActive(false);
+                return;
+            }
+            if (bar == null)
+            {
+                bar = WorldSpace.NewBox("Queue", _moving, Vector3.zero, Vector3.one, QueueColour);
+                view.QueueBars[segment] = bar;
+            }
+            float height = 0.25f + 1.1f * Mathf.Clamp01(people / (float)Mathf.Max(1, QueueBarFullPeople));
+            Vector3 p = WorldSpace.CellCentre(transport.Column + (transport.Def.Width - 1) * 0.5f, transport.Row, floor);
+            p.z -= WorldSpace.CellSize * 0.42f;
+            p.y += height * 0.5f + 0.12f;
+            bar.transform.position = p;
+            bar.transform.localScale = new Vector3(transport.Def.Width * WorldSpace.CellSize * 0.9f, height, 0.14f);
+            WorldSpace.SetColour(bar, up.Overflowing || down.Overflowing ? QueueOverflowColour : QueueColour);
+            bar.SetActive(true);
         }
 
         private GameObject Pedestrian(int index)

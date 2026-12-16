@@ -85,6 +85,13 @@ namespace Game.Presentation.Controllers
             if (ToolChanged != null) ToolChanged();
         }
 
+        /// <summary>Selects a transport picked outside the world, such as from the alert list, so it gets the extend handle too.</summary>
+        public void SelectTransport(int transportId)
+        {
+            _extending = false;
+            _selectedTransport = transportId;
+        }
+
         public void AdjustTransportFloors(int delta)
         {
             TransportDef def;
