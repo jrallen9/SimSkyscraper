@@ -362,6 +362,16 @@ Note: these options were written for a one-room-deep tower. With the OD-07 decis
 
 **Recommendation: A for milestone 1, B as a candidate for a later milestone if playtests ask for more control.** The interesting decisions are where shafts go and what they serve.
 
+**Status. Decided by the owner, 16 December 2026: A as the default, with B as advanced control the player can open.** A new elevator runs on an automatic schedule. The player may then take control of its schedule. Not player scripting (C). The owner's list for advanced scheduling:
+
+- **Waiting floor.** The player picks the floor idle cars wait on. The shaft needs its floor numbers visible.
+- **Traffic flow, hour by hour.** A configuration for each hour of the day:
+  - *Traffic mode:* group priorities for up-peak, down-peak, two-way and random traffic.
+  - *Dispatch and control:* push-button (one request at a time, by the rider's call and destination); collective (calls are queued and served in order, and selective collective groups the stops along one direction of travel); destination control (riders give their floor at a lobby or hall kiosk and the group controller puts similar destinations in one car).
+- **Multi-car and shaft layouts**, as a second elevator type beside the standard one: zoning and sky lobbies, splitting a tall building into low-, mid- and high-rise banks with express shuttles to sky lobbies.
+
+Planned after the milestone 1 items in hand (alert, cel-shaded room, stress test) unless the owner asks sooner. A feature spec comes first; the dispatch in the code today is closest to selective collective.
+
 ---
 
 ## OD-19. Setting specifics
