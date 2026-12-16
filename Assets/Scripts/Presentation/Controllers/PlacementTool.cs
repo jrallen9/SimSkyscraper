@@ -50,6 +50,12 @@ namespace Game.Presentation.Controllers
         /// <summary>0 when no handle is held, +1 while the top handle is dragged, -1 while the bottom one is.</summary>
         private int _extending;
         private bool _handleHint;
+        /// <summary>
+        /// Set by a placement and held while the pointer stays on that cell, so the thing just built
+        /// is not at once reported as being in its own way.
+        /// </summary>
+        private bool _quiet;
+        private int _pointerColumn, _pointerFloor, _quietColumn, _quietFloor;
 
         public ToolKind Tool { get; private set; }
         public string BlueprintId { get; private set; }
@@ -72,6 +78,10 @@ namespace Game.Presentation.Controllers
             BlueprintId = blueprintId;
             _dragging = false;
             _extending = 0;
+            // What the last tool said does not apply to this one.
+            Status = "";
+            _handleHint = false;
+            _quiet = false;
             if (tool != ToolKind.Select) { _selectedTransport = 0; HideHandles(); }
             TransportDef transport;
             if (tool == ToolKind.Transport && Runner.Sim.Blueprints.TryGetTransport(blueprintId, out transport))
@@ -128,6 +138,10 @@ namespace Game.Presentation.Controllers
             TowerSim sim = Runner.Sim;
             bool pressed = overWorld && mouse.leftButton.wasPressedThisFrame;
             bool released = mouse.leftButton.wasReleasedThisFrame;
+            _pointerColumn = column;
+            _pointerFloor = floor;
+            // Another cell, or another press, and refusals are reported again.
+            if (pressed || column != _quietColumn || floor != _quietFloor) _quiet = false;
             switch (Tool)
             {
                 case ToolKind.Select:
@@ -157,16 +171,16 @@ namespace Game.Presentation.Controllers
                     Command command = Command.PlaceRoom(BlueprintId, start, row, floor, 0, stretch ? width : 0);
                     string label = DisplayName(def.Id) + (stretch ? ", " + width + " tiles wide" + (_dragging ? "" : " (drag sideways to set the width)") : "");
                     bool valid = Preview(sim, command, start, floor, width, 1, WorldSpace.FloorHeight * 0.85f, label, false);
-                    ShowDoors(def, start, floor);
+                    if (valid || !_quiet) ShowDoors(def, start, floor);
                     if (stretch)
                     {
                         if (_dragging && (released || !mouse.leftButton.isPressed))
                         {
                             _dragging = false;
-                            if (valid) Runner.Enqueue(command);
+                            if (valid) Place(command);
                         }
                     }
-                    else if (valid && pressed) Runner.Enqueue(command);
+                    else if (valid && pressed) Place(command);
                     break;
                 }
 
@@ -195,10 +209,10 @@ namespace Game.Presentation.Controllers
                         if (_dragging && (released || !mouse.leftButton.isPressed))
                         {
                             _dragging = false;
-                            if (valid) Runner.Enqueue(command);
+                            if (valid) Place(command);
                         }
                     }
-                    else if (valid && pressed) Runner.Enqueue(command);
+                    else if (valid && pressed) Place(command);
                     break;
                 }
 
@@ -213,7 +227,7 @@ namespace Game.Presentation.Controllers
                         if (!sim.FloorFillSpan(column, row, floor, out fillStart, out fillWidth)) { fillStart = column; fillWidth = 1; }
                         Command fill = Command.PlaceFloor(fillStart, row, floor, fillWidth, 1);
                         bool fits = Preview(sim, fill, fillStart, floor, fillWidth, 1, 0.25f, "Fill floor, " + fillWidth + (fillWidth == 1 ? " tile" : " tiles") + " on level " + floor, false);
-                        if (fits && pressed) Runner.Enqueue(fill);
+                        if (fits && pressed) Place(fill);
                         break;
                     }
                     if (!_dragging && pressed) { _dragging = true; _dragColumn = column; _dragFloor = floor; }
@@ -226,11 +240,19 @@ namespace Game.Presentation.Controllers
                     if (_dragging && (released || !mouse.leftButton.isPressed))
                     {
                         _dragging = false;
-                        if (valid) Runner.Enqueue(command);
+                        if (valid) Place(command);
                     }
                     break;
                 }
             }
+        }
+
+        private void Place(Command command)
+        {
+            Runner.Enqueue(command);
+            _quiet = true;
+            _quietColumn = _pointerColumn;
+            _quietFloor = _pointerFloor;
         }
 
         // ---- Extending a built elevator by dragging the handle above its top or below its bottom ----
@@ -365,6 +387,12 @@ namespace Game.Presentation.Controllers
             }
             _grid.Show(column, floor, width, floors, sim.Grid.Columns, sim.Grid.MinFloor, sim.Grid.MaxFloor);
             HideDoors();
+            if (!valid && _quiet)
+            {
+                Status = "";
+                _preview.SetActive(false);
+                _grid.Hide();
+            }
             return valid;
         }
 

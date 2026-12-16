@@ -13,7 +13,7 @@ namespace Game.Presentation.Views
         public float GroundDepth = 200f;
         public float GroundOverhang = 300f;
 
-        private static readonly Color32 GroundColour = new Color32(118, 132, 120, 255);
+        private static readonly Color32 GroundColour = new Color32(74, 52, 38, 255);
         private static readonly Color32 BorderColour = new Color32(255, 150, 40, 255);
 
         private GameObject _ground;

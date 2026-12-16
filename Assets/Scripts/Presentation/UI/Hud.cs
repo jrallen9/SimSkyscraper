@@ -29,7 +29,7 @@ namespace Game.Presentation.UI
         private readonly List<Button> _speedButtons = new List<Button>();
         private readonly int[] _speeds = SimulationRunner.AvailableSpeeds;
         private int _selectedRoom, _selectedTransport;
-        private Button _extendButton, _addCarButton;
+        private Button _extendButton, _extendDownButton, _addCarButton;
 
         /// <summary>One row of the alert list: where to look, and what to select when it is clicked.</summary>
         private struct Alert { public string Text; public int Column; public int Floor; public int RoomId; public int TransportId; }
@@ -139,6 +139,7 @@ namespace Game.Presentation.UI
             _inspector = Text(_inspectorPanel, "");
             _inspector.style.whiteSpace = WhiteSpace.Normal;
             _extendButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
+            _extendDownButton = NewButton(_inspectorPanel, "", () => { TransportState t = Runner.Sim.FindTransport(_selectedTransport); if (t != null) Runner.Enqueue(Command.ExtendTransport(t.Id, t.BottomFloor - 1)); });
             _addCarButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.AddTransportCars(_selectedTransport, 1)); });
 
             VisualElement bottom = Bar(root);
@@ -372,20 +373,33 @@ namespace Game.Presentation.UI
             return transport != null ? transport.TopFloor + 1 : 0;
         }
 
-        /// <summary>Upgrade buttons for the selected transport: one floor higher, one more car. Greyed out with the reason when refused.</summary>
+        private static void RefreshExtendButton(Button button, TowerSim sim, TransportState transport, int target, string direction, string atLimit)
+        {
+            long cost;
+            RejectReason reason = sim.Validate(Command.ExtendTransport(transport.Id, target), out cost);
+            button.SetEnabled(reason == RejectReason.None);
+            button.text = reason == RejectReason.None ? "Extend " + direction + " one floor  " + cost.ToString("N0")
+                : reason == RejectReason.InvalidSpan ? "At its greatest length"
+                : reason == RejectReason.OutOfBounds ? atLimit
+                : "Cannot extend " + direction + ": " + PlacementTool.ReasonText(reason);
+        }
+
+        /// <summary>Upgrade buttons for the selected transport: one floor higher or lower, one more car. Greyed out with the reason when refused.</summary>
         private void RefreshTransportButtons(TowerSim sim, TransportState transport)
         {
             bool show = transport != null && !transport.Closing;
-            _extendButton.style.display = show && transport.Def.MaxFloorsSpanned > transport.Def.MinFloorsSpanned ? DisplayStyle.Flex : DisplayStyle.None;
+            bool extends = show && transport.Def.MaxFloorsSpanned > transport.Def.MinFloorsSpanned;
+            _extendButton.style.display = extends ? DisplayStyle.Flex : DisplayStyle.None;
+            _extendDownButton.style.display = extends ? DisplayStyle.Flex : DisplayStyle.None;
             _addCarButton.style.display = show && transport.Def.Kind == TransportKind.Elevator ? DisplayStyle.Flex : DisplayStyle.None;
             if (!show) return;
+            if (extends)
+            {
+                RefreshExtendButton(_extendButton, sim, transport, transport.TopFloor + 1, "up", "At the top floor");
+                RefreshExtendButton(_extendDownButton, sim, transport, transport.BottomFloor - 1, "down", "At the lowest basement");
+            }
             long cost;
-            RejectReason reason = sim.Validate(Command.ExtendTransport(transport.Id, transport.TopFloor + 1), out cost);
-            _extendButton.SetEnabled(reason == RejectReason.None);
-            _extendButton.text = reason == RejectReason.None ? "Extend up one floor  " + cost.ToString("N0")
-                : reason == RejectReason.InvalidSpan ? "At its greatest height"
-                : "Cannot extend: " + PlacementTool.ReasonText(reason);
-            reason = sim.Validate(Command.AddTransportCars(transport.Id, 1), out cost);
+            RejectReason reason = sim.Validate(Command.AddTransportCars(transport.Id, 1), out cost);
             _addCarButton.SetEnabled(reason == RejectReason.None);
             _addCarButton.text = reason == RejectReason.None ? "Add a car  " + cost.ToString("N0")
                 : reason == RejectReason.InvalidCarCount ? "Has all " + transport.Def.MaxCars + " cars"
@@ -440,7 +454,8 @@ namespace Game.Presentation.UI
             _text.Append(PlacementTool.DisplayName(transport.Def.Id)).Append("  floors ").Append(transport.BottomFloor).Append(" to ").Append(transport.TopFloor).Append('\n');
             if (transport.Closing) _text.Append("Closing: no new riders\n");
             if (transport.Cars.Count > 0) _text.Append("Cars ").Append(transport.Cars.Count).Append(" of ").Append(transport.Def.MaxCars).Append('\n');
-            if (!transport.Closing) _text.Append("To extend it, drag the green handle above its top floor upward, or use the button.\n");
+            if (!transport.Closing && transport.Def.MaxFloorsSpanned > transport.Def.MinFloorsSpanned)
+                _text.Append("To extend it, drag either green handle: up from its top or down from its bottom, or use the buttons.\n");
             int waiting = 0; float worst = 0f; int worstFloor = transport.BottomFloor;
             for (int i = 0; i < transport.Queues.Count; i++)
             {
