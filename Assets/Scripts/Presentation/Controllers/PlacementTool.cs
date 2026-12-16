@@ -146,10 +146,17 @@ namespace Game.Presentation.Controllers
                 {
                     TransportDef def;
                     if (!sim.Blueprints.TryGetTransport(BlueprintId, out def)) { HidePreview(); break; }
-                    int top = floor + TransportFloors - 1;
+                    // A shaft needs floor on every level it serves, so it reaches up only as far as
+                    // floor has been built here, and no further than the span the player asked for.
+                    int built = FloorsBuiltAbove(sim, column, row, floor, def.Width, TransportFloors);
+                    int span = built >= 2 ? built : TransportFloors;
+                    int top = floor + span - 1;
                     Command command = Command.PlaceTransport(BlueprintId, column, row, floor, top, TransportCars);
                     string label = DisplayName(def.Id) + ", floors " + floor + " to " + top + (def.MaxCars > 0 ? ", " + TransportCars + " car(s)" : "");
-                    bool valid = Preview(sim, command, column, row, floor, def.Width, 1, WorldSpace.FloorHeight * TransportFloors, label, false);
+                    if (built >= 2 && built < TransportFloors) label += " (as high as floor is built here)";
+                    bool valid = Preview(sim, command, column, row, floor, def.Width, 1, WorldSpace.FloorHeight * span, label, false);
+                    if (!valid && built < 2 && sim.Validate(command) == RejectReason.NoFloor)
+                        Status = label + "  cannot be done: it needs floor here on this level and the one above";
                     if (valid && mouse.leftButton.wasPressedThisFrame) Runner.Enqueue(command);
                     break;
                 }
@@ -180,6 +187,17 @@ namespace Game.Presentation.Controllers
                     break;
                 }
             }
+        }
+
+        /// <summary>How many floors in a row, from the given floor upward, have floor plate under a shaft of this width. At most <paramref name="limit"/>.</summary>
+        private static int FloorsBuiltAbove(TowerSim sim, int column, int row, int floor, int width, int limit)
+        {
+            TowerGrid grid = sim.Grid;
+            int count = 0;
+            for (int f = floor; count < limit; f++, count++)
+                for (int c = 0; c < width; c++)
+                    if (!grid.InBounds(column + c, row, f) || !grid.Plate[grid.Index(column + c, row, f)]) return count;
+            return count;
         }
 
         private void Select(TowerSim sim, int column, int row, int floor)
