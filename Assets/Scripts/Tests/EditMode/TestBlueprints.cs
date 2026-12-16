@@ -146,11 +146,12 @@ namespace Game.Tests
                 SatisfactionCadenceTicks = 60, TripFailWeight = 1f, TripStatsTauDays = 2f, SatTauDown = 1.5f, SatTauUp = 3f,
                 SatWeightTrip = 3f, SatWeightRent = 1f, SatWeightStaff = 1f, SatWeightCustomer = 2f,
                 MoveOutThreshold = 0.35f, RecoverThreshold = 0.5f, MoveOutGraceDays = 5f, GrievanceRecoveryPerDay = 0.5f,
-                WarningShare = 0.3f, MoveInRatePerDay = 0.5f, MoveInDesirabilityFloor = 0.2f, MoveInJitter = 0.5f, NewTenantSatisfaction = 0.6f,
+                WarningShare = 0.3f, MoveInRatePerDay = 6f, MoveInDesirabilityFloor = 0.2f, NewTenantSatisfaction = 0.6f,
                 RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
 
                 aR1 = 1.2f, aW1 = 1.2f, OutsideLabourWeight = 0.6f, CommuterShare = 0.5f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
+                InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,
 
                 FairRentFloor = 0.6f, FairRentCeiling = 1.4f, RentSliderMin = 0.5f, RentSliderMax = 2f, RentToleranceMax = 1.6f,

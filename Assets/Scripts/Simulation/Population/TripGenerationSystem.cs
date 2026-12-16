@@ -248,6 +248,54 @@ namespace Game.Simulation.Population
     /// (Formulas.md 7.3 and 7.4; anti-pattern D1). A tenant never leaves in one step: the cohort
     /// walks out through an entrance, and the room is vacant when the last person has gone.
     /// </summary>
+    /// <summary>
+    /// Hourly move-ins (Formulas.md 7.4). A vacant room can take a tenant from the first hour after
+    /// it is built and reachable; it does not wait for the daily settlement. Each hour a room fills
+    /// with a chance set by demand and desirability, drawn from the seeded generator, so identical
+    /// rooms fill at different times.
+    /// </summary>
+    internal sealed class MoveInSystem : ISimSystem
+    {
+        public string Name { get { return "MoveIn"; } }
+
+        public void Run(TowerSim sim)
+        {
+            BalanceDef balance = sim.Balance;
+            int day = sim.CurrentDay;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                float chance = ChancePerHour(sim, room, day);
+                if (chance <= 0f) continue;
+                if (SimRandom.NextFloat(ref sim.State.Rng.State) < chance) OccupancySystem.MoveIn(sim, room);
+            }
+        }
+
+        /// <summary>Chance that a tenant takes this room in the coming hour; zero when the room cannot be let.</summary>
+        internal static float ChancePerHour(TowerSim sim, RoomState room, int day)
+        {
+            BalanceDef balance = sim.Balance;
+            RoomDef def = room.Def;
+            if (room.Occupancy != OccupancyState.Vacant || !room.Reachable || def.BaseRent <= 0 || room.DemolishWhenVacant) return 0f;
+            float perDay = balance.MoveInRatePerDay * Math.Max(0f, DemandFor(sim.State.Demand, def.Category)) *
+                           SimMath.Lerp(balance.MoveInDesirabilityFloor, 1f, room.Desirability);
+            if (room.VacatedOnDay >= 0 && day - room.VacatedOnDay < balance.RelistDays) perDay *= balance.RelistRateFactor;
+            return SimMath.Clamp01(perDay / GameClock.HoursPerDay);
+        }
+
+        private static float DemandFor(DemandState demand, RoomCategory category)
+        {
+            switch (category)
+            {
+                case RoomCategory.Residential: return demand.Residential;
+                case RoomCategory.Commercial: return demand.Commercial;
+                case RoomCategory.Workplace: return demand.Workplace;
+                default: return 0f;
+            }
+        }
+    }
+
     internal sealed class OccupancySystem : ISimSystem
     {
         public string Name { get { return "Occupancy"; } }
@@ -291,28 +339,6 @@ namespace Game.Simulation.Population
                     }
                     if (room.Grievance >= grace) BeginMoveOut(sim, room, room.TopFactor);
                 }
-                else if (room.Occupancy == OccupancyState.Vacant && room.Reachable && def.BaseRent > 0 && !room.DemolishWhenVacant)
-                {
-                    float demand = DemandFor(sim.State.Demand, def.Category);
-                    float rate = balance.MoveInRatePerDay * Math.Max(0f, demand) *
-                                 SimMath.Lerp(balance.MoveInDesirabilityFloor, 1f, room.Desirability);
-                    if (room.VacatedOnDay >= 0 && day - room.VacatedOnDay < balance.RelistDays) rate *= balance.RelistRateFactor;
-                    // Seeded jitter, so identical rooms do not all fill on the same day.
-                    if (rate > 0f) rate *= 1f + balance.MoveInJitter * (2f * SimRandom.NextFloat(ref sim.State.Rng.State) - 1f);
-                    room.MoveInProgress += rate;
-                    if (room.MoveInProgress >= 1f) MoveIn(sim, room);
-                }
-            }
-        }
-
-        private static float DemandFor(DemandState demand, RoomCategory category)
-        {
-            switch (category)
-            {
-                case RoomCategory.Residential: return demand.Residential;
-                case RoomCategory.Commercial: return demand.Commercial;
-                case RoomCategory.Workplace: return demand.Workplace;
-                default: return 0f;
             }
         }
 

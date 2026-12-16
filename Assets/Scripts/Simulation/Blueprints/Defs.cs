@@ -198,7 +198,6 @@ namespace Game.Simulation.Blueprints
         public float WarningShare;
         public float MoveInRatePerDay;
         public float MoveInDesirabilityFloor;
-        public float MoveInJitter;
         public float NewTenantSatisfaction;
         public int RelistDays;
         public float RelistRateFactor;
@@ -212,6 +211,10 @@ namespace Game.Simulation.Blueprints
         public float OutsidePullBase_R;
         public float OutsidePullBase_W;
         public float OutsidePullBase_C;
+        /// <summary>Demand a new tower starts with, so the first rooms let on day one (Formulas.md 8).</summary>
+        public float InitialDemand_R;
+        public float InitialDemand_W;
+        public float InitialDemand_C;
         public float OutsidePullHalfRooms;
         public float DemandTauDays;
 

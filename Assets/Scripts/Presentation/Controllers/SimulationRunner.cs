@@ -20,7 +20,7 @@ namespace Game.Presentation.Controllers
         /// </summary>
         public int MaxTicksPerFrame = 8;
 
-        private static readonly int[] Speeds = { 0, 1, 2, 4 };
+        private static readonly int[] Speeds = { 0, 1, 2, 4, 8 };
         private float _accumulator;
 
         public TowerSim Sim { get; private set; }
