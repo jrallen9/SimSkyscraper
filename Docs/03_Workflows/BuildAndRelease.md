@@ -26,7 +26,7 @@ Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a 
 | Mouse wheel | Zoom |
 | Q, E | Turn the view a quarter turn |
 | R, F or Page Up, Page Down | Floor up, floor down (floors above the selected one are hidden) |
-| Space, 1, 2, 3 | Pause, 1x, 2x, 4x |
+| Space, 1, 2, 3, 4 | Pause, 1x, 2x, 4x, 8x |
 | T | Turn the room being placed |
 | [ and ], - and = | Floors and cars of the elevator or stairs being placed |
 | O | Wait-time overlay |

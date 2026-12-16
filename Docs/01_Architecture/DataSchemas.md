@@ -176,7 +176,7 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 | `OccupantCount` | int | |
 | `TenantTier` | int | |
 | `TierProgressDays` | float | Signed: toward upgrade or downgrade |
-| `MoveInProgress` | float | 0 to 1 accumulator |
+| `MoveInProgress` | float | Unused since move-ins became hourly (Formulas section 15); kept so format version 1 files still load |
 | `Grievance` | float | Days of accumulated grievance |
 | `Satisfaction`, `Desirability` | float | Smoothed values |
 | `LastBreakdown` | list of `{FactorId, Weight, Value}` | Kept after move-out so the player can see why |

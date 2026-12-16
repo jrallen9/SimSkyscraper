@@ -27,7 +27,7 @@ namespace Game.Presentation.UI
         private Label _balance, _clock, _demand, _floor, _status, _inspector, _toolHint;
         private VisualElement _inspectorPanel;
         private readonly List<Button> _speedButtons = new List<Button>();
-        private readonly int[] _speeds = { 0, 1, 2, 4 };
+        private readonly int[] _speeds = { 0, 1, 2, 4, 8 };
         private int _selectedRoom, _selectedTransport;
         private readonly StringBuilder _text = new StringBuilder(512);
         private string _lastStatus = "";
@@ -179,6 +179,7 @@ namespace Game.Presentation.UI
                 if (keys.digit1Key.wasPressedThisFrame) Runner.SetSpeed(1);
                 if (keys.digit2Key.wasPressedThisFrame) Runner.SetSpeed(2);
                 if (keys.digit3Key.wasPressedThisFrame) Runner.SetSpeed(4);
+                if (keys.digit4Key.wasPressedThisFrame) Runner.SetSpeed(8);
                 if (keys.oKey.wasPressedThisFrame) View.WaitOverlay = !View.WaitOverlay;
             }
 
@@ -271,7 +272,7 @@ namespace Game.Presentation.UI
             }
             else
             {
-                _text.Append("Move-in progress ").Append(Percent(room.MoveInProgress)).Append('\n');
+                _text.Append(room.Reachable ? "To let: a tenant can move in at any hour, sooner when demand is high\n" : "Cannot be let until its door connects to an entrance\n");
             }
             if (def.VisitorCapacity > 0) _text.Append("Visitors now ").Append(room.Visitors).Append(", visits today ").Append(room.VisitsToday).Append('\n');
 

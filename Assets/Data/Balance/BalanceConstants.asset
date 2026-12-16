@@ -46,9 +46,8 @@ MonoBehaviour:
     MoveOutGraceDays: 5
     GrievanceRecoveryPerDay: 0.5
     WarningShare: 0.3
-    MoveInRatePerDay: 0.5
+    MoveInRatePerDay: 6
     MoveInDesirabilityFloor: 0.2
-    MoveInJitter: 0.5
     NewTenantSatisfaction: 0.6
     RelistDays: 5
     RelistRateFactor: 0.3
@@ -60,6 +59,9 @@ MonoBehaviour:
     OutsidePullBase_R: 0.3
     OutsidePullBase_W: 0.3
     OutsidePullBase_C: 0.1
+    InitialDemand_R: 1
+    InitialDemand_W: 1
+    InitialDemand_C: 0.6
     OutsidePullHalfRooms: 30
     DemandTauDays: 2
     FairRentFloor: 0.6

@@ -183,18 +183,35 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TenantsMoveIntoAnEmptyTowerOverDaysNotAtOnce()
+        public void TenantsMoveIntoANewTowerOnTheFirstDayButNotAllAtOnce()
         {
             TowerSim sim = TestTower.NewSim(4);
             TestTower.BuildScripted(sim, 3, 1);
+            int lettable = 0;
+            foreach (RoomState r in sim.State.Rooms) if (r.Def.BaseRent > 0) lettable++;
             var changes = TestTower.Record<RoomOccupancyChanged>(sim);
-            TestTower.Run(sim, GameClock.TicksPerDay);
-            Assert.AreEqual(0, changes.Count, "Nobody moves in on the first day.");
-            TestTower.Run(sim, 20 * GameClock.TicksPerDay);
-            Assert.Greater(changes.Count, 0);
+
+            TestTower.Run(sim, 2 * GameClock.TicksPerHour);
+            Assert.Less(changes.Count, lettable, "Rooms fill one by one, not all in the first hours.");
+
+            TestTower.Run(sim, GameClock.TicksPerDay - 2 * GameClock.TicksPerHour);
+            Assert.Greater(changes.Count, 0, "A finished, connected room can be let on the day it is built.");
             Assert.AreEqual(OccupancyState.Occupied, changes[0].New);
             string problem;
             Assert.IsTrue(sim.CheckPeopleConservation(out problem), problem);
+        }
+
+        [Test]
+        public void ARoomWithNoRouteToAnEntranceIsNeverLet()
+        {
+            TowerSim sim = TestTower.NewSim(4);
+            TestTower.BuildGround(sim);
+            // An office standing apart from the corridor: built, but its door meets nothing.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 40, 20, 0));
+            RoomState office = TestTower.LastRoom(sim);
+            Assert.IsFalse(office.Reachable);
+            TestTower.Run(sim, 5 * GameClock.TicksPerDay);
+            Assert.AreEqual(OccupancyState.Vacant, office.Occupancy);
         }
 
         [Test]
