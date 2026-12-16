@@ -104,11 +104,13 @@ namespace Game.Simulation.Tower
                     bool any = false, all = true;
                     for (int f = t.BottomFloor; f <= t.TopFloor; f++)
                     {
+                        if (!Transport.TransportGraph.OpensAt(sim, t, f)) continue;
                         if (connected.Contains(grid.Region[grid.Index(t.Column, t.Row, f)])) any = true;
                         else all = false;
                     }
                     if (!any || all) continue;
-                    for (int f = t.BottomFloor; f <= t.TopFloor; f++) connected.Add(grid.Region[grid.Index(t.Column, t.Row, f)]);
+                    for (int f = t.BottomFloor; f <= t.TopFloor; f++)
+                        if (Transport.TransportGraph.OpensAt(sim, t, f)) connected.Add(grid.Region[grid.Index(t.Column, t.Row, f)]);
                     changed = true;
                 }
             }

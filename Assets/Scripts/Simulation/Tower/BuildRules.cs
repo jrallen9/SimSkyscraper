@@ -122,6 +122,7 @@ namespace Game.Simulation.Tower
                 for (int col = 0; col < room.Width; col++)
                     sim.Grid.Set(sim.Grid.Index(room.Column + col, room.Row + r, room.Floor), kind, room.Id);
             sim.MarkFloorDirty(room.Floor);
+            if (def.Category == RoomCategory.Entrance) MarkEntranceChanged(sim, room.Floor);
             sim.Post(LedgerCategory.Construction, -cost);
             sim.Events.Raise(new RoomPlaced { RoomId = room.Id, BlueprintId = def.Id, Rect = room.Rect, Rotation = room.Rotation });
         }
@@ -142,6 +143,13 @@ namespace Game.Simulation.Tower
             return false;
         }
 
+        /// <summary>An elevator opens on the ground floor only inside a lobby, so a lobby coming or going changes which stops exist there.</summary>
+        private static void MarkEntranceChanged(TowerSim sim, int floor)
+        {
+            sim.FloorTransportDirty[floor - sim.Grid.MinFloor] = true;
+            sim.TransportsDirty = true;
+        }
+
         internal static void RemoveRoom(TowerSim sim, RoomState room)
         {
             for (int r = 0; r < room.Depth; r++)
@@ -152,6 +160,7 @@ namespace Game.Simulation.Tower
             sim.Entrances.Remove(room);
             sim.Routes.PurgeRoom(room.Id);
             sim.MarkFloorDirty(room.Floor);
+            if (room.Def.Category == RoomCategory.Entrance) MarkEntranceChanged(sim, room.Floor);
             sim.Events.Raise(new RoomRemoved { RoomId = room.Id, BlueprintId = room.BlueprintId, Rect = room.Rect });
         }
 

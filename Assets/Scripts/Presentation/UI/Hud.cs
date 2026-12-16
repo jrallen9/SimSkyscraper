@@ -24,7 +24,7 @@ namespace Game.Presentation.UI
         public TowerView View;
         public WorldBootstrap World;
 
-        private Label _balance, _clock, _demand, _status, _inspector, _toolHint;
+        private Label _balance, _clock, _demand, _visitors, _status, _inspector, _toolHint;
         private VisualElement _inspectorPanel;
         private readonly List<Button> _speedButtons = new List<Button>();
         private readonly int[] _speeds = SimulationRunner.AvailableSpeeds;
@@ -69,6 +69,9 @@ namespace Game.Presentation.UI
             NewButton(top, "Save", () => Flash(World.QuickSave()));
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
             NewButton(top, "Rebuild view", () => View.Rebuild());
+            // Last in the bar: its length changes through the day, and nothing should move when it does.
+            _visitors = Text(top, "");
+            _visitors.style.marginLeft = 10;
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;
@@ -247,7 +250,7 @@ namespace Game.Presentation.UI
         {
             switch (Tool.Tool)
             {
-                case ToolKind.Room: _toolHint.text = "Click on built floor to place. A lobby can be dragged sideways to any width. The mark on the front is the door. People walk along the floor in front of the rooms."; break;
+                case ToolKind.Room: _toolHint.text = "Click on built floor to place. A lobby can be dragged sideways to any width. An elevator opens at ground level only where it stands in a lobby. The mark on the front is the door. People walk along the floor in front of the rooms."; break;
                 case ToolKind.Transport: _toolHint.text = "Elevator: click for one floor, or press and drag up or down for more. It lays its own floor tile on each level and can go in front of a room, but not in front of a door. Later, select it and drag the green handles to extend it, down into the basement too. Stairs are one flight; put the next flight on top to make a stairwell. Cars: " + Tool.TransportCars + " (- and =)."; break;
                 case ToolKind.Floor: _toolHint.text = "Drag sideways to lay floor on the level under the mouse. Hold Shift and click to fill the open space out to the nearest floor. A floor can reach 4 tiles past the floor below, then 3, 2 and 1 on the levels above that. Basements go down to level -10."; break;
                 case ToolKind.Demolish: _toolHint.text = "Click takes what is in front: stairs or an elevator first, then the room behind. Drag to take everything in a stretch. Bare floor goes only when nothing stands on it and no floor above leans on it."; break;
@@ -267,6 +270,12 @@ namespace Game.Presentation.UI
             DemandState demand = sim.State.Demand;
             _demand.text = "Demand  homes " + demand.Residential.ToString("+0.00;-0.00") + "  shops " + demand.Commercial.ToString("+0.00;-0.00") +
                            "  offices " + demand.Workplace.ToString("+0.00;-0.00");
+            // Outside visitors, with the parts the day's pool is made from, so the number is never a mystery.
+            VisitorState visitors = sim.State.Visitors;
+            _visitors.text = "Visitors inside " + visitors.Inside + ", today " + visitors.EnteredToday + " of about " + visitors.PoolToday.ToString("0") +
+                            (visitors.ShopKinds == 0 ? " (no open shop)" : visitors.Connections == 0 ? " (no lobby)" :
+                             " (" + visitors.Residents + " residents, " + visitors.Workers + " workers, " + visitors.ShopKinds + " kind" + (visitors.ShopKinds == 1 ? "" : "s") + " of shop)") +
+                            (visitors.TurnedBackToday > 0 ? ", " + visitors.TurnedBackToday + " turned back" : "");
             // The alert list walks every room, so it is rebuilt a few times a game hour, not every tick.
             if (_alertsTick < 0 || tick < _alertsTick || tick - _alertsTick >= 10) { _alertsTick = tick; RefreshAlerts(sim); }
             RefreshInspector();
@@ -453,6 +462,8 @@ namespace Game.Presentation.UI
         {
             _text.Append(PlacementTool.DisplayName(transport.Def.Id)).Append("  floors ").Append(transport.BottomFloor).Append(" to ").Append(transport.TopFloor).Append('\n');
             if (transport.Closing) _text.Append("Closing: no new riders\n");
+            if (!transport.Closing && transport.BottomFloor <= 0 && transport.TopFloor >= 0 && !Runner.Sim.TransportOpensAt(transport, 0))
+                _text.Append("Shut on the ground floor: an elevator takes people on at ground level only inside a lobby. Build a lobby around it, or drag a new lobby across it.\n");
             if (transport.Cars.Count > 0) _text.Append("Cars ").Append(transport.Cars.Count).Append(" of ").Append(transport.Def.MaxCars).Append('\n');
             if (!transport.Closing && transport.Def.MaxFloorsSpanned > transport.Def.MinFloorsSpanned)
                 _text.Append("To extend it, drag either green handle: up from its top or down from its bottom, or use the buttons.\n");

@@ -147,6 +147,13 @@ namespace Game.Tests
             };
         }
 
+        private static float[] VisitorHours(params float[] hourAndShare)
+        {
+            var share = new float[24];
+            for (int i = 0; i + 1 < hourAndShare.Length; i += 2) share[(int)hourAndShare[i]] = hourAndShare[i + 1];
+            return share;
+        }
+
         public static BalanceDef Balance()
         {
             return new BalanceDef
@@ -157,6 +164,12 @@ namespace Game.Tests
 
                 WalkCellsPerTick = 2f, BoardTicksPerPerson = 0.05f, StopsPerRiderFactor = 0.5f,
                 WaitEmaTau = 30f, WaitStaleTicks = 20, GiveUpFactor = 2.5f, QueueOverflowPeople = 60,
+
+                MaxStairFlights = 3,
+                VisitorBasePerDay = 12f, VisitorsPerResidentWorkDay = 0.05f, VisitorsPerResidentRestDay = 0.25f,
+                VisitorsPerWorkerWorkDay = 0.06f, VisitorsPerWorkerRestDay = 0.01f,
+                VisitorVarietyBonus = 0.35f, VisitorConnectionBonus = 0.25f, VisitorPatienceTicks = 40,
+                VisitorHourlyShare = VisitorHours(11, 0.10f, 12, 0.22f, 13, 0.18f, 14, 0.06f, 17, 0.08f, 18, 0.16f, 19, 0.14f, 20, 0.06f),
 
                 TransferPenalty = 3f, RouteSwitchMargin = 0.15f, RouteRefreshTicks = 15, ExpectedStopsPerFloor = 0.25f,
 

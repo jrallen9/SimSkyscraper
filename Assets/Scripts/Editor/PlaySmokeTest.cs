@@ -167,7 +167,7 @@ namespace Game.Editor
             // Floor first: nothing can be placed without it. The upper floor is shorter, so its end wall shows.
             runner.Enqueue(Command.PlaceFloor(0, 0, 0, 40, 1));
             runner.Enqueue(Command.PlaceFloor(0, 0, 1, 26, 1));
-            runner.Enqueue(Command.PlaceRoom("room.lobby", 22, 0, 0));
+            runner.Enqueue(Command.PlaceRoom("room.lobby", 18, 0, 0));
             for (int floor = 0; floor <= 1; floor++)
                 foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 0, floor));
             runner.Enqueue(Command.PlaceTransport("transport.stairs", 17, 0, 0, 1));
@@ -259,7 +259,7 @@ namespace Game.Editor
             runner.Enqueue(Command.PlaceFloor(0, 0, 0, 40, 1));
             runner.Enqueue(Command.PlaceFloor(0, 0, 1, 34, 1));
             runner.Enqueue(Command.PlaceFloor(0, 0, 2, 20, 1));
-            runner.Enqueue(Command.PlaceRoom("room.lobby", 22, 0, 0));
+            runner.Enqueue(Command.PlaceRoom("room.lobby", 18, 0, 0));
             for (int floor = 0; floor <= 1; floor++)
                 foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 0, floor));
             runner.Enqueue(Command.PlaceRoom("room.apartment_small", 22, 0, 1));

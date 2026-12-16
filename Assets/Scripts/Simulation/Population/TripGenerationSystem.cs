@@ -109,16 +109,23 @@ namespace Game.Simulation.Population
         }
 
         /// <summary>Destination choice of Formulas.md section 1, with tier match and stock fulfilment at 1 until those systems exist.</summary>
-        private static RoomState ChooseVisitRoom(TowerSim sim, RoomState from, TripPurpose purpose, out RouteEntry bestRoute)
+        internal static RoomState ChooseVisitRoom(TowerSim sim, RoomState from, TripPurpose purpose, out RouteEntry bestRoute)
+        {
+            float attract;
+            return ChooseVisitRoom(sim, from, purpose, false, out bestRoute, out attract);
+        }
+
+        /// <summary>anyPurpose: every kind of visit room counts, as it does for outside visitors.</summary>
+        internal static RoomState ChooseVisitRoom(TowerSim sim, RoomState from, TripPurpose purpose, bool anyPurpose, out RouteEntry bestRoute, out float bestAttract)
         {
             bestRoute = null;
             RoomState best = null;
-            float bestAttract = 0f;
+            bestAttract = 0f;
             List<RoomState> rooms = sim.State.Rooms;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState r = rooms[i];
-                if (r.Def.VisitorCapacity <= 0 || r.Def.VisitPurpose != purpose || r.Occupancy != OccupancyState.Occupied || !r.Reachable) continue;
+                if (r.Def.VisitorCapacity <= 0 || (!anyPurpose && r.Def.VisitPurpose != purpose) || r.Occupancy != OccupancyState.Occupied || !r.Reachable) continue;
                 RouteEntry route = sim.Routes.Get(from, r);
                 if (!route.Found) continue;
                 float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity);
@@ -146,7 +153,23 @@ namespace Game.Simulation.Population
                 VisitState v = visits[i];
                 if (v.LeaveTick > tick) { visits[write++] = v; continue; }
                 RoomState place = sim.RoomsById[v.RoomId];
-                RoomState cohort = sim.RoomsById[v.CohortRoomId];
+                RoomState cohort = sim.CohortRoom(v.CohortRoomId);
+                if (cohort == null)
+                {
+                    // Outside visitors walk back out through the nearest entrance.
+                    RouteEntry way;
+                    RoomState exit = Trips.BestEntrance(sim, place, true, out way);
+                    if (exit == null)
+                    {
+                        v.LeaveTick = tick + sim.Balance.RouteRefreshTicks;
+                        visits[write++] = v;
+                        continue;
+                    }
+                    place.Visitors -= v.Count;
+                    // Origin is the exit: a returning trip heads for its origin, like every other trip home.
+                    Trips.Spawn(sim, VisitorState.OutsideCohort, place, exit, TripPurpose.Return, v.Count, way.Legs);
+                    continue;
+                }
                 RouteEntry route = sim.Routes.Get(place, cohort);
                 if (!route.Found)
                 {

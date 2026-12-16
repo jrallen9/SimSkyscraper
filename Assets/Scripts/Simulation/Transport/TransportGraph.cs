@@ -25,6 +25,11 @@ namespace Game.Simulation.Transport
         private readonly Stack<int[]> _fieldPool = new Stack<int[]>();
         private readonly int[] _queue;
         private int _nodeCount;
+        /// <summary>Search states per node: one for each number of stair flights already climbed, 0 up to the limit.</summary>
+        private int _levels = 1;
+        private readonly List<bool> _groundShut = new List<bool>();
+        private bool _anyStairs;
+        private bool _limitHit;
 
         // Search scratch, reused between searches.
         private float[] _cost = new float[0];
@@ -67,6 +72,9 @@ namespace Game.Simulation.Transport
             _nodeBase.Clear();
             for (int i = 0; i < _byFloor.Length; i++) _byFloor[i].Clear();
             _nodeCount = 0;
+            _groundShut.Clear();
+            _anyStairs = false;
+            _levels = Math.Max(0, _sim.Balance.MaxStairFlights) + 1;
             List<TransportState> all = _sim.State.Transports;
             for (int i = 0; i < all.Count; i++)
             {
@@ -75,17 +83,38 @@ namespace Game.Simulation.Transport
                 int index = _transports.Count;
                 _transports.Add(t);
                 _nodeBase.Add(_nodeCount);
+                bool shut = !OpensAt(_sim, t, 0);
+                _groundShut.Add(shut);
+                if (t.Def.Kind == TransportKind.Stairs) _anyStairs = true;
                 int floors = t.TopFloor - t.BottomFloor + 1;
                 _nodeCount += floors * 2;
-                for (int f = t.BottomFloor; f <= t.TopFloor; f++) _byFloor[f - _grid.MinFloor].Add(index);
+                for (int f = t.BottomFloor; f <= t.TopFloor; f++)
+                    if (f != 0 || !shut) _byFloor[f - _grid.MinFloor].Add(index);
             }
-            if (_cost.Length < _nodeCount)
+            int states = _nodeCount * _levels;
+            if (_cost.Length < states)
             {
-                _cost = new float[_nodeCount];
-                _prev = new int[_nodeCount];
-                _stamp = new int[_nodeCount];
-                _closed = new bool[_nodeCount];
+                _cost = new float[states];
+                _prev = new int[states];
+                _stamp = new int[states];
+                _closed = new bool[states];
             }
+        }
+
+        /// <summary>
+        /// Whether a transport lets people on and off at a floor it passes. An elevator opens on the
+        /// ground floor only where its shaft stands in an entrance room (a lobby): people from outside
+        /// come in through the lobby and board there. Every other stop is open.
+        /// </summary>
+        public static bool OpensAt(TowerSim sim, TransportState t, int floor)
+        {
+            if (floor < t.BottomFloor || floor > t.TopFloor) return false;
+            if (floor != 0 || t.Def.Kind != TransportKind.Elevator) return true;
+            TowerGrid grid = sim.Grid;
+            int index = grid.Index(t.Column, t.Row, 0);
+            if (grid.Kind[index] != CellKind.Room) return false;
+            RoomState room;
+            return sim.RoomsById.TryGetValue(grid.Owner[index], out room) && room.Def.Category == RoomCategory.Entrance;
         }
 
         // Node numbering: for transport index ti with k floors, boarding nodes are base .. base+k-1
@@ -163,6 +192,10 @@ namespace Game.Simulation.Transport
         /// whose walking edges the search used: a change to the cells of any other floor cannot alter
         /// the result. landFloors receives every floor the search landed on: adding or removing a
         /// transport on any other floor cannot alter the result.
+        /// People choose in this order (Formulas.md section 3): a route by stairs alone of no more
+        /// than MaxStairFlights flights; otherwise the cheapest route that climbs no more than that
+        /// many flights in all; otherwise, so that nobody is stranded in a tower without elevators,
+        /// the cheapest route of any kind. A limit of 0 turns the preference off.
         /// </summary>
         public bool Find(int sc, int sr, int sf, int tc, int tr, int tf, List<RouteLeg> legs, out float cost, bool[] walkFloors, bool[] landFloors, out bool usesWaits)
         {
@@ -177,6 +210,27 @@ namespace Game.Simulation.Transport
                 walkFloors[sf - minFloor] = true;
                 landFloors[sf - minFloor] = true;
             }
+            if (_levels > 1)
+            {
+                if (_anyStairs && Search(true, true, sc, sr, sf, tc, tr, tf, legs, out cost, walkFloors, landFloors, out usesWaits)) return true;
+                if (Search(false, true, sc, sr, sf, tc, tr, tf, legs, out cost, walkFloors, landFloors, out usesWaits)) return true;
+                if (!_limitHit) return false; // the limit turned nothing away, so a search without it finds nothing more
+            }
+            return Search(false, false, sc, sr, sf, tc, tr, tf, legs, out cost, walkFloors, landFloors, out usesWaits);
+        }
+
+        /// <summary>
+        /// One cheapest-route search. A search state is a node together with the number of stair
+        /// flights climbed so far, so the flight limit can be kept. The floor sets are added to, never cleared.
+        /// </summary>
+        private bool Search(bool stairsOnly, bool limited, int sc, int sr, int sf, int tc, int tr, int tf, List<RouteLeg> legs, out float cost, bool[] walkFloors, bool[] landFloors, out bool usesWaits)
+        {
+            legs.Clear();
+            cost = 0f;
+            usesWaits = false;
+            _limitHit = false;
+            int minFloor = _grid.MinFloor;
+            int levels = _levels, maxFlights = _levels - 1;
             float penalty = _sim.Balance.TransferPenalty;
             int columns = _grid.Columns;
             int targetLocal = tr * columns + tc;
@@ -198,26 +252,38 @@ namespace Game.Simulation.Transport
             for (int i = 0; i < here.Count; i++)
             {
                 TransportState t = _transports[here[i]];
+                if (stairsOnly && t.Def.Kind != TransportKind.Stairs) continue;
                 int d = sourceField[t.Row * columns + t.Column];
-                if (d >= 0) Relax(BoardNode(here[i], sf), WalkCost(d), -1);
+                if (d >= 0) Relax(BoardNode(here[i], sf) * levels, WalkCost(d) + penalty, -1);
             }
 
             while (_heapCount > 0)
             {
                 float nodeCost = _heapCost[0];
-                int node = _heapNode[0];
+                int state = _heapNode[0];
                 HeapPop();
-                if (_closed[node]) continue;
+                if (_closed[state]) continue;
                 if (nodeCost >= best) break;
-                _closed[node] = true;
+                _closed[state] = true;
+                int node = state / levels, flights = state % levels;
                 int ti, floor; bool landing;
                 Describe(node, out ti, out floor, out landing);
                 TransportState t = _transports[ti];
                 if (!landing)
                 {
-                    if (t.Def.Kind == TransportKind.Elevator) usesWaits = true;
+                    bool stairs = t.Def.Kind == TransportKind.Stairs;
+                    if (!stairs) usesWaits = true;
                     for (int f = t.BottomFloor; f <= t.TopFloor; f++)
-                        if (f != floor) Relax(LandNode(ti, f), nodeCost + RideCost(t, floor, f) + penalty, node);
+                    {
+                        if (f == floor || (f == 0 && _groundShut[ti])) continue;
+                        int after = flights;
+                        if (stairs && limited)
+                        {
+                            after += Math.Abs(f - floor);
+                            if (after > maxFlights) { _limitHit = true; continue; }
+                        }
+                        Relax(LandNode(ti, f) * levels + after, nodeCost + RideCost(t, floor, f), state);
+                    }
                 }
                 else
                 {
@@ -232,14 +298,20 @@ namespace Game.Simulation.Transport
                     if (floor == tf && field[targetLocal] >= 0)
                     {
                         float total = nodeCost + WalkCost(field[targetLocal]);
-                        if (total < best) { best = total; bestLand = node; direct = false; }
+                        if (total < best) { best = total; bestLand = state; direct = false; }
                     }
+                    bool fromStairs = t.Def.Kind == TransportKind.Stairs;
                     for (int i = 0; i < others.Count; i++)
                     {
                         if (others[i] == ti) continue;
                         TransportState o = _transports[others[i]];
+                        bool toStairs = o.Def.Kind == TransportKind.Stairs;
+                        if (stairsOnly && !toStairs) continue;
                         int d = field[o.Row * columns + o.Column];
-                        if (d >= 0) Relax(BoardNode(others[i], floor), nodeCost + WalkCost(d), node);
+                        if (d < 0) continue;
+                        // Flights that meet on one landing are a stairwell: carrying on up is not a change of transport.
+                        float change = fromStairs && toStairs && d == 0 ? 0f : penalty;
+                        Relax(BoardNode(others[i], floor) * levels + flights, nodeCost + WalkCost(d) + change, state);
                     }
                 }
             }
@@ -256,7 +328,7 @@ namespace Game.Simulation.Transport
             _reverse.Clear();
             {
                 int ti, floor; bool landing;
-                Describe(bestLand, out ti, out floor, out landing);
+                Describe(bestLand / levels, out ti, out floor, out landing);
                 TransportState t = _transports[ti];
                 int d = DistanceField(t.Column, t.Row, floor)[targetLocal];
                 _reverse.Add(new RouteLeg { Kind = LegKind.Walk, FromFloor = tf, ToFloor = tf, ToColumn = tc, ToRow = tr, Ticks = WalkTicks(d) });
@@ -265,13 +337,13 @@ namespace Game.Simulation.Transport
             while (at >= 0)
             {
                 int ti, floor; bool landing;
-                Describe(at, out ti, out floor, out landing);
+                Describe(at / levels, out ti, out floor, out landing);
                 TransportState t = _transports[ti];
                 int from = _prev[at];
                 if (landing)
                 {
                     int fti, fromFloor; bool unused;
-                    Describe(from, out fti, out fromFloor, out unused);
+                    Describe(from / levels, out fti, out fromFloor, out unused);
                     _reverse.Add(new RouteLeg { Kind = LegKind.Ride, TransportId = t.Id, FromFloor = fromFloor, ToFloor = floor, ToColumn = t.Column, ToRow = t.Row });
                 }
                 else
@@ -281,7 +353,7 @@ namespace Game.Simulation.Transport
                     else
                     {
                         int pti, pf; bool unused;
-                        Describe(from, out pti, out pf, out unused);
+                        Describe(from / levels, out pti, out pf, out unused);
                         TransportState p = _transports[pti];
                         d = DistanceField(p.Column, p.Row, pf)[t.Row * columns + t.Column];
                     }

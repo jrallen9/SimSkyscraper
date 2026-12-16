@@ -40,9 +40,9 @@ namespace Game.Tests
             TestTower.BuildGround(sim);
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, 0, 0));
             RoomState office = TestTower.LastRoom(sim);
-            // The office is entered at its door cell, column 17. The lobby is entered at its first cell, column 26.
-            // Walk: 9 cells along the floor.
-            Assert.AreEqual(9f / 8f, sim.RouteCost(office.Id, Lobby(sim).Id), 1e-5f);
+            // The office is entered at its door cell, column 17. The lobby is entered at its first cell, column 23.
+            // Walk: 6 cells along the floor.
+            Assert.AreEqual(6f / 8f, sim.RouteCost(office.Id, Lobby(sim).Id), 1e-5f);
         }
 
         [Test]
@@ -54,8 +54,8 @@ namespace Game.Tests
             TestTower.Stairwell(sim, TestTower.ElevatorColumn, 0, 3);
             RoomState office = TestTower.StackOffices(sim, 16, 3);
             // Walk from the door at column 17 to the stairs at 24: 7 cells. Three flights of one floor each: 3 * 2 * (1 + (1/2)^2) = 7.5.
-            // Changing from one flight to the next is a transfer: two penalties of 3. Walk from the stairs at 24 to the lobby at 26: 2 cells.
-            float expected = 7f / 8f + 7.5f + 6f + 2f / 8f;
+            // The flights meet on shared landings, so carrying on down the stairwell is no transfer. Walk from the stairs at 24 to the lobby at 23: 1 cell.
+            float expected = 7f / 8f + 7.5f + 1f / 8f;
             Assert.AreEqual(expected, sim.RouteCost(office.Id, Lobby(sim).Id), 1e-4f);
         }
 
@@ -72,10 +72,10 @@ namespace Game.Tests
             elevator.QueueAt(10, -1).RoutingWait = 7;
             elevator.QueueAt(0, 1).RoutingWait = 4;
             sim.Routes.WaitVersion++;
-            // Down: walk 7 cells, wait 7, travel 10 floors at 1 per tick, stops 1 * (1 + 0.25 * 9) = 3.25, walk 2 cells.
-            Assert.AreEqual(7f / 8f + 7f + 10f + 3.25f + 2f / 8f, sim.RouteCost(office.Id, Lobby(sim).Id), 1e-4f);
+            // Down: walk 7 cells, wait 7, travel 10 floors at 1 per tick, stops 1 * (1 + 0.25 * 9) = 3.25, walk 1 cell.
+            Assert.AreEqual(7f / 8f + 7f + 10f + 3.25f + 1f / 8f, sim.RouteCost(office.Id, Lobby(sim).Id), 1e-4f);
             // Up: the same walks, the ground-floor wait.
-            Assert.AreEqual(2f / 8f + 4f + 10f + 3.25f + 7f / 8f, sim.RouteCost(Lobby(sim).Id, office.Id), 1e-4f);
+            Assert.AreEqual(1f / 8f + 4f + 10f + 3.25f + 7f / 8f, sim.RouteCost(Lobby(sim).Id, office.Id), 1e-4f);
         }
 
         [Test]
@@ -91,8 +91,8 @@ namespace Game.Tests
             RoomState office = TestTower.StackOffices(sim, 16, 2);
             // Floor 2: door at 17 to stairs B at 22: 5 cells. One floor of stairs: 2 * (1 + 0.25) = 2.5.
             // Floor 1: stairs B at 22 to stairs A at 24: 2 cells. One floor of stairs: 2.5.
-            // Floor 0: stairs A at 24 to the lobby at 26: 2 cells. Two rides: one transfer penalty of 3.
-            float expected = 5f / 8f + 2.5f + 2f / 8f + 2.5f + 2f / 8f + 3f;
+            // Floor 0: stairs A at 24 to the lobby at 23: 1 cell. Two rides with a walk between them: one transfer penalty of 3.
+            float expected = 5f / 8f + 2.5f + 2f / 8f + 2.5f + 1f / 8f + 3f;
             Assert.AreEqual(expected, sim.RouteCost(office.Id, Lobby(sim).Id), 1e-4f);
         }
 

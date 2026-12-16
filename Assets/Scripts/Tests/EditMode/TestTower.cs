@@ -10,10 +10,10 @@ namespace Game.Tests
     public static class TestTower
     {
         // Side-on model: one row, so everything is laid out along the columns.
-        // Rooms 0 to 21, stairs 22, a bare cell, the elevator 24, a bare cell, the lobby 26 to 33.
+        // Rooms 0 to 21, stairs 22, the lobby 23 to 30 with the elevator standing in it at 24.
         public const int ElevatorColumn = 24;
         public const int StairsColumn = 22;
-        public const int LobbyColumn = 26;
+        public const int LobbyColumn = 23;
         /// <summary>Cells of floor on the ground level in the scripted layouts: up to the far end of the lobby.</summary>
         public const int GroundWidth = 34;
 
