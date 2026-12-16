@@ -18,7 +18,7 @@ namespace Game.Presentation.Views
         public int MaxPedestrians = 600;
         /// <summary>Most figures drawn for one walking group. A bigger group still shows as this many.</summary>
         public int MaxFiguresPerGroup = 5;
-        /// <summary>People a waiting line holds at normal spacing. A longer queue packs tighter into the same length.</summary>
+        /// <summary>People in one rank of a waiting line. A longer queue forms further ranks behind the first.</summary>
         public int QueueLineFullPeople = 48;
         /// <summary>Most figures drawn for one waiting line.</summary>
         public int MaxQueueFigures = 160;
@@ -618,19 +618,24 @@ namespace Game.Presentation.Views
         {
             int figures = Mathf.Min(queue.People, MaxQueueFigures);
             if (figures <= 0) return 0f;
-            // Past the full line, people stand closer together instead of the line stopping.
-            float spacing = figures > QueueLineFullPeople ? QueueSpacing * QueueLineFullPeople / figures : QueueSpacing;
+            // Past a full line, people form further ranks behind the first: each a little higher and half a step along, so heads stay countable.
+            int perRank = Mathf.Max(1, QueueLineFullPeople);
+            float spacing = QueueSpacing;
             Color32 colour = queue.Overflowing ? QueueOverflowColour : QueueColour;
             for (int i = 0; i < figures; i++)
             {
                 if (_queueFigures.Count <= _queueFiguresUsed)
                     _queueFigures.Add(WorldSpace.NewBox("Waiting", _moving, Vector3.zero, new Vector3(PersonWidth, PersonHeight, 0.08f), QueueColour));
                 GameObject figure = _queueFigures[_queueFiguresUsed++];
-                figure.transform.position = WorldSpace.LayerCentre(edge + direction * (i + 1) * spacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
+                int rank = i / perRank;
+                Vector3 p = WorldSpace.LayerCentre(edge + direction * (i % perRank + 1 + rank * 0.5f) * spacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
+                p.y += rank * 0.16f;
+                p.z += rank * 0.02f;
+                figure.transform.position = p;
                 WorldSpace.SetColour(figure, colour);
                 figure.SetActive(true);
             }
-            return figures * spacing + QueueSpacing * 2f;
+            return Mathf.Min(figures, perRank) * spacing + QueueSpacing * 3f;
         }
 
         private GameObject Pedestrian(int index)
