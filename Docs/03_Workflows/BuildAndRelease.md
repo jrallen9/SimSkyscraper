@@ -57,3 +57,12 @@ See `Tools/Headless/README.md`. This is the check CI runs on every push and pull
 The two GameCI jobs are off. On 14 December 2026 the Docker registry had no `unityci/editor` image for `6000.7.0f1` (the newest found was `6000.6.7f1`), and no Unity licence exists for this project yet. The GameCI jobs have never run and should be treated as a draft until their first green run.
 
 To turn them on: confirm the image exists, add the three secrets under **Settings > Secrets and variables > Actions**, then add the variable `UNITY_CI_ENABLED` with value `true`. The licence goes only in the secret, never in a file.
+
+## Playtest zips (Windows and macOS)
+
+`.github/workflows/build.yml` builds `SimSkyscraper-Windows-*.zip` and `SimSkyscraper-macOS-*.zip` on GitHub's Linux runners. Run it from **Actions > Playtest builds > Run workflow**, then download the zips from the run's Artifacts. Pushing a tag such as `v0.1.0` also attaches them to a prerelease on the Releases page. It needs the same prerequisites as the GameCI jobs above (`UNITY_CI_ENABLED`, the three Unity secrets, an editor image). While no image exists for the pinned version, use the `unityVersion` input to build with the newest published one, for example `6000.6.7f1`; that is a test-only workaround.
+
+Opening the builds on another machine:
+
+- Windows: unzip and run `SimSkyscraper.exe`. SmartScreen may warn because the build is unsigned; choose More info, then Run anyway.
+- macOS: unzip, then in Terminal run `xattr -cr SimSkyscraper.app` once (the build is unsigned and not notarised), or right-click the app and choose Open.
