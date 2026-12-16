@@ -342,6 +342,12 @@ namespace Game.Simulation.Core
             State.Economy.Balance += amount;
         }
 
+        /// <summary>Whether a transport lets people on and off at a floor. An elevator opens on the ground floor only inside a lobby.</summary>
+        public bool TransportOpensAt(TransportState transport, int floor)
+        {
+            return TransportGraph.OpensAt(this, transport, floor);
+        }
+
         /// <summary>The room a batch or visit belongs to; null for outside visitors, who belong to none.</summary>
         internal RoomState CohortRoom(int cohortRoomId)
         {
