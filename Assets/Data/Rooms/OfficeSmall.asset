@@ -17,12 +17,11 @@ MonoBehaviour:
     DisplayNameKey: room.office_small.name
     Category: 2
     Width: 4
-    Depth: 3
+    Depth: 1
     Doors:
     - Column: 1
       Row: 0
       Facing: 2
-    Walkable: 0
     PlacementRules: 0
     MinFloor: 0
     MaxFloor: 0

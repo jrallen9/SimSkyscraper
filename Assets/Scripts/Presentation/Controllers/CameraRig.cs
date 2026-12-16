@@ -1,4 +1,3 @@
-using System;
 using Game.Presentation.Views;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,51 +5,43 @@ using UnityEngine.InputSystem;
 namespace Game.Presentation.Controllers
 {
     /// <summary>
-    /// Orthographic isometric camera (OD-07): pan, zoom, four fixed rotations and a selected floor.
-    /// Holds no simulation state.
+    /// Orthographic camera that looks at the tower from the side (ADR003): pan along the columns and
+    /// up the floors, and zoom. Every floor is on screen at once, so there is no selected floor and
+    /// no rotation. Holds no simulation state.
     /// </summary>
     public sealed class CameraRig : MonoBehaviour
     {
         public Camera Camera;
-        public float Pitch = 35f;
         public float PanSpeed = 1.2f;
-        public float MinSize = 4f;
+        public float MinSize = 3f;
         public float MaxSize = 60f;
         public float Distance = 300f;
+        /// <summary>World units the view may be panned past the edge of the plot.</summary>
+        public float PanMargin = 6f;
 
-        private Vector3 _focus = new Vector3(16f, 0f, 6f);
-        private int _quarterTurns;
-        private int _minFloor;
-        private int _maxFloor = 40;
-
-        public int SelectedFloor { get; private set; }
-        public event Action<int> FloorChanged;
+        private Vector2 _focus = new Vector2(24f, 8f);
+        private float _width = 96f, _height = 60f, _bottom;
 
         /// <summary>When false, keyboard and mouse are ignored (pointer is over the UI).</summary>
         public bool PointerInWorld = true;
 
-        public void Configure(int minFloor, int maxFloor, int columns, int rows)
+        public void Configure(int minFloor, int maxFloor, int columns)
         {
-            _minFloor = minFloor;
-            _maxFloor = maxFloor;
-            _focus = new Vector3(Mathf.Min(columns, 32) * 0.5f, 0f, Mathf.Min(rows, 12) * 0.5f);
-            SetFloor(Mathf.Clamp(0, minFloor, maxFloor));
+            _width = columns * WorldSpace.CellSize;
+            _bottom = WorldSpace.FloorY(minFloor);
+            _height = WorldSpace.FloorY(maxFloor + 1) - _bottom;
+            // Start on the middle of the plot with the ground near the bottom of the screen.
+            // Start zoomed out far enough to see both edges of the plot.
+            if (Camera != null) Camera.orthographicSize = Mathf.Clamp(_width * 0.54f / Mathf.Max(0.5f, Camera.aspect), MinSize, MaxSize);
+            float size = Camera != null ? Camera.orthographicSize : 12f;
+            _focus = new Vector2(_width * 0.5f, WorldSpace.FloorY(0) + size * 0.7f);
             Apply();
         }
 
-        public void SetFloor(int floor)
+        /// <summary>Centres the view on a cell, for example the landing an alert is about.</summary>
+        public void LookAt(float column, int floor)
         {
-            floor = Mathf.Clamp(floor, _minFloor, _maxFloor);
-            bool changed = floor != SelectedFloor;
-            SelectedFloor = floor;
-            _focus.y = WorldSpace.FloorY(floor);
-            Apply();
-            if (changed && FloorChanged != null) FloorChanged(floor);
-        }
-
-        public void Rotate(int quarterTurns)
-        {
-            _quarterTurns = ((_quarterTurns + quarterTurns) % 4 + 4) % 4;
+            _focus = new Vector2((column + 0.5f) * WorldSpace.CellSize, WorldSpace.FloorY(floor) + WorldSpace.FloorHeight * 0.5f);
             Apply();
         }
 
@@ -66,12 +57,7 @@ namespace Game.Presentation.Controllers
                 if (keys.sKey.isPressed || keys.downArrowKey.isPressed) move.y -= 1f;
                 if (keys.dKey.isPressed || keys.rightArrowKey.isPressed) move.x += 1f;
                 if (keys.aKey.isPressed || keys.leftArrowKey.isPressed) move.x -= 1f;
-                if (move != Vector2.zero) Pan(move * (Camera.orthographicSize * PanSpeed * Time.unscaledDeltaTime));
-
-                if (keys.qKey.wasPressedThisFrame) Rotate(-1);
-                if (keys.eKey.wasPressedThisFrame) Rotate(1);
-                if (keys.pageUpKey.wasPressedThisFrame || keys.rKey.wasPressedThisFrame) SetFloor(SelectedFloor + 1);
-                if (keys.pageDownKey.wasPressedThisFrame || keys.fKey.wasPressedThisFrame) SetFloor(SelectedFloor - 1);
+                if (move != Vector2.zero) _focus += move * (Camera.orthographicSize * PanSpeed * Time.unscaledDeltaTime);
             }
             if (mouse != null && PointerInWorld)
             {
@@ -85,44 +71,30 @@ namespace Game.Presentation.Controllers
                 {
                     Vector2 delta = mouse.delta.ReadValue();
                     float unitsPerPixel = Camera.orthographicSize * 2f / Mathf.Max(1, Screen.height);
-                    Pan(-delta * unitsPerPixel);
+                    _focus -= delta * unitsPerPixel;
                 }
             }
             Apply();
         }
 
-        /// <summary>Moves the focus along the ground by screen-relative amounts.</summary>
-        private void Pan(Vector2 amount)
-        {
-            Quaternion yaw = Quaternion.Euler(0f, Yaw, 0f);
-            // Screen-up covers more ground than screen-right because the view is tilted.
-            float upScale = 1f / Mathf.Max(0.2f, Mathf.Sin(Pitch * Mathf.Deg2Rad));
-            _focus += yaw * new Vector3(amount.x, 0f, amount.y * upScale);
-        }
-
-        private float Yaw { get { return 45f + 90f * _quarterTurns; } }
-
         private void Apply()
         {
             if (Camera == null) return;
-            Quaternion rotation = Quaternion.Euler(Pitch, Yaw, 0f);
+            _focus.x = Mathf.Clamp(_focus.x, -PanMargin, _width + PanMargin);
+            _focus.y = Mathf.Clamp(_focus.y, _bottom - PanMargin, _bottom + _height + PanMargin);
             Transform t = Camera.transform;
-            t.rotation = rotation;
-            t.position = _focus - rotation * Vector3.forward * Distance;
+            t.rotation = Quaternion.identity;
+            t.position = new Vector3(_focus.x, _focus.y, -Distance);
         }
 
-        /// <summary>The cell under a screen point on the given floor. False when the ray misses the floor plane.</summary>
-        public bool ScreenToCell(Vector2 screen, int floor, out int column, out int row)
+        /// <summary>The column and floor under a screen point. They can lie outside the plot.</summary>
+        public bool ScreenToCell(Vector2 screen, out int column, out int floor)
         {
-            column = 0; row = 0;
+            column = 0; floor = 0;
             if (Camera == null) return false;
-            Ray ray = Camera.ScreenPointToRay(new Vector3(screen.x, screen.y, 0f));
-            var plane = new Plane(Vector3.up, new Vector3(0f, WorldSpace.FloorY(floor), 0f));
-            float distance;
-            if (!plane.Raycast(ray, out distance)) return false;
-            Vector3 hit = ray.GetPoint(distance);
-            column = Mathf.FloorToInt(hit.x / WorldSpace.CellSize);
-            row = Mathf.FloorToInt(hit.z / WorldSpace.CellSize);
+            Vector3 world = Camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, Distance));
+            column = Mathf.FloorToInt(world.x / WorldSpace.CellSize);
+            floor = Mathf.FloorToInt(world.y / WorldSpace.FloorHeight);
             return true;
         }
     }

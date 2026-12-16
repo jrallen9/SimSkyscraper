@@ -12,14 +12,16 @@ namespace Game.Presentation.Controllers
     {
         Select = 0,
         Room = 1,
-        Corridor = 2,
+        // 2 was Corridor (retired with the side-on model: the floor is the walkway).
         Transport = 3,
         Demolish = 4,
         Floor = 5,
     }
 
     /// <summary>
-    /// Turns mouse input into build commands. Shows a preview coloured by the simulation's own
+    /// Turns mouse input into build commands. The tower is seen from the side, so the mouse picks
+    /// a column and a floor directly: whatever floor it is over is the floor that is built on.
+    /// Shows a preview coloured by the simulation's own
     /// validation and the reason a placement is refused. Changes the simulation only by enqueueing
     /// commands on the runner.
     /// </summary>
@@ -33,14 +35,12 @@ namespace Game.Presentation.Controllers
         private static readonly Color32 DemolishColour = new Color32(240, 170, 40, 255);
 
         private static readonly Color32 DoorColour = new Color32(255, 235, 60, 255);
-        private static readonly Color32 DoorMeetsWalkway = new Color32(60, 210, 230, 255);
-        private static readonly Color32 DoorNeedsWalkway = new Color32(255, 235, 60, 255);
 
         private GameObject _preview;
         private GridOverlay _grid;
         private readonly System.Collections.Generic.List<GameObject> _doorMarks = new System.Collections.Generic.List<GameObject>();
         private bool _dragging;
-        private int _dragColumn, _dragRow, _dragFloor;
+        private int _dragColumn, _dragFloor;
 
         private static readonly Color32 HandleColour = new Color32(70, 240, 120, 255);
         /// <summary>How close, in pixels, a press has to be to the extend handle to grab it.</summary>
@@ -52,8 +52,7 @@ namespace Game.Presentation.Controllers
 
         public ToolKind Tool { get; private set; }
         public string BlueprintId { get; private set; }
-        public int Rotation { get; private set; }
-        /// <summary>Floors a new transport spans, counted from the selected floor upward.</summary>
+        /// <summary>Floors a new transport spans, counted upward from the floor under the mouse.</summary>
         public int TransportFloors { get; private set; } = 5;
         public int TransportCars { get; private set; } = 1;
 
@@ -72,7 +71,6 @@ namespace Game.Presentation.Controllers
         {
             Tool = tool;
             BlueprintId = blueprintId;
-            Rotation = 0;
             _dragging = false;
             _extending = false;
             if (tool != ToolKind.Select) { _selectedTransport = 0; HideHandle(); }
@@ -118,7 +116,6 @@ namespace Game.Presentation.Controllers
             if (keys != null)
             {
                 if (keys.escapeKey.wasPressedThisFrame) SetTool(ToolKind.Select);
-                if (keys.tKey.wasPressedThisFrame && Tool == ToolKind.Room) Rotation = (Rotation + 1) % 4;
                 if (Tool == ToolKind.Transport)
                 {
                     if (keys.leftBracketKey.wasPressedThisFrame) AdjustTransportFloors(-1);
@@ -130,9 +127,11 @@ namespace Game.Presentation.Controllers
 
             if (Tool == ToolKind.Select && UpdateExtendHandle(Runner.Sim, mouse)) return;
 
-            int floor = _dragging ? _dragFloor : Rig.SelectedFloor;
-            int column = 0, row = 0;
-            bool overWorld = PointerInWorld && Rig.ScreenToCell(mouse.position.ReadValue(), floor, out column, out row);
+            // One room deep: every command is on row 0.
+            const int row = 0;
+            int column = 0, floor = 0;
+            bool overWorld = Rig.ScreenToCell(mouse.position.ReadValue(), out column, out floor) && PointerInWorld;
+            if (_dragging) floor = _dragFloor; // a drag stays on the floor it started on
             if (!overWorld && !_dragging)
             {
                 HidePreview();
@@ -152,11 +151,9 @@ namespace Game.Presentation.Controllers
                 {
                     RoomDef def;
                     if (!sim.Blueprints.TryGetRoom(BlueprintId, out def)) { HidePreview(); break; }
-                    int width, depth;
-                    Footprint.Size(def, Rotation, out width, out depth);
-                    Command command = Command.PlaceRoom(BlueprintId, column, row, floor, Rotation);
-                    bool valid = Preview(sim, command, column, row, floor, width, depth, WorldSpace.FloorHeight * 0.7f, DisplayName(def.Id), false);
-                    ShowDoors(sim, def, column, row, floor);
+                    Command command = Command.PlaceRoom(BlueprintId, column, row, floor);
+                    bool valid = Preview(sim, command, column, floor, def.Width, 1, WorldSpace.FloorHeight * 0.85f, DisplayName(def.Id), false);
+                    ShowDoors(def, column, floor);
                     if (valid && mouse.leftButton.wasPressedThisFrame) Runner.Enqueue(command);
                     break;
                 }
@@ -167,13 +164,13 @@ namespace Game.Presentation.Controllers
                     if (!sim.Blueprints.TryGetTransport(BlueprintId, out def)) { HidePreview(); break; }
                     // A shaft needs floor on every level it serves, so it reaches up only as far as
                     // floor has been built here, and no further than the span the player asked for.
-                    int built = FloorsBuiltAbove(sim, column, row, floor, def.Width, TransportFloors);
+                    int built = FloorsBuiltAbove(sim, column, floor, def.Width, TransportFloors);
                     int span = built >= 2 ? built : TransportFloors;
                     int top = floor + span - 1;
                     Command command = Command.PlaceTransport(BlueprintId, column, row, floor, top, TransportCars);
                     string label = DisplayName(def.Id) + ", floors " + floor + " to " + top + (def.MaxCars > 0 ? ", " + TransportCars + " car(s)" : "");
                     if (built >= 2 && built < TransportFloors) label += " (as high as floor is built here)";
-                    bool valid = Preview(sim, command, column, row, floor, def.Width, 1, WorldSpace.FloorHeight * span, label, false);
+                    bool valid = Preview(sim, command, column, floor, def.Width, span, WorldSpace.FloorHeight * span, label, false);
                     if (!valid && built < 2 && sim.Validate(command) == RejectReason.NoFloor)
                         Status = label + "  cannot be done: it needs floor here on this level and the one above";
                     if (valid && mouse.leftButton.wasPressedThisFrame) Runner.Enqueue(command);
@@ -181,23 +178,18 @@ namespace Game.Presentation.Controllers
                 }
 
                 case ToolKind.Floor:
-                case ToolKind.Corridor:
                 case ToolKind.Demolish:
                 {
                     bool demolish = Tool == ToolKind.Demolish;
-                    bool plate = Tool == ToolKind.Floor;
                     if (!_dragging && mouse.leftButton.wasPressedThisFrame && overWorld)
                     {
-                        _dragging = true; _dragColumn = column; _dragRow = row; _dragFloor = floor;
+                        _dragging = true; _dragColumn = column; _dragFloor = floor;
                     }
                     int c0 = _dragging ? Mathf.Min(_dragColumn, column) : column;
-                    int r0 = _dragging ? Mathf.Min(_dragRow, row) : row;
                     int w = _dragging ? Mathf.Abs(column - _dragColumn) + 1 : 1;
-                    int d = _dragging ? Mathf.Abs(row - _dragRow) + 1 : 1;
-                    Command command = demolish ? Command.Demolish(c0, r0, floor, w, d)
-                        : plate ? Command.PlaceFloor(c0, r0, floor, w, d) : Command.PlaceCorridor(c0, r0, floor, w, d);
-                    bool valid = Preview(sim, command, c0, r0, floor, w, d, demolish ? WorldSpace.FloorHeight * 0.8f : 0.2f,
-                        demolish ? "Demolish" : (plate ? "Floor " : "Corridor ") + w + " by " + d, demolish);
+                    Command command = demolish ? Command.Demolish(c0, row, floor, w, 1) : Command.PlaceFloor(c0, row, floor, w, 1);
+                    bool valid = Preview(sim, command, c0, floor, w, 1, demolish ? WorldSpace.FloorHeight * 0.85f : 0.25f,
+                        demolish ? "Demolish" : "Floor, " + w + (w == 1 ? " tile" : " tiles") + " on level " + floor, demolish);
                     if (_dragging && mouse.leftButton.wasReleasedThisFrame)
                     {
                         _dragging = false;
@@ -209,13 +201,13 @@ namespace Game.Presentation.Controllers
         }
 
         /// <summary>How many floors in a row, from the given floor upward, have floor plate under a shaft of this width. At most <paramref name="limit"/>.</summary>
-        private static int FloorsBuiltAbove(TowerSim sim, int column, int row, int floor, int width, int limit)
+        private static int FloorsBuiltAbove(TowerSim sim, int column, int floor, int width, int limit)
         {
             TowerGrid grid = sim.Grid;
             int count = 0;
             for (int f = floor; count < limit; f++, count++)
                 for (int c = 0; c < width; c++)
-                    if (!grid.InBounds(column + c, row, f) || !grid.Plate[grid.Index(column + c, row, f)]) return count;
+                    if (!grid.InBounds(column + c, 0, f) || !grid.Plate[grid.Index(column + c, 0, f)]) return count;
             return count;
         }
 
@@ -223,9 +215,8 @@ namespace Game.Presentation.Controllers
 
         private static Vector3 HandlePosition(TransportState t, float topFloor)
         {
-            Vector3 p = WorldSpace.CellCentre(t.Column + (t.Def.Width - 1) * 0.5f, t.Row, topFloor);
-            p.y += WorldSpace.FloorHeight * 0.95f;
-            return p;
+            // Just above the top of the shaft, in front of everything.
+            return WorldSpace.LayerCentre(t.Column, topFloor + 1f, t.Def.Width, 0.35f, WorldSpace.OverlayZ) + new Vector3(0f, 0.08f, 0f);
         }
 
         /// <summary>
@@ -243,7 +234,7 @@ namespace Game.Presentation.Controllers
                 return false;
             }
 
-            if (_handle == null) _handle = WorldSpace.NewBox("Extend handle", transform, Vector3.zero, new Vector3(0.7f, 0.35f, 0.7f), HandleColour);
+            if (_handle == null) _handle = WorldSpace.NewBox("Extend handle", transform, Vector3.zero, new Vector3(0.7f, 0.35f, 0.3f), HandleColour);
             _handle.SetActive(true);
             _handle.transform.position = HandlePosition(t, t.TopFloor);
             Vector2 pointer = mouse.position.ReadValue();
@@ -273,7 +264,7 @@ namespace Game.Presentation.Controllers
             if (target > t.TopFloor)
             {
                 int added = target - t.TopFloor;
-                valid = Preview(sim, command, t.Column, t.Row, t.TopFloor + 1, t.Def.Width, 1, WorldSpace.FloorHeight * added,
+                valid = Preview(sim, command, t.Column, t.TopFloor + 1, t.Def.Width, added, WorldSpace.FloorHeight * added,
                     "Extend " + DisplayName(t.Def.Id) + " to floor " + target, false);
                 _handle.transform.position = HandlePosition(t, target);
             }
@@ -305,7 +296,7 @@ namespace Game.Presentation.Controllers
             {
                 int cell = sim.Grid.Index(column, row, floor);
                 CellKind kind = sim.Grid.Kind[cell];
-                if (kind == CellKind.Room || kind == CellKind.WalkableRoom) { if (RoomSelected != null) RoomSelected(sim.Grid.Owner[cell]); return; }
+                if (kind == CellKind.Room) { if (RoomSelected != null) RoomSelected(sim.Grid.Owner[cell]); return; }
                 if (kind == CellKind.Transport)
                 {
                     _selectedTransport = sim.Grid.Owner[cell];
@@ -316,7 +307,8 @@ namespace Game.Presentation.Controllers
             if (SelectionCleared != null) SelectionCleared();
         }
 
-        private bool Preview(TowerSim sim, Command command, int column, int row, int floor, int width, int depth, float height, string label, bool demolish)
+        /// <summary>Draws the footprint of a command in front of the tower, green if the simulation would accept it, and sets the status line.</summary>
+        private bool Preview(TowerSim sim, Command command, int column, int floor, int width, int floors, float height, string label, bool demolish)
         {
             long cost;
             RejectReason reason = sim.Validate(command, out cost);
@@ -325,8 +317,8 @@ namespace Game.Presentation.Controllers
 
             if (_preview == null) _preview = WorldSpace.NewBox("Placement preview", transform, Vector3.zero, Vector3.one, ValidColour);
             _preview.SetActive(true);
-            _preview.transform.position = WorldSpace.BoxCentre(column, row, floor, width, depth, height) + new Vector3(0f, 0.02f, 0f);
-            _preview.transform.localScale = new Vector3(width * WorldSpace.CellSize, height, depth * WorldSpace.CellSize);
+            _preview.transform.position = WorldSpace.LayerCentre(column, floor, width, height, WorldSpace.OverlayZ);
+            _preview.transform.localScale = new Vector3(width * WorldSpace.CellSize, height, 0.3f);
             WorldSpace.SetColour(_preview, !valid ? InvalidColour : demolish ? DemolishColour : ValidColour);
 
             if (_grid == null)
@@ -334,37 +326,25 @@ namespace Game.Presentation.Controllers
                 _grid = new GameObject("Placement grid").AddComponent<GridOverlay>();
                 _grid.transform.SetParent(transform, false);
             }
-            _grid.Show(column, row, floor, width, depth, sim.Grid.Columns, sim.Grid.Rows, floor > sim.Grid.MinFloor);
+            _grid.Show(column, floor, width, floors, sim.Grid.Columns, sim.Grid.MinFloor, sim.Grid.MaxFloor);
             HideDoors();
             return valid;
         }
 
-        /// <summary>
-        /// Marks each door of the room being placed and the cell it opens onto. The landing cell is
-        /// cyan when a corridor, lobby or transport is already there, yellow when one is still needed.
-        /// </summary>
-        private void ShowDoors(TowerSim sim, RoomDef def, int column, int row, int floor)
+        /// <summary>Marks each door of the room being placed, on the front of the preview: where its people will step onto the floor.</summary>
+        private void ShowDoors(RoomDef def, int column, int floor)
         {
             int used = 0;
             for (int i = 0; i < def.Doors.Count; i++)
             {
                 int doorColumn, doorRow, stepColumn, stepRow;
-                Footprint.Door(def, Rotation, def.Doors[i], out doorColumn, out doorRow, out stepColumn, out stepRow);
-                doorColumn += column; doorRow += row;
-
+                Footprint.Door(def, 0, def.Doors[i], out doorColumn, out doorRow, out stepColumn, out stepRow);
                 Vector3 centre, size;
-                WorldSpace.DoorMarker(doorColumn, doorRow, floor, stepColumn, stepRow, WorldSpace.FloorHeight * 0.85f, out centre, out size);
+                WorldSpace.DoorMarker(column + doorColumn, floor, WorldSpace.OverlayZ - 0.2f, out centre, out size);
                 GameObject door = DoorMark(used++);
                 door.transform.position = centre;
                 door.transform.localScale = size;
                 WorldSpace.SetColour(door, DoorColour);
-
-                int outColumn = doorColumn + stepColumn, outRow = doorRow + stepRow;
-                bool meets = sim.Grid.InBounds(outColumn, outRow, floor) && sim.Grid.IsWalkableAt(outColumn, outRow, floor);
-                GameObject landing = DoorMark(used++);
-                landing.transform.position = WorldSpace.BoxCentre(outColumn, outRow, floor, 1, 1, 0.16f) + new Vector3(0f, 0.04f, 0f);
-                landing.transform.localScale = new Vector3(0.8f, 0.16f, 0.8f);
-                WorldSpace.SetColour(landing, meets ? DoorMeetsWalkway : DoorNeedsWalkway);
             }
             for (int i = used; i < _doorMarks.Count; i++) _doorMarks[i].SetActive(false);
         }

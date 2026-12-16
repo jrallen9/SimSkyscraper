@@ -78,8 +78,6 @@ namespace Game.Simulation.Blueprints
         public int Width = 1;
         public int Depth = 1;
         public List<DoorDef> Doors = new List<DoorDef>();
-        /// <summary>People can walk through the room's cells (lobbies).</summary>
-        public bool Walkable;
         public PlacementRules PlacementRules;
         public int MinFloor;
         public int MaxFloor;
@@ -227,8 +225,6 @@ namespace Game.Simulation.Blueprints
 
         // 10. Costs
         public long StartingBalance;
-        public long CorridorBuildCost;
-        public long CorridorUpkeep;
         /// <summary>Cost of one cell of bare floor plate. Plate has no upkeep of its own; it counts toward structural upkeep.</summary>
         public long FloorBuildCost;
         public float VacantUpkeepShare;

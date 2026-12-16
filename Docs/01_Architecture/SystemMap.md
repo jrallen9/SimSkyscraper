@@ -42,8 +42,8 @@ Rules:
 
 Details and field lists are in [DataSchemas.md](DataSchemas.md).
 
-- **Tower grid.** Cells addressed by `(column, row, floor)`: each floor is a 2D grid several rooms deep (OD-07 decided, [ADR003](ADRs/ADR003_TowerGrid.md)). Floor 0 is ground; negative floors are below ground. Each cell holds the ID of the room or transport element occupying it, or none. Rooms are boxes of cells with door cells; corridors are explicit walkable cells (proposed).
-- **Floor regions.** A maximal set of connected walkable cells (corridor, lobby, transport) on one floor. Regions are the horizontal nodes of the transport graph.
+- **Tower grid.** Cells addressed by `(column, row, floor)`. The tower is a side-on cross-section one room deep, so the default plot has a single row (OD-07 decided 16 December 2026, [ADR003](ADRs/ADR003_TowerGrid.md)). Floor 0 is ground; negative floors are below ground. Each cell has floor plate or not, and holds the ID of the room or transport element occupying it, or none.
+- **Floor regions.** An unbroken run of floor plate on one floor. The floor is the walkway: people walk along it past the rooms. Regions are the horizontal nodes of the transport graph.
 - **Transport graph.** Nodes are floor regions and entrances. Edges are walking within a region, and stairs, escalators and elevator service between regions ([ADR004](ADRs/ADR004_TransportGraph.md)). There is a passenger graph and a freight graph over the same structure with different edge permissions.
 - **Rooms.** A `RoomInstance` has a blueprint ID, cell rectangle, occupancy state, cohort, tenant tier (OD-14), satisfaction and desirability with their factor breakdowns, stock buffers and wear.
 - **Cohorts and trip batches.** A cohort is the group of people attached to one room (residents of a home, staff of an office). A trip batch is a count of people travelling together from one room to another on one route ([ADR002](ADRs/ADR002_CohortAgentsAndTripBatches.md)).

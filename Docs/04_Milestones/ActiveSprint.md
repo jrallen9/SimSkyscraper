@@ -195,9 +195,10 @@ Context: SystemMap section 2, AntiPatterns A2, A3, A5, A8.
 - 15 December 2026: a room must be able to take tenants as soon as it is built. Built as hourly move-ins (Formulas section 15).
 - 15 December 2026: people move "very fast" at 1x; "okay for now" (OD-17). Walking was slowed in the first tuning pass.
 - 16 December 2026: at 1x people and elevator cars are too fast to see a queue form. 1x slowed from 8 to 2 game minutes a second, with 16x and 32x added and movement smoothed between ticks (OD-17). The owner also asked to move from the isometric view to a 2D model; which 2D model is with the owner to choose (reopens OD-07).
-- 16 December 2026: floor construction. Floor and outer walls are built first, on the lower floors, before rooms and corridors are filled in; nothing can be placed without floor ([ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md)).
+- 16 December 2026: floor construction. Floor is built first, on the lower floors, before rooms are filled in; nothing can be placed without floor ([ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md)).
+- 16 December 2026: the owner chose a **side-on cross-section with floors one room deep** over the isometric deep-floor view (decision card; OD-07, ADR003). Reason given: "isometric corridors are hard to observe traffic flow and room placements", and queues could not be seen forming. The sprint 1 criteria above that mention corridors, rotation or a selected floor describe the first prototype, not the current build.
 
-**Done after the sprint.** Floor plate layer with the `PlaceFloor` command, Floor tool, slabs and outer walls on screen; first tuning pass on the M1 constants (Formulas section 15).
+**Done after the sprint.** Floor plate layer with the `PlaceFloor` command and Floor tool; first tuning pass on the M1 constants (Formulas section 15); extendable elevators with up to five cars; slower 1x with 16x and 32x; the side-on model: one-row plot of 96 columns, floor as the walkway, corridors retired, side camera, waiting lines drawn one figure per person, save format 2.
 
 ## Not in this sprint (rest of M1)
 

@@ -177,7 +177,9 @@ Rules that make it work:
 
 ## OD-07. View, camera and floor-plate depth
 
-**Decided (owner, 14 December 2026): isometric, with floors several rooms deep. Each floor is a 2D grid.** This is neither option A nor the first-milestone recommendation below; it is closest to option C's grid with the whole-tower isometric view kept. [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md) is rewritten for it.
+**Decided (owner, 16 December 2026): a side-on cross-section, floors one room deep.** The whole tower is seen from the side with every floor and queue visible at once; the floor is the walkway and there are no corridors. This reverses the decision of 14 December 2026 below, after the owner played the isometric prototype: "isometric corridors are hard to observe traffic flow and room placements". It is option A's grid without the angled camera. [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md) is rewritten for it. The sub-decision table below belongs to the earlier decision and no longer applies; still proposed is the plot size (96 columns, floors 0 to 40).
+
+**Earlier decision, replaced (owner, 14 December 2026): isometric, with floors several rooms deep. Each floor is a 2D grid.** This is neither option A nor the first-milestone recommendation below; it is closest to option C's grid with the whole-tower isometric view kept. [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md) is rewritten for it.
 
 What the decision opens, each with a proposal the docs proceed on until the owner rules:
 

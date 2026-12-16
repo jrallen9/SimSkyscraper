@@ -32,8 +32,8 @@ Ordering principles:
 
 - Unity project, assemblies, CI running EditMode tests on every push.
 - Tick core: clock, scheduler, commands, events, speed control.
-- Tower grid and placement with validation and preview. Floors are 2D grids several rooms deep, with corridor cells and room doors; isometric camera with a floor-selection view (OD-07).
-- Four room types: lobby (the entrance), office, apartment, food shop. Two transport types: stairs and one standard elevator. No drawn corridors (see ADR003).
+- Tower grid and placement with validation and preview. Side-on cross-section, floors one room deep, the floor is the walkway (OD-07 as decided on 16 December 2026, ADR003). The first prototype was isometric with deep floors and corridor cells.
+- Four room types: lobby (the entrance), office, apartment, food shop. Two transport types: stairs and one standard elevator.
 - Transport graph, reachability, routing, queues, simulated elevator cars.
 - Cohorts and trip batches for home to work and to food, on a work-day schedule, with outside commuters through the lobby.
 - Economy: build cost, rent with one slider per category, upkeep, a simple structural cost, daily ledger. Reduced satisfaction (trip, rent, staff or customers), grievance and move-out with grace, move-in from a simple demand value.
@@ -49,7 +49,7 @@ Ordering principles:
 - The EditMode stress test runs 10,000 ticks on a scripted tower with invariants 1, 2, 3 and 5 of Formulas.md section 14 passing.
 - No type from outside `UnityEngine.CoreModule` is referenced by `Game.Simulation`; the enforcement test passes.
 - Playtest with at least five people who are not on the project: most keep playing past the handout's goal unprompted, and most can say in their own words why a tenant left. If not, the milestone repeats with changes; later milestones do not start.
-- Decisions recorded for OD-17, OD-18 and the OD-07 sub-decisions (view method, plate size, corridor rule), informed by the prototype.
+- Decisions recorded for OD-17 and OD-18, informed by the prototype. OD-07 was decided on 16 December 2026.
 
 **Deferred.** Desirability and nuisance, tenant tiers, services, goods, utilities, research, policies, escalators, garages, transit, docking port, save migration, CSV importer (blueprints are hand-made assets or in-code for this milestone), production art, audio, tutorial, localization, macOS build.
 

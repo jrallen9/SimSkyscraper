@@ -20,8 +20,8 @@ namespace Game.Tests
         private static void Script(TowerSim sim, int i)
         {
             if (i == 1200) sim.Enqueue(Command.SetRentSlider(RoomCategory.Residential, 1.4f));
-            if (i == 3500) sim.Enqueue(Command.Demolish(TestTower.StairsColumn, TestTower.StairsRow, 1));
-            if (i == 4200) TestTower.Queue(sim, Command.PlaceCorridor(30, TestTower.CorridorRow, 0, 4, 1));
+            if (i == 3500) sim.Enqueue(Command.Demolish(TestTower.StairsColumn, 0, 1));
+            if (i == 4200) sim.Enqueue(Command.PlaceFloor(TestTower.GroundWidth, 0, 0, 4, 1));
         }
 
         private static TowerSim Load(string json)
@@ -63,16 +63,16 @@ namespace Game.Tests
         public void BareFloorSurvivesASave()
         {
             TowerSim sim = Busy(5);
-            for (int f = 0; f <= 3; f++) TestTower.Do(sim, Command.PlaceFloor(40, 10, f, 6, 6));
+            for (int f = 0; f <= 3; f++) TestTower.Do(sim, Command.PlaceFloor(40, 0, f, 6, 1));
             TowerSim loaded = Load(SaveCodec.Save(sim, "0.1.0", "Floors", "t"));
             Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
             Assert.AreEqual(sim.Grid.BuiltCells, loaded.Grid.BuiltCells);
-            Assert.IsTrue(loaded.Grid.Plate[loaded.Grid.Index(45, 15, 3)]);
-            Assert.AreEqual(RejectReason.None, loaded.Validate(Command.PlaceRoom(TestBlueprints.Office, 40, 10, 3)));
+            Assert.IsTrue(loaded.Grid.Plate[loaded.Grid.Index(45, 0, 3)]);
+            Assert.AreEqual(RejectReason.None, loaded.Validate(Command.PlaceRoom(TestBlueprints.Office, 40, 0, 3)));
         }
 
         [Test]
-        public void ASaveFromBeforeFloorsExistedGetsFloorUnderEverythingBuilt()
+        public void ASaveWhoseRoomsStandOnNoFloorIsRefused()
         {
             TowerSim sim = Busy(5);
             string json = SaveCodec.Save(sim, "0.1.0", "Old", "t");
@@ -80,10 +80,9 @@ namespace Game.Tests
             Assert.Greater(start, 0);
             int end = json.IndexOf(']', start);
             string old = json.Substring(0, start) + "\"FloorCells\":[" + json.Substring(end);
-            TowerSim loaded = Load(old);
-            Assert.AreEqual(sim.State.Rooms.Count, loaded.State.Rooms.Count);
-            Assert.AreEqual(sim.State.FloorCells.Count, loaded.State.FloorCells.Count);
-            Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
+            TowerSim loaded; SaveHeader header; string error;
+            Assert.IsFalse(SaveCodec.TryLoad(old, TestBlueprints.BuildRich(), out loaded, out header, out error));
+            StringAssert.Contains("no floor", error);
         }
 
         [Test]
@@ -93,7 +92,7 @@ namespace Game.Tests
             TestTower.Run(sim, 100);
             TowerSim loaded; SaveHeader header; string error;
             Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(sim, "0.1.0", "Spire", "2026-12-14T00:00:00Z"), TestBlueprints.BuildRich(), out loaded, out header, out error), error);
-            Assert.AreEqual(1, header.SaveFormatVersion);
+            Assert.AreEqual(2, header.SaveFormatVersion);
             Assert.AreEqual("0.1.0", header.GameVersion);
             Assert.AreEqual("Spire", header.TowerName);
             Assert.AreEqual(sim.Blueprints.ContentHash, header.BlueprintHash);
@@ -117,18 +116,22 @@ namespace Game.Tests
         {
             TowerSim sim = Busy(5);
             string json = SaveCodec.Save(sim, "0.1.0", "", "");
-            Assert.IsTrue(json.Contains("\"SaveFormatVersion\": 1"));
+            Assert.IsTrue(json.Contains("\"SaveFormatVersion\": 2"));
             TowerSim loaded; SaveHeader header; string error;
 
-            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 1", "\"SaveFormatVersion\": 99"), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 2", "\"SaveFormatVersion\": 99"), TestBlueprints.BuildRich(), out loaded, out header, out error));
             Assert.IsNull(loaded);
             StringAssert.Contains("newer version", error);
             StringAssert.Contains("99", error);
 
-            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 1", "\"SaveFormatVersion\": 0"), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 2", "\"SaveFormatVersion\": 0"), TestBlueprints.BuildRich(), out loaded, out header, out error));
             StringAssert.Contains("cannot read", error);
 
-            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 1,", ""), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            // Format 1 held the deep-floor tower with corridors; the side-on model cannot carry it over.
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 2", "\"SaveFormatVersion\": 1"), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            StringAssert.Contains("earlier tower layout", error);
+
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 2,", ""), TestBlueprints.BuildRich(), out loaded, out header, out error));
             StringAssert.Contains("no format version", error);
         }
 
@@ -143,7 +146,7 @@ namespace Game.Tests
                 null, "", "not json", "[1,2,3]", "{}", "{\"Header\":{\"SaveFormatVersion\":1}}",
                 json.Substring(0, json.Length / 2),
                 json.Replace(TestBlueprints.Office, "room.gone"),
-                json.Replace("\"Columns\": 64", "\"Columns\": -5"),
+                json.Replace("\"Columns\": 96", "\"Columns\": -5"),
                 json.Replace("\"Occupied\"", "\"Haunted\""),
                 json.Replace("\"Tick\": ", "\"Tick\": \"x\", \"Old\": "),
             };

@@ -18,23 +18,20 @@ The editor version is stated in one place, `ProjectSettings/ProjectVersion.txt` 
 
 ## Playing the current build
 
-Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a tool on the left and click on the ground plane; building works while paused.
+Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a tool on the left and click in the plot; building works while paused. Start with the Floor tool on the ground level.
 
 | Input | Action |
 |---|---|
 | W A S D or arrow keys, or right mouse drag | Pan |
 | Mouse wheel | Zoom |
-| Q, E | Turn the view a quarter turn |
-| R, F or Page Up, Page Down | Floor up, floor down (floors above the selected one are hidden) |
 | Space, 1, 2, 3, 4, 5, 6 | Pause, 1x, 2x, 4x, 8x, 16x, 32x. At 1x a game minute takes half a second |
-| T | Turn the room being placed |
-| Floor tool | Drag out floor first; rooms, corridors, stairs and elevators only go on floor |
-| [ and ], - and = | Floors and cars of the elevator or stairs being placed. The span shortens to the floors that are built |
+| Floor tool | Drag sideways to lay floor on the level under the mouse. Rooms, stairs and elevators only go on floor, and the floor is what people walk along |
+| [ and ], - and = | Floors and cars of the elevator or stairs being placed, counted up from the floor under the mouse. The span shortens to the floors that are built |
 | Select tool, click an elevator or stairs | Shows a green handle above its top floor: drag it up to extend over built floors. The inspector has buttons to extend by one floor and to add a car |
 | O | Wait-time overlay |
 | Esc | Back to the select tool |
 
-The building plot is the darker ground slab; an orange border marks its edge at the height of the selected floor. While a build tool is active, a white grid follows the footprint two cells out on the working floor, and a wider blue grid is drawn over the floor below. A room shows a door post on the side it opens to. On the preview the tile in front of the door is cyan when a walkway is already there and yellow when one is still needed.
+The tower is seen from the side, with every floor on screen. The ground is the green band at the bottom and a thin orange frame marks the edge and the height limit of the plot. Tools act on the floor under the mouse. While a build tool is active, a white grid marks the columns and floors around the footprint, and a room preview shows a yellow door mark. People walk along the front of each floor. People waiting for an elevator stand in line beside it, one figure each: going up on its left, going down on its right, dark red once the landing overflows.
 
 **Game > Setup > Build World Scene** (`Game.Editor.SceneSetup.Run`) recreates the scene wiring, the HUD panel settings and the render pipeline assets if they are ever lost. **Game > Debug > Play Smoke Test** builds a small tower in play mode and saves a screenshot to `Logs/smoke.png`.
 

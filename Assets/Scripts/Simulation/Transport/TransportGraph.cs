@@ -118,7 +118,7 @@ namespace Game.Simulation.Transport
             field = _fieldPool.Count > 0 ? _fieldPool.Pop() : new int[_grid.CellsPerFloor];
             for (int i = 0; i < field.Length; i++) field[i] = -1;
             int start = fi * _grid.CellsPerFloor;
-            if (TowerGrid.IsWalkable(_grid.Kind[start + local]))
+            if (_grid.Plate[start + local])
             {
                 int head = 0, tail = 0;
                 _queue[tail++] = local;
@@ -128,10 +128,10 @@ namespace Game.Simulation.Transport
                 {
                     int cell = _queue[head++];
                     int c = cell % columns, r = cell / columns, d = field[cell] + 1;
-                    if (c > 0 && field[cell - 1] < 0 && TowerGrid.IsWalkable(_grid.Kind[start + cell - 1])) { field[cell - 1] = d; _queue[tail++] = cell - 1; }
-                    if (c < columns - 1 && field[cell + 1] < 0 && TowerGrid.IsWalkable(_grid.Kind[start + cell + 1])) { field[cell + 1] = d; _queue[tail++] = cell + 1; }
-                    if (r > 0 && field[cell - columns] < 0 && TowerGrid.IsWalkable(_grid.Kind[start + cell - columns])) { field[cell - columns] = d; _queue[tail++] = cell - columns; }
-                    if (r < rows - 1 && field[cell + columns] < 0 && TowerGrid.IsWalkable(_grid.Kind[start + cell + columns])) { field[cell + columns] = d; _queue[tail++] = cell + columns; }
+                    if (c > 0 && field[cell - 1] < 0 && _grid.Plate[start + cell - 1]) { field[cell - 1] = d; _queue[tail++] = cell - 1; }
+                    if (c < columns - 1 && field[cell + 1] < 0 && _grid.Plate[start + cell + 1]) { field[cell + 1] = d; _queue[tail++] = cell + 1; }
+                    if (r > 0 && field[cell - columns] < 0 && _grid.Plate[start + cell - columns]) { field[cell - columns] = d; _queue[tail++] = cell - columns; }
+                    if (r < rows - 1 && field[cell + columns] < 0 && _grid.Plate[start + cell + columns]) { field[cell + columns] = d; _queue[tail++] = cell + columns; }
                 }
             }
             _fields[fi].Add(local, field);

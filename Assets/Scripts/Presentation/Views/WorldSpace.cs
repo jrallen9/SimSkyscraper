@@ -5,11 +5,27 @@ using UnityEngine.Rendering;
 
 namespace Game.Presentation.Views
 {
-    /// <summary>Grid-to-world mapping and the shared greybox mesh and materials.</summary>
+    /// <summary>
+    /// Grid-to-world mapping and the shared greybox mesh and materials. The tower is seen from the
+    /// side (ADR003): a column is a step along world x, a floor is a step up world y, and world z
+    /// only orders what is drawn in front of what. The camera looks along +z, so a smaller z is nearer.
+    /// </summary>
     public static partial class WorldSpace
     {
         public const float CellSize = 1f;
         public const float FloorHeight = 1.5f;
+
+        // Depth layers, nearest first. Each is the z of the centre of what is drawn there.
+        public const float OverlayZ = -0.2f;
+        public const float QueueZ = 0.05f;
+        public const float PeopleZ = 0.14f;
+        public const float CarZ = 0.3f;
+        public const float DoorZ = 0.42f;
+        public const float RoomZ = 0.72f;
+        public const float RoomDepth = 0.5f;
+        public const float BackdropZ = 1f;
+        /// <summary>Thickness of a floor's slab, which hangs below floor level.</summary>
+        public const float SlabThickness = 0.12f;
 
         public static float FloorY(int floor) { return floor * FloorHeight; }
         public static float FloorY(float floor) { return floor * FloorHeight; }
@@ -69,14 +85,18 @@ namespace Game.Presentation.Views
             return go;
         }
 
-        /// <summary>
-        /// Box marking a door: it sits on the edge of the door's cell, on the side the door opens to,
-        /// and sticks out a little so the facing reads from any camera rotation.
-        /// </summary>
-        public static void DoorMarker(int column, int row, int floor, int stepColumn, int stepRow, float height, out Vector3 centre, out Vector3 size)
+        /// <summary>A box of cells standing on a floor, placed at one of the depth layers.</summary>
+        public static Vector3 LayerCentre(float column, float floor, float width, float height, float z)
         {
-            centre = CellCentre(column, row, floor) + new Vector3(stepColumn * 0.5f * CellSize, height * 0.5f, stepRow * 0.5f * CellSize);
-            size = stepColumn != 0 ? new Vector3(0.24f, height, 0.6f) : new Vector3(0.6f, height, 0.24f);
+            return new Vector3((column + width * 0.5f) * CellSize, floor * FloorHeight + height * 0.5f, z);
+        }
+
+        /// <summary>Box marking a door on the front of a room, in the door's column.</summary>
+        public static void DoorMarker(int column, int floor, float z, out Vector3 centre, out Vector3 size)
+        {
+            const float height = 0.95f;
+            centre = LayerCentre(column, floor, 1f, height, z);
+            size = new Vector3(0.45f, height, 0.06f);
         }
 
         public static void SetColour(GameObject go, Color32 colour)

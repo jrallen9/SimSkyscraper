@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Game.Presentation.Controllers;
+using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
@@ -14,7 +15,7 @@ namespace Game.Editor
 {
     /// <summary>
     /// Plays the World scene, builds a small tower through the runner and writes a screenshot to
-    /// Logs/smoke.png, then holds a simulated pointer over a free spot on floor 1 with the office
+    /// Logs/smoke.png, then holds a simulated pointer over bare floor on level 1 with the office
     /// tool selected and writes Logs/smoke_placement.png. Run from the menu, or from the command line without -batchmode (the Game
     /// view has to draw), in which case the editor quits afterwards:
     /// Unity -projectPath . -executeMethod Game.Editor.PlaySmokeTest.Run
@@ -129,8 +130,8 @@ namespace Game.Editor
             {
                 if (Time.frameCount - _builtAtFrame < FramesBeforeCapture) return;
                 TowerState state = world.Runner.Sim.State;
-                Debug.Log("SMOKE state: tick " + state.Clock.Tick + ", rooms " + state.Rooms.Count + ", corridor cells " +
-                          state.CorridorCells.Count + ", transports " + state.Transports.Count + ", view objects " + world.View.StructureCount);
+                Debug.Log("SMOKE state: tick " + state.Clock.Tick + ", rooms " + state.Rooms.Count + ", floor cells " +
+                          state.FloorCells.Count + ", transports " + state.Transports.Count + ", view objects " + world.View.StructureCount);
                 ScreenCapture.CaptureScreenshot(ScreenshotPath);
                 _capturedAtFrame = Time.frameCount;
             }
@@ -138,7 +139,6 @@ namespace Game.Editor
             {
                 if (Time.frameCount - _capturedAtFrame <= 30 || !File.Exists(ScreenshotPath)) return;
                 world.Runner.SetSpeed(0);
-                world.Rig.SetFloor(1);
                 world.Tool.SetTool(ToolKind.Room, "room.office_small");
                 _pointer = InputSystem.AddDevice<Mouse>("SmokeMouse");
                 _hoverFrame = Time.frameCount;
@@ -160,23 +160,20 @@ namespace Game.Editor
             }
         }
 
-        /// <summary>A tower with nothing cut off: every office door opens onto a corridor.</summary>
+        /// <summary>A tower with nothing cut off: every floor runs to the stairs and the elevator.</summary>
         private static void BuildForPeople(WorldBootstrap world)
         {
             SimulationRunner runner = world.Runner;
-            // Floor first: nothing can be placed without it. The upper floor is smaller, so both outer walls show.
-            runner.Enqueue(Command.PlaceFloor(0, 0, 0, 28, 12));
-            runner.Enqueue(Command.PlaceFloor(0, 0, 1, 26, 10));
-            runner.Enqueue(Command.PlaceRoom("room.lobby", 0, 0, 0));
+            // Floor first: nothing can be placed without it. The upper floor is shorter, so its end wall shows.
+            runner.Enqueue(Command.PlaceFloor(0, 0, 0, 40, 1));
+            runner.Enqueue(Command.PlaceFloor(0, 0, 1, 26, 1));
+            runner.Enqueue(Command.PlaceRoom("room.lobby", 22, 0, 0));
             for (int floor = 0; floor <= 1; floor++)
-            {
-                runner.Enqueue(Command.PlaceCorridor(0, 4, floor, 24, 1));
-                foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 5, floor));
-            }
-            runner.Enqueue(Command.PlaceTransport("transport.stairs", 10, 3, 0, 1));
-            runner.Enqueue(Command.PlaceTransport("transport.elevator_standard", 17, 3, 0, 1, 1));
+                foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 0, floor));
+            runner.Enqueue(Command.PlaceTransport("transport.stairs", 17, 0, 0, 1));
+            runner.Enqueue(Command.PlaceTransport("transport.elevator_standard", 19, 0, 0, 1, 1));
             runner.SetSpeed(8);
-            world.Rig.SetFloor(1);
+            world.Rig.LookAt(18, 2);
         }
 
         private static void WatchPeople(WorldBootstrap world)
@@ -192,7 +189,7 @@ namespace Game.Editor
             TowerState state = world.Runner.Sim.State;
             long tick = state.Clock.Tick;
             int people = Visible(world, "Person");
-            if (world.Runner.Sim.State.Rooms.Exists(r => r.Occupancy == OccupancyState.Occupied && !r.Def.Walkable))
+            if (world.Runner.Sim.State.Rooms.Exists(r => r.Occupancy == OccupancyState.Occupied && r.Def.Category != RoomCategory.Entrance))
             {
                 _frames++;
                 if (people > 0) _framesWithPeople++;
@@ -215,7 +212,7 @@ namespace Game.Editor
             int lettable = 0, occupied = 0, unreachable = 0;
             foreach (RoomState room in state.Rooms)
             {
-                if (room.Def.Walkable) continue;
+                if (room.Def.Category == RoomCategory.Entrance) continue;
                 lettable++;
                 if (room.Occupancy == OccupancyState.Occupied) occupied++;
                 if (!room.Reachable) unreachable++;
@@ -244,10 +241,10 @@ namespace Game.Editor
             return count;
         }
 
-        /// <summary>Holds a virtual mouse over the free office spot on floor 1.</summary>
+        /// <summary>Holds a virtual mouse over bare floor on level 1.</summary>
         private static void Hover(WorldBootstrap world)
         {
-            Vector3 screen = world.Rig.Camera.WorldToScreenPoint(WorldSpace.CellCentre(19, 5, 1));
+            Vector3 screen = world.Rig.Camera.WorldToScreenPoint(WorldSpace.LayerCentre(29, 1, 1f, 1f, 0f));
             _pointer.MakeCurrent();
             InputSystem.QueueStateEvent(_pointer, new MouseState { position = new Vector2(screen.x, screen.y) });
         }
@@ -258,26 +255,19 @@ namespace Game.Editor
             // Input must reach the game even if the editor window is not focused.
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            // Floor first: nothing can be placed without it. The upper floor is smaller, so both outer walls show.
-            runner.Enqueue(Command.PlaceFloor(0, 0, 0, 28, 12));
-            runner.Enqueue(Command.PlaceFloor(0, 0, 1, 26, 10));
-            runner.Enqueue(Command.PlaceRoom("room.lobby", 0, 0, 0));
+            // Floor first: nothing can be placed without it. Each floor is shorter than the one below, so the end walls show.
+            runner.Enqueue(Command.PlaceFloor(0, 0, 0, 40, 1));
+            runner.Enqueue(Command.PlaceFloor(0, 0, 1, 34, 1));
+            runner.Enqueue(Command.PlaceFloor(0, 0, 2, 20, 1));
+            runner.Enqueue(Command.PlaceRoom("room.lobby", 22, 0, 0));
             for (int floor = 0; floor <= 1; floor++)
-            {
-                runner.Enqueue(Command.PlaceCorridor(0, 4, floor, 24, 1));
-                foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 5, floor));
-            }
-            runner.Enqueue(Command.PlaceTransport("transport.stairs", 10, 3, 0, 1));
-            // Turned offices, so door markers facing other ways can be seen.
-            for (int floor = 0; floor <= 1; floor++)
-            {
-                runner.Enqueue(Command.PlaceRoom("room.office_small", 13, 0, floor, 1));
-                runner.Enqueue(Command.PlaceRoom("room.office_small", 18, 1, floor, 2));
-            }
-            // Nothing above this one: the placement preview goes on top of it.
-            runner.Enqueue(Command.PlaceRoom("room.office_small", 19, 5, 0));
+                foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 0, floor));
+            runner.Enqueue(Command.PlaceRoom("room.apartment_small", 22, 0, 1));
+            runner.Enqueue(Command.PlaceTransport("transport.stairs", 17, 0, 0, 2));
+            runner.Enqueue(Command.PlaceTransport("transport.elevator_standard", 19, 0, 0, 1, 1));
+            // Columns 28 to 33 on floor 1 stay bare: the placement preview goes there.
             runner.SetSpeed(4);
-            world.Rig.SetFloor(1);
+            world.Rig.LookAt(18, 2);
         }
 
         private static void Finish()

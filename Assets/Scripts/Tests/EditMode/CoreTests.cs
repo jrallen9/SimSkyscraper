@@ -37,8 +37,8 @@ namespace Game.Tests
             {
                 // The same commands at the same ticks, including ones that are rejected.
                 if (i == 500) sim.Enqueue(Command.SetRentSlider(Game.Simulation.Blueprints.RoomCategory.Workplace, 1.3f));
-                if (i == 900) TestTower.Queue(sim, Command.PlaceRoom(TestBlueprints.Office, 0, TestTower.RoomRow, 3));
-                if (i == 2000) sim.Enqueue(Command.Demolish(0, TestTower.RoomRow, 6));
+                if (i == 900) TestTower.Queue(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 3));
+                if (i == 2000) sim.Enqueue(Command.Demolish(0, 0, 6));
                 sim.Tick();
             }
             return sim.ComputeStateHash();
@@ -58,13 +58,14 @@ namespace Game.Tests
             TowerSim paused = TestTower.NewSim(7), ticking = TestTower.NewSim(7);
             foreach (TowerSim sim in new[] { paused, ticking })
             {
-                TestTower.Queue(sim, Command.PlaceRoom(TestBlueprints.Lobby, 8, 5, 0));
-                TestTower.Queue(sim, Command.PlaceCorridor(8, 4, 0, 12, 1));
+                TestTower.Queue(sim, Command.PlaceRoom(TestBlueprints.Lobby, 8, 0, 0));
+                TestTower.Queue(sim, Command.PlaceFloor(0, 0, 0, 8, 1));
             }
             long before = paused.State.Clock.Tick;
             paused.ApplyPendingCommands();
             Assert.AreEqual(before, paused.State.Clock.Tick, "Applying commands must not advance the clock.");
             Assert.AreEqual(1, paused.State.Rooms.Count);
+            Assert.AreEqual(16, paused.State.FloorCells.Count);
             TestTower.Run(paused, 50);
             TestTower.Run(ticking, 50);
             Assert.AreEqual(ticking.ComputeStateHash(), paused.ComputeStateHash());

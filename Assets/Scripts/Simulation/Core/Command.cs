@@ -5,7 +5,7 @@ namespace Game.Simulation.Core
     public enum CommandKind
     {
         PlaceRoom = 0,
-        PlaceCorridor = 1,
+        // 1 was PlaceCorridor (retired with the deep-floor model, 16 December 2026).
         PlaceTransport = 2,
         Demolish = 3,
         SetRentSlider = 4,
@@ -41,12 +41,6 @@ namespace Game.Simulation.Core
             return new Command { Kind = CommandKind.PlaceRoom, BlueprintId = blueprintId, Column = column, Row = row, Floor = floor, Rotation = rotation };
         }
 
-        /// <summary>Places corridor cells over a rectangle on one floor. Cells that are already corridor are skipped.</summary>
-        public static Command PlaceCorridor(int column, int row, int floor, int width, int depth)
-        {
-            return new Command { Kind = CommandKind.PlaceCorridor, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };
-        }
-
         /// <summary>Lays bare floor plate over a rectangle on one floor. Cells that already have plate are skipped.</summary>
         public static Command PlaceFloor(int column, int row, int floor, int width, int depth)
         {
@@ -71,8 +65,8 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>
-        /// Removes corridor cells in the rectangle and every room or transport that has a cell in it.
-        /// Floor plate under them stays; a rectangle that holds nothing but bare plate removes the plate.
+        /// Removes every room or transport that has a cell in the rectangle. Floor plate under
+        /// them stays; a rectangle that holds nothing but bare plate removes the plate.
         /// </summary>
         public static Command Demolish(int column, int row, int floor, int width = 1, int depth = 1)
         {

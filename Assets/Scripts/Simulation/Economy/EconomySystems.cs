@@ -96,7 +96,6 @@ namespace Game.Simulation.Economy
                 float usage = def.UpkeepIsFixed ? 1f : SimMath.Lerp(balance.VacantUpkeepShare, 1f, occupied ? 1f : 0f);
                 upkeep += SimMath.RoundMoney((double)def.BaseUpkeep * usage);
             }
-            upkeep += sim.State.CorridorCells.Count * balance.CorridorUpkeep;
             List<TransportState> transports = sim.State.Transports;
             for (int i = 0; i < transports.Count; i++)
             {

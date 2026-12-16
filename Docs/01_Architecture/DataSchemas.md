@@ -28,7 +28,7 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `DisplayNameKey` | string | Localization key |
 | `Category` | enum | `Residential`, `Commercial`, `Workplace`, `Civic`, `Infrastructure`, `Entrance` (OD-13) |
 | `Width`, `Depth`, `Height` | int | Footprint in cells on the floor grid, and floors tall (OD-07) |
-| `Doors` | list | Door cells on the footprint edge with a facing; at least one must touch a walkable cell |
+| `Doors` | list | Door cells on the footprint. The first door's cell is where the room's people step onto the floor |
 | `PlacementRules` | flags | `GroundOnly`, `BelowGroundOnly`, `TopOnly`, `MinFloor`, `MaxFloor`, `NeedsExteriorCell` |
 | `MinFloor`, `MaxFloor` | int | Used when the matching flag is set |
 | `BuildCost` | money | |
@@ -139,7 +139,7 @@ Top-level JSON object. Derived data (floor regions, graph, routes, overlay cache
 ```json
 {
   "Header": {
-    "SaveFormatVersion": 1,
+    "SaveFormatVersion": 2,
     "GameVersion": "0.1.0",
     "BlueprintHash": "…",
     "SavedAtUtc": "…",
@@ -148,7 +148,7 @@ Top-level JSON object. Derived data (floor regions, graph, routes, overlay cache
   },
   "Clock":   { "Tick": 17280, "DayType": "WorkDay" },
   "Rng":     { "State": "…" },
-  "Grid":    { "Columns": 64, "Rows": 32, "MinFloor": -10, "MaxFloor": 120 },
+  "Grid":    { "Columns": 96, "Rows": 1, "MinFloor": 0, "MaxFloor": 40 },
   "Rooms":   [ /* RoomState */ ],
   "Transports": [ /* TransportState */ ],
   "Batches": [ /* TripBatchState */ ],
@@ -170,7 +170,7 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 | `Id` | int | Unique within the save, never reused |
 | `BlueprintId` | string | |
 | `Column`, `Row`, `Floor` | int | Origin cell (OD-07) |
-| `Rotation` | int | 0 to 3, quarter turns |
+| `Rotation` | int | Always 0 in the side-on model (rooms cannot be turned); kept for a later deeper plot |
 | `BuiltOnDay` | int | |
 | `Occupancy` | enum | `Vacant`, `Occupied`, `Unreachable`, `Closed` |
 | `OccupantCount` | int | |
@@ -220,7 +220,7 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 
 ## 3. Versioning
 
-- `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`.
+- `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`. The one exception so far: format 1 (deep floors with corridor cells, sprint 1 prototype) is refused with a clear message instead of migrated, because the side-on model of format 2 (ADR003) has no place for depth or corridors.
 - `GameVersion` is the build's semantic version.
 - `BlueprintHash` is a hash of all baked definitions. A mismatch on load is allowed (balance changes are normal) and is logged; it is included in crash reports.
 
@@ -237,8 +237,7 @@ File: gzip of `{ "Header": {…}, "State": {…} }`. `Header` is as in section 2
 | `Grid` | `Columns`, `Rows`, `MinFloor`, `MaxFloor` |
 | `NextRoomId`, `NextTransportId`, `NextBatchId`, `NextCommandId` | IDs are never reused |
 | `Rooms` | Below |
-| `CorridorCells` | Cell indices of corridor cells; corridors are not rooms |
-| `FloorCells` | Cell indices of cells with floor plate, sorted. Plate lies under rooms, corridors and shafts. A save written before plate existed has none; on load, plate is laid under everything built |
+| `FloorCells` | Cell indices of cells with floor plate, sorted. Plate lies under rooms and shafts and is what people walk on. A save in which something stands on no plate is refused as damaged |
 | `Transports`, `Batches` | Below |
 | `Visits` | People currently inside a food or shop room: `RoomId`, `CohortRoomId`, `Count`, `LeaveTick` |
 | `Economy` | `Balance`, `RentSliders` (one per room category), `LedgerDays` |
