@@ -358,6 +358,7 @@ namespace Game.Presentation.UI
             Rig.SetFloor(alert.Floor);
             _selectedRoom = alert.RoomId;
             _selectedTransport = alert.TransportId;
+            Tool.SelectTransport(alert.TransportId);
             RefreshInspector();
         }
 
