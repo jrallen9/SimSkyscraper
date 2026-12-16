@@ -18,6 +18,7 @@ MonoBehaviour:
     Kind: 1
     Width: 1
     MaxFloorsSpanned: 20
+    MinFloorsSpanned: 0
     MaxCars: 5
     CarCapacity: 20
     FloorsPerTick: 2

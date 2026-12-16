@@ -411,10 +411,12 @@ namespace Game.Presentation.Views
             var view = new TransportView { BottomFloor = transport.BottomFloor, IsElevator = def.Kind == TransportKind.Elevator };
             for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++)
             {
-                // A shaft fills its column from slab to ceiling at the back; cars and people are drawn in front of it.
-                float height = ClearHeight - 0.02f;
-                Vector3 centre = WorldSpace.LayerCentre(transport.Column, floor, def.Width, height, WorldSpace.RoomZ);
-                var size = new Vector3(def.Width * WorldSpace.CellSize - 0.1f, height, WorldSpace.RoomDepth);
+                // A shaft is a thin panel from slab to ceiling in front of whatever room is behind it; cars and people are drawn in front of it.
+                // The top of a flight of stairs is only a low landing, so the next flight of a stairwell shows above it.
+                bool landing = !view.IsElevator && floor == transport.TopFloor && transport.TopFloor > transport.BottomFloor;
+                float height = landing ? 0.3f : ClearHeight - 0.02f;
+                Vector3 centre = WorldSpace.LayerCentre(transport.Column, floor, def.Width, height, WorldSpace.ShaftZ - (landing ? 0.01f : 0f));
+                var size = new Vector3(def.Width * WorldSpace.CellSize - (view.IsElevator ? 0.1f : 0.3f), height, 0.04f);
                 view.Segments.Add(WorldSpace.NewBox("Transport " + transport.Id + " floor " + floor, FloorRoot(floor), centre, size,
                     view.IsElevator ? ShaftColour : StairsColour));
             }

@@ -246,11 +246,11 @@ namespace Game.Presentation.UI
         {
             switch (Tool.Tool)
             {
-                case ToolKind.Room: _toolHint.text = "Click on built floor to place. The yellow mark is the door. People walk along the floor in front of the rooms, so a room is in reach when its floor runs to stairs or an elevator."; break;
-                case ToolKind.Transport: _toolHint.text = "Needs floor on every level it serves: build at least two floors first. Reaches up to " + Tool.TransportFloors + " floors from the floor under the mouse ([ and ]), or as high as floor is built. Cars: " + Tool.TransportCars + " (- and =)."; break;
-                case ToolKind.Floor: _toolHint.text = "Drag sideways to lay floor on the level under the mouse. Rooms, stairs and elevators can only go on floor, and the floor is also what people walk along. An upper floor needs floor beneath it."; break;
-                case ToolKind.Demolish: _toolHint.text = "Drag over what to remove. Bare floor goes only when nothing stands on it or above it."; break;
-                default: _toolHint.text = "Click an elevator or stairs, then drag the green handle above its top to extend it over built floors. Click a room or elevator to inspect it. WASD or right-drag pans, wheel zooms, Space pauses. People waiting for an elevator stand in line beside it: going up on its left, going down on its right."; break;
+                case ToolKind.Room: _toolHint.text = "Click on built floor to place. A lobby can be dragged sideways to any width. The mark on the front is the door. People walk along the floor in front of the rooms."; break;
+                case ToolKind.Transport: _toolHint.text = "Elevator: click for one floor, or press and drag up or down for more. It lays its own floor tile on each level and can go in front of a room, but not in front of a door. Later, select it and drag the green handles to extend it, down into the basement too. Stairs are one flight; put the next flight on top to make a stairwell. Cars: " + Tool.TransportCars + " (- and =)."; break;
+                case ToolKind.Floor: _toolHint.text = "Drag sideways to lay floor on the level under the mouse. Hold Shift and click to fill the open space out to the nearest floor. A floor can reach 4 tiles past the floor below, then 3, 2 and 1 on the levels above that. Basements go down to level -10."; break;
+                case ToolKind.Demolish: _toolHint.text = "Click takes what is in front: stairs or an elevator first, then the room behind. Drag to take everything in a stretch. Bare floor goes only when nothing stands on it and no floor above leans on it."; break;
+                default: _toolHint.text = "Click an elevator, then drag the green handle above or below it to extend it. Click a room or elevator to inspect it. WASD or right-drag pans, wheel zooms, Space pauses. People waiting for an elevator stand in line beside it: going up on its left, going down on its right."; break;
             }
         }
 
@@ -376,7 +376,7 @@ namespace Game.Presentation.UI
         private void RefreshTransportButtons(TowerSim sim, TransportState transport)
         {
             bool show = transport != null && !transport.Closing;
-            _extendButton.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            _extendButton.style.display = show && transport.Def.MaxFloorsSpanned > transport.Def.MinFloorsSpanned ? DisplayStyle.Flex : DisplayStyle.None;
             _addCarButton.style.display = show && transport.Def.Kind == TransportKind.Elevator ? DisplayStyle.Flex : DisplayStyle.None;
             if (!show) return;
             long cost;

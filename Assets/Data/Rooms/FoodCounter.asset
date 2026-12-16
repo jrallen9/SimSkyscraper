@@ -18,6 +18,8 @@ MonoBehaviour:
     Category: 1
     Width: 3
     Depth: 1
+    MaxWidth: 0
+    MinWidth: 0
     Doors:
     - Column: 1
       Row: 0
