@@ -280,6 +280,7 @@ namespace Game.Presentation.Controllers
             {
                 _extending = false;
                 HidePreview();
+                Status = ""; // the offer is over; at full height no handle is left to replace it
                 if (valid) Runner.Enqueue(command);
             }
             return true;
