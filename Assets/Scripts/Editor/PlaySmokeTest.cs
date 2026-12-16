@@ -18,11 +18,16 @@ namespace Game.Editor
     /// tool selected and writes Logs/smoke_placement.png. Run from the menu, or from the command line without -batchmode (the Game
     /// view has to draw), in which case the editor quits afterwards:
     /// Unity -projectPath . -executeMethod Game.Editor.PlaySmokeTest.Run
+    /// The second mode, RunPeople, lets a connected tower run at 8x to 10:30 on day 1 and writes
+    /// Logs/smoke_people.png, plus Logs/smoke_people_busy.png when people are first about.
     /// </summary>
     public static class PlaySmokeTest
     {
         private const string ScreenshotPath = "Logs/smoke.png";
         private const string PlacementPath = "Logs/smoke_placement.png";
+        private const string PeoplePath = "Logs/smoke_people.png";
+        private const string BusyPath = "Logs/smoke_people_busy.png";
+        private const long PeopleCaptureTick = 10 * 60 + 30;
         private const int FramesBeforeCapture = 300;
         private const double TimeoutSeconds = 150;
 
@@ -36,11 +41,33 @@ namespace Game.Editor
         [NoAutoStaticsCleanup] private static int _hoverFrame;
         [NoAutoStaticsCleanup] private static bool _placementCaptured;
         [NoAutoStaticsCleanup] private static Mouse _pointer;
+        [NoAutoStaticsCleanup] private static bool _people;
+        [NoAutoStaticsCleanup] private static int _lastFrame;
+        [NoAutoStaticsCleanup] private static int _loggedHour;
+        [NoAutoStaticsCleanup] private static int _frames;
+        [NoAutoStaticsCleanup] private static int _framesWithPeople;
+        [NoAutoStaticsCleanup] private static int _mostPeople;
+        [NoAutoStaticsCleanup] private static bool _busyCaptured;
 
         [MenuItem("Game/Debug/Play Smoke Test")]
         public static void Run()
         {
-            _quitWhenDone = Array.IndexOf(Environment.GetCommandLineArgs(), "Game.Editor.PlaySmokeTest.Run") >= 0;
+            Begin(false, "Game.Editor.PlaySmokeTest.Run");
+        }
+
+        [MenuItem("Game/Debug/Play Smoke Test (people)")]
+        public static void RunPeople()
+        {
+            Begin(true, "Game.Editor.PlaySmokeTest.RunPeople");
+        }
+
+        private static void Begin(bool people, string method)
+        {
+            _people = people;
+            _lastFrame = _frames = _framesWithPeople = _mostPeople = 0;
+            _loggedHour = -1;
+            _busyCaptured = false;
+            _quitWhenDone = Array.IndexOf(Environment.GetCommandLineArgs(), method) >= 0;
             if (!_quitWhenDone && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             if (!EditorSettings.enterPlayModeOptionsEnabled ||
                 (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0)
@@ -56,6 +83,8 @@ namespace Game.Editor
             Directory.CreateDirectory("Logs");
             File.Delete(ScreenshotPath);
             File.Delete(PlacementPath);
+            File.Delete(PeoplePath);
+            File.Delete(BusyPath);
 
             EditorSceneManager.OpenScene("Assets/Scenes/World.unity", OpenSceneMode.Single);
             var gameView = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
@@ -92,9 +121,10 @@ namespace Game.Editor
             if (_builtAtFrame == 0)
             {
                 if (Time.frameCount < 5) return;
-                Build(world);
+                if (_people) BuildForPeople(world); else Build(world);
                 _builtAtFrame = Time.frameCount;
             }
+            else if (_people) WatchPeople(world);
             else if (_capturedAtFrame == 0)
             {
                 if (Time.frameCount - _builtAtFrame < FramesBeforeCapture) return;
@@ -128,6 +158,87 @@ namespace Game.Editor
                 Hover(world);
                 if (Time.frameCount - _hoverFrame > 30 && File.Exists(PlacementPath)) Finish();
             }
+        }
+
+        /// <summary>A tower with nothing cut off: every office door opens onto a corridor.</summary>
+        private static void BuildForPeople(WorldBootstrap world)
+        {
+            SimulationRunner runner = world.Runner;
+            runner.Enqueue(Command.PlaceRoom("room.lobby", 0, 0, 0));
+            for (int floor = 0; floor <= 1; floor++)
+            {
+                runner.Enqueue(Command.PlaceCorridor(0, 4, floor, 24, 1));
+                foreach (int column in new[] { 2, 7, 12 }) runner.Enqueue(Command.PlaceRoom("room.office_small", column, 5, floor));
+            }
+            runner.Enqueue(Command.PlaceTransport("transport.stairs", 10, 3, 0, 1));
+            runner.Enqueue(Command.PlaceTransport("transport.elevator_standard", 17, 3, 0, 1, 1));
+            runner.SetSpeed(8);
+            world.Rig.SetFloor(1);
+        }
+
+        private static void WatchPeople(WorldBootstrap world)
+        {
+            if (_capturedAtFrame != 0)
+            {
+                if (Time.frameCount - _capturedAtFrame > 30 && File.Exists(PeoplePath)) Finish();
+                return;
+            }
+            if (Time.frameCount == _lastFrame) return;
+            _lastFrame = Time.frameCount;
+
+            TowerState state = world.Runner.Sim.State;
+            long tick = state.Clock.Tick;
+            int people = Visible(world, "Person");
+            if (world.Runner.Sim.State.Rooms.Exists(r => r.Occupancy == OccupancyState.Occupied && !r.Def.Walkable))
+            {
+                _frames++;
+                if (people > 0) _framesWithPeople++;
+                if (people > _mostPeople) _mostPeople = people;
+                if (!_busyCaptured && people >= 3) { ScreenCapture.CaptureScreenshot(BusyPath); _busyCaptured = true; }
+            }
+            int hour = (int)(tick / 60);
+            if (hour != _loggedHour) { _loggedHour = hour; Report(world, "hourly"); }
+            if (tick < PeopleCaptureTick) return;
+
+            Report(world, "capture");
+            Debug.Log("SMOKE people: from the first move-in, frames with a person visible " + _framesWithPeople + " of " + _frames + ", most at once " + _mostPeople);
+            ScreenCapture.CaptureScreenshot(PeoplePath);
+            _capturedAtFrame = Time.frameCount;
+        }
+
+        private static void Report(WorldBootstrap world, string label)
+        {
+            TowerState state = world.Runner.Sim.State;
+            int lettable = 0, occupied = 0, unreachable = 0;
+            foreach (RoomState room in state.Rooms)
+            {
+                if (room.Def.Walkable) continue;
+                lettable++;
+                if (room.Occupancy == OccupancyState.Occupied) occupied++;
+                if (!room.Reachable) unreachable++;
+            }
+            int riding = 0, queued = 0, walking = 0;
+            foreach (BatchState batch in state.Batches)
+            {
+                if (batch.Phase == BatchPhase.Riding) riding++;
+                else if (batch.Phase == BatchPhase.Queued) queued++;
+                else if (batch.Phase == BatchPhase.Walking) walking++;
+            }
+            long tick = state.Clock.Tick;
+            Debug.Log("SMOKE " + label + " " + (tick / 60).ToString("00") + ":" + (tick % 60).ToString("00") + ": speed " + world.Runner.Speed +
+                      "x, occupied " + occupied + " of " + lettable + " offices, unreachable " + unreachable + ", batches " + state.Batches.Count +
+                      " (walking " + walking + ", queued " + queued + ", riding " + riding + "), people shown " + Visible(world, "Person") +
+                      ", cars shown " + Visible(world, "Car"));
+        }
+
+        private static int Visible(WorldBootstrap world, string name)
+        {
+            Transform moving = world.View.transform.Find("Moving");
+            int count = 0;
+            if (moving != null)
+                foreach (Transform child in moving)
+                    if (child.name == name && child.gameObject.activeSelf) count++;
+            return count;
         }
 
         /// <summary>Holds a virtual mouse over the free office spot on floor 1.</summary>
@@ -175,8 +286,8 @@ namespace Game.Editor
             Application.logMessageReceived -= OnLog;
             if (_pointer != null && _pointer.added) InputSystem.RemoveDevice(_pointer);
             _pointer = null;
-            var file = new FileInfo(ScreenshotPath);
-            bool captured = file.Exists && file.Length > 0 && File.Exists(PlacementPath);
+            var file = new FileInfo(_people ? PeoplePath : ScreenshotPath);
+            bool captured = file.Exists && file.Length > 0 && (_people || File.Exists(PlacementPath));
             Debug.Log("SMOKE finished: screenshot " + (captured ? file.Length + " bytes" : "missing") + ", errors " + _errors);
             if (_quitWhenDone) EditorApplication.Exit(captured && _errors == 0 ? 0 : 1);
         }
