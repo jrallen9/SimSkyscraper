@@ -9,6 +9,7 @@ namespace Game.Simulation.Core
         PlaceTransport = 2,
         Demolish = 3,
         SetRentSlider = 4,
+        PlaceFloor = 5,
     }
 
     /// <summary>
@@ -42,12 +43,21 @@ namespace Game.Simulation.Core
             return new Command { Kind = CommandKind.PlaceCorridor, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };
         }
 
+        /// <summary>Lays bare floor plate over a rectangle on one floor. Cells that already have plate are skipped.</summary>
+        public static Command PlaceFloor(int column, int row, int floor, int width, int depth)
+        {
+            return new Command { Kind = CommandKind.PlaceFloor, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };
+        }
+
         public static Command PlaceTransport(string blueprintId, int column, int row, int bottomFloor, int topFloor, int cars = 1)
         {
             return new Command { Kind = CommandKind.PlaceTransport, BlueprintId = blueprintId, Column = column, Row = row, Floor = bottomFloor, TopFloor = topFloor, Cars = cars };
         }
 
-        /// <summary>Removes corridor cells in the rectangle and every room or transport that has a cell in it.</summary>
+        /// <summary>
+        /// Removes corridor cells in the rectangle and every room or transport that has a cell in it.
+        /// Floor plate under them stays; a rectangle that holds nothing but bare plate removes the plate.
+        /// </summary>
         public static Command Demolish(int column, int row, int floor, int width = 1, int depth = 1)
         {
             return new Command { Kind = CommandKind.Demolish, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };

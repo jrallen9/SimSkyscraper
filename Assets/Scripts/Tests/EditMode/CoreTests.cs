@@ -37,7 +37,7 @@ namespace Game.Tests
             {
                 // The same commands at the same ticks, including ones that are rejected.
                 if (i == 500) sim.Enqueue(Command.SetRentSlider(Game.Simulation.Blueprints.RoomCategory.Workplace, 1.3f));
-                if (i == 900) sim.Enqueue(Command.PlaceRoom(TestBlueprints.Office, 0, TestTower.RoomRow, 3));
+                if (i == 900) TestTower.Queue(sim, Command.PlaceRoom(TestBlueprints.Office, 0, TestTower.RoomRow, 3));
                 if (i == 2000) sim.Enqueue(Command.Demolish(0, TestTower.RoomRow, 6));
                 sim.Tick();
             }
@@ -58,8 +58,8 @@ namespace Game.Tests
             TowerSim paused = TestTower.NewSim(7), ticking = TestTower.NewSim(7);
             foreach (TowerSim sim in new[] { paused, ticking })
             {
-                sim.Enqueue(Command.PlaceRoom(TestBlueprints.Lobby, 8, 5, 0));
-                sim.Enqueue(Command.PlaceCorridor(8, 4, 0, 12, 1));
+                TestTower.Queue(sim, Command.PlaceRoom(TestBlueprints.Lobby, 8, 5, 0));
+                TestTower.Queue(sim, Command.PlaceCorridor(8, 4, 0, 12, 1));
             }
             long before = paused.State.Clock.Tick;
             paused.ApplyPendingCommands();
@@ -106,7 +106,7 @@ namespace Game.Tests
             last.Before = s => Assert.AreEqual(0, delivered, "Delivered before the tick's last system ran.");
             sim.Scheduler.Add(last);
             sim.Events.Subscribe<CommandRejected>(e => { delivered++; lastHadRun = last.RanThisTick; });
-            sim.Enqueue(Command.PlaceRoom("room.missing", 0, 0, 0)); // the command system raises a rejection early in the tick
+            TestTower.Queue(sim, Command.PlaceRoom("room.missing", 0, 0, 0)); // the command system raises a rejection early in the tick
             sim.Tick();
             Assert.AreEqual(1, delivered);
             Assert.IsTrue(lastHadRun);
@@ -133,6 +133,8 @@ namespace Game.Tests
         public void CommandsApplyAtTheStartOfTheNextTickInOrder()
         {
             TowerSim sim = TestTower.NewSim();
+            TestTower.EnqueueFloorUnder(sim, Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0));
+            sim.ApplyPendingCommands();
             var accepted = TestTower.Record<CommandAccepted>(sim);
             var rejected = TestTower.Record<CommandRejected>(sim);
             int first = sim.Enqueue(Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0));

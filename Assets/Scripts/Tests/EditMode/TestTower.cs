@@ -24,10 +24,53 @@ namespace Game.Tests
         /// <summary>Enqueues a command, ticks once and asserts it was accepted.</summary>
         public static void Do(TowerSim sim, Command command)
         {
+            if (EnqueueFloorUnder(sim, command)) sim.ApplyPendingCommands();
             RejectReason reason = sim.Validate(command);
             Assert.AreEqual(RejectReason.None, reason, "Command " + command.Kind + " " + command.BlueprintId + " at (" + command.Column + "," + command.Row + "," + command.Floor + ")");
             sim.Enqueue(command);
             sim.Tick();
+        }
+
+        /// <summary>Enqueues the floor plate a build command needs, then the command itself.</summary>
+        public static int Queue(TowerSim sim, Command command)
+        {
+            EnqueueFloorUnder(sim, command);
+            return sim.Enqueue(command);
+        }
+
+        /// <summary>
+        /// Rooms, corridors and shafts need floor plate. Most tests are not about plate, so this
+        /// lays exactly the plate a command stands on. Returns true if it enqueued anything.
+        /// </summary>
+        public static bool EnqueueFloorUnder(TowerSim sim, Command command)
+        {
+            int width, depth, top = command.Floor;
+            switch (command.Kind)
+            {
+                case CommandKind.PlaceRoom:
+                    RoomDef room;
+                    if (!sim.Blueprints.TryGetRoom(command.BlueprintId, out room) || command.Rotation < 0 || command.Rotation > 3) return false;
+                    Game.Simulation.Tower.Footprint.Size(room, command.Rotation, out width, out depth);
+                    break;
+                case CommandKind.PlaceCorridor: width = command.Width; depth = command.Depth; break;
+                case CommandKind.PlaceTransport:
+                    TransportDef transport;
+                    if (!sim.Blueprints.TryGetTransport(command.BlueprintId, out transport)) return false;
+                    width = transport.Width; depth = 1; top = command.TopFloor;
+                    break;
+                default: return false;
+            }
+            bool any = false;
+            for (int f = command.Floor; f <= top; f++)
+            {
+                Command floor = Command.PlaceFloor(command.Column, command.Row, f, width, depth);
+                RejectReason reason = sim.Validate(floor);
+                // Plate on a higher floor of a shaft only becomes valid once the one below is laid.
+                if (reason != RejectReason.None && !(any && reason == RejectReason.Unsupported)) continue;
+                sim.Enqueue(floor);
+                any = true;
+            }
+            return any;
         }
 
         public static RoomState LastRoom(TowerSim sim)
@@ -50,17 +93,17 @@ namespace Game.Tests
         public static void BuildScripted(TowerSim sim, int topFloor = 19, int cars = 2)
         {
             BuildGround(sim);
-            sim.Enqueue(Command.PlaceCorridor(16, 7, 0, 6, 1)); // filler so the apartments above have support
-            sim.Enqueue(Command.PlaceRoom(TestBlueprints.FoodCounter, 16, RoomRow, 0));
-            sim.Enqueue(Command.PlaceRoom(TestBlueprints.FoodCounter, 19, RoomRow, 0));
-            for (int c = 0; c < 16; c += 4) sim.Enqueue(Command.PlaceRoom(TestBlueprints.Office, c, RoomRow, 0));
+            Queue(sim, Command.PlaceCorridor(16, 7, 0, 6, 1)); // filler so the apartments above have support
+            Queue(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 16, RoomRow, 0));
+            Queue(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 19, RoomRow, 0));
+            for (int c = 0; c < 16; c += 4) Queue(sim, Command.PlaceRoom(TestBlueprints.Office, c, RoomRow, 0));
             sim.Tick();
             for (int f = 1; f <= topFloor; f++)
             {
-                sim.Enqueue(Command.PlaceCorridor(0, CorridorRow, f, ElevatorColumn, 1));
-                for (int c = 0; c < 16; c += 4) sim.Enqueue(Command.PlaceRoom(TestBlueprints.Office, c, RoomRow, f));
-                sim.Enqueue(Command.PlaceRoom(TestBlueprints.Apartment, 16, RoomRow, f));
-                sim.Enqueue(Command.PlaceRoom(TestBlueprints.Apartment, 19, RoomRow, f));
+                Queue(sim, Command.PlaceCorridor(0, CorridorRow, f, ElevatorColumn, 1));
+                for (int c = 0; c < 16; c += 4) Queue(sim, Command.PlaceRoom(TestBlueprints.Office, c, RoomRow, f));
+                Queue(sim, Command.PlaceRoom(TestBlueprints.Apartment, 16, RoomRow, f));
+                Queue(sim, Command.PlaceRoom(TestBlueprints.Apartment, 19, RoomRow, f));
                 sim.Tick();
             }
             Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, ElevatorColumn, CorridorRow, 0, topFloor, cars));

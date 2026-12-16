@@ -390,14 +390,7 @@ namespace Game.Simulation.Population
             sim.Events.Raise(new RoomOccupancyChanged { RoomId = room.Id, Old = OccupancyState.MovingOut, New = OccupancyState.Vacant, Reason = room.TopFactor });
             if (!room.DemolishWhenVacant) return;
             room.DemolishWhenVacant = false;
-            TowerGrid grid = sim.Grid;
-            for (int r = 0; r < room.Depth; r++)
-                for (int c = 0; c < room.Width; c++)
-                {
-                    int column = room.Column + c, row = room.Row + r;
-                    if (room.Floor >= 0 && room.Floor < grid.MaxFloor && grid.Kind[grid.Index(column, row, room.Floor + 1)] != CellKind.Empty) return;
-                    if (room.Floor <= 0 && room.Floor > grid.MinFloor && grid.Kind[grid.Index(column, row, room.Floor - 1)] != CellKind.Empty) return;
-                }
+            // The floor plate under the room stays, so nothing above loses its support.
             BuildRules.RemoveRoom(sim, room);
         }
     }

@@ -72,6 +72,7 @@ MonoBehaviour:
     StartingBalance: 60000000
     CorridorBuildCost: 20000
     CorridorUpkeep: 200
+    FloorBuildCost: 4000
     VacantUpkeepShare: 0.4
     StructuralBase: 100
     StructuralHeightScale: 60

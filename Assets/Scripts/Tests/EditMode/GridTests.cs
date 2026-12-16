@@ -30,14 +30,80 @@ namespace Game.Tests
         }
 
         [Test]
-        public void RejectsUnsupported()
+        public void NothingCanBePlacedWithoutFloorUnderIt()
         {
             TowerSim sim = TestTower.NewSim();
-            TestTower.BuildGround(sim);
-            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 30, 10, 1)), "A floating room.");
-            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 6, 1, 1)), "Half over the lobby, half over nothing.");
-            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 0, 0, 1)), "Fully over the lobby.");
-            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 40, 10, 1, 3)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 10, 10, 0)), "Bare ground is not a floor.");
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceCorridor(10, 10, 0, 4, 1)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 10, 10, 0, 2)));
+
+            TestTower.Do(sim, Command.PlaceFloor(10, 10, 0, 4, 4));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 10, 10, 0)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 12, 10, 0)), "Half on the floor, half off it.");
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceCorridor(10, 10, 0, 4, 1)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceCorridor(10, 10, 0, 5, 1)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 10, 10, 0, 2)), "The shaft needs floor on every level it serves.");
+        }
+
+        [Test]
+        public void FloorsStackUpwardBeforeAnyRoomIsBuilt()
+        {
+            TowerSim sim = TestTower.NewSim();
+            var changed = TestTower.Record<FloorChanged>(sim);
+            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceFloor(0, 0, 1, 8, 8)), "A floating floor.");
+            long before = sim.State.Economy.Balance;
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 8, 8));
+            Assert.AreEqual(before - 64 * sim.Balance.FloorBuildCost, sim.State.Economy.Balance);
+            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceFloor(0, 0, 1, 9, 8)), "One column hangs over the edge.");
+            for (int f = 1; f <= 5; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, 8, 8));
+            Assert.AreEqual(6 * 64, sim.State.FloorCells.Count);
+            Assert.AreEqual(6 * 64, sim.Grid.BuiltCells, "Bare floor counts as structure.");
+            Assert.AreEqual(5, sim.Grid.TopBuiltFloor);
+            Assert.AreEqual(6, changed.Count);
+            Assert.IsTrue(changed[5].Added);
+            Assert.AreEqual(5, changed[5].Rect.Floor);
+
+            // Fill in afterwards, on any floor, in any order.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 5));
+            TestTower.Do(sim, Command.PlaceCorridor(0, 4, 3, 8, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 7, 7, 0, 4));
+            Assert.AreEqual(6 * 64, sim.Grid.BuiltCells, "Building on floor adds no new structure cells.");
+
+            // Laying floor over floor only charges for the new cells.
+            long cost;
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceFloor(6, 0, 0, 4, 1), out cost));
+            Assert.AreEqual(2 * sim.Balance.FloorBuildCost, cost);
+            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceFloor(0, 0, 0, 8, 8)), "Nothing new to lay.");
+        }
+
+        [Test]
+        public void DemolishClearsWhatStandsOnAFloorFirstAndTheFloorSecond()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 8, 8));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 1, 4, 4));
+            TestTower.Do(sim, Command.PlaceCorridor(0, 0, 0, 8, 1));
+            TestTower.Do(sim, Command.PlaceCorridor(0, 0, 1, 4, 1));
+
+            // The corridor under the upper floor can go: its floor stays and still carries the floor above.
+            TestTower.Do(sim, Command.Demolish(0, 0, 0, 8, 8));
+            Assert.AreEqual(4, sim.State.CorridorCells.Count, "Only the ground corridor went.");
+            Assert.AreEqual(64 + 16, sim.State.FloorCells.Count, "The first demolish leaves the floor.");
+
+            Assert.AreEqual(RejectReason.WouldRemoveSupport, sim.Validate(Command.Demolish(0, 0, 0, 8, 8)), "Floor under the upper floor.");
+            var changed = TestTower.Record<FloorChanged>(sim);
+            TestTower.Do(sim, Command.Demolish(4, 0, 0, 4, 8));
+            Assert.AreEqual(32 + 16, sim.State.FloorCells.Count);
+            Assert.IsFalse(changed[0].Added);
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceCorridor(4, 0, 0, 1, 1)));
+
+            // Top down: corridor, then the upper floor, then the floor beneath it.
+            TestTower.Do(sim, Command.Demolish(0, 0, 1, 4, 4));
+            TestTower.Do(sim, Command.Demolish(0, 0, 1, 4, 4));
+            TestTower.Do(sim, Command.Demolish(0, 0, 0, 4, 8));
+            Assert.AreEqual(0, sim.State.FloorCells.Count);
+            Assert.AreEqual(0, sim.Grid.BuiltCells);
+            Assert.AreEqual(RejectReason.NothingToDemolish, sim.Validate(Command.Demolish(0, 0, 0, 8, 8)));
         }
 
         [Test]
@@ -53,7 +119,10 @@ namespace Game.Tests
         {
             BalanceDef poor = TestBlueprints.Balance();
             poor.StartingBalance = 1000;
+            poor.FloorBuildCost = 0;
             var sim = new TowerSim(new BlueprintDatabase(TestBlueprints.Rooms(), TestBlueprints.Transports(), TestBlueprints.Cohorts(), poor), SimSettings.Default(1));
+            TestTower.EnqueueFloorUnder(sim, Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0));
+            sim.ApplyPendingCommands();
             Assert.AreEqual(RejectReason.InsufficientFunds, sim.Validate(Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0)));
 
             sim = TestTower.NewSim();
@@ -81,6 +150,8 @@ namespace Game.Tests
             Assert.AreEqual(0, sim.State.Rooms.Count);
 
             Command good = Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0);
+            TestTower.EnqueueFloorUnder(sim, good);
+            sim.ApplyPendingCommands();
             Assert.AreEqual(RejectReason.None, sim.Validate(good, out cost));
             Assert.AreEqual(500000, cost);
             long before = sim.State.Economy.Balance;
@@ -142,7 +213,7 @@ namespace Game.Tests
             Assert.AreEqual(id, removed[0].RoomId);
             Assert.AreEqual(3, removed[0].Rect.Width);
             Assert.AreEqual(CellKind.Empty, sim.Grid.Kind[sim.Grid.Index(12, 15, 0)]);
-            Assert.AreEqual(0, sim.Grid.BuiltCells);
+            Assert.AreEqual(12, sim.Grid.BuiltCells, "The floor the room stood on stays.");
         }
 
         [Test]
@@ -186,12 +257,12 @@ namespace Game.Tests
         }
 
         [Test]
-        public void DemolishCannotRemoveSupportAndTransportsLeaveCleanly()
+        public void DemolishingOnFloorKeepsSupportAndTransportsLeaveCleanly()
         {
             TowerSim sim = TestTower.NewSim();
             TestTower.BuildGround(sim);
             TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, 1, 4, 1));
-            Assert.AreEqual(RejectReason.WouldRemoveSupport, sim.Validate(Command.Demolish(2, TestTower.CorridorRow, 0)));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.Demolish(2, TestTower.CorridorRow, 0)), "The floor under the corridor stays and carries the floor above.");
             Assert.AreEqual(RejectReason.None, sim.Validate(Command.Demolish(10, TestTower.CorridorRow, 0)));
 
             var removed = TestTower.Record<TransportRemoved>(sim);
@@ -199,7 +270,7 @@ namespace Game.Tests
             int cells = sim.Grid.BuiltCells;
             TestTower.Do(sim, Command.Demolish(30, 10, 2)); // any cell of the shaft
             Assert.AreEqual(1, removed.Count);
-            Assert.AreEqual(cells - 4, sim.Grid.BuiltCells);
+            Assert.AreEqual(cells, sim.Grid.BuiltCells, "The shaft goes, the floors it passed through stay.");
             Assert.AreEqual(0, sim.State.Transports.Count);
         }
     }

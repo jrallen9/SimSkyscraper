@@ -156,7 +156,7 @@ namespace Game.Tests
 
                 FairRentFloor = 0.6f, FairRentCeiling = 1.4f, RentSliderMin = 0.5f, RentSliderMax = 2f, RentToleranceMax = 1.6f,
 
-                StartingBalance = 60000000, CorridorBuildCost = 20000, CorridorUpkeep = 200,
+                StartingBalance = 60000000, CorridorBuildCost = 20000, CorridorUpkeep = 200, FloorBuildCost = 4000,
                 VacantUpkeepShare = 0.4f, StructuralBase = 100f, StructuralHeightScale = 60f, StructuralExponent = 1.6f,
                 CharterBase = 20000, CharterPerCell = 50f, DebtInterestPerDay = 0.002f, LedgerDetailDays = 30,
             };

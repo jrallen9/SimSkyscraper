@@ -31,6 +31,12 @@ namespace Game.Simulation.Tower
         public readonly int[] Owner;
         /// <summary>Region ID for walkable cells (the lowest cell index in the region), -1 otherwise.</summary>
         public readonly int[] Region;
+        /// <summary>
+        /// True where a floor plate was built (TowerState.FloorCells). Plate is structure that
+        /// lies under whatever occupies the cell: it gives support and stays when the room,
+        /// corridor or shaft on it is demolished.
+        /// </summary>
+        public readonly bool[] Plate;
 
         private readonly int[] _builtPerFloor;
         private readonly int[] _stack;
@@ -50,6 +56,7 @@ namespace Game.Simulation.Tower
             Kind = new CellKind[total];
             Owner = new int[total];
             Region = new int[total];
+            Plate = new bool[total];
             for (int i = 0; i < total; i++) Region[i] = -1;
             _builtPerFloor = new int[FloorCount];
             _stack = new int[CellsPerFloor];
@@ -85,11 +92,32 @@ namespace Game.Simulation.Tower
 
         public void Set(int index, CellKind kind, int owner)
         {
-            int floorIndex = index / CellsPerFloor;
-            if (Kind[index] == CellKind.Empty && kind != CellKind.Empty) { BuiltCells++; _builtPerFloor[floorIndex]++; }
-            else if (Kind[index] != CellKind.Empty && kind == CellKind.Empty) { BuiltCells--; _builtPerFloor[floorIndex]--; }
+            bool before = HasStructure(index);
             Kind[index] = kind;
             Owner[index] = owner;
+            Count(index, before);
+        }
+
+        public void SetPlate(int index, bool plate)
+        {
+            bool before = HasStructure(index);
+            Plate[index] = plate;
+            Count(index, before);
+        }
+
+        /// <summary>True if the cell holds anything: a room, corridor, shaft or bare floor plate.</summary>
+        public bool HasStructure(int index)
+        {
+            return Kind[index] != CellKind.Empty || Plate[index];
+        }
+
+        private void Count(int index, bool before)
+        {
+            bool after = HasStructure(index);
+            if (before == after) return;
+            int delta = after ? 1 : -1;
+            BuiltCells += delta;
+            _builtPerFloor[index / CellsPerFloor] += delta;
         }
 
         /// <summary>Highest floor with any built cell; 0 if nothing is built above ground.</summary>
@@ -105,13 +133,14 @@ namespace Game.Simulation.Tower
 
         /// <summary>
         /// Support rule (ADR003): the ground floor is always buildable, a cell above ground needs
-        /// the cell below it built, a cell below ground needs the cell above it built.
+        /// the cell below it built, a cell below ground needs the cell above it built. Bare floor
+        /// plate counts as built.
         /// </summary>
         public bool IsSupported(int column, int row, int floor)
         {
             if (floor == 0) return true;
             int other = floor > 0 ? floor - 1 : floor + 1;
-            return Kind[Index(column, row, other)] != CellKind.Empty;
+            return HasStructure(Index(column, row, other));
         }
 
         /// <summary>Flood fill over the walkable cells of one floor.</summary>
