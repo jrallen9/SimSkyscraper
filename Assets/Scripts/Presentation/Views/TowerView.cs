@@ -8,13 +8,20 @@ using UnityEngine.Rendering;
 namespace Game.Presentation.Views
 {
     /// <summary>
-    /// Greybox picture of the tower. Built from simulation events, and rebuilt from state alone by
+    /// Greybox picture of the tower, seen from the side (ADR003): every floor is on screen at once,
+    /// rooms stand at the back of their floor and people walk along the front of it. Built from simulation events, and rebuilt from state alone by
     /// <see cref="Rebuild"/>. Reads simulation state and never writes it (anti-pattern A3): deleting
     /// every object here loses nothing.
     /// </summary>
     public sealed class TowerView : MonoBehaviour
     {
-        public int MaxPedestrians = 256;
+        public int MaxPedestrians = 600;
+        /// <summary>Most figures drawn for one walking group. A bigger group still shows as this many.</summary>
+        public int MaxFiguresPerGroup = 5;
+        /// <summary>Most people drawn in one waiting line. A longer queue shows as a full line.</summary>
+        public int MaxQueueFigures = 48;
+        /// <summary>Distance between two people standing in a waiting line, in cells.</summary>
+        public float QueueSpacing = 0.25f;
         /// <summary>Wait, in ticks, shown as fully red on the wait overlay.</summary>
         public float OverlayWorstWait = 60f;
 
@@ -24,10 +31,8 @@ namespace Game.Presentation.Views
         private static readonly Color32 Warning = new Color32(240, 215, 60, 255);
         private static readonly Color32 QueueOverflowColour = new Color32(120, 10, 10, 255);
 
-        /// <summary>People waiting at one landing that draw the queue bar at full height.</summary>
-        public int QueueBarFullPeople = 60;
         private static readonly Color32 Unreachable = new Color32(150, 40, 40, 255);
-        private static readonly Color32 CorridorColour = new Color32(205, 205, 195, 255);
+        private static readonly Color32 BackdropColour = new Color32(196, 200, 204, 255);
         private static readonly Color32 ShaftColour = new Color32(70, 80, 110, 255);
         private static readonly Color32 StairsColour = new Color32(140, 110, 80, 255);
         private static readonly Color32 CarColour = new Color32(250, 210, 60, 255);
@@ -38,17 +43,20 @@ namespace Game.Presentation.Views
         private static readonly Color32 SlabColour = new Color32(96, 108, 124, 255);
         private static readonly Color32 WallColour = new Color32(52, 60, 74, 255);
 
-        /// <summary>Height of the outer wall above its floor. Low, so it frames a floor without hiding the rooms on it.</summary>
-        public float OuterWallHeight = 0.5f;
         private const float OuterWallThickness = 0.1f;
-        private const float SlabThickness = 0.12f;
+        private const float SlabThickness = WorldSpace.SlabThickness;
+        /// <summary>Clear height of a floor: from the top of its slab to the underside of the slab above.</summary>
+        private const float ClearHeight = WorldSpace.FloorHeight - SlabThickness;
+        private const float PersonHeight = 0.7f;
+        private const float PersonWidth = 0.16f;
 
-        /// <summary>One floor's plate: a slab mesh and the wall around its outer edge.</summary>
+        /// <summary>One floor's plate: its slab, the wall behind it and the walls at the ends of each run of floor.</summary>
         private sealed class PlateView
         {
             public GameObject Root;
             public Mesh Slab;
             public Mesh Walls;
+            public Mesh Backdrop;
         }
 
         private sealed class TransportView
@@ -57,14 +65,11 @@ namespace Game.Presentation.Views
             public bool IsElevator;
             public readonly List<GameObject> Segments = new List<GameObject>();
             public readonly List<GameObject> Cars = new List<GameObject>();
-            /// <summary>One bar per shaft floor, made when that landing first has a queue. Null until then.</summary>
-            public readonly List<GameObject> QueueBars = new List<GameObject>();
         }
 
         private TowerSim _sim;
         private readonly Dictionary<int, GameObject> _rooms = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, GameObject> _roomBodies = new Dictionary<int, GameObject>();
-        private readonly Dictionary<int, GameObject> _corridors = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, TransportView> _transports = new Dictionary<int, TransportView>();
         private readonly Dictionary<int, Transform> _floors = new Dictionary<int, Transform>();
         private readonly Dictionary<int, PlateView> _plates = new Dictionary<int, PlateView>();
@@ -72,6 +77,9 @@ namespace Game.Presentation.Views
         private readonly List<Vector3> _meshNormals = new List<Vector3>();
         private readonly List<int> _meshTriangles = new List<int>();
         private readonly List<GameObject> _pedestrians = new List<GameObject>();
+        /// <summary>Pool of figures for the waiting lines beside the shafts.</summary>
+        private readonly List<GameObject> _queueFigures = new List<GameObject>();
+        private int _queueFiguresUsed;
 
         // Smoothing between simulation steps. The simulation moves people and cars once a tick;
         // the view glides each one from where it was drawn to where it now is, over about one
@@ -85,15 +93,14 @@ namespace Game.Presentation.Views
         public float MaxGlideSeconds = 0.6f;
         private Transform _structure;
         private Transform _moving;
-        private int _topVisibleFloor = int.MaxValue;
         private bool _overlay;
 
-        /// <summary>Number of structure objects (rooms, corridor cells, transport segments). Used by the rebuild test.</summary>
+        /// <summary>Number of structure objects (rooms and transport segments). Used by the rebuild test.</summary>
         public int StructureCount
         {
             get
             {
-                int count = _rooms.Count + _corridors.Count;
+                int count = _rooms.Count;
                 foreach (TransportView t in _transports.Values) count += t.Segments.Count;
                 return count;
             }
@@ -116,7 +123,6 @@ namespace Game.Presentation.Views
             {
                 sim.Events.Subscribe<RoomPlaced>(OnRoomPlaced);
                 sim.Events.Subscribe<RoomRemoved>(OnRoomRemoved);
-                sim.Events.Subscribe<CorridorChanged>(OnCorridorChanged);
                 sim.Events.Subscribe<FloorChanged>(OnFloorChanged);
                 sim.Events.Subscribe<TransportPlaced>(OnTransportPlaced);
                 sim.Events.Subscribe<TransportRemoved>(OnTransportRemoved);
@@ -134,7 +140,6 @@ namespace Game.Presentation.Views
             if (_sim == null) return;
             _sim.Events.Unsubscribe<RoomPlaced>(OnRoomPlaced);
             _sim.Events.Unsubscribe<RoomRemoved>(OnRoomRemoved);
-            _sim.Events.Unsubscribe<CorridorChanged>(OnCorridorChanged);
             _sim.Events.Unsubscribe<FloorChanged>(OnFloorChanged);
             _sim.Events.Unsubscribe<TransportPlaced>(OnTransportPlaced);
             _sim.Events.Unsubscribe<TransportRemoved>(OnTransportRemoved);
@@ -166,7 +171,6 @@ namespace Game.Presentation.Views
                 RebuildPlate(floor);
             }
             for (int i = 0; i < state.Rooms.Count; i++) AddRoom(state.Rooms[i]);
-            for (int i = 0; i < state.CorridorCells.Count; i++) AddCorridorCell(state.CorridorCells[i]);
             for (int i = 0; i < state.Transports.Count; i++) AddTransport(state.Transports[i]);
             RefreshMoving();
         }
@@ -176,14 +180,15 @@ namespace Game.Presentation.Views
         {
             _rooms.Clear();
             _roomBodies.Clear();
-            _corridors.Clear();
             _transports.Clear();
             _glides.Clear();
             _batchDrawn.Clear();
             _floors.Clear();
-            foreach (PlateView plate in _plates.Values) { WorldSpace.Kill(plate.Slab); WorldSpace.Kill(plate.Walls); }
+            foreach (PlateView plate in _plates.Values) { WorldSpace.Kill(plate.Slab); WorldSpace.Kill(plate.Walls); WorldSpace.Kill(plate.Backdrop); }
             _plates.Clear();
             _pedestrians.Clear();
+            _queueFigures.Clear();
+            _queueFiguresUsed = 0;
             if (_structure != null) WorldSpace.Kill(_structure.gameObject);
             if (_moving != null) WorldSpace.Kill(_moving.gameObject);
             _structure = new GameObject("Structure").transform;
@@ -192,21 +197,12 @@ namespace Game.Presentation.Views
             _moving.SetParent(transform, false);
         }
 
-        /// <summary>Hides every floor above the given one.</summary>
-        public void SetTopVisibleFloor(int floor)
-        {
-            _topVisibleFloor = floor;
-            foreach (KeyValuePair<int, Transform> pair in _floors) pair.Value.gameObject.SetActive(pair.Key <= floor);
-            RefreshMoving();
-        }
-
         private Transform FloorRoot(int floor)
         {
             Transform root;
             if (_floors.TryGetValue(floor, out root)) return root;
             root = new GameObject("Floor " + floor).transform;
             root.SetParent(_structure, false);
-            root.gameObject.SetActive(floor <= _topVisibleFloor);
             _floors[floor] = root;
             return root;
         }
@@ -237,25 +233,23 @@ namespace Game.Presentation.Views
         private void AddRoom(RoomState room)
         {
             if (_rooms.ContainsKey(room.Id)) return;
-            bool lobby = room.Def.Walkable;
-            float height = lobby ? 0.12f : WorldSpace.FloorHeight * 0.7f;
+            // The room fills the back of its floor from slab to ceiling. People pass in front of it.
+            float height = ClearHeight - 0.06f;
             const float inset = 0.08f;
-            Vector3 centre = WorldSpace.BoxCentre(room.Column, room.Row, room.Floor, room.Width, room.Depth, height);
-            var size = new Vector3(room.Width * WorldSpace.CellSize - inset, height, room.Depth * WorldSpace.CellSize - inset);
+            Vector3 centre = WorldSpace.LayerCentre(room.Column, room.Floor, room.Width, height, WorldSpace.RoomZ);
+            var size = new Vector3(room.Width * WorldSpace.CellSize - inset, height, WorldSpace.RoomDepth);
             var root = new GameObject("Room " + room.Id + " " + room.BlueprintId);
             root.transform.SetParent(FloorRoot(room.Floor), false);
             _rooms[room.Id] = root;
             _roomBodies[room.Id] = WorldSpace.NewBox("Body", root.transform, centre, size, RoomColour(room));
 
-            // Door markers: which way the room faces, and so where a corridor has to meet it.
-            // Taller than the room body, so a door on the far side still shows above the roof.
-            float doorHeight = lobby ? 0.3f : WorldSpace.FloorHeight * 0.85f;
+            // Door markers on the front of the room: where its people step onto the floor.
             for (int i = 0; i < room.Def.Doors.Count; i++)
             {
                 int column, row, stepColumn, stepRow;
                 Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out column, out row, out stepColumn, out stepRow);
                 Vector3 doorCentre, doorSize;
-                WorldSpace.DoorMarker(room.Column + column, room.Row + row, room.Floor, stepColumn, stepRow, doorHeight, out doorCentre, out doorSize);
+                WorldSpace.DoorMarker(room.Column + column, room.Floor, WorldSpace.DoorZ, out doorCentre, out doorSize);
                 WorldSpace.NewBox("Door", root.transform, doorCentre, doorSize, DoorColour);
             }
         }
@@ -277,25 +271,7 @@ namespace Game.Presentation.Views
             WorldSpace.SetColour(go, RoomColour(room));
         }
 
-        private void AddCorridorCell(int cell)
-        {
-            if (_corridors.ContainsKey(cell)) return;
-            int column, row, floor;
-            _sim.Grid.Decompose(cell, out column, out row, out floor);
-            const float height = 0.1f;
-            Vector3 centre = WorldSpace.BoxCentre(column, row, floor, 1, 1, height);
-            _corridors[cell] = WorldSpace.NewBox("Corridor", FloorRoot(floor), centre, new Vector3(WorldSpace.CellSize, height, WorldSpace.CellSize), CorridorColour);
-        }
-
-        private void RemoveCorridorCell(int cell)
-        {
-            GameObject go;
-            if (!_corridors.TryGetValue(cell, out go)) return;
-            _corridors.Remove(cell);
-            WorldSpace.Kill(go);
-        }
-
-        // ---- Floor plate: one slab mesh and one wall mesh per floor, rebuilt when that floor's plate changes ----
+        // ---- Floor plate: slab, back wall and end walls, one mesh each per floor, rebuilt when that floor's plate changes ----
 
         private void RebuildPlate(int floor)
         {
@@ -307,37 +283,52 @@ namespace Game.Presentation.Views
                 plate.Root.transform.SetParent(FloorRoot(floor), false);
                 plate.Slab = PlateLayer(plate.Root.transform, "Slab", SlabColour);
                 plate.Walls = PlateLayer(plate.Root.transform, "Outer walls", WallColour);
+                plate.Backdrop = PlateLayer(plate.Root.transform, "Back wall", BackdropColour);
                 _plates[floor] = plate;
             }
 
             float y = WorldSpace.FloorY(floor);
             float cell = WorldSpace.CellSize;
+            float back = WorldSpace.BackdropZ;
             int cells = 0;
 
-            // Slab: the top face of every plate cell, a hair under floor level so nothing standing on it flickers.
+            // Slab: one box per unbroken run of plate, hanging just below floor level.
             ClearMeshLists();
             for (int row = 0; row < grid.Rows; row++)
-                for (int column = 0; column < grid.Columns; column++)
+            {
+                int runStart = -1;
+                for (int column = 0; column <= grid.Columns; column++)
                 {
-                    if (!grid.Plate[grid.Index(column, row, floor)]) continue;
-                    cells++;
-                    float x0 = column * cell, x1 = x0 + cell, z0 = row * cell, z1 = z0 + cell;
-                    Quad(new Vector3(x0, y - 0.01f, z0), new Vector3(x0, y - 0.01f, z1), new Vector3(x1, y - 0.01f, z1), new Vector3(x1, y - 0.01f, z0), Vector3.up);
+                    bool has = column < grid.Columns && grid.Plate[grid.Index(column, row, floor)];
+                    if (has) { cells++; if (runStart < 0) runStart = column; continue; }
+                    if (runStart < 0) continue;
+                    Box(new Vector3(runStart * cell, y - SlabThickness, 0f), new Vector3(column * cell, y - 0.01f, back));
+                    runStart = -1;
                 }
+            }
             FillMesh(plate.Slab);
 
-            // Outer wall: along every plate edge that has no plate on its other side. It also closes the slab's rim.
+            // Back wall: a light panel behind every plate cell, so built floor reads as the inside of the tower.
             ClearMeshLists();
-            float bottom = y - SlabThickness, top = y + OuterWallHeight, t = OuterWallThickness;
             for (int row = 0; row < grid.Rows; row++)
                 for (int column = 0; column < grid.Columns; column++)
                 {
                     if (!grid.Plate[grid.Index(column, row, floor)]) continue;
-                    float x0 = column * cell, x1 = x0 + cell, z0 = row * cell, z1 = z0 + cell;
-                    if (!HasPlate(grid, column - 1, row, floor)) Box(new Vector3(x0, bottom, z0), new Vector3(x0 + t, top, z1));
-                    if (!HasPlate(grid, column + 1, row, floor)) Box(new Vector3(x1 - t, bottom, z0), new Vector3(x1, top, z1));
-                    if (!HasPlate(grid, column, row - 1, floor)) Box(new Vector3(x0, bottom, z0), new Vector3(x1, top, z0 + t));
-                    if (!HasPlate(grid, column, row + 1, floor)) Box(new Vector3(x0, bottom, z1 - t), new Vector3(x1, top, z1));
+                    float x0 = column * cell, x1 = x0 + cell;
+                    Quad(new Vector3(x0, y, back), new Vector3(x0, y + ClearHeight, back), new Vector3(x1, y + ClearHeight, back), new Vector3(x1, y, back), Vector3.back);
+                }
+            FillMesh(plate.Backdrop);
+
+            // Outer wall: at each end of a run of plate, the full height of the floor.
+            ClearMeshLists();
+            float t = OuterWallThickness;
+            for (int row = 0; row < grid.Rows; row++)
+                for (int column = 0; column < grid.Columns; column++)
+                {
+                    if (!grid.Plate[grid.Index(column, row, floor)]) continue;
+                    float x0 = column * cell, x1 = x0 + cell;
+                    if (!HasPlate(grid, column - 1, row, floor)) Box(new Vector3(x0, y - SlabThickness, -0.02f), new Vector3(x0 + t, y + ClearHeight, back));
+                    if (!HasPlate(grid, column + 1, row, floor)) Box(new Vector3(x1 - t, y - SlabThickness, -0.02f), new Vector3(x1, y + ClearHeight, back));
                 }
             FillMesh(plate.Walls);
 
@@ -345,6 +336,7 @@ namespace Game.Presentation.Views
             {
                 WorldSpace.Kill(plate.Slab);
                 WorldSpace.Kill(plate.Walls);
+                WorldSpace.Kill(plate.Backdrop);
                 WorldSpace.Kill(plate.Root);
                 _plates.Remove(floor);
             }
@@ -416,9 +408,10 @@ namespace Game.Presentation.Views
             var view = new TransportView { BottomFloor = transport.BottomFloor, IsElevator = def.Kind == TransportKind.Elevator };
             for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++)
             {
-                float height = view.IsElevator ? 0.1f : WorldSpace.FloorHeight * 0.45f;
-                Vector3 centre = WorldSpace.BoxCentre(transport.Column, transport.Row, floor, def.Width, 1, height);
-                var size = new Vector3(def.Width * WorldSpace.CellSize - 0.1f, height, WorldSpace.CellSize - 0.1f);
+                // A shaft fills its column from slab to ceiling at the back; cars and people are drawn in front of it.
+                float height = ClearHeight - 0.02f;
+                Vector3 centre = WorldSpace.LayerCentre(transport.Column, floor, def.Width, height, WorldSpace.RoomZ);
+                var size = new Vector3(def.Width * WorldSpace.CellSize - 0.1f, height, WorldSpace.RoomDepth);
                 view.Segments.Add(WorldSpace.NewBox("Transport " + transport.Id + " floor " + floor, FloorRoot(floor), centre, size,
                     view.IsElevator ? ShaftColour : StairsColour));
             }
@@ -432,7 +425,6 @@ namespace Game.Presentation.Views
             _transports.Remove(id);
             for (int i = 0; i < view.Segments.Count; i++) WorldSpace.Kill(view.Segments[i]);
             for (int i = 0; i < view.Cars.Count; i++) WorldSpace.Kill(view.Cars[i]);
-            for (int i = 0; i < view.QueueBars.Count; i++) WorldSpace.Kill(view.QueueBars[i]);
         }
 
         // ---- Events ----
@@ -443,17 +435,6 @@ namespace Game.Presentation.Views
         private void OnReachabilityChanged(RoomReachabilityChanged e) { RecolourRoom(e.RoomId); }
         private void OnWarningRaised(RoomWarningRaised e) { RecolourRoom(e.RoomId); }
         private void OnWarningCleared(RoomWarningCleared e) { RecolourRoom(e.RoomId); }
-
-        private void OnCorridorChanged(CorridorChanged e)
-        {
-            for (int row = e.Rect.Row; row < e.Rect.Row + e.Rect.Depth; row++)
-                for (int column = e.Rect.Column; column < e.Rect.Column + e.Rect.Width; column++)
-                {
-                    if (!_sim.Grid.InBounds(column, row, e.Rect.Floor)) continue;
-                    int cell = _sim.Grid.Index(column, row, e.Rect.Floor);
-                    if (e.Added) AddCorridorCell(cell); else RemoveCorridorCell(cell);
-                }
-        }
 
         private void OnTransportPlaced(TransportPlaced e) { TransportState t = _sim.FindTransport(e.TransportId); if (t != null) AddTransport(t); }
         private void OnTransportRemoved(TransportRemoved e) { RemoveTransport(e.TransportId); }
@@ -481,6 +462,8 @@ namespace Game.Presentation.Views
             _refreshTime = now;
             _glides.Clear();
             _batchDrawnNext.Clear();
+            _queueFiguresUsed = 0;
+            float carHeight = ClearHeight * 0.8f;
 
             for (int i = 0; i < state.Transports.Count; i++)
             {
@@ -488,7 +471,7 @@ namespace Game.Presentation.Views
                 TransportView view;
                 if (!_transports.TryGetValue(transport.Id, out view) || !view.IsElevator) continue;
                 while (view.Cars.Count < transport.Cars.Count)
-                    view.Cars.Add(WorldSpace.NewBox("Car", _moving, Vector3.zero, new Vector3(0.7f, WorldSpace.FloorHeight * 0.6f, 0.7f), CarColour));
+                    view.Cars.Add(WorldSpace.NewBox("Car", _moving, Vector3.zero, new Vector3(0.7f, carHeight, 0.3f), CarColour));
                 int width = Mathf.Max(1, transport.Def.Width);
                 // Cars share the shaft side by side, each in its own lane, so parked cars do not hide one another.
                 int lanes = Mathf.Max(1, transport.Cars.Count);
@@ -499,12 +482,12 @@ namespace Game.Presentation.Views
                     GameObject car = view.Cars[c];
                     if (c >= transport.Cars.Count) { car.SetActive(false); continue; }
                     float position = transport.Cars[c].Position;
-                    car.SetActive(position <= _topVisibleFloor + 0.5f);
-                    Vector3 p = WorldSpace.CellCentre(transport.Column + (width - 1) * 0.5f, transport.Row, position);
+                    car.SetActive(true);
+                    Vector3 p = WorldSpace.LayerCentre(transport.Column, position, width, carHeight, WorldSpace.CarZ);
                     p.x += (c - (lanes - 1) * 0.5f) * lane;
-                    p.y += WorldSpace.FloorHeight * 0.3f + 0.1f;
+                    p.y += 0.02f;
                     GlideTo(car.transform, car.transform.position, p, car.transform.position == Vector3.zero); // a new car appears in place
-                    car.transform.localScale = new Vector3(carWidth, WorldSpace.FloorHeight * 0.6f, 0.7f);
+                    car.transform.localScale = new Vector3(carWidth, carHeight, 0.3f);
                     // Riders are not drawn one by one: the car turns from yellow to orange as it fills.
                     int capacity = Mathf.Max(1, transport.Def.CarCapacity);
                     int load = Mathf.Min(4, Mathf.CeilToInt(4f * transport.Cars[c].RiderCount / capacity));
@@ -520,43 +503,51 @@ namespace Game.Presentation.Views
                         colour = Color.Lerp(new Color(0.2f, 0.75f, 0.3f), new Color(0.9f, 0.15f, 0.1f), Mathf.Clamp01(wait / OverlayWorstWait));
                     }
                     WorldSpace.SetColour(view.Segments[s], colour);
-                    RefreshQueueBar(transport, view, s);
+                    DrawQueues(transport, view.BottomFloor + s);
                 }
             }
+            for (int i = _queueFiguresUsed; i < _queueFigures.Count; i++) _queueFigures[i].SetActive(false);
 
             int used = 0;
             for (int i = 0; i < state.Batches.Count && used < MaxPedestrians; i++)
             {
                 BatchState batch = state.Batches[i];
-                if (batch.Count <= 0 || batch.Phase == BatchPhase.Riding || batch.Floor > _topVisibleFloor) continue;
-                float column = batch.Column, row = batch.Row;
+                // Riders are inside a car, and people queueing for an elevator stand in the waiting line drawn above.
+                if (batch.Count <= 0 || batch.Phase == BatchPhase.Riding) continue;
+                if (batch.Phase == BatchPhase.Queued && batch.LegIndex < batch.Legs.Count)
+                {
+                    TransportView queuedAt;
+                    if (_transports.TryGetValue(batch.Legs[batch.LegIndex].TransportId, out queuedAt) && queuedAt.IsElevator) continue;
+                }
+                float column = batch.Column;
                 if (batch.Phase == BatchPhase.Walking && batch.LegIndex < batch.Legs.Count)
                 {
-                    // Straight line between the ends of the walk: a sample of where people are, not their path.
                     RouteLeg leg = batch.Legs[batch.LegIndex];
                     if (leg.Kind == LegKind.Walk && leg.Ticks > 0)
-                    {
-                        float t = Mathf.Clamp01(batch.LegProgressTicks / (float)leg.Ticks);
-                        column = Mathf.Lerp(batch.Column, leg.ToColumn, t);
-                        row = Mathf.Lerp(batch.Row, leg.ToRow, t);
-                    }
+                        column = Mathf.Lerp(batch.Column, leg.ToColumn, Mathf.Clamp01(batch.LegProgressTicks / (float)leg.Ticks));
                 }
-                GameObject person = Pedestrian(used++);
-                float height = 0.45f + Mathf.Min(batch.Count, 12) * 0.05f;
-                Vector3 p = WorldSpace.CellCentre(column, row, batch.Floor);
-                // Spread batches sharing a cell so a queue reads as a crowd.
-                p.x += ((batch.Id * 7) % 5 - 2) * 0.12f;
-                p.z += ((batch.Id * 3) % 5 - 2) * 0.12f;
-                p.y += height * 0.5f + 0.1f;
-                // Pooled boxes change owner, so a person glides from where that batch was last drawn.
-                // A batch seen for the first time, or on another floor than before, appears in place.
+                Vector3 p = WorldSpace.LayerCentre(column, batch.Floor, 1f, PersonHeight, WorldSpace.PeopleZ);
+                // Groups sharing a cell stand a little apart, so a crowd reads as a crowd.
+                p.x += ((batch.Id * 7) % 5 - 2) * 0.07f;
+                p.z += ((batch.Id * 3) % 5 - 2) * 0.012f;
+                // Pooled boxes change owner, so a group glides from where it was last drawn.
+                // A group seen for the first time, or on another floor than before, appears in place.
                 Vector3 from;
                 bool known = _batchDrawn.TryGetValue(batch.Id, out from) && Mathf.Abs(from.y - p.y) < WorldSpace.FloorHeight * 0.5f;
-                GlideTo(person.transform, known ? from : p, p, !known);
+                if (!known) from = p;
                 _batchDrawnNext[batch.Id] = p;
-                person.transform.localScale = new Vector3(0.32f, height, 0.32f);
-                WorldSpace.SetColour(person, batch.Phase == BatchPhase.Queued || batch.Phase == BatchPhase.Stranded ? QueueColour : PersonColour);
-                person.SetActive(true);
+                // A sample of the group, walking in single file.
+                int figures = Mathf.Min(Mathf.Min(batch.Count, MaxFiguresPerGroup), MaxPedestrians - used);
+                Color32 colour = batch.Phase == BatchPhase.Walking ? PersonColour : QueueColour;
+                for (int k = 0; k < figures; k++)
+                {
+                    var offset = new Vector3((k - (figures - 1) * 0.5f) * 0.22f, 0f, 0f);
+                    GameObject person = Pedestrian(used++);
+                    GlideTo(person.transform, from + offset, p + offset, !known);
+                    person.transform.localScale = new Vector3(PersonWidth, PersonHeight, 0.08f);
+                    WorldSpace.SetColour(person, colour);
+                    person.SetActive(true);
+                }
             }
             for (int i = used; i < _pedestrians.Count; i++) _pedestrians[i].SetActive(false);
             Dictionary<int, Vector3> swap = _batchDrawn;
@@ -588,34 +579,31 @@ namespace Game.Presentation.Views
         }
 
         /// <summary>
-        /// A red bar beside the landing that grows with the number of people waiting there, so a
-        /// crowded elevator can be read from across the tower. Dark red once the queue overflows.
+        /// The people waiting at one landing, standing in line on the floor beside the shaft: those
+        /// going up to its left, those going down to its right. One figure per person, so the length
+        /// of the line is the size of the queue. Dark red once the queue overflows.
         /// </summary>
-        private void RefreshQueueBar(TransportState transport, TransportView view, int segment)
+        private void DrawQueues(TransportState transport, int floor)
         {
-            int floor = view.BottomFloor + segment;
             QueueState up = transport.QueueAt(floor, 1), down = transport.QueueAt(floor, -1);
-            int people = up.People + down.People;
-            while (view.QueueBars.Count <= segment) view.QueueBars.Add(null);
-            GameObject bar = view.QueueBars[segment];
-            if (people <= 0 || floor > _topVisibleFloor)
+            DrawQueue(up, transport.Column - 0.5f + 0.2f, -1f, floor);
+            DrawQueue(down, transport.Column + transport.Def.Width - 0.5f - 0.2f, 1f, floor);
+        }
+
+        /// <summary>Line of figures starting one step from <paramref name="edge"/> and running away from the shaft.</summary>
+        private void DrawQueue(QueueState queue, float edge, float direction, int floor)
+        {
+            int figures = Mathf.Min(queue.People, MaxQueueFigures);
+            Color32 colour = queue.Overflowing ? QueueOverflowColour : QueueColour;
+            for (int i = 0; i < figures; i++)
             {
-                if (bar != null) bar.SetActive(false);
-                return;
+                if (_queueFigures.Count <= _queueFiguresUsed)
+                    _queueFigures.Add(WorldSpace.NewBox("Waiting", _moving, Vector3.zero, new Vector3(PersonWidth, PersonHeight, 0.08f), QueueColour));
+                GameObject figure = _queueFigures[_queueFiguresUsed++];
+                figure.transform.position = WorldSpace.LayerCentre(edge + direction * (i + 1) * QueueSpacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
+                WorldSpace.SetColour(figure, colour);
+                figure.SetActive(true);
             }
-            if (bar == null)
-            {
-                bar = WorldSpace.NewBox("Queue", _moving, Vector3.zero, Vector3.one, QueueColour);
-                view.QueueBars[segment] = bar;
-            }
-            float height = 0.25f + 1.1f * Mathf.Clamp01(people / (float)Mathf.Max(1, QueueBarFullPeople));
-            Vector3 p = WorldSpace.CellCentre(transport.Column + (transport.Def.Width - 1) * 0.5f, transport.Row, floor);
-            p.z -= WorldSpace.CellSize * 0.42f;
-            p.y += height * 0.5f + 0.12f;
-            bar.transform.position = p;
-            bar.transform.localScale = new Vector3(transport.Def.Width * WorldSpace.CellSize * 0.9f, height, 0.14f);
-            WorldSpace.SetColour(bar, up.Overflowing || down.Overflowing ? QueueOverflowColour : QueueColour);
-            bar.SetActive(true);
         }
 
         private GameObject Pedestrian(int index)

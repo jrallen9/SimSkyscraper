@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 1;
+        public const int CurrentFormatVersion = 2;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -85,6 +85,11 @@ namespace Game.Simulation.Save
                     error = "This save was made by a newer version of the game (save format " + version + "; this version reads up to " + CurrentFormatVersion + ").";
                     return false;
                 }
+                if (version == 1)
+                {
+                    error = "This save uses the earlier tower layout (deep floors with corridors), which this version of the game cannot read.";
+                    return false;
+                }
                 if (version < 1 || !Migrate(root, version))
                 {
                     error = "This save uses format " + version + ", which this version of the game cannot read.";
@@ -116,7 +121,8 @@ namespace Game.Simulation.Save
 
         /// <summary>
         /// The migration chain: one step per format version, each upgrading the parsed JSON to the
-        /// next version. Format 1 is the first, so there are no steps yet.
+        /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
+        /// has one row per floor and no corridors, so those towers cannot be carried over. No steps yet.
         /// </summary>
         private static bool Migrate(JsonNode root, int fromVersion)
         {

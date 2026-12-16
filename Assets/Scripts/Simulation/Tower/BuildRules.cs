@@ -9,7 +9,7 @@ namespace Game.Simulation.Tower
     /// Validation and application of build commands (ADR003, ADR007). Validate is a pure query,
     /// used both by the command system and by build previews.
     ///
-    /// Floor first (owner ruling 2026-12-16): rooms, corridors and shafts can only be placed on
+    /// Floor first (owner ruling 2026-12-16): rooms and shafts can only be placed on
     /// floor plate. Plate is what carries the support rule, so everything else needs no support
     /// check of its own, and demolishing what stands on plate never removes support.
     /// </summary>
@@ -21,7 +21,6 @@ namespace Game.Simulation.Tower
             switch (c.Kind)
             {
                 case CommandKind.PlaceRoom: return ValidateRoom(sim, c, out cost);
-                case CommandKind.PlaceCorridor: return ValidateCorridor(sim, c, out cost);
                 case CommandKind.PlaceFloor: return ValidateFloor(sim, c, out cost);
                 case CommandKind.PlaceTransport: return ValidateTransport(sim, c, out cost);
                 case CommandKind.ExtendTransport: return ValidateExtend(sim, c, out cost);
@@ -40,7 +39,6 @@ namespace Game.Simulation.Tower
             switch (c.Kind)
             {
                 case CommandKind.PlaceRoom: ApplyRoom(sim, c, cost); break;
-                case CommandKind.PlaceCorridor: ApplyCorridor(sim, c, cost); break;
                 case CommandKind.PlaceFloor: ApplyFloor(sim, c, cost); break;
                 case CommandKind.PlaceTransport: ApplyTransport(sim, c, cost); break;
                 case CommandKind.ExtendTransport: ApplyExtend(sim, c, cost); break;
@@ -103,7 +101,7 @@ namespace Game.Simulation.Tower
             sim.State.Rooms.Add(room);
             sim.RoomsById.Add(room.Id, room);
             if (def.Category == RoomCategory.Entrance) sim.Entrances.Add(room);
-            CellKind kind = def.Walkable ? CellKind.WalkableRoom : CellKind.Room;
+            CellKind kind = CellKind.Room;
             for (int r = 0; r < room.Depth; r++)
                 for (int col = 0; col < room.Width; col++)
                     sim.Grid.Set(sim.Grid.Index(room.Column + col, room.Row + r, room.Floor), kind, room.Id);
@@ -123,50 +121,6 @@ namespace Game.Simulation.Tower
             sim.Routes.PurgeRoom(room.Id);
             sim.MarkFloorDirty(room.Floor);
             sim.Events.Raise(new RoomRemoved { RoomId = room.Id, BlueprintId = room.BlueprintId, Rect = room.Rect });
-        }
-
-        // ---- Corridors ----
-
-        private static RejectReason ValidateCorridor(TowerSim sim, Command c, out long cost)
-        {
-            cost = 0;
-            if (c.Width < 1 || c.Depth < 1) return RejectReason.InvalidValue;
-            TowerGrid grid = sim.Grid;
-            if (!grid.InBounds(c.Column, c.Row, c.Floor) || !grid.InBounds(c.Column + c.Width - 1, c.Row + c.Depth - 1, c.Floor)) return RejectReason.OutOfBounds;
-            int added = 0;
-            bool noFloor = false;
-            for (int r = 0; r < c.Depth; r++)
-                for (int col = 0; col < c.Width; col++)
-                {
-                    int index = grid.Index(c.Column + col, c.Row + r, c.Floor);
-                    CellKind kind = grid.Kind[index];
-                    if (kind == CellKind.Corridor) continue;
-                    if (kind != CellKind.Empty) return RejectReason.CellsOccupied;
-                    if (!grid.Plate[index]) noFloor = true;
-                    added++;
-                }
-            if (added == 0) return RejectReason.CellsOccupied;
-            if (noFloor) return RejectReason.NoFloor;
-            cost = added * sim.Balance.CorridorBuildCost;
-            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
-        }
-
-        private static void ApplyCorridor(TowerSim sim, Command c, long cost)
-        {
-            TowerGrid grid = sim.Grid;
-            List<int> cells = sim.State.CorridorCells;
-            for (int r = 0; r < c.Depth; r++)
-                for (int col = 0; col < c.Width; col++)
-                {
-                    int index = grid.Index(c.Column + col, c.Row + r, c.Floor);
-                    if (grid.Kind[index] != CellKind.Empty) continue;
-                    grid.Set(index, CellKind.Corridor, 0);
-                    int at = cells.BinarySearch(index);
-                    cells.Insert(~at, index);
-                }
-            sim.MarkFloorDirty(c.Floor);
-            sim.Post(LedgerCategory.Construction, -cost);
-            sim.Events.Raise(new CorridorChanged { Rect = new CellRect(c.Column, c.Row, c.Floor, c.Width, c.Depth), Added = true });
         }
 
         // ---- Floor plate ----
@@ -204,7 +158,7 @@ namespace Game.Simulation.Tower
                     grid.SetPlate(index, true);
                     cells.Insert(~cells.BinarySearch(index), index);
                 }
-            // Plate is not walkable, so regions and routes are unchanged.
+            sim.MarkFloorDirty(c.Floor); // floor is the walkway: new plate joins or extends a region
             sim.Post(LedgerCategory.Construction, -cost);
             sim.Events.Raise(new FloorChanged { Rect = new CellRect(c.Column, c.Row, c.Floor, c.Width, c.Depth), Added = true });
         }
@@ -364,7 +318,6 @@ namespace Game.Simulation.Tower
         {
             public readonly List<RoomState> Rooms = new List<RoomState>();
             public readonly List<TransportState> Transports = new List<TransportState>();
-            public readonly List<int> CorridorCells = new List<int>();
             /// <summary>Bare plate cells. Filled only when the rectangle holds nothing else, so the first demolish clears what stands on a floor and the second takes the floor.</summary>
             public readonly List<int> FloorCells = new List<int>();
             public CellRect Rect;
@@ -384,9 +337,7 @@ namespace Game.Simulation.Tower
                     switch (grid.Kind[index])
                     {
                         case CellKind.Empty: if (grid.Plate[index]) targets.FloorCells.Add(index); break;
-                        case CellKind.Corridor: targets.CorridorCells.Add(index); break;
                         case CellKind.Room:
-                        case CellKind.WalkableRoom:
                             RoomState room = sim.RoomsById[grid.Owner[index]];
                             if (!targets.Rooms.Contains(room)) targets.Rooms.Add(room);
                             break;
@@ -396,14 +347,12 @@ namespace Game.Simulation.Tower
                             break;
                     }
                 }
-            if (targets.Rooms.Count > 0 || targets.Transports.Count > 0 || targets.CorridorCells.Count > 0) targets.FloorCells.Clear();
+            if (targets.Rooms.Count > 0 || targets.Transports.Count > 0) targets.FloorCells.Clear();
             else if (targets.FloorCells.Count == 0) return RejectReason.NothingToDemolish;
 
             // Support: nothing that stays may rest on a cell that goes.
             foreach (int cell in targets.FloorCells)
                 if (SupportsSomethingKept(sim, cell, targets, true)) return RejectReason.WouldRemoveSupport;
-            foreach (int cell in targets.CorridorCells)
-                if (SupportsSomethingKept(sim, cell, targets)) return RejectReason.WouldRemoveSupport;
             foreach (RoomState room in targets.Rooms)
                 for (int r = 0; r < room.Depth; r++)
                     for (int col = 0; col < room.Width; col++)
@@ -413,13 +362,12 @@ namespace Game.Simulation.Tower
                     for (int col = 0; col < t.Def.Width; col++)
                         if (SupportsSomethingKept(sim, grid.Index(t.Column + col, t.Row, f), targets)) return RejectReason.WouldRemoveSupport;
 
-            // Nobody may be standing on a walkable cell that disappears at once.
+            // Nobody may be standing on floor that disappears at once.
             foreach (BatchState b in sim.State.Batches)
             {
                 if (b.Floor != c.Floor || b.Phase == BatchPhase.Riding) continue;
-                int index = grid.Index(b.Column, b.Row, b.Floor);
-                if (grid.Kind[index] == CellKind.Corridor && targets.Rect.Contains(b.Column, b.Row, b.Floor)) return RejectReason.CellsInUse;
-                if (grid.Kind[index] == CellKind.WalkableRoom && targets.Rooms.Contains(sim.RoomsById[grid.Owner[index]])) return RejectReason.CellsInUse;
+                // People stand on the floor, not in the rooms they pass: only taking the floor away strands them.
+                if (targets.FloorCells.Count > 0 && targets.Rect.Contains(b.Column, b.Row, b.Floor) && grid.Plate[grid.Index(b.Column, b.Row, b.Floor)]) return RejectReason.CellsInUse;
             }
             return RejectReason.None;
         }
@@ -442,7 +390,6 @@ namespace Game.Simulation.Tower
             switch (grid.Kind[cell])
             {
                 case CellKind.Empty: return false;
-                case CellKind.Corridor: return true; // the rectangle is on one floor, so a corridor cell on another floor always stays
                 case CellKind.Transport: return !targets.Transports.Contains(sim.TransportsById[grid.Owner[cell]]);
                 default: return !targets.Rooms.Contains(sim.RoomsById[grid.Owner[cell]]);
             }
@@ -457,17 +404,8 @@ namespace Game.Simulation.Tower
                     sim.Grid.SetPlate(cell, false);
                     sim.State.FloorCells.RemoveAt(sim.State.FloorCells.BinarySearch(cell));
                 }
-                sim.Events.Raise(new FloorChanged { Rect = targets.Rect, Added = false });
-            }
-            if (targets.CorridorCells.Count > 0)
-            {
-                foreach (int cell in targets.CorridorCells)
-                {
-                    sim.Grid.Set(cell, CellKind.Empty, 0);
-                    sim.State.CorridorCells.RemoveAt(sim.State.CorridorCells.BinarySearch(cell));
-                }
                 sim.MarkFloorDirty(targets.Rect.Floor);
-                sim.Events.Raise(new CorridorChanged { Rect = targets.Rect, Added = false });
+                sim.Events.Raise(new FloorChanged { Rect = targets.Rect, Added = false });
             }
             foreach (RoomState room in targets.Rooms)
             {

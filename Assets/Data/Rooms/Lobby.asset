@@ -17,9 +17,8 @@ MonoBehaviour:
     DisplayNameKey: room.lobby.name
     Category: 3
     Width: 8
-    Depth: 4
+    Depth: 1
     Doors: []
-    Walkable: 1
     PlacementRules: 1
     MinFloor: 0
     MaxFloor: 0

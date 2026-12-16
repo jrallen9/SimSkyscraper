@@ -18,7 +18,7 @@ namespace Game.Simulation.Core
 
         public static SimSettings Default(ulong seed)
         {
-            return new SimSettings { Seed = seed, Columns = 64, Rows = 32, MinFloor = 0, MaxFloor = 40 };
+            return new SimSettings { Seed = seed, Columns = 96, Rows = 1, MinFloor = 0, MaxFloor = 40 };
         }
     }
 
@@ -140,17 +140,12 @@ namespace Game.Simulation.Core
                     {
                         int index = Grid.Index(room.Column + c, room.Row + r, room.Floor);
                         if (Grid.Kind[index] != CellKind.Empty) { error = "Room " + room.Id + " overlaps another object."; return false; }
-                        Grid.Set(index, def.Walkable ? CellKind.WalkableRoom : CellKind.Room, room.Id);
+                        Grid.Set(index, CellKind.Room, room.Id);
                     }
                 RoomsById[room.Id] = room;
                 if (def.Category == RoomCategory.Entrance) Entrances.Add(room);
             }
             int total = Grid.FloorCount * Grid.CellsPerFloor;
-            foreach (int cell in State.CorridorCells)
-            {
-                if (cell < 0 || cell >= total || Grid.Kind[cell] != CellKind.Empty) { error = "A corridor cell overlaps another object."; return false; }
-                Grid.Set(cell, CellKind.Corridor, 0);
-            }
             int lastFloorCell = -1;
             foreach (int cell in State.FloorCells)
             {
@@ -176,13 +171,8 @@ namespace Game.Simulation.Core
                 TransportsById[transport.Id] = transport;
                 if (transport.Closing) ClosingTransports++;
             }
-            // Saves from before floor plate existed: lay plate under everything that was built.
             for (int cell = 0; cell < total; cell++)
-            {
-                if (Grid.Kind[cell] == CellKind.Empty || Grid.Plate[cell]) continue;
-                Grid.SetPlate(cell, true);
-                State.FloorCells.Insert(~State.FloorCells.BinarySearch(cell), cell);
-            }
+                if (Grid.Kind[cell] != CellKind.Empty && !Grid.Plate[cell]) { error = "The save is damaged: something stands on no floor."; return false; }
             foreach (BatchState batch in State.Batches)
             {
                 if (!RoomsById.ContainsKey(batch.CohortRoomId)) { error = "A trip batch refers to a missing room."; return false; }

@@ -18,7 +18,7 @@ namespace Game.Tests
             balance.StartingBalance = 100000000000L;
             var sim = new TowerSim(new BlueprintDatabase(TestBlueprints.Rooms(), TestBlueprints.Transports(), cohorts, balance), SimSettings.Default(1));
             TestTower.BuildGround(sim);
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Apartment, 8, TestTower.RoomRow, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Apartment, 8, 0, 0));
             apartment = TestTower.LastRoom(sim);
             TestTower.Occupy(sim, apartment);
             return sim;
@@ -48,7 +48,7 @@ namespace Game.Tests
             var settled = TestTower.Record<DaySettled>(sim);
             for (int i = 0; i < 6 * GameClock.TicksPerDay; i++)
             {
-                if (i == 2000) TestTower.Queue(sim, Command.PlaceCorridor(30, TestTower.CorridorRow, 0, 5, 1)); // a mid-day purchase
+                if (i == 2000) TestTower.Queue(sim, Command.PlaceFloor(30, 0, 0, 5, 1)); // a mid-day purchase
                 sim.Tick();
             }
             List<LedgerDay> days = sim.State.Economy.LedgerDays;
@@ -206,8 +206,8 @@ namespace Game.Tests
         {
             TowerSim sim = TestTower.NewSim(4);
             TestTower.BuildGround(sim);
-            // An office standing apart from the corridor: built, but its door meets nothing.
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 40, 20, 0));
+            // An office on its own run of floor, past a gap: built, but nobody can walk to it.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, TestTower.GroundWidth + 6, 0, 0));
             RoomState office = TestTower.LastRoom(sim);
             Assert.IsFalse(office.Reachable);
             TestTower.Run(sim, 5 * GameClock.TicksPerDay);
@@ -324,7 +324,7 @@ namespace Game.Tests
             // The same tower with two four-car shafts.
             TowerSim sized = new TowerSim(TestBlueprints.BuildRich(), SimSettings.Default(7));
             TestTower.BuildScripted(sized, 19, 4);
-            TestTower.Do(sized, Command.PlaceTransport(TestBlueprints.Elevator, 12, 3, 0, 19, 4));
+            TestTower.Do(sized, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn - 1, 0, 0, 19, 4));
             int sizedMoveOuts = 0;
             sized.Events.Subscribe<RoomOccupancyChanged>(e => { if (e.New == OccupancyState.MovingOut && e.Reason != FactorId.Evicted) sizedMoveOuts++; });
             TestTower.Run(sized, 30 * GameClock.TicksPerDay);

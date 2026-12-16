@@ -13,10 +13,12 @@ namespace Game.Tests
         public void RejectsOutOfBounds()
         {
             TowerSim sim = TestTower.NewSim();
-            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Lobby, 60, 0, 0)));
+            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Lobby, 90, 0, 0)));
             Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Lobby, -1, 0, 0)));
-            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceCorridor(0, 30, 0, 1, 5)));
+            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceFloor(0, 1, 0, 4, 1)), "Floors are one room deep.");
+            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceFloor(0, 0, 0, 4, 2)));
             Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 0, 0, 99)));
+            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 0, 0, 0, 1)), "Turned on its side a room would be four deep.");
         }
 
         [Test]
@@ -24,25 +26,22 @@ namespace Game.Tests
         {
             TowerSim sim = TestTower.NewSim();
             TestTower.BuildGround(sim);
-            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 6, 2, 0)));
-            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceTransport(TestBlueprints.Elevator, 3, TestTower.CorridorRow, 0, 5)));
-            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceCorridor(0, TestTower.CorridorRow, 0, 4, 1)), "Nothing new to place.");
+            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, TestTower.LobbyColumn - 2, 0, 0)));
+            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceTransport(TestBlueprints.Elevator, TestTower.LobbyColumn + 3, 0, 0, 0 + 1)));
+            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceFloor(0, 0, 0, 4, 1)), "Nothing new to lay.");
         }
 
         [Test]
         public void NothingCanBePlacedWithoutFloorUnderIt()
         {
             TowerSim sim = TestTower.NewSim();
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 10, 10, 0)), "Bare ground is not a floor.");
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceCorridor(10, 10, 0, 4, 1)));
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 10, 10, 0, 2)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 10, 0, 0)), "Bare ground is not a floor.");
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 10, 0, 0, 2)));
 
-            TestTower.Do(sim, Command.PlaceFloor(10, 10, 0, 4, 4));
-            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 10, 10, 0)));
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 12, 10, 0)), "Half on the floor, half off it.");
-            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceCorridor(10, 10, 0, 4, 1)));
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceCorridor(10, 10, 0, 5, 1)));
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 10, 10, 0, 2)), "The shaft needs floor on every level it serves.");
+            TestTower.Do(sim, Command.PlaceFloor(10, 0, 0, 5, 1));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 10, 0, 0)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 12, 0, 0)), "Half on the floor, half off it.");
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 10, 0, 0, 2)), "The shaft needs floor on every level it serves.");
         }
 
         [Test]
@@ -50,14 +49,14 @@ namespace Game.Tests
         {
             TowerSim sim = TestTower.NewSim();
             var changed = TestTower.Record<FloorChanged>(sim);
-            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceFloor(0, 0, 1, 8, 8)), "A floating floor.");
+            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceFloor(0, 0, 1, 8, 1)), "A floating floor.");
             long before = sim.State.Economy.Balance;
-            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 8, 8));
-            Assert.AreEqual(before - 64 * sim.Balance.FloorBuildCost, sim.State.Economy.Balance);
-            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceFloor(0, 0, 1, 9, 8)), "One column hangs over the edge.");
-            for (int f = 1; f <= 5; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, 8, 8));
-            Assert.AreEqual(6 * 64, sim.State.FloorCells.Count);
-            Assert.AreEqual(6 * 64, sim.Grid.BuiltCells, "Bare floor counts as structure.");
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 8, 1));
+            Assert.AreEqual(before - 8 * sim.Balance.FloorBuildCost, sim.State.Economy.Balance);
+            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceFloor(0, 0, 1, 9, 1)), "One column hangs over the edge.");
+            for (int f = 1; f <= 5; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, 8, 1));
+            Assert.AreEqual(6 * 8, sim.State.FloorCells.Count);
+            Assert.AreEqual(6 * 8, sim.Grid.BuiltCells, "Bare floor counts as structure.");
             Assert.AreEqual(5, sim.Grid.TopBuiltFloor);
             Assert.AreEqual(6, changed.Count);
             Assert.IsTrue(changed[5].Added);
@@ -65,45 +64,44 @@ namespace Game.Tests
 
             // Fill in afterwards, on any floor, in any order.
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 5));
-            TestTower.Do(sim, Command.PlaceCorridor(0, 4, 3, 8, 1));
-            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 7, 7, 0, 4));
-            Assert.AreEqual(6 * 64, sim.Grid.BuiltCells, "Building on floor adds no new structure cells.");
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 7, 0, 0, 4));
+            Assert.AreEqual(6 * 8, sim.Grid.BuiltCells, "Building on floor adds no new structure cells.");
 
             // Laying floor over floor only charges for the new cells.
             long cost;
             Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceFloor(6, 0, 0, 4, 1), out cost));
             Assert.AreEqual(2 * sim.Balance.FloorBuildCost, cost);
-            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceFloor(0, 0, 0, 8, 8)), "Nothing new to lay.");
+            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceFloor(0, 0, 0, 8, 1)), "Nothing new to lay.");
         }
 
         [Test]
         public void DemolishClearsWhatStandsOnAFloorFirstAndTheFloorSecond()
         {
             TowerSim sim = TestTower.NewSim();
-            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 8, 8));
-            TestTower.Do(sim, Command.PlaceFloor(0, 0, 1, 4, 4));
-            TestTower.Do(sim, Command.PlaceCorridor(0, 0, 0, 8, 1));
-            TestTower.Do(sim, Command.PlaceCorridor(0, 0, 1, 4, 1));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 8, 1));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 1, 4, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 1));
 
-            // The corridor under the upper floor can go: its floor stays and still carries the floor above.
-            TestTower.Do(sim, Command.Demolish(0, 0, 0, 8, 8));
-            Assert.AreEqual(4, sim.State.CorridorCells.Count, "Only the ground corridor went.");
-            Assert.AreEqual(64 + 16, sim.State.FloorCells.Count, "The first demolish leaves the floor.");
+            // The room under the upper floor can go: its floor stays and still carries the floor above.
+            TestTower.Do(sim, Command.Demolish(0, 0, 0, 8, 1));
+            Assert.AreEqual(1, sim.State.Rooms.Count, "Only the ground room went.");
+            Assert.AreEqual(8 + 4, sim.State.FloorCells.Count, "The first demolish leaves the floor.");
 
-            Assert.AreEqual(RejectReason.WouldRemoveSupport, sim.Validate(Command.Demolish(0, 0, 0, 8, 8)), "Floor under the upper floor.");
+            Assert.AreEqual(RejectReason.WouldRemoveSupport, sim.Validate(Command.Demolish(0, 0, 0, 8, 1)), "Floor under the upper floor.");
             var changed = TestTower.Record<FloorChanged>(sim);
-            TestTower.Do(sim, Command.Demolish(4, 0, 0, 4, 8));
-            Assert.AreEqual(32 + 16, sim.State.FloorCells.Count);
+            TestTower.Do(sim, Command.Demolish(4, 0, 0, 4, 1));
+            Assert.AreEqual(4 + 4, sim.State.FloorCells.Count);
             Assert.IsFalse(changed[0].Added);
-            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceCorridor(4, 0, 0, 1, 1)));
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 4, 0, 0, 1)));
 
-            // Top down: corridor, then the upper floor, then the floor beneath it.
-            TestTower.Do(sim, Command.Demolish(0, 0, 1, 4, 4));
-            TestTower.Do(sim, Command.Demolish(0, 0, 1, 4, 4));
-            TestTower.Do(sim, Command.Demolish(0, 0, 0, 4, 8));
+            // Top down: the room, then the upper floor, then the floor beneath it.
+            TestTower.Do(sim, Command.Demolish(0, 0, 1, 4, 1));
+            TestTower.Do(sim, Command.Demolish(0, 0, 1, 4, 1));
+            TestTower.Do(sim, Command.Demolish(0, 0, 0, 4, 1));
             Assert.AreEqual(0, sim.State.FloorCells.Count);
             Assert.AreEqual(0, sim.Grid.BuiltCells);
-            Assert.AreEqual(RejectReason.NothingToDemolish, sim.Validate(Command.Demolish(0, 0, 0, 8, 8)));
+            Assert.AreEqual(RejectReason.NothingToDemolish, sim.Validate(Command.Demolish(0, 0, 0, 8, 1)));
         }
 
         [Test]
@@ -131,7 +129,7 @@ namespace Game.Tests
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 0, 0, 0, 9)));
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 0, 0, 2, 2)));
             Assert.AreEqual(RejectReason.InvalidCarCount, sim.Validate(Command.PlaceTransport(TestBlueprints.Elevator, 0, 0, 0, 5, 9)));
-            Assert.AreEqual(RejectReason.NothingToDemolish, sim.Validate(Command.Demolish(5, 5, 0)));
+            Assert.AreEqual(RejectReason.NothingToDemolish, sim.Validate(Command.Demolish(5, 0, 0)));
             Assert.AreEqual(RejectReason.InvalidValue, sim.Validate(Command.SetRentSlider(RoomCategory.Workplace, 9f)));
             Assert.AreEqual(RejectReason.InvalidValue, sim.Validate(Command.SetRentSlider(RoomCategory.Entrance, 1f)));
         }
@@ -161,33 +159,37 @@ namespace Game.Tests
         }
 
         [Test]
-        public void PlacingAWideRoomMarksItsFloorDirtyOnceAndRebuildsRegionsOnce()
+        public void EachBuildCommandRebuildsItsFloorOnce()
         {
             TowerSim sim = TestTower.NewSim();
             TestTower.BuildGround(sim);
             var topology = TestTower.Record<TopologyChanged>(sim);
             int before = sim.Grid.RegionRebuilds;
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, TestTower.RoomRow, 0)); // width 4
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 0)); // width 4
             Assert.AreEqual(before + 1, sim.Grid.RegionRebuilds);
             Assert.AreEqual(1, topology.Count);
             Assert.AreEqual(0, topology[0].Floor);
             TestTower.Run(sim, 50);
             Assert.AreEqual(before + 1, sim.Grid.RegionRebuilds, "Nothing rebuilds while nothing changes.");
 
-            // A twenty-cell corridor drag is one command and one rebuild.
-            TestTower.Do(sim, Command.PlaceCorridor(30, TestTower.CorridorRow, 0, 20, 1));
+            // A twenty-cell floor drag is one command and one rebuild.
+            TestTower.Do(sim, Command.PlaceFloor(TestTower.GroundWidth, 0, 0, 20, 1));
             Assert.AreEqual(before + 2, sim.Grid.RegionRebuilds);
         }
 
         [Test]
-        public void DemolishingACorridorCellThatSplitsAFloorProducesTwoRegions()
+        public void TheFloorIsTheWalkwayAndAGapInItMakesTwoRegions()
         {
             TowerSim sim = TestTower.NewSim();
-            TestTower.Do(sim, Command.PlaceCorridor(0, 10, 0, 9, 1));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 9, 1));
             Assert.AreEqual(1, sim.Grid.CountRegions(0));
-            TestTower.Do(sim, Command.Demolish(4, 10, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 2, 0, 0));
+            Assert.AreEqual(1, sim.Grid.CountRegions(0), "People walk past a room, it does not block the floor.");
+            Assert.IsTrue(sim.Grid.IsWalkableAt(3, 0, 0));
+            TestTower.Do(sim, Command.Demolish(7, 0, 0));
             Assert.AreEqual(2, sim.Grid.CountRegions(0));
-            Assert.AreNotEqual(sim.Grid.Region[sim.Grid.Index(0, 10, 0)], sim.Grid.Region[sim.Grid.Index(8, 10, 0)]);
+            Assert.AreNotEqual(sim.Grid.Region[sim.Grid.Index(0, 0, 0)], sim.Grid.Region[sim.Grid.Index(8, 0, 0)]);
+            Assert.IsFalse(sim.Grid.IsWalkableAt(7, 0, 0));
         }
 
         [Test]
@@ -196,64 +198,65 @@ namespace Game.Tests
             TowerSim sim = TestTower.NewSim();
             var placed = TestTower.Record<RoomPlaced>(sim);
             var removed = TestTower.Record<RoomRemoved>(sim);
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 10, 12, 0, 1)); // rotated: 3 wide, 4 deep
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 10, 0, 0));
             Assert.AreEqual(1, placed.Count);
             int id = placed[0].RoomId;
             Assert.AreEqual(TestBlueprints.Office, placed[0].BlueprintId);
             Assert.AreEqual(10, placed[0].Rect.Column);
-            Assert.AreEqual(12, placed[0].Rect.Row);
+            Assert.AreEqual(0, placed[0].Rect.Row);
             Assert.AreEqual(0, placed[0].Rect.Floor);
-            Assert.AreEqual(3, placed[0].Rect.Width);
-            Assert.AreEqual(4, placed[0].Rect.Depth);
-            Assert.AreEqual(CellKind.Room, sim.Grid.Kind[sim.Grid.Index(12, 15, 0)]);
-            Assert.AreEqual(id, sim.Grid.Owner[sim.Grid.Index(12, 15, 0)]);
+            Assert.AreEqual(4, placed[0].Rect.Width);
+            Assert.AreEqual(1, placed[0].Rect.Depth);
+            Assert.AreEqual(CellKind.Room, sim.Grid.Kind[sim.Grid.Index(13, 0, 0)]);
+            Assert.AreEqual(id, sim.Grid.Owner[sim.Grid.Index(13, 0, 0)]);
 
-            TestTower.Do(sim, Command.Demolish(11, 13, 0));
+            TestTower.Do(sim, Command.Demolish(12, 0, 0));
             Assert.AreEqual(1, removed.Count);
             Assert.AreEqual(id, removed[0].RoomId);
-            Assert.AreEqual(3, removed[0].Rect.Width);
-            Assert.AreEqual(CellKind.Empty, sim.Grid.Kind[sim.Grid.Index(12, 15, 0)]);
-            Assert.AreEqual(12, sim.Grid.BuiltCells, "The floor the room stood on stays.");
+            Assert.AreEqual(4, removed[0].Rect.Width);
+            Assert.AreEqual(CellKind.Empty, sim.Grid.Kind[sim.Grid.Index(13, 0, 0)]);
+            Assert.AreEqual(4, sim.Grid.BuiltCells, "The floor the room stood on stays.");
         }
 
         [Test]
-        public void DoorsRotateWithTheRoom()
+        public void ARoomIsEnteredAtItsDoorCell()
         {
-            RoomDef office;
-            TestBlueprints.Build().TryGetRoom(TestBlueprints.Office, out office); // 4 x 3, door at (1,0) facing south
-            int c, r, sc, sr;
-            Footprint.Door(office, 0, office.Doors[0], out c, out r, out sc, out sr);
-            Assert.AreEqual(new[] { 1, 0, 0, -1 }, new[] { c, r, sc, sr });
-            Footprint.Door(office, 1, office.Doors[0], out c, out r, out sc, out sr); // clockwise: south becomes west
-            Assert.AreEqual(new[] { 0, 2, -1, 0 }, new[] { c, r, sc, sr });
-            Footprint.Door(office, 2, office.Doors[0], out c, out r, out sc, out sr); // north
-            Assert.AreEqual(new[] { 2, 2, 0, 1 }, new[] { c, r, sc, sr });
-            Footprint.Door(office, 3, office.Doors[0], out c, out r, out sc, out sr); // east
-            Assert.AreEqual(new[] { 2, 1, 1, 0 }, new[] { c, r, sc, sr });
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 4, 0, 0)); // door one cell in
+            RoomState office = TestTower.LastRoom(sim);
+            Assert.IsTrue(office.HasAccess);
+            Assert.AreEqual(5, office.AccessColumn);
+            Assert.AreEqual(0, office.AccessRow);
         }
 
         [Test]
-        public void ARoomIsUnreachableUnlessADoorTouchesAWalkableCell()
+        public void ARoomIsUnreachableUntilItsFloorConnectsToAnEntrance()
         {
             TowerSim sim = TestTower.NewSim();
             TestTower.BuildGround(sim);
             var changes = TestTower.Record<RoomReachabilityChanged>(sim);
-            // Door faces south onto the corridor: reachable, so no event.
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, TestTower.RoomRow, 0));
+            // On the lobby's own run of floor: reachable, so no event.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 0));
             Assert.IsTrue(TestTower.LastRoom(sim).Reachable);
             Assert.AreEqual(0, changes.Count);
-            // Rotated half a turn the door faces north, away from the corridor.
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 8, TestTower.RoomRow, 0, 2));
-            RoomState turned = TestTower.LastRoom(sim);
-            Assert.IsFalse(turned.Reachable);
+            // On a separate run of floor past a gap.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, TestTower.GroundWidth + 2, 0, 0));
+            RoomState island = TestTower.LastRoom(sim);
+            Assert.IsFalse(island.Reachable);
             Assert.AreEqual(1, changes.Count);
-            Assert.AreEqual(turned.Id, changes[0].RoomId);
-            // A corridor along its north side fixes it only once that corridor joins the rest.
-            TestTower.Do(sim, Command.PlaceCorridor(8, 8, 0, 4, 1));
-            Assert.IsFalse(turned.Reachable, "The new corridor is an island.");
-            TestTower.Do(sim, Command.PlaceCorridor(12, TestTower.RoomRow, 0, 1, 4));
-            Assert.IsTrue(turned.Reachable);
+            Assert.AreEqual(island.Id, changes[0].RoomId);
+            // Filling the gap joins the two runs.
+            TestTower.Do(sim, Command.PlaceFloor(TestTower.GroundWidth, 0, 0, 2, 1));
+            Assert.IsTrue(island.Reachable);
             Assert.AreEqual(2, changes.Count);
+            // An upper floor is cut off until a shaft reaches it.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 1));
+            RoomState upstairs = TestTower.LastRoom(sim);
+            Assert.IsFalse(upstairs.Reachable);
+            TestTower.Do(sim, Command.PlaceFloor(4, 0, 1, 1, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 4, 0, 0, 1));
+            Assert.IsTrue(upstairs.Reachable);
         }
 
         [Test]
@@ -261,14 +264,15 @@ namespace Game.Tests
         {
             TowerSim sim = TestTower.NewSim();
             TestTower.BuildGround(sim);
-            TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, 1, 4, 1));
-            Assert.AreEqual(RejectReason.None, sim.Validate(Command.Demolish(2, TestTower.CorridorRow, 0)), "The floor under the corridor stays and carries the floor above.");
-            Assert.AreEqual(RejectReason.None, sim.Validate(Command.Demolish(10, TestTower.CorridorRow, 0)));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 0, 0, 0));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 1, 4, 1));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.Demolish(2, 0, 0)), "The floor under the room stays and carries the floor above.");
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.Demolish(10, 0, 0)), "Bare floor with nothing above it.");
 
             var removed = TestTower.Record<TransportRemoved>(sim);
-            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 30, 10, 0, 3));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 50, 0, 0, 3));
             int cells = sim.Grid.BuiltCells;
-            TestTower.Do(sim, Command.Demolish(30, 10, 2)); // any cell of the shaft
+            TestTower.Do(sim, Command.Demolish(50, 0, 2)); // any cell of the shaft
             Assert.AreEqual(1, removed.Count);
             Assert.AreEqual(cells, sim.Grid.BuiltCells, "The shaft goes, the floors it passed through stay.");
             Assert.AreEqual(0, sim.State.Transports.Count);

@@ -19,8 +19,6 @@ namespace Game.Simulation.Core
         public int NextCommandId = 1;
         /// <summary>Sorted by Id.</summary>
         public List<RoomState> Rooms = new List<RoomState>();
-        /// <summary>Global cell indices of corridor cells, sorted ascending.</summary>
-        public List<int> CorridorCells = new List<int>();
         /// <summary>Global cell indices of cells with floor plate, sorted ascending. Plate lies under rooms, corridors and shafts.</summary>
         public List<int> FloorCells = new List<int>();
         /// <summary>Sorted by Id.</summary>

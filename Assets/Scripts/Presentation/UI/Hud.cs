@@ -24,7 +24,7 @@ namespace Game.Presentation.UI
         public TowerView View;
         public WorldBootstrap World;
 
-        private Label _balance, _clock, _demand, _floor, _status, _inspector, _toolHint;
+        private Label _balance, _clock, _demand, _status, _inspector, _toolHint;
         private VisualElement _inspectorPanel;
         private readonly List<Button> _speedButtons = new List<Button>();
         private readonly int[] _speeds = SimulationRunner.AvailableSpeeds;
@@ -32,7 +32,7 @@ namespace Game.Presentation.UI
         private Button _extendButton, _addCarButton;
 
         /// <summary>One row of the alert list: where to look, and what to select when it is clicked.</summary>
-        private struct Alert { public string Text; public int Floor; public int RoomId; public int TransportId; }
+        private struct Alert { public string Text; public int Column; public int Floor; public int RoomId; public int TransportId; }
         private const int MaxAlertRows = 6;
         private VisualElement _alertPanel;
         private Label _alertSummary;
@@ -65,10 +65,6 @@ namespace Game.Presentation.UI
                 int speed = _speeds[i];
                 _speedButtons.Add(NewButton(top, speed == 0 ? "Pause" : speed + "x", () => Runner.SetSpeed(speed)));
             }
-            NewButton(top, "Floor -", () => Rig.SetFloor(Rig.SelectedFloor - 1));
-            _floor = Text(top, "Floor 0");
-            NewButton(top, "Floor +", () => Rig.SetFloor(Rig.SelectedFloor + 1));
-            NewButton(top, "Turn", () => Rig.Rotate(1));
             NewButton(top, "Waits", () => View.WaitOverlay = !View.WaitOverlay);
             NewButton(top, "Save", () => Flash(World.QuickSave()));
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
@@ -89,7 +85,6 @@ namespace Game.Presentation.UI
             middle.Add(tools);
             NewButton(tools, "Select / inspect", () => Tool.SetTool(ToolKind.Select));
             NewButton(tools, "Floor (drag)  " + Runner.Sim.Balance.FloorBuildCost.ToString("N0") + " a tile", () => Tool.SetTool(ToolKind.Floor));
-            NewButton(tools, "Corridor (drag)", () => Tool.SetTool(ToolKind.Corridor));
             BlueprintDatabase blueprints = Runner.Sim.Blueprints;
             for (int i = 0; i < blueprints.Rooms.Count; i++)
             {
@@ -151,14 +146,12 @@ namespace Game.Presentation.UI
 
             Runner.StateChanged += Refresh;
             Runner.SpeedChanged += OnSpeedChanged;
-            Rig.FloorChanged += OnFloorChanged;
             Tool.ToolChanged += RefreshToolHint;
             Tool.RoomSelected += id => { _selectedRoom = id; _selectedTransport = 0; RefreshInspector(); };
             Tool.TransportSelected += id => { _selectedTransport = id; _selectedRoom = 0; RefreshInspector(); };
             Tool.SelectionCleared += () => { _selectedRoom = 0; _selectedTransport = 0; RefreshInspector(); };
 
             OnSpeedChanged(Runner.Speed);
-            OnFloorChanged(Rig.SelectedFloor);
             RefreshToolHint();
             Refresh();
         }
@@ -249,21 +242,15 @@ namespace Game.Presentation.UI
             for (int i = 0; i < _speedButtons.Count; i++) _speedButtons[i].style.backgroundColor = _speeds[i] == speed ? Active : Idle;
         }
 
-        private void OnFloorChanged(int floor)
-        {
-            _floor.text = "Floor " + floor;
-        }
-
         private void RefreshToolHint()
         {
             switch (Tool.Tool)
             {
-                case ToolKind.Room: _toolHint.text = "Click to place. T turns it. The yellow post is the door; the tile in front of it turns cyan when it meets a corridor."; break;
-                case ToolKind.Transport: _toolHint.text = "Needs floor on every level it serves: build at least two floors first. Reaches up to " + Tool.TransportFloors + " floors from the selected floor ([ and ]), or as high as floor is built. Cars: " + Tool.TransportCars + " (- and =)."; break;
-                case ToolKind.Floor: _toolHint.text = "Drag out floor first. Rooms, corridors, stairs and elevators can only go on floor. An upper floor needs floor beneath it. Outer walls follow the edge."; break;
-                case ToolKind.Corridor: _toolHint.text = "Drag out a rectangle of corridor."; break;
+                case ToolKind.Room: _toolHint.text = "Click on built floor to place. The yellow mark is the door. People walk along the floor in front of the rooms, so a room is in reach when its floor runs to stairs or an elevator."; break;
+                case ToolKind.Transport: _toolHint.text = "Needs floor on every level it serves: build at least two floors first. Reaches up to " + Tool.TransportFloors + " floors from the floor under the mouse ([ and ]), or as high as floor is built. Cars: " + Tool.TransportCars + " (- and =)."; break;
+                case ToolKind.Floor: _toolHint.text = "Drag sideways to lay floor on the level under the mouse. Rooms, stairs and elevators can only go on floor, and the floor is also what people walk along. An upper floor needs floor beneath it."; break;
                 case ToolKind.Demolish: _toolHint.text = "Drag over what to remove. Bare floor goes only when nothing stands on it or above it."; break;
-                default: _toolHint.text = "Click an elevator or stairs, then drag the green handle above its top to extend it over built floors. Click a room or elevator to inspect it. WASD pans, wheel zooms, Q and E turn, R and F change floor, Space pauses."; break;
+                default: _toolHint.text = "Click an elevator or stairs, then drag the green handle above its top to extend it over built floors. Click a room or elevator to inspect it. WASD or right-drag pans, wheel zooms, Space pauses. People waiting for an elevator stand in line beside it: going up on its left, going down on its right."; break;
             }
         }
 
@@ -308,7 +295,7 @@ namespace Game.Presentation.UI
                     if (!(pass == 0 ? movingOut : warned)) continue;
                     _alerts.Add(new Alert
                     {
-                        Floor = room.Floor, RoomId = room.Id,
+                        Column = room.Column, Floor = room.Floor, RoomId = room.Id,
                         Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + (movingOut ? ": moving out" : ": thinking of leaving") +
                                (room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : ""),
                     });
@@ -329,7 +316,7 @@ namespace Game.Presentation.UI
                 // Crowded landings go first: they are the cause, the unhappy rooms are the effect.
                 _alerts.Insert(crowded - 1, new Alert
                 {
-                    Floor = worst.Floor, TransportId = transport.Id,
+                    Column = transport.Column, Floor = worst.Floor, TransportId = transport.Id,
                     Text = PlacementTool.DisplayName(transport.Def.Id) + ": " + worst.People + " waiting on floor " + worst.Floor +
                            ", about " + worst.WaitEma.ToString("0") + " min. Add cars or another shaft.",
                 });
@@ -353,12 +340,12 @@ namespace Game.Presentation.UI
             }
         }
 
-        /// <summary>Goes to the floor of an alert and opens what it is about in the inspector.</summary>
+        /// <summary>Moves the view to what an alert is about and opens what it is about in the inspector.</summary>
         private void OpenAlert(int row)
         {
             if (row < 0 || row >= _alerts.Count) return;
             Alert alert = _alerts[row];
-            Rig.SetFloor(alert.Floor);
+            Rig.LookAt(alert.Column, alert.Floor);
             _selectedRoom = alert.RoomId;
             _selectedTransport = alert.TransportId;
             Tool.SelectTransport(alert.TransportId);

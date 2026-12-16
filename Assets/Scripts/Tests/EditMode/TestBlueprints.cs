@@ -52,34 +52,35 @@ namespace Game.Tests
 
         public static List<RoomDef> Rooms()
         {
+            // One room deep: the door is the cell people step in from, on the floor in front of the room.
             var south = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } };
             return new List<RoomDef>
             {
                 new RoomDef
                 {
                     Id = Lobby, DisplayNameKey = "room.lobby.name", Category = RoomCategory.Entrance,
-                    Width = 8, Depth = 4, Walkable = true, PlacementRules = PlacementRules.GroundOnly,
+                    Width = 8, Depth = 1, PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 500000, BaseUpkeep = 5000, UpkeepIsFixed = true,
                     ThroughputPerTick = 20, CatchmentWorkers = 60,
                 },
                 new RoomDef
                 {
                     Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
-                    Width = 4, Depth = 3, Doors = new List<DoorDef>(south),
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12,
                 },
                 new RoomDef
                 {
                     Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
-                    Width = 3, Depth = 3, Doors = new List<DoorDef>(south),
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3,
                 },
                 new RoomDef
                 {
                     Id = FoodCounter, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
-                    Width = 3, Depth = 2, Doors = new List<DoorDef>(south),
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToFood,
@@ -172,7 +173,7 @@ namespace Game.Tests
 
                 FairRentFloor = 0.6f, FairRentCeiling = 1.4f, RentSliderMin = 0.5f, RentSliderMax = 2f, RentToleranceMax = 1.6f,
 
-                StartingBalance = 60000000, CorridorBuildCost = 20000, CorridorUpkeep = 200, FloorBuildCost = 4000,
+                StartingBalance = 60000000, FloorBuildCost = 4000,
                 VacantUpkeepShare = 0.4f, StructuralBase = 100f, StructuralHeightScale = 60f, StructuralExponent = 1.6f,
                 CharterBase = 20000, CharterPerCell = 50f, DebtInterestPerDay = 0.002f, LedgerDetailDays = 30,
             };

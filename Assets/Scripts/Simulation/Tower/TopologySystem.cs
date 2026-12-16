@@ -59,34 +59,27 @@ namespace Game.Simulation.Tower
             sim.TransportsDirty = false;
         }
 
-        /// <summary>A room's access cell is the first walkable cell one of its doors opens onto. A walkable room is its own access.</summary>
+        /// <summary>
+        /// A room is entered from the floor in front of it. Its access cell is the cell of its
+        /// first door, or its first cell if the blueprint names no door. A room always stands on
+        /// plate, so it always has access; whether that floor connects to an entrance is reachability.
+        /// </summary>
         private static void FindAccess(TowerSim sim, RoomState room)
         {
-            if (room.Def.Walkable)
-            {
-                room.HasAccess = true;
-                room.AccessColumn = room.Column;
-                room.AccessRow = room.Row;
-                return;
-            }
-            room.HasAccess = false;
+            room.HasAccess = true;
+            room.AccessColumn = room.Column;
+            room.AccessRow = room.Row;
             List<DoorDef> doors = room.Def.Doors;
-            for (int i = 0; i < doors.Count; i++)
-            {
-                int dc, dr, sc, sr;
-                Footprint.Door(room.Def, room.Rotation, doors[i], out dc, out dr, out sc, out sr);
-                int c = room.Column + dc + sc, r = room.Row + dr + sr;
-                if (!sim.Grid.IsWalkableAt(c, r, room.Floor)) continue;
-                room.HasAccess = true;
-                room.AccessColumn = c;
-                room.AccessRow = r;
-                return;
-            }
+            if (doors.Count == 0) return;
+            int dc, dr, sc, sr;
+            Footprint.Door(room.Def, room.Rotation, doors[0], out dc, out dr, out sc, out sr);
+            room.AccessColumn = room.Column + dc;
+            room.AccessRow = room.Row + dr;
         }
 
 
         /// <summary>
-        /// A room is reachable when a door touches a region that connects, through transports,
+        /// A room is reachable when the run of floor it stands on connects, through transports,
         /// to an entrance. Region count is small, so this runs over the whole tower, once per build command.
         /// </summary>
         private static void UpdateReachability(TowerSim sim)

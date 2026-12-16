@@ -7,9 +7,7 @@ namespace Game.Simulation.Tower
     {
         Empty = 0,
         Room = 1,
-        /// <summary>A room people can walk through (a lobby).</summary>
-        WalkableRoom = 2,
-        Corridor = 3,
+        // 2 and 3 were the walkable room and the corridor of the deep-floor model (retired 16 December 2026).
         Transport = 4,
     }
 
@@ -27,7 +25,7 @@ namespace Game.Simulation.Tower
         public readonly int CellsPerFloor;
 
         public readonly CellKind[] Kind;
-        /// <summary>Room or transport ID occupying the cell; 0 for none and for corridor cells.</summary>
+        /// <summary>Room or transport ID occupying the cell; 0 for none.</summary>
         public readonly int[] Owner;
         /// <summary>Region ID for walkable cells (the lowest cell index in the region), -1 otherwise.</summary>
         public readonly int[] Region;
@@ -80,14 +78,18 @@ namespace Game.Simulation.Tower
             return column >= 0 && column < Columns && row >= 0 && row < Rows && floor >= MinFloor && floor <= MaxFloor;
         }
 
-        public static bool IsWalkable(CellKind kind)
+        /// <summary>
+        /// People walk along the floor itself, in front of the rooms and shafts on it (side-on
+        /// model, owner ruling 16 December 2026). So a cell is walkable exactly when it has plate.
+        /// </summary>
+        public bool IsWalkable(int index)
         {
-            return kind >= CellKind.WalkableRoom;
+            return Plate[index];
         }
 
         public bool IsWalkableAt(int column, int row, int floor)
         {
-            return InBounds(column, row, floor) && IsWalkable(Kind[Index(column, row, floor)]);
+            return InBounds(column, row, floor) && Plate[Index(column, row, floor)];
         }
 
         public void Set(int index, CellKind kind, int owner)
@@ -143,7 +145,7 @@ namespace Game.Simulation.Tower
             return HasStructure(Index(column, row, other));
         }
 
-        /// <summary>Flood fill over the walkable cells of one floor.</summary>
+        /// <summary>Flood fill over the plate cells of one floor: each unbroken run of floor is one region.</summary>
         public void RebuildRegions(int floor)
         {
             RegionRebuilds++;
@@ -152,7 +154,7 @@ namespace Game.Simulation.Tower
             for (int i = start; i < end; i++) Region[i] = -1;
             for (int i = start; i < end; i++)
             {
-                if (Region[i] >= 0 || !IsWalkable(Kind[i])) continue;
+                if (Region[i] >= 0 || !Plate[i]) continue;
                 int top = 0;
                 _stack[top++] = i;
                 Region[i] = i;
@@ -172,7 +174,7 @@ namespace Game.Simulation.Tower
 
         private void Visit(int cell, int region, ref int top)
         {
-            if (Region[cell] >= 0 || !IsWalkable(Kind[cell])) return;
+            if (Region[cell] >= 0 || !Plate[cell]) return;
             Region[cell] = region;
             _stack[top++] = cell;
         }

@@ -42,7 +42,7 @@ namespace Game.Presentation.Controllers
                 cam = camObject.AddComponent<Camera>();
             }
             cam.orthographic = true;
-            cam.orthographicSize = 12f;
+            cam.orthographicSize = 10f;
             cam.nearClipPlane = 1f;
             cam.farClipPlane = 1000f;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -69,8 +69,6 @@ namespace Game.Presentation.Controllers
 
             Runner.SimChanged += OnSimChanged;
             Runner.Ticked += View.RefreshMoving;
-            Rig.FloorChanged += View.SetTopVisibleFloor;
-            Rig.FloorChanged += Plot.SetFloor;
             Runner.SetSim(sim);
             Runner.SetSpeed(0);
 
@@ -102,10 +100,8 @@ namespace Game.Presentation.Controllers
         private void OnSimChanged(TowerSim sim)
         {
             View.Bind(sim);
-            Rig.Configure(sim.Grid.MinFloor, sim.Grid.MaxFloor, sim.Grid.Columns, sim.Grid.Rows);
-            View.SetTopVisibleFloor(Rig.SelectedFloor);
-            Plot.Configure(sim.Grid.Columns, sim.Grid.Rows, sim.Grid.MinFloor);
-            Plot.SetFloor(Rig.SelectedFloor);
+            Rig.Configure(sim.Grid.MinFloor, sim.Grid.MaxFloor, sim.Grid.Columns);
+            Plot.Configure(sim.Grid.Columns, sim.Grid.MinFloor, sim.Grid.MaxFloor);
         }
 
         private static string QuickSavePath { get { return Path.Combine(Application.persistentDataPath, "QuickSave.sav"); } }

@@ -26,14 +26,14 @@ namespace Game.Tests
         {
             TowerSim sim = TestTower.NewSim(1, QuietDatabase());
             TestTower.BuildGround(sim);
-            for (int f = 1; f <= topFloor; f++) TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, f, TestTower.ElevatorColumn, 1));
+            for (int f = 1; f <= topFloor; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, TestTower.ElevatorColumn, 1));
             offices = new List<RoomState>();
             for (int f = 0; f <= topFloor; f++)
             {
-                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, TestTower.RoomRow, f));
+                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, 0, f));
                 offices.Add(TestTower.LastRoom(sim));
             }
-            if (elevator) TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, TestTower.CorridorRow, 0, topFloor, cars));
+            if (elevator) TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, 0, 0, topFloor, cars));
             lobby = sim.State.Rooms[0];
             foreach (RoomState office in offices) TestTower.Occupy(sim, office);
             return sim;
@@ -157,15 +157,15 @@ namespace Game.Tests
             // Two more floors with an office each, not yet served.
             for (int f = 3; f <= 4; f++)
             {
-                TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, f, TestTower.ElevatorColumn, 1));
-                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, TestTower.RoomRow, f));
+                TestTower.Do(sim, Command.PlaceFloor(0, 0, f, TestTower.ElevatorColumn, 1));
+                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, 0, f));
             }
             RoomState top = TestTower.LastRoom(sim);
             Assert.IsFalse(top.Reachable);
 
             long cost;
             Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.ExtendTransport(shaft.Id, 4)), "No floor under the new shaft cells yet.");
-            for (int f = 3; f <= 4; f++) TestTower.Do(sim, Command.PlaceFloor(TestTower.ElevatorColumn, TestTower.CorridorRow, f, 1, 1));
+            for (int f = 3; f <= 4; f++) TestTower.Do(sim, Command.PlaceFloor(TestTower.ElevatorColumn, 0, f, 1, 1));
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, 2)), "Not higher than it is.");
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, def.MaxFloorsSpanned + 1)));
             Assert.AreEqual(RejectReason.UnknownTarget, sim.Validate(Command.ExtendTransport(999, 4)));
@@ -179,7 +179,7 @@ namespace Game.Tests
             Assert.AreEqual(4, shaft.TopFloor);
             Assert.AreEqual(10, shaft.Queues.Count, "Two queues for each of five floors.");
             Assert.AreEqual(4, shaft.QueueAt(4, -1).Floor);
-            Assert.AreEqual(Game.Simulation.Tower.CellKind.Transport, sim.Grid.Kind[sim.Grid.Index(TestTower.ElevatorColumn, TestTower.CorridorRow, 4)]);
+            Assert.AreEqual(Game.Simulation.Tower.CellKind.Transport, sim.Grid.Kind[sim.Grid.Index(TestTower.ElevatorColumn, 0, 4)]);
             Assert.AreEqual(4, changed[0].TopFloor);
             Assert.IsTrue(top.Reachable, "The new top floor is served.");
 
@@ -220,7 +220,7 @@ namespace Game.Tests
                 if (car.RiderCount > 0 && car.Position > 0.5f) aboard = car.RiderCount;
             }
             Assert.AreEqual(sim.State.Transports[0].Def.CarCapacity, aboard);
-            TestTower.Do(sim, Command.Demolish(TestTower.ElevatorColumn, TestTower.CorridorRow, 3));
+            TestTower.Do(sim, Command.Demolish(TestTower.ElevatorColumn, 0, 3));
             Assert.AreEqual(0, removed.Count, "It cannot vanish with people in it.");
             for (int i = 0; i < 300; i++) { sim.Tick(); AssertConserved(sim); }
 
@@ -238,7 +238,7 @@ namespace Game.Tests
         {
             RoomState lobby; List<RoomState> offices;
             TowerSim sim = Shaft(3, 1, out lobby, out offices);
-            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.StairsColumn, TestTower.StairsRow, 0, 3));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.StairsColumn, 0, 0, 3));
             RoomState office = offices[3];
             var failed = TestTower.Record<TripFailed>(sim);
             Send(sim, lobby, office, 30);
@@ -249,7 +249,7 @@ namespace Game.Tests
                 queued = sim.State.Transports[0].QueueAt(0, 1).People > 0 && sim.State.Transports[0].Cars[0].RiderCount > 0;
             }
             Assert.IsTrue(queued, "Some people ride while others still wait for the elevator.");
-            TestTower.Do(sim, Command.Demolish(TestTower.ElevatorColumn, TestTower.CorridorRow, 0));
+            TestTower.Do(sim, Command.Demolish(TestTower.ElevatorColumn, 0, 0));
             bool sawClimbers = false;
             for (int i = 0; i < 300; i++)
             {
@@ -303,7 +303,7 @@ namespace Game.Tests
         {
             RoomState lobby; List<RoomState> offices;
             TowerSim sim = Shaft(2, 1, out lobby, out offices, false);
-            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.ElevatorColumn, TestTower.CorridorRow, 0, 2));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, TestTower.ElevatorColumn, 0, 0, 2));
             TransportState stairs = sim.State.Transports[0];
             RoomState office = offices[2];
             Send(sim, lobby, office, 40);
