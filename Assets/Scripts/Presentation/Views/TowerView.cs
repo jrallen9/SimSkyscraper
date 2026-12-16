@@ -72,6 +72,17 @@ namespace Game.Presentation.Views
         private readonly List<Vector3> _meshNormals = new List<Vector3>();
         private readonly List<int> _meshTriangles = new List<int>();
         private readonly List<GameObject> _pedestrians = new List<GameObject>();
+
+        // Smoothing between simulation steps. The simulation moves people and cars once a tick;
+        // the view glides each one from where it was drawn to where it now is, over about one
+        // tick, so slow speeds do not look like a slide show. Picture only: state is untouched.
+        private struct Glide { public Transform Target; public Vector3 From; public Vector3 To; }
+        private readonly List<Glide> _glides = new List<Glide>();
+        private Dictionary<int, Vector3> _batchDrawn = new Dictionary<int, Vector3>();
+        private Dictionary<int, Vector3> _batchDrawnNext = new Dictionary<int, Vector3>();
+        private float _refreshTime = -1f, _refreshInterval;
+        /// <summary>Longest glide, in seconds, so a refresh after a pause does not crawl.</summary>
+        public float MaxGlideSeconds = 0.6f;
         private Transform _structure;
         private Transform _moving;
         private int _topVisibleFloor = int.MaxValue;
@@ -167,6 +178,8 @@ namespace Game.Presentation.Views
             _roomBodies.Clear();
             _corridors.Clear();
             _transports.Clear();
+            _glides.Clear();
+            _batchDrawn.Clear();
             _floors.Clear();
             foreach (PlateView plate in _plates.Values) { WorldSpace.Kill(plate.Slab); WorldSpace.Kill(plate.Walls); }
             _plates.Clear();
@@ -462,6 +475,13 @@ namespace Game.Presentation.Views
             if (_sim == null || _moving == null) return;
             TowerState state = _sim.State;
 
+            // Finish the last glide where it is, then time the new one by the gap between refreshes.
+            float now = Time.unscaledTime;
+            _refreshInterval = _refreshTime < 0f ? 0f : Mathf.Min(MaxGlideSeconds, now - _refreshTime);
+            _refreshTime = now;
+            _glides.Clear();
+            _batchDrawnNext.Clear();
+
             for (int i = 0; i < state.Transports.Count; i++)
             {
                 TransportState transport = state.Transports[i];
@@ -483,7 +503,7 @@ namespace Game.Presentation.Views
                     Vector3 p = WorldSpace.CellCentre(transport.Column + (width - 1) * 0.5f, transport.Row, position);
                     p.x += (c - (lanes - 1) * 0.5f) * lane;
                     p.y += WorldSpace.FloorHeight * 0.3f + 0.1f;
-                    car.transform.position = p;
+                    GlideTo(car.transform, car.transform.position, p, car.transform.position == Vector3.zero); // a new car appears in place
                     car.transform.localScale = new Vector3(carWidth, WorldSpace.FloorHeight * 0.6f, 0.7f);
                     // Riders are not drawn one by one: the car turns from yellow to orange as it fills.
                     int capacity = Mathf.Max(1, transport.Def.CarCapacity);
@@ -528,12 +548,43 @@ namespace Game.Presentation.Views
                 p.x += ((batch.Id * 7) % 5 - 2) * 0.12f;
                 p.z += ((batch.Id * 3) % 5 - 2) * 0.12f;
                 p.y += height * 0.5f + 0.1f;
-                person.transform.position = p;
+                // Pooled boxes change owner, so a person glides from where that batch was last drawn.
+                // A batch seen for the first time, or on another floor than before, appears in place.
+                Vector3 from;
+                bool known = _batchDrawn.TryGetValue(batch.Id, out from) && Mathf.Abs(from.y - p.y) < WorldSpace.FloorHeight * 0.5f;
+                GlideTo(person.transform, known ? from : p, p, !known);
+                _batchDrawnNext[batch.Id] = p;
                 person.transform.localScale = new Vector3(0.32f, height, 0.32f);
                 WorldSpace.SetColour(person, batch.Phase == BatchPhase.Queued || batch.Phase == BatchPhase.Stranded ? QueueColour : PersonColour);
                 person.SetActive(true);
             }
             for (int i = used; i < _pedestrians.Count; i++) _pedestrians[i].SetActive(false);
+            Dictionary<int, Vector3> swap = _batchDrawn;
+            _batchDrawn = _batchDrawnNext;
+            _batchDrawnNext = swap;
+        }
+
+        private void GlideTo(Transform target, Vector3 from, Vector3 to, bool snap)
+        {
+            if (snap || _refreshInterval <= 0.02f || !Application.isPlaying)
+            {
+                target.position = to;
+                return;
+            }
+            target.position = from;
+            _glides.Add(new Glide { Target = target, From = from, To = to });
+        }
+
+        private void Update()
+        {
+            if (_glides.Count == 0) return;
+            float t = _refreshInterval > 0f ? Mathf.Clamp01((Time.unscaledTime - _refreshTime) / _refreshInterval) : 1f;
+            for (int i = 0; i < _glides.Count; i++)
+            {
+                Glide glide = _glides[i];
+                if (glide.Target != null) glide.Target.position = Vector3.LerpUnclamped(glide.From, glide.To, t);
+            }
+            if (t >= 1f) _glides.Clear();
         }
 
         /// <summary>

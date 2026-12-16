@@ -26,7 +26,7 @@ Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a 
 | Mouse wheel | Zoom |
 | Q, E | Turn the view a quarter turn |
 | R, F or Page Up, Page Down | Floor up, floor down (floors above the selected one are hidden) |
-| Space, 1, 2, 3, 4 | Pause, 1x, 2x, 4x, 8x |
+| Space, 1, 2, 3, 4, 5, 6 | Pause, 1x, 2x, 4x, 8x, 16x, 32x. At 1x a game minute takes half a second |
 | T | Turn the room being placed |
 | Floor tool | Drag out floor first; rooms, corridors, stairs and elevators only go on floor |
 | [ and ], - and = | Floors and cars of the elevator or stairs being placed. The span shortens to the floors that are built |
