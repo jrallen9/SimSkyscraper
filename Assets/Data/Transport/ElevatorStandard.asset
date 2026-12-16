@@ -17,8 +17,8 @@ MonoBehaviour:
     DisplayNameKey: transport.elevator_standard.name
     Kind: 1
     Width: 1
-    MaxFloorsSpanned: 30
-    MaxCars: 4
+    MaxFloorsSpanned: 20
+    MaxCars: 5
     CarCapacity: 20
     FloorsPerTick: 2
     StopTicks: 0.5

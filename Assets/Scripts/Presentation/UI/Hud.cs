@@ -29,6 +29,7 @@ namespace Game.Presentation.UI
         private readonly List<Button> _speedButtons = new List<Button>();
         private readonly int[] _speeds = { 0, 1, 2, 4, 8 };
         private int _selectedRoom, _selectedTransport;
+        private Button _extendButton, _addCarButton;
         private readonly StringBuilder _text = new StringBuilder(512);
         private string _lastStatus = "";
 
@@ -105,6 +106,8 @@ namespace Game.Presentation.UI
             middle.Add(_inspectorPanel);
             _inspector = Text(_inspectorPanel, "");
             _inspector.style.whiteSpace = WhiteSpace.Normal;
+            _extendButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
+            _addCarButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.AddTransportCars(_selectedTransport, 1)); });
 
             VisualElement bottom = Bar(root);
             _status = Text(bottom, "");
@@ -221,7 +224,7 @@ namespace Game.Presentation.UI
                 case ToolKind.Floor: _toolHint.text = "Drag out floor first. Rooms, corridors, stairs and elevators can only go on floor. An upper floor needs floor beneath it. Outer walls follow the edge."; break;
                 case ToolKind.Corridor: _toolHint.text = "Drag out a rectangle of corridor."; break;
                 case ToolKind.Demolish: _toolHint.text = "Drag over what to remove. Bare floor goes only when nothing stands on it or above it."; break;
-                default: _toolHint.text = "Click a room or elevator to inspect it. WASD pans, wheel zooms, Q and E turn, R and F change floor, Space pauses."; break;
+                default: _toolHint.text = "Click an elevator or stairs, then drag the green handle above its top to extend it over built floors. Click a room or elevator to inspect it. WASD pans, wheel zooms, Q and E turn, R and F change floor, Space pauses."; break;
             }
         }
 
@@ -251,6 +254,33 @@ namespace Game.Presentation.UI
             else if (transport != null) DescribeTransport(transport);
             _inspectorPanel.style.display = _text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _inspector.text = _text.ToString();
+            RefreshTransportButtons(sim, room == null ? transport : null);
+        }
+
+        private int ExtendTarget()
+        {
+            TransportState transport = Runner.Sim.FindTransport(_selectedTransport);
+            return transport != null ? transport.TopFloor + 1 : 0;
+        }
+
+        /// <summary>Upgrade buttons for the selected transport: one floor higher, one more car. Greyed out with the reason when refused.</summary>
+        private void RefreshTransportButtons(TowerSim sim, TransportState transport)
+        {
+            bool show = transport != null && !transport.Closing;
+            _extendButton.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            _addCarButton.style.display = show && transport.Def.Kind == TransportKind.Elevator ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show) return;
+            long cost;
+            RejectReason reason = sim.Validate(Command.ExtendTransport(transport.Id, transport.TopFloor + 1), out cost);
+            _extendButton.SetEnabled(reason == RejectReason.None);
+            _extendButton.text = reason == RejectReason.None ? "Extend up one floor  " + cost.ToString("N0")
+                : reason == RejectReason.InvalidSpan ? "At its greatest height"
+                : "Cannot extend: " + PlacementTool.ReasonText(reason);
+            reason = sim.Validate(Command.AddTransportCars(transport.Id, 1), out cost);
+            _addCarButton.SetEnabled(reason == RejectReason.None);
+            _addCarButton.text = reason == RejectReason.None ? "Add a car  " + cost.ToString("N0")
+                : reason == RejectReason.InvalidCarCount ? "Has all " + transport.Def.MaxCars + " cars"
+                : "Cannot add a car: " + PlacementTool.ReasonText(reason);
         }
 
         private void DescribeRoom(TowerSim sim, RoomState room)
@@ -300,7 +330,8 @@ namespace Game.Presentation.UI
         {
             _text.Append(PlacementTool.DisplayName(transport.Def.Id)).Append("  floors ").Append(transport.BottomFloor).Append(" to ").Append(transport.TopFloor).Append('\n');
             if (transport.Closing) _text.Append("Closing: no new riders\n");
-            if (transport.Cars.Count > 0) _text.Append("Cars ").Append(transport.Cars.Count).Append('\n');
+            if (transport.Cars.Count > 0) _text.Append("Cars ").Append(transport.Cars.Count).Append(" of ").Append(transport.Def.MaxCars).Append('\n');
+            if (!transport.Closing) _text.Append("To extend it, drag the green handle above its top floor upward, or use the button.\n");
             int waiting = 0; float worst = 0f; int worstFloor = transport.BottomFloor;
             for (int i = 0; i < transport.Queues.Count; i++)
             {

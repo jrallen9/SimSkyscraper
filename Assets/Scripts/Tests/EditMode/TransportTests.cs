@@ -147,6 +147,61 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ABuiltElevatorCanBeExtendedUpwardAndGivenMoreCars()
+        {
+            RoomState lobby; List<RoomState> offices;
+            TowerSim sim = Shaft(2, 1, out lobby, out offices);
+            TransportState shaft = sim.State.Transports[0];
+            TransportDef def = shaft.Def;
+
+            // Two more floors with an office each, not yet served.
+            for (int f = 3; f <= 4; f++)
+            {
+                TestTower.Do(sim, Command.PlaceCorridor(0, TestTower.CorridorRow, f, TestTower.ElevatorColumn, 1));
+                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, TestTower.RoomRow, f));
+            }
+            RoomState top = TestTower.LastRoom(sim);
+            Assert.IsFalse(top.Reachable);
+
+            long cost;
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.ExtendTransport(shaft.Id, 4)), "No floor under the new shaft cells yet.");
+            for (int f = 3; f <= 4; f++) TestTower.Do(sim, Command.PlaceFloor(TestTower.ElevatorColumn, TestTower.CorridorRow, f, 1, 1));
+            Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, 2)), "Not higher than it is.");
+            Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, def.MaxFloorsSpanned + 1)));
+            Assert.AreEqual(RejectReason.UnknownTarget, sim.Validate(Command.ExtendTransport(999, 4)));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.ExtendTransport(shaft.Id, 4), out cost));
+            Assert.AreEqual(2 * def.BuildCostPerFloor, cost);
+
+            var changed = TestTower.Record<TransportChanged>(sim);
+            long before = sim.State.Economy.Balance;
+            TestTower.Do(sim, Command.ExtendTransport(shaft.Id, 4));
+            Assert.AreEqual(before - cost, sim.State.Economy.Balance);
+            Assert.AreEqual(4, shaft.TopFloor);
+            Assert.AreEqual(10, shaft.Queues.Count, "Two queues for each of five floors.");
+            Assert.AreEqual(4, shaft.QueueAt(4, -1).Floor);
+            Assert.AreEqual(Game.Simulation.Tower.CellKind.Transport, sim.Grid.Kind[sim.Grid.Index(TestTower.ElevatorColumn, TestTower.CorridorRow, 4)]);
+            Assert.AreEqual(4, changed[0].TopFloor);
+            Assert.IsTrue(top.Reachable, "The new top floor is served.");
+
+            Assert.AreEqual(RejectReason.InvalidCarCount, sim.Validate(Command.AddTransportCars(shaft.Id, def.MaxCars)), "One over the limit.");
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.AddTransportCars(shaft.Id, 2), out cost));
+            Assert.AreEqual(2 * def.BuildCostPerCar, cost);
+            TestTower.Do(sim, Command.AddTransportCars(shaft.Id, 2));
+            Assert.AreEqual(3, shaft.CarCount);
+            Assert.AreEqual(3, shaft.Cars.Count);
+            Assert.AreEqual(3, changed[1].CarCount);
+
+            // People ride to the new top floor, and the extended shaft survives a save.
+            TestTower.Occupy(sim, top);
+            Send(sim, lobby, top, 10);
+            for (int i = 0; i < 200; i++) { sim.Tick(); AssertConserved(sim); }
+            Assert.AreEqual(10, top.Present);
+            TowerSim loaded; Game.Simulation.Save.SaveHeader header; string error;
+            Assert.IsTrue(Game.Simulation.Save.SaveCodec.TryLoad(Game.Simulation.Save.SaveCodec.Save(sim, "0.1.0", "t", "t"), sim.Blueprints, out loaded, out header, out error), error);
+            Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
+        }
+
+        [Test]
         public void RemovingTheOnlyElevatorMidTripFailsTheTripsOfEveryoneNotAboard()
         {
             RoomState lobby; List<RoomState> offices;

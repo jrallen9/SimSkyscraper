@@ -29,7 +29,8 @@ Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a 
 | Space, 1, 2, 3, 4 | Pause, 1x, 2x, 4x, 8x |
 | T | Turn the room being placed |
 | Floor tool | Drag out floor first; rooms, corridors, stairs and elevators only go on floor |
-| [ and ], - and = | Floors and cars of the elevator or stairs being placed |
+| [ and ], - and = | Floors and cars of the elevator or stairs being placed. The span shortens to the floors that are built |
+| Select tool, click an elevator or stairs | Shows a green handle above its top floor: drag it up to extend over built floors. The inspector has buttons to extend by one floor and to add a car |
 | O | Wait-time overlay |
 | Esc | Back to the select tool |
 

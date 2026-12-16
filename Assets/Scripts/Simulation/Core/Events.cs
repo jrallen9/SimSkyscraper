@@ -40,6 +40,8 @@ namespace Game.Simulation.Core
         InvalidRotation,
         /// <summary>Rooms, corridors and shafts need floor plate under every cell.</summary>
         NoFloor,
+        /// <summary>The command names a room or transport that does not exist or is being removed.</summary>
+        UnknownTarget,
         InvalidValue,
     }
 
@@ -80,6 +82,8 @@ namespace Game.Simulation.Core
     public struct FloorChanged { public CellRect Rect; public bool Added; }
     public struct TransportPlaced { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
     public struct TransportRemoved { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
+    /// <summary>A built transport was extended or got more cars. The fields are its new extent.</summary>
+    public struct TransportChanged { public int TransportId; public int BottomFloor; public int TopFloor; public int CarCount; }
     /// <summary>The transport stopped taking passengers and will be removed once it is empty.</summary>
     public struct TransportClosing { public int TransportId; }
 

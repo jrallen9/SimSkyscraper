@@ -24,6 +24,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.PlaceCorridor: return ValidateCorridor(sim, c, out cost);
                 case CommandKind.PlaceFloor: return ValidateFloor(sim, c, out cost);
                 case CommandKind.PlaceTransport: return ValidateTransport(sim, c, out cost);
+                case CommandKind.ExtendTransport: return ValidateExtend(sim, c, out cost);
+                case CommandKind.AddTransportCars: return ValidateAddCars(sim, c, out cost);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
                     bool rentable = c.Category == RoomCategory.Residential || c.Category == RoomCategory.Commercial || c.Category == RoomCategory.Workplace;
@@ -41,6 +43,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.PlaceCorridor: ApplyCorridor(sim, c, cost); break;
                 case CommandKind.PlaceFloor: ApplyFloor(sim, c, cost); break;
                 case CommandKind.PlaceTransport: ApplyTransport(sim, c, cost); break;
+                case CommandKind.ExtendTransport: ApplyExtend(sim, c, cost); break;
+                case CommandKind.AddTransportCars: ApplyAddCars(sim, c, cost); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();
                     ValidateDemolish(sim, c, targets);
@@ -266,6 +270,69 @@ namespace Game.Simulation.Tower
             sim.MarkTransportDirty(t);
             sim.Post(LedgerCategory.Construction, -cost);
             sim.Events.Raise(new TransportPlaced { TransportId = t.Id, BlueprintId = def.Id, Column = t.Column, Row = t.Row, BottomFloor = t.BottomFloor, TopFloor = t.TopFloor });
+        }
+
+        // ---- Changing a built transport ----
+
+        private static RejectReason ValidateExtend(TowerSim sim, Command c, out long cost)
+        {
+            cost = 0;
+            TransportState t;
+            if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing) return RejectReason.UnknownTarget;
+            TransportDef def = t.Def;
+            TowerGrid grid = sim.Grid;
+            int top = c.TopFloor;
+            if (top <= t.TopFloor || top - t.BottomFloor > def.MaxFloorsSpanned) return RejectReason.InvalidSpan;
+            if (top > grid.MaxFloor) return RejectReason.OutOfBounds;
+            for (int f = t.TopFloor + 1; f <= top; f++)
+                for (int col = 0; col < def.Width; col++)
+                    if (grid.Kind[grid.Index(t.Column + col, t.Row, f)] != CellKind.Empty) return RejectReason.CellsOccupied;
+            for (int f = t.TopFloor + 1; f <= top; f++)
+                for (int col = 0; col < def.Width; col++)
+                    if (!grid.Plate[grid.Index(t.Column + col, t.Row, f)]) return RejectReason.NoFloor;
+            cost = def.BuildCostPerFloor * (top - t.TopFloor);
+            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+        }
+
+        private static void ApplyExtend(TowerSim sim, Command c, long cost)
+        {
+            TransportState t = sim.TransportsById[c.TargetId];
+            TransportDef def = t.Def;
+            int oldTop = t.TopFloor;
+            t.TopFloor = c.TopFloor;
+            if (def.Kind == TransportKind.Elevator)
+            {
+                // Queues are indexed by floor from the bottom, so new floors append in order.
+                long tick = sim.State.Clock.Tick;
+                float expectWait = ElevatorPlanning.Estimate(def, t.CarCount, t.TopFloor - t.BottomFloor, sim.Balance).ExpectWait;
+                for (int f = oldTop + 1; f <= t.TopFloor; f++)
+                    for (int dir = -1; dir <= 1; dir += 2)
+                        t.Queues.Add(new QueueState { Floor = f, Direction = dir, WaitEma = expectWait, RoutingWait = (int)(expectWait + 0.5f), LastEmaTick = tick, LastBoardTick = tick });
+            }
+            for (int f = oldTop + 1; f <= t.TopFloor; f++)
+                for (int col = 0; col < def.Width; col++) sim.Grid.Set(sim.Grid.Index(t.Column + col, t.Row, f), CellKind.Transport, t.Id);
+            sim.MarkTransportDirty(t);
+            sim.Post(LedgerCategory.Construction, -cost);
+            sim.Events.Raise(new TransportChanged { TransportId = t.Id, BottomFloor = t.BottomFloor, TopFloor = t.TopFloor, CarCount = t.CarCount });
+        }
+
+        private static RejectReason ValidateAddCars(TowerSim sim, Command c, out long cost)
+        {
+            cost = 0;
+            TransportState t;
+            if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing) return RejectReason.UnknownTarget;
+            if (t.Def.Kind != TransportKind.Elevator || c.Cars < 1 || t.CarCount + c.Cars > t.Def.MaxCars) return RejectReason.InvalidCarCount;
+            cost = t.Def.BuildCostPerCar * c.Cars;
+            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+        }
+
+        private static void ApplyAddCars(TowerSim sim, Command c, long cost)
+        {
+            TransportState t = sim.TransportsById[c.TargetId];
+            for (int i = 0; i < c.Cars; i++) t.Cars.Add(new CarState { Position = t.BottomFloor });
+            t.CarCount += c.Cars;
+            sim.Post(LedgerCategory.Construction, -cost);
+            sim.Events.Raise(new TransportChanged { TransportId = t.Id, BottomFloor = t.BottomFloor, TopFloor = t.TopFloor, CarCount = t.CarCount });
         }
 
         /// <summary>True if taking the transport's cells away would leave something above or below it unsupported.</summary>

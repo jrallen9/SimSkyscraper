@@ -100,7 +100,7 @@ namespace Game.Tests
                 new TransportDef
                 {
                     Id = Elevator, DisplayNameKey = "transport.elevator_standard.name", Kind = TransportKind.Elevator,
-                    Width = 1, MaxFloorsSpanned = 30, MaxCars = 4, CarCapacity = 20, FloorsPerTick = 2f, StopTicks = 0.5f,
+                    Width = 1, MaxFloorsSpanned = 20, MaxCars = 5, CarCapacity = 20, FloorsPerTick = 2f, StopTicks = 0.5f,
                     BuildCostBase = 2000000, BuildCostPerFloor = 300000, BuildCostPerCar = 1000000,
                     UpkeepBase = 20000, UpkeepPerFloor = 2000, UpkeepPerCar = 10000,
                 },
