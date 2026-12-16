@@ -151,6 +151,13 @@ namespace Game.Simulation.Core
                 if (cell < 0 || cell >= total || Grid.Kind[cell] != CellKind.Empty) { error = "A corridor cell overlaps another object."; return false; }
                 Grid.Set(cell, CellKind.Corridor, 0);
             }
+            int lastFloorCell = -1;
+            foreach (int cell in State.FloorCells)
+            {
+                if (cell <= lastFloorCell || cell >= total) { error = "The floor plate list is damaged."; return false; }
+                lastFloorCell = cell;
+                Grid.SetPlate(cell, true);
+            }
             foreach (TransportState transport in State.Transports)
             {
                 TransportDef def;
@@ -168,6 +175,13 @@ namespace Game.Simulation.Core
                     }
                 TransportsById[transport.Id] = transport;
                 if (transport.Closing) ClosingTransports++;
+            }
+            // Saves from before floor plate existed: lay plate under everything that was built.
+            for (int cell = 0; cell < total; cell++)
+            {
+                if (Grid.Kind[cell] == CellKind.Empty || Grid.Plate[cell]) continue;
+                Grid.SetPlate(cell, true);
+                State.FloorCells.Insert(~State.FloorCells.BinarySearch(cell), cell);
             }
             foreach (BatchState batch in State.Batches)
             {

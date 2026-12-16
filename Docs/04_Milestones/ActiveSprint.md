@@ -187,9 +187,20 @@ Acceptance:
 
 Context: SystemMap section 2, AntiPatterns A2, A3, A5, A8.
 
+## After sprint 1
+
+**Owner playtest notes.**
+
+- 14 December 2026: camera placement is "good for now" (OD-07).
+- 15 December 2026: a room must be able to take tenants as soon as it is built. Built as hourly move-ins (Formulas section 15).
+- 15 December 2026: people move "very fast" at 1x; "okay for now" (OD-17). Walking was slowed in the first tuning pass.
+- 16 December 2026: floor construction. Floor and outer walls are built first, on the lower floors, before rooms and corridors are filled in; nothing can be placed without floor ([ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md)).
+
+**Done after the sprint.** Floor plate layer with the `PlaceFloor` command, Floor tool, slabs and outer walls on screen; first tuning pass on the M1 constants (Formulas section 15).
+
 ## Not in this sprint (rest of M1)
 
-Tuning pass on the M1 constants; first cel-shaded room as a look test; the one-page playtest handout; the external playtest and its write-up; fixture save for M1.
+Further tuning of the M1 constants once the owner has played the first pass; first cel-shaded room as a look test; the one-page playtest handout; the external playtest and its write-up; fixture save for M1.
 
 ## Definition of done for any task
 

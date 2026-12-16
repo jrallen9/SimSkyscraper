@@ -15,6 +15,7 @@ namespace Game.Presentation.Controllers
         Corridor = 2,
         Transport = 3,
         Demolish = 4,
+        Floor = 5,
     }
 
     /// <summary>
@@ -153,10 +154,12 @@ namespace Game.Presentation.Controllers
                     break;
                 }
 
+                case ToolKind.Floor:
                 case ToolKind.Corridor:
                 case ToolKind.Demolish:
                 {
                     bool demolish = Tool == ToolKind.Demolish;
+                    bool plate = Tool == ToolKind.Floor;
                     if (!_dragging && mouse.leftButton.wasPressedThisFrame && overWorld)
                     {
                         _dragging = true; _dragColumn = column; _dragRow = row; _dragFloor = floor;
@@ -165,9 +168,10 @@ namespace Game.Presentation.Controllers
                     int r0 = _dragging ? Mathf.Min(_dragRow, row) : row;
                     int w = _dragging ? Mathf.Abs(column - _dragColumn) + 1 : 1;
                     int d = _dragging ? Mathf.Abs(row - _dragRow) + 1 : 1;
-                    Command command = demolish ? Command.Demolish(c0, r0, floor, w, d) : Command.PlaceCorridor(c0, r0, floor, w, d);
+                    Command command = demolish ? Command.Demolish(c0, r0, floor, w, d)
+                        : plate ? Command.PlaceFloor(c0, r0, floor, w, d) : Command.PlaceCorridor(c0, r0, floor, w, d);
                     bool valid = Preview(sim, command, c0, r0, floor, w, d, demolish ? WorldSpace.FloorHeight * 0.8f : 0.2f,
-                        demolish ? "Demolish" : "Corridor " + w + " by " + d, demolish);
+                        demolish ? "Demolish" : (plate ? "Floor " : "Corridor ") + w + " by " + d, demolish);
                     if (_dragging && mouse.leftButton.wasReleasedThisFrame)
                     {
                         _dragging = false;
@@ -279,6 +283,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.InvalidSpan: return "it cannot span these floors";
                 case RejectReason.InvalidCarCount: return "wrong number of cars";
                 case RejectReason.InvalidRotation: return "it cannot face that way";
+                case RejectReason.NoFloor: return "build floor here first";
                 default: return reason.ToString();
             }
         }

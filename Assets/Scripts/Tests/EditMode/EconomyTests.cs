@@ -48,7 +48,7 @@ namespace Game.Tests
             var settled = TestTower.Record<DaySettled>(sim);
             for (int i = 0; i < 6 * GameClock.TicksPerDay; i++)
             {
-                if (i == 2000) sim.Enqueue(Command.PlaceCorridor(30, TestTower.CorridorRow, 0, 5, 1)); // a mid-day purchase
+                if (i == 2000) TestTower.Queue(sim, Command.PlaceCorridor(30, TestTower.CorridorRow, 0, 5, 1)); // a mid-day purchase
                 sim.Tick();
             }
             List<LedgerDay> days = sim.State.Economy.LedgerDays;

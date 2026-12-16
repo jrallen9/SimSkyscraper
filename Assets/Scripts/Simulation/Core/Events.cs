@@ -38,6 +38,8 @@ namespace Game.Simulation.Core
         InvalidSpan,
         InvalidCarCount,
         InvalidRotation,
+        /// <summary>Rooms, corridors and shafts need floor plate under every cell.</summary>
+        NoFloor,
         InvalidValue,
     }
 
@@ -74,6 +76,8 @@ namespace Game.Simulation.Core
     public struct RoomPlaced { public int RoomId; public string BlueprintId; public CellRect Rect; public int Rotation; }
     public struct RoomRemoved { public int RoomId; public string BlueprintId; public CellRect Rect; }
     public struct CorridorChanged { public CellRect Rect; public bool Added; }
+    /// <summary>Floor plate was laid in, or bare plate removed from, cells of the rectangle.</summary>
+    public struct FloorChanged { public CellRect Rect; public bool Added; }
     public struct TransportPlaced { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
     public struct TransportRemoved { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
     /// <summary>The transport stopped taking passengers and will be removed once it is empty.</summary>

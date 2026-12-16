@@ -164,6 +164,9 @@ namespace Game.Editor
         private static void BuildForPeople(WorldBootstrap world)
         {
             SimulationRunner runner = world.Runner;
+            // Floor first: nothing can be placed without it. The upper floor is smaller, so both outer walls show.
+            runner.Enqueue(Command.PlaceFloor(0, 0, 0, 28, 12));
+            runner.Enqueue(Command.PlaceFloor(0, 0, 1, 26, 10));
             runner.Enqueue(Command.PlaceRoom("room.lobby", 0, 0, 0));
             for (int floor = 0; floor <= 1; floor++)
             {
@@ -255,6 +258,9 @@ namespace Game.Editor
             // Input must reach the game even if the editor window is not focused.
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            // Floor first: nothing can be placed without it. The upper floor is smaller, so both outer walls show.
+            runner.Enqueue(Command.PlaceFloor(0, 0, 0, 28, 12));
+            runner.Enqueue(Command.PlaceFloor(0, 0, 1, 26, 10));
             runner.Enqueue(Command.PlaceRoom("room.lobby", 0, 0, 0));
             for (int floor = 0; floor <= 1; floor++)
             {

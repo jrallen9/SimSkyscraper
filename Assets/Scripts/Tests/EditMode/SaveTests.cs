@@ -21,7 +21,7 @@ namespace Game.Tests
         {
             if (i == 1200) sim.Enqueue(Command.SetRentSlider(RoomCategory.Residential, 1.4f));
             if (i == 3500) sim.Enqueue(Command.Demolish(TestTower.StairsColumn, TestTower.StairsRow, 1));
-            if (i == 4200) sim.Enqueue(Command.PlaceCorridor(30, TestTower.CorridorRow, 0, 4, 1));
+            if (i == 4200) TestTower.Queue(sim, Command.PlaceCorridor(30, TestTower.CorridorRow, 0, 4, 1));
         }
 
         private static TowerSim Load(string json)
@@ -60,6 +60,33 @@ namespace Game.Tests
         }
 
         [Test]
+        public void BareFloorSurvivesASave()
+        {
+            TowerSim sim = Busy(5);
+            for (int f = 0; f <= 3; f++) TestTower.Do(sim, Command.PlaceFloor(40, 10, f, 6, 6));
+            TowerSim loaded = Load(SaveCodec.Save(sim, "0.1.0", "Floors", "t"));
+            Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
+            Assert.AreEqual(sim.Grid.BuiltCells, loaded.Grid.BuiltCells);
+            Assert.IsTrue(loaded.Grid.Plate[loaded.Grid.Index(45, 15, 3)]);
+            Assert.AreEqual(RejectReason.None, loaded.Validate(Command.PlaceRoom(TestBlueprints.Office, 40, 10, 3)));
+        }
+
+        [Test]
+        public void ASaveFromBeforeFloorsExistedGetsFloorUnderEverythingBuilt()
+        {
+            TowerSim sim = Busy(5);
+            string json = SaveCodec.Save(sim, "0.1.0", "Old", "t");
+            int start = json.IndexOf("\"FloorCells\"");
+            Assert.Greater(start, 0);
+            int end = json.IndexOf(']', start);
+            string old = json.Substring(0, start) + "\"FloorCells\":[" + json.Substring(end);
+            TowerSim loaded = Load(old);
+            Assert.AreEqual(sim.State.Rooms.Count, loaded.State.Rooms.Count);
+            Assert.AreEqual(sim.State.FloorCells.Count, loaded.State.FloorCells.Count);
+            Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
+        }
+
+        [Test]
         public void HeaderCarriesVersionsAndSummary()
         {
             TowerSim sim = Busy(5);
@@ -78,7 +105,7 @@ namespace Game.Tests
         public void PendingCommandsAreSavedAndApplyAfterLoad()
         {
             TowerSim sim = TestTower.NewSim();
-            sim.Enqueue(Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0));
+            TestTower.Queue(sim, Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0));
             TowerSim loaded = Load(SaveCodec.Save(sim, "0.1.0", "", ""));
             Assert.AreEqual(0, loaded.State.Rooms.Count);
             loaded.Tick();

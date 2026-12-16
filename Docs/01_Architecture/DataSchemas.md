@@ -238,6 +238,7 @@ File: gzip of `{ "Header": {…}, "State": {…} }`. `Header` is as in section 2
 | `NextRoomId`, `NextTransportId`, `NextBatchId`, `NextCommandId` | IDs are never reused |
 | `Rooms` | Below |
 | `CorridorCells` | Cell indices of corridor cells; corridors are not rooms |
+| `FloorCells` | Cell indices of cells with floor plate, sorted. Plate lies under rooms, corridors and shafts. A save written before plate existed has none; on load, plate is laid under everything built |
 | `Transports`, `Batches` | Below |
 | `Visits` | People currently inside a food or shop room: `RoomId`, `CohortRoomId`, `Count`, `LeaveTick` |
 | `Economy` | `Balance`, `RentSliders` (one per room category), `LedgerDays` |

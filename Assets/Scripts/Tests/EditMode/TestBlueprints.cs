@@ -34,6 +34,22 @@ namespace Game.Tests
             return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance);
         }
 
+        /// <summary>
+        /// The rich set with the movement numbers the hand-computed routing cases were worked
+        /// with (walking 8 cells a tick, elevator 1 floor a tick, 1 tick a stop, 16 to a car), so
+        /// retuning the shipped numbers does not mean redoing that arithmetic.
+        /// </summary>
+        public static BlueprintDatabase BuildReference()
+        {
+            BalanceDef balance = Balance();
+            balance.StartingBalance = 100000000000L;
+            balance.WalkCellsPerTick = 8f;
+            List<TransportDef> transports = Transports();
+            foreach (TransportDef t in transports)
+                if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
+            return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
+        }
+
         public static List<RoomDef> Rooms()
         {
             var south = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } };
@@ -50,21 +66,21 @@ namespace Game.Tests
                 {
                     Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
                     Width = 4, Depth = 3, Doors = new List<DoorDef>(south),
-                    BuildCost = 2000000, BaseUpkeep = 12000, BaseRent = 60000,
+                    BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12,
                 },
                 new RoomDef
                 {
                     Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
                     Width = 3, Depth = 3, Doors = new List<DoorDef>(south),
-                    BuildCost = 1200000, BaseUpkeep = 6000, BaseRent = 30000,
+                    BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3,
                 },
                 new RoomDef
                 {
                     Id = FoodCounter, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
                     Width = 3, Depth = 2, Doors = new List<DoorDef>(south),
-                    BuildCost = 1500000, BaseUpkeep = 10000, BaseRent = 45000,
+                    BuildCost = 1500000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToFood,
                 },
@@ -84,7 +100,7 @@ namespace Game.Tests
                 new TransportDef
                 {
                     Id = Elevator, DisplayNameKey = "transport.elevator_standard.name", Kind = TransportKind.Elevator,
-                    Width = 1, MaxFloorsSpanned = 30, MaxCars = 4, CarCapacity = 16, FloorsPerTick = 1f, StopTicks = 1f,
+                    Width = 1, MaxFloorsSpanned = 30, MaxCars = 4, CarCapacity = 20, FloorsPerTick = 2f, StopTicks = 0.5f,
                     BuildCostBase = 2000000, BuildCostPerFloor = 300000, BuildCostPerCar = 1000000,
                     UpkeepBase = 20000, UpkeepPerFloor = 2000, UpkeepPerCar = 10000,
                 },
@@ -105,7 +121,7 @@ namespace Game.Tests
                 new CohortArchetypeDef
                 {
                     Id = Resident, Role = CohortRole.Resident, WorkersPerOccupant = 0.6f,
-                    ComfortTripTicks = 20, MaxTripTicks = 60, PatienceTicks = 15,
+                    ComfortTripTicks = 30, MaxTripTicks = 75, PatienceTicks = 15,
                     Schedules = new List<ScheduleCurveDef>
                     {
                         Curve(TripPurpose.ToWork, DayType.WorkDay, 6, 0.15f, 7, 0.45f, 8, 0.5f, 9, 0.3f),
@@ -119,7 +135,7 @@ namespace Game.Tests
                 new CohortArchetypeDef
                 {
                     Id = OfficeWorker, Role = CohortRole.Worker, WorkersPerOccupant = 1f,
-                    ComfortTripTicks = 20, MaxTripTicks = 60, PatienceTicks = 15,
+                    ComfortTripTicks = 30, MaxTripTicks = 75, PatienceTicks = 15,
                     Schedules = new List<ScheduleCurveDef>
                     {
                         Curve(TripPurpose.ToWork, DayType.WorkDay, 7, 0.3f, 8, 0.7f, 9, 0.8f, 10, 0.8f, 11, 0.5f),
@@ -138,12 +154,12 @@ namespace Game.Tests
 
                 BatchMergeTicks = 5, MaxBatchSize = 40, ShopTripScale = 20f, VisitTicks = 30,
 
-                WalkCellsPerTick = 8f, BoardTicksPerPerson = 0.05f, StopsPerRiderFactor = 0.5f,
+                WalkCellsPerTick = 2f, BoardTicksPerPerson = 0.05f, StopsPerRiderFactor = 0.5f,
                 WaitEmaTau = 30f, WaitStaleTicks = 20, GiveUpFactor = 2.5f, QueueOverflowPeople = 60,
 
                 TransferPenalty = 3f, RouteSwitchMargin = 0.15f, RouteRefreshTicks = 15, ExpectedStopsPerFloor = 0.25f,
 
-                SatisfactionCadenceTicks = 60, TripFailWeight = 1f, TripStatsTauDays = 2f, SatTauDown = 1.5f, SatTauUp = 3f,
+                SatisfactionCadenceTicks = 60, TripFailWeight = 2f, TripStatsTauDays = 2f, SatTauDown = 1.5f, SatTauUp = 3f,
                 SatWeightTrip = 3f, SatWeightRent = 1f, SatWeightStaff = 1f, SatWeightCustomer = 2f,
                 MoveOutThreshold = 0.35f, RecoverThreshold = 0.5f, MoveOutGraceDays = 5f, GrievanceRecoveryPerDay = 0.5f,
                 WarningShare = 0.3f, MoveInRatePerDay = 6f, MoveInDesirabilityFloor = 0.2f, NewTenantSatisfaction = 0.6f,
@@ -156,7 +172,7 @@ namespace Game.Tests
 
                 FairRentFloor = 0.6f, FairRentCeiling = 1.4f, RentSliderMin = 0.5f, RentSliderMax = 2f, RentToleranceMax = 1.6f,
 
-                StartingBalance = 60000000, CorridorBuildCost = 20000, CorridorUpkeep = 200,
+                StartingBalance = 60000000, CorridorBuildCost = 20000, CorridorUpkeep = 200, FloorBuildCost = 4000,
                 VacantUpkeepShare = 0.4f, StructuralBase = 100f, StructuralHeightScale = 60f, StructuralExponent = 1.6f,
                 CharterBase = 20000, CharterPerCell = 50f, DebtInterestPerDay = 0.002f, LedgerDetailDays = 30,
             };

@@ -23,8 +23,9 @@ namespace Game.Presentation.Views
             _rows = rows;
             const float thickness = 0.1f;
             if (_ground == null) _ground = WorldSpace.NewBox("Plot ground", transform, Vector3.zero, Vector3.one, GroundColour);
-            // Just under the lowest floor, so floor slabs never fight it for depth.
-            _ground.transform.position = WorldSpace.BoxCentre(0, 0, minFloor, columns, rows, thickness) - new Vector3(0f, thickness + 0.02f, 0f);
+            // Below the underside of a floor plate (0.12 down), so neither a slab nor an outer wall
+            // on the plot edge shares a plane with it and flickers.
+            _ground.transform.position = WorldSpace.BoxCentre(0, 0, minFloor, columns, rows, thickness) - new Vector3(0f, thickness + 0.13f, 0f);
             _ground.transform.localScale = new Vector3(columns * WorldSpace.CellSize, thickness, rows * WorldSpace.CellSize);
             for (int i = 0; i < _border.Length; i++)
                 if (_border[i] == null) _border[i] = WorldSpace.NewBox("Plot border", transform, Vector3.zero, Vector3.one, BorderColour);

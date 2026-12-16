@@ -28,6 +28,7 @@ Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a 
 | R, F or Page Up, Page Down | Floor up, floor down (floors above the selected one are hidden) |
 | Space, 1, 2, 3, 4 | Pause, 1x, 2x, 4x, 8x |
 | T | Turn the room being placed |
+| Floor tool | Drag out floor first; rooms, corridors, stairs and elevators only go on floor |
 | [ and ], - and = | Floors and cars of the elevator or stairs being placed |
 | O | Wait-time overlay |
 | Esc | Back to the select tool |

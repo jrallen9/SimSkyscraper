@@ -8,6 +8,10 @@ namespace Game.Simulation.Tower
     /// <summary>
     /// Validation and application of build commands (ADR003, ADR007). Validate is a pure query,
     /// used both by the command system and by build previews.
+    ///
+    /// Floor first (owner ruling 2026-12-16): rooms, corridors and shafts can only be placed on
+    /// floor plate. Plate is what carries the support rule, so everything else needs no support
+    /// check of its own, and demolishing what stands on plate never removes support.
     /// </summary>
     internal static class BuildRules
     {
@@ -18,6 +22,7 @@ namespace Game.Simulation.Tower
             {
                 case CommandKind.PlaceRoom: return ValidateRoom(sim, c, out cost);
                 case CommandKind.PlaceCorridor: return ValidateCorridor(sim, c, out cost);
+                case CommandKind.PlaceFloor: return ValidateFloor(sim, c, out cost);
                 case CommandKind.PlaceTransport: return ValidateTransport(sim, c, out cost);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
@@ -34,6 +39,7 @@ namespace Game.Simulation.Tower
             {
                 case CommandKind.PlaceRoom: ApplyRoom(sim, c, cost); break;
                 case CommandKind.PlaceCorridor: ApplyCorridor(sim, c, cost); break;
+                case CommandKind.PlaceFloor: ApplyFloor(sim, c, cost); break;
                 case CommandKind.PlaceTransport: ApplyTransport(sim, c, cost); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();
@@ -68,7 +74,7 @@ namespace Game.Simulation.Tower
                     if (grid.Kind[grid.Index(c.Column + col, c.Row + r, c.Floor)] != CellKind.Empty) return RejectReason.CellsOccupied;
             for (int r = 0; r < d; r++)
                 for (int col = 0; col < w; col++)
-                    if (!grid.IsSupported(c.Column + col, c.Row + r, c.Floor)) return RejectReason.Unsupported;
+                    if (!grid.Plate[grid.Index(c.Column + col, c.Row + r, c.Floor)]) return RejectReason.NoFloor;
             cost = def.BuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
@@ -124,18 +130,19 @@ namespace Game.Simulation.Tower
             TowerGrid grid = sim.Grid;
             if (!grid.InBounds(c.Column, c.Row, c.Floor) || !grid.InBounds(c.Column + c.Width - 1, c.Row + c.Depth - 1, c.Floor)) return RejectReason.OutOfBounds;
             int added = 0;
-            bool unsupported = false;
+            bool noFloor = false;
             for (int r = 0; r < c.Depth; r++)
                 for (int col = 0; col < c.Width; col++)
                 {
-                    CellKind kind = grid.Kind[grid.Index(c.Column + col, c.Row + r, c.Floor)];
+                    int index = grid.Index(c.Column + col, c.Row + r, c.Floor);
+                    CellKind kind = grid.Kind[index];
                     if (kind == CellKind.Corridor) continue;
                     if (kind != CellKind.Empty) return RejectReason.CellsOccupied;
-                    if (!grid.IsSupported(c.Column + col, c.Row + r, c.Floor)) unsupported = true;
+                    if (!grid.Plate[index]) noFloor = true;
                     added++;
                 }
             if (added == 0) return RejectReason.CellsOccupied;
-            if (unsupported) return RejectReason.Unsupported;
+            if (noFloor) return RejectReason.NoFloor;
             cost = added * sim.Balance.CorridorBuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
@@ -158,6 +165,46 @@ namespace Game.Simulation.Tower
             sim.Events.Raise(new CorridorChanged { Rect = new CellRect(c.Column, c.Row, c.Floor, c.Width, c.Depth), Added = true });
         }
 
+        // ---- Floor plate ----
+
+        private static RejectReason ValidateFloor(TowerSim sim, Command c, out long cost)
+        {
+            cost = 0;
+            if (c.Width < 1 || c.Depth < 1) return RejectReason.InvalidValue;
+            TowerGrid grid = sim.Grid;
+            if (!grid.InBounds(c.Column, c.Row, c.Floor) || !grid.InBounds(c.Column + c.Width - 1, c.Row + c.Depth - 1, c.Floor)) return RejectReason.OutOfBounds;
+            int added = 0;
+            bool unsupported = false;
+            for (int r = 0; r < c.Depth; r++)
+                for (int col = 0; col < c.Width; col++)
+                {
+                    if (grid.Plate[grid.Index(c.Column + col, c.Row + r, c.Floor)]) continue;
+                    if (!grid.IsSupported(c.Column + col, c.Row + r, c.Floor)) unsupported = true;
+                    added++;
+                }
+            if (added == 0) return RejectReason.CellsOccupied;
+            if (unsupported) return RejectReason.Unsupported;
+            cost = added * sim.Balance.FloorBuildCost;
+            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+        }
+
+        private static void ApplyFloor(TowerSim sim, Command c, long cost)
+        {
+            TowerGrid grid = sim.Grid;
+            List<int> cells = sim.State.FloorCells;
+            for (int r = 0; r < c.Depth; r++)
+                for (int col = 0; col < c.Width; col++)
+                {
+                    int index = grid.Index(c.Column + col, c.Row + r, c.Floor);
+                    if (grid.Plate[index]) continue;
+                    grid.SetPlate(index, true);
+                    cells.Insert(~cells.BinarySearch(index), index);
+                }
+            // Plate is not walkable, so regions and routes are unchanged.
+            sim.Post(LedgerCategory.Construction, -cost);
+            sim.Events.Raise(new FloorChanged { Rect = new CellRect(c.Column, c.Row, c.Floor, c.Width, c.Depth), Added = true });
+        }
+
         // ---- Transports ----
 
         private static RejectReason ValidateTransport(TowerSim sim, Command c, out long cost)
@@ -175,13 +222,10 @@ namespace Game.Simulation.Tower
             for (int f = bottom; f <= top; f++)
                 for (int col = 0; col < def.Width; col++)
                     if (grid.Kind[grid.Index(c.Column + col, c.Row, f)] != CellKind.Empty) return RejectReason.CellsOccupied;
-            // The shaft supports itself; only its end away from the ground needs support.
-            if (bottom > 0 || top < 0)
-            {
-                int end = bottom > 0 ? bottom : top;
+            // The shaft passes through the floor plate of every floor it serves.
+            for (int f = bottom; f <= top; f++)
                 for (int col = 0; col < def.Width; col++)
-                    if (!grid.IsSupported(c.Column + col, c.Row, end)) return RejectReason.Unsupported;
-            }
+                    if (!grid.Plate[grid.Index(c.Column + col, c.Row, f)]) return RejectReason.NoFloor;
             cost = def.BuildCostBase + def.BuildCostPerFloor * (top - bottom + 1) + def.BuildCostPerCar * cars;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
@@ -230,8 +274,9 @@ namespace Game.Simulation.Tower
             TowerGrid grid = sim.Grid;
             for (int col = 0; col < t.Def.Width; col++)
             {
-                if (t.TopFloor >= 0 && t.TopFloor < grid.MaxFloor && grid.Kind[grid.Index(t.Column + col, t.Row, t.TopFloor + 1)] != CellKind.Empty) return true;
-                if (t.BottomFloor <= 0 && t.BottomFloor > grid.MinFloor && grid.Kind[grid.Index(t.Column + col, t.Row, t.BottomFloor - 1)] != CellKind.Empty) return true;
+                // An end that stands on floor plate leaves the plate behind, which still supports.
+                if (t.TopFloor >= 0 && t.TopFloor < grid.MaxFloor && !grid.Plate[grid.Index(t.Column + col, t.Row, t.TopFloor)] && grid.HasStructure(grid.Index(t.Column + col, t.Row, t.TopFloor + 1))) return true;
+                if (t.BottomFloor <= 0 && t.BottomFloor > grid.MinFloor && !grid.Plate[grid.Index(t.Column + col, t.Row, t.BottomFloor)] && grid.HasStructure(grid.Index(t.Column + col, t.Row, t.BottomFloor - 1))) return true;
             }
             return false;
         }
@@ -253,6 +298,8 @@ namespace Game.Simulation.Tower
             public readonly List<RoomState> Rooms = new List<RoomState>();
             public readonly List<TransportState> Transports = new List<TransportState>();
             public readonly List<int> CorridorCells = new List<int>();
+            /// <summary>Bare plate cells. Filled only when the rectangle holds nothing else, so the first demolish clears what stands on a floor and the second takes the floor.</summary>
+            public readonly List<int> FloorCells = new List<int>();
             public CellRect Rect;
         }
 
@@ -269,6 +316,7 @@ namespace Game.Simulation.Tower
                     int index = grid.Index(c.Column + col, c.Row + r, c.Floor);
                     switch (grid.Kind[index])
                     {
+                        case CellKind.Empty: if (grid.Plate[index]) targets.FloorCells.Add(index); break;
                         case CellKind.Corridor: targets.CorridorCells.Add(index); break;
                         case CellKind.Room:
                         case CellKind.WalkableRoom:
@@ -281,9 +329,12 @@ namespace Game.Simulation.Tower
                             break;
                     }
                 }
-            if (targets.Rooms.Count == 0 && targets.Transports.Count == 0 && targets.CorridorCells.Count == 0) return RejectReason.NothingToDemolish;
+            if (targets.Rooms.Count > 0 || targets.Transports.Count > 0 || targets.CorridorCells.Count > 0) targets.FloorCells.Clear();
+            else if (targets.FloorCells.Count == 0) return RejectReason.NothingToDemolish;
 
             // Support: nothing that stays may rest on a cell that goes.
+            foreach (int cell in targets.FloorCells)
+                if (SupportsSomethingKept(sim, cell, targets, true)) return RejectReason.WouldRemoveSupport;
             foreach (int cell in targets.CorridorCells)
                 if (SupportsSomethingKept(sim, cell, targets)) return RejectReason.WouldRemoveSupport;
             foreach (RoomState room in targets.Rooms)
@@ -306,9 +357,10 @@ namespace Game.Simulation.Tower
             return RejectReason.None;
         }
 
-        private static bool SupportsSomethingKept(TowerSim sim, int cell, DemolishTargets targets)
+        private static bool SupportsSomethingKept(TowerSim sim, int cell, DemolishTargets targets, bool removingPlate = false)
         {
             TowerGrid grid = sim.Grid;
+            if (grid.Plate[cell] && !removingPlate) return false; // the plate under it stays and still supports
             int column, row, floor;
             grid.Decompose(cell, out column, out row, out floor);
             if (floor >= 0 && floor < grid.MaxFloor && IsKept(sim, grid.Index(column, row, floor + 1), targets)) return true;
@@ -319,6 +371,7 @@ namespace Game.Simulation.Tower
         private static bool IsKept(TowerSim sim, int cell, DemolishTargets targets)
         {
             TowerGrid grid = sim.Grid;
+            if (grid.Plate[cell]) return true; // the rectangle is on one floor, so plate on another floor always stays
             switch (grid.Kind[cell])
             {
                 case CellKind.Empty: return false;
@@ -330,6 +383,15 @@ namespace Game.Simulation.Tower
 
         private static void ApplyDemolish(TowerSim sim, DemolishTargets targets)
         {
+            if (targets.FloorCells.Count > 0)
+            {
+                foreach (int cell in targets.FloorCells)
+                {
+                    sim.Grid.SetPlate(cell, false);
+                    sim.State.FloorCells.RemoveAt(sim.State.FloorCells.BinarySearch(cell));
+                }
+                sim.Events.Raise(new FloorChanged { Rect = targets.Rect, Added = false });
+            }
             if (targets.CorridorCells.Count > 0)
             {
                 foreach (int cell in targets.CorridorCells)
