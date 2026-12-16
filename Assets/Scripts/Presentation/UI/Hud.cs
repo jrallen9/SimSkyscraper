@@ -214,7 +214,7 @@ namespace Game.Presentation.UI
         {
             switch (Tool.Tool)
             {
-                case ToolKind.Room: _toolHint.text = "Click to place. T turns it."; break;
+                case ToolKind.Room: _toolHint.text = "Click to place. T turns it. The yellow post is the door; the tile in front of it turns cyan when it meets a corridor."; break;
                 case ToolKind.Transport: _toolHint.text = "Spans " + Tool.TransportFloors + " floors up from the selected floor ([ and ]). Cars: " + Tool.TransportCars + " (- and =)."; break;
                 case ToolKind.Corridor: _toolHint.text = "Drag out a rectangle of corridor."; break;
                 case ToolKind.Demolish: _toolHint.text = "Drag over what to remove."; break;

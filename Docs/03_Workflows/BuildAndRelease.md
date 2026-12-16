@@ -32,6 +32,8 @@ Open `Assets/Scenes/World.unity` and press Play. The game starts paused. Pick a 
 | O | Wait-time overlay |
 | Esc | Back to the select tool |
 
+While a build tool is active, a white grid follows the footprint two cells out on the working floor, and a wider blue grid is drawn over the floor below. A room shows a door post on the side it opens to. On the preview the tile in front of the door is cyan when a walkway is already there and yellow when one is still needed.
+
 **Game > Setup > Build World Scene** (`Game.Editor.SceneSetup.Run`) recreates the scene wiring, the HUD panel settings and the render pipeline assets if they are ever lost. **Game > Debug > Play Smoke Test** builds a small tower in play mode and saves a screenshot to `Logs/smoke.png`.
 
 ## Tests without Unity
