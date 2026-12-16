@@ -31,6 +31,8 @@ namespace Game.Presentation.Controllers
             _bottom = WorldSpace.FloorY(minFloor);
             _height = WorldSpace.FloorY(maxFloor + 1) - _bottom;
             // Start on the middle of the plot with the ground near the bottom of the screen.
+            // Start zoomed out far enough to see both edges of the plot.
+            if (Camera != null) Camera.orthographicSize = Mathf.Clamp(_width * 0.54f / Mathf.Max(0.5f, Camera.aspect), MinSize, MaxSize);
             float size = Camera != null ? Camera.orthographicSize : 12f;
             _focus = new Vector2(_width * 0.5f, WorldSpace.FloorY(0) + size * 0.7f);
             Apply();

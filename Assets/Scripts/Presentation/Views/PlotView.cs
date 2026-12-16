@@ -10,8 +10,8 @@ namespace Game.Presentation.Views
     {
         public float BorderWidth = 0.12f;
         /// <summary>How far the ground is drawn below ground level and past the sides of the plot.</summary>
-        public float GroundDepth = 4f;
-        public float GroundOverhang = 40f;
+        public float GroundDepth = 200f;
+        public float GroundOverhang = 300f;
 
         private static readonly Color32 GroundColour = new Color32(118, 132, 120, 255);
         private static readonly Color32 BorderColour = new Color32(255, 150, 40, 255);

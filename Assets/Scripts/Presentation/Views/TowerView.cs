@@ -18,8 +18,10 @@ namespace Game.Presentation.Views
         public int MaxPedestrians = 600;
         /// <summary>Most figures drawn for one walking group. A bigger group still shows as this many.</summary>
         public int MaxFiguresPerGroup = 5;
-        /// <summary>Most people drawn in one waiting line. A longer queue shows as a full line.</summary>
-        public int MaxQueueFigures = 48;
+        /// <summary>People a waiting line holds at normal spacing. A longer queue packs tighter into the same length.</summary>
+        public int QueueLineFullPeople = 48;
+        /// <summary>Most figures drawn for one waiting line.</summary>
+        public int MaxQueueFigures = 160;
         /// <summary>Distance between two people standing in a waiting line, in cells.</summary>
         public float QueueSpacing = 0.25f;
         /// <summary>Wait, in ticks, shown as fully red on the wait overlay.</summary>
@@ -39,7 +41,7 @@ namespace Game.Presentation.Views
         private static readonly Color32 CarFullColour = new Color32(235, 95, 30, 255);
         private static readonly Color32 PersonColour = new Color32(30, 30, 30, 255);
         private static readonly Color32 QueueColour = new Color32(200, 50, 50, 255);
-        private static readonly Color32 DoorColour = new Color32(55, 40, 30, 255);
+        private static readonly Color32 DoorColour = new Color32(176, 136, 92, 255);
         private static readonly Color32 SlabColour = new Color32(96, 108, 124, 255);
         private static readonly Color32 WallColour = new Color32(52, 60, 74, 255);
 
@@ -586,24 +588,49 @@ namespace Game.Presentation.Views
         private void DrawQueues(TransportState transport, int floor)
         {
             QueueState up = transport.QueueAt(floor, 1), down = transport.QueueAt(floor, -1);
-            DrawQueue(up, transport.Column - 0.5f + 0.2f, -1f, floor);
-            DrawQueue(down, transport.Column + transport.Def.Width - 0.5f - 0.2f, 1f, floor);
+            float leftEdge = transport.Column - 0.5f + 0.2f, rightEdge = transport.Column + transport.Def.Width - 0.5f - 0.2f;
+            bool floorLeft = HasPlate(_sim.Grid, transport.Column - 1, transport.Row, floor);
+            bool floorRight = HasPlate(_sim.Grid, transport.Column + transport.Def.Width, transport.Row, floor);
+            if (floorRight && !floorLeft)
+            {
+                // The shaft stands at the left end of the floor: both lines go right, the down line first.
+                float used = DrawQueue(down, rightEdge, 1f, floor);
+                DrawQueue(up, rightEdge + used, 1f, floor);
+            }
+            else if (floorLeft && !floorRight)
+            {
+                // The shaft stands at the right end of the floor: both lines go left, the up line first.
+                float used = DrawQueue(up, leftEdge, -1f, floor);
+                DrawQueue(down, leftEdge - used, -1f, floor);
+            }
+            else
+            {
+                DrawQueue(up, leftEdge, -1f, floor);
+                DrawQueue(down, rightEdge, 1f, floor);
+            }
         }
 
-        /// <summary>Line of figures starting one step from <paramref name="edge"/> and running away from the shaft.</summary>
-        private void DrawQueue(QueueState queue, float edge, float direction, int floor)
+        /// <summary>
+        /// Line of figures starting one step from <paramref name="edge"/> and running away from the shaft.
+        /// Returns the length it took, in cells, with a gap after it, so a second line can follow on the same side.
+        /// </summary>
+        private float DrawQueue(QueueState queue, float edge, float direction, int floor)
         {
             int figures = Mathf.Min(queue.People, MaxQueueFigures);
+            if (figures <= 0) return 0f;
+            // Past the full line, people stand closer together instead of the line stopping.
+            float spacing = figures > QueueLineFullPeople ? QueueSpacing * QueueLineFullPeople / figures : QueueSpacing;
             Color32 colour = queue.Overflowing ? QueueOverflowColour : QueueColour;
             for (int i = 0; i < figures; i++)
             {
                 if (_queueFigures.Count <= _queueFiguresUsed)
                     _queueFigures.Add(WorldSpace.NewBox("Waiting", _moving, Vector3.zero, new Vector3(PersonWidth, PersonHeight, 0.08f), QueueColour));
                 GameObject figure = _queueFigures[_queueFiguresUsed++];
-                figure.transform.position = WorldSpace.LayerCentre(edge + direction * (i + 1) * QueueSpacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
+                figure.transform.position = WorldSpace.LayerCentre(edge + direction * (i + 1) * spacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
                 WorldSpace.SetColour(figure, colour);
                 figure.SetActive(true);
             }
+            return figures * spacing + QueueSpacing * 2f;
         }
 
         private GameObject Pedestrian(int index)
