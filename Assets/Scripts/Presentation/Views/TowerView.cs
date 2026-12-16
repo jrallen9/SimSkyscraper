@@ -224,6 +224,15 @@ namespace Game.Presentation.Views
             }
         }
 
+        /// <summary>The same order of precedence as <see cref="RoomColour"/>, for rooms drawn in the cel look.</summary>
+        private static CelState CelStateOf(RoomState room)
+        {
+            if (!room.Reachable) return CelState.Unreachable;
+            if (room.Occupancy == OccupancyState.Vacant) return CelState.Vacant;
+            if (room.Occupancy == OccupancyState.MovingOut) return CelState.MovingOut;
+            return room.WarningActive ? CelState.Warned : CelState.Occupied;
+        }
+
         private static Color32 RoomColour(RoomState room)
         {
             if (room.Def.Category == RoomCategory.Entrance) return CategoryColour(RoomCategory.Entrance);
@@ -245,7 +254,10 @@ namespace Game.Presentation.Views
             var root = new GameObject("Room " + room.Id + " " + room.BlueprintId);
             root.transform.SetParent(FloorRoot(room.Floor), false);
             _rooms[room.Id] = root;
-            _roomBodies[room.Id] = WorldSpace.NewBox("Body", root.transform, centre, size, RoomColour(room));
+            // A look test: the small office is drawn cel-shaded on the box's front face, the rest stay plain boxes.
+            _roomBodies[room.Id] = room.BlueprintId == CelOffice.BlueprintId
+                ? CelOffice.Create(root.transform, room.Column, room.Floor, room.Width, height, WorldSpace.RoomZ - WorldSpace.RoomDepth * 0.5f, CelStateOf(room))
+                : WorldSpace.NewBox("Body", root.transform, centre, size, RoomColour(room));
 
             // Door markers on the front of the room: where its people step onto the floor.
             for (int i = 0; i < room.Def.Doors.Count; i++)
@@ -272,7 +284,8 @@ namespace Game.Presentation.Views
             GameObject go;
             RoomState room = _sim.FindRoom(id);
             if (room == null || !_roomBodies.TryGetValue(id, out go)) return;
-            WorldSpace.SetColour(go, RoomColour(room));
+            if (room.BlueprintId == CelOffice.BlueprintId) CelOffice.SetState(go, room.Width, ClearHeight - 0.06f, CelStateOf(room));
+            else WorldSpace.SetColour(go, RoomColour(room));
         }
 
         // ---- Floor plate: slab, back wall and end walls, one mesh each per floor, rebuilt when that floor's plate changes ----
