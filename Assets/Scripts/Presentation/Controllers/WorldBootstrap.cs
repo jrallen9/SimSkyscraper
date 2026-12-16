@@ -25,6 +25,7 @@ namespace Game.Presentation.Controllers
         public TowerView View { get; private set; }
         public CameraRig Rig { get; private set; }
         public PlacementTool Tool { get; private set; }
+        public PlotView Plot { get; private set; }
 
         private BlueprintDatabase _blueprints;
 
@@ -58,6 +59,7 @@ namespace Game.Presentation.Controllers
 
             Runner = Child<SimulationRunner>("Simulation");
             View = Child<TowerView>("Tower view");
+            Plot = Child<PlotView>("Plot");
             Rig = Child<CameraRig>("Camera rig");
             Tool = Child<PlacementTool>("Placement tool");
 
@@ -68,6 +70,7 @@ namespace Game.Presentation.Controllers
             Runner.SimChanged += OnSimChanged;
             Runner.Ticked += View.RefreshMoving;
             Rig.FloorChanged += View.SetTopVisibleFloor;
+            Rig.FloorChanged += Plot.SetFloor;
             Runner.SetSim(sim);
             Runner.SetSpeed(0);
 
@@ -101,6 +104,8 @@ namespace Game.Presentation.Controllers
             View.Bind(sim);
             Rig.Configure(sim.Grid.MinFloor, sim.Grid.MaxFloor, sim.Grid.Columns, sim.Grid.Rows);
             View.SetTopVisibleFloor(Rig.SelectedFloor);
+            Plot.Configure(sim.Grid.Columns, sim.Grid.Rows, sim.Grid.MinFloor);
+            Plot.SetFloor(Rig.SelectedFloor);
         }
 
         private static string QuickSavePath { get { return Path.Combine(Application.persistentDataPath, "QuickSave.sav"); } }
