@@ -217,7 +217,7 @@ namespace Game.Presentation.UI
             switch (Tool.Tool)
             {
                 case ToolKind.Room: _toolHint.text = "Click to place. T turns it. The yellow post is the door; the tile in front of it turns cyan when it meets a corridor."; break;
-                case ToolKind.Transport: _toolHint.text = "Spans " + Tool.TransportFloors + " floors up from the selected floor ([ and ]). Cars: " + Tool.TransportCars + " (- and =)."; break;
+                case ToolKind.Transport: _toolHint.text = "Needs floor on every level it serves: build at least two floors first. Reaches up to " + Tool.TransportFloors + " floors from the selected floor ([ and ]), or as high as floor is built. Cars: " + Tool.TransportCars + " (- and =)."; break;
                 case ToolKind.Floor: _toolHint.text = "Drag out floor first. Rooms, corridors, stairs and elevators can only go on floor. An upper floor needs floor beneath it. Outer walls follow the edge."; break;
                 case ToolKind.Corridor: _toolHint.text = "Drag out a rectangle of corridor."; break;
                 case ToolKind.Demolish: _toolHint.text = "Drag over what to remove. Bare floor goes only when nothing stands on it or above it."; break;
