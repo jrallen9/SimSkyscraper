@@ -24,7 +24,7 @@ namespace Game.Presentation.UI
         public TowerView View;
         public WorldBootstrap World;
 
-        private Label _balance, _clock, _demand, _status, _inspector, _toolHint;
+        private Label _balance, _clock, _demand, _visitors, _status, _inspector, _toolHint;
         private VisualElement _inspectorPanel;
         private readonly List<Button> _speedButtons = new List<Button>();
         private readonly int[] _speeds = SimulationRunner.AvailableSpeeds;
@@ -69,6 +69,9 @@ namespace Game.Presentation.UI
             NewButton(top, "Save", () => Flash(World.QuickSave()));
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
             NewButton(top, "Rebuild view", () => View.Rebuild());
+            // Last in the bar: its length changes through the day, and nothing should move when it does.
+            _visitors = Text(top, "");
+            _visitors.style.marginLeft = 10;
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;
@@ -269,7 +272,7 @@ namespace Game.Presentation.UI
                            "  offices " + demand.Workplace.ToString("+0.00;-0.00");
             // Outside visitors, with the parts the day's pool is made from, so the number is never a mystery.
             VisitorState visitors = sim.State.Visitors;
-            _demand.text += "   Visitors inside " + visitors.Inside + ", today " + visitors.EnteredToday + " of about " + visitors.PoolToday.ToString("0") +
+            _visitors.text = "Visitors inside " + visitors.Inside + ", today " + visitors.EnteredToday + " of about " + visitors.PoolToday.ToString("0") +
                             (visitors.ShopKinds == 0 ? " (no open shop)" : visitors.Connections == 0 ? " (no lobby)" :
                              " (" + visitors.Residents + " residents, " + visitors.Workers + " workers, " + visitors.ShopKinds + " kind" + (visitors.ShopKinds == 1 ? "" : "s") + " of shop)") +
                             (visitors.TurnedBackToday > 0 ? ", " + visitors.TurnedBackToday + " turned back" : "");
