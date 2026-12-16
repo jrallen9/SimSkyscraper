@@ -32,6 +32,12 @@ namespace Game.Simulation.Transport
         /// </summary>
         public static void Spawn(TowerSim sim, RoomState cohort, RoomState origin, RoomState destination, TripPurpose purpose, int count, List<RouteLeg> legs)
         {
+            Spawn(sim, cohort.Id, origin, destination, purpose, count, legs);
+        }
+
+        /// <summary>As above, for a cohort id. <see cref="VisitorState.OutsideCohort"/> starts outside visitors, who belong to no room.</summary>
+        public static void Spawn(TowerSim sim, int cohortId, RoomState origin, RoomState destination, TripPurpose purpose, int count, List<RouteLeg> legs)
+        {
             BalanceDef balance = sim.Balance;
             long tick = sim.State.Clock.Tick;
             List<BatchState> batches = sim.State.Batches;
@@ -39,7 +45,7 @@ namespace Game.Simulation.Transport
             {
                 BatchState b = batches[i];
                 if (b.StartedTick < tick - balance.BatchMergeTicks) break;
-                if (b.CohortRoomId != cohort.Id || b.OriginRoomId != origin.Id || b.DestinationRoomId != destination.Id || b.Purpose != purpose) continue;
+                if (b.CohortRoomId != cohortId || b.OriginRoomId != origin.Id || b.DestinationRoomId != destination.Id || b.Purpose != purpose) continue;
                 if (b.Returning || b.NeedsReplan || b.Phase != BatchPhase.Walking || b.LegIndex != 0 || b.Count <= 0 || b.Count >= balance.MaxBatchSize) continue;
                 int join = Math.Min(count, balance.MaxBatchSize - b.Count);
                 b.Count += join;
@@ -53,7 +59,7 @@ namespace Game.Simulation.Transport
                 {
                     Id = sim.State.NextBatchId++,
                     Count = n,
-                    CohortRoomId = cohort.Id,
+                    CohortRoomId = cohortId,
                     OriginRoomId = origin.Id,
                     DestinationRoomId = destination.Id,
                     Purpose = purpose,
@@ -164,7 +170,7 @@ namespace Game.Simulation.Transport
             RoomState room = sim.FindRoom(id);
             if (room != null) return room;
             bool wasVisitRoom = b.Purpose == TripPurpose.ToFood && !b.Returning;
-            if (wasVisitRoom || id == b.CohortRoomId) return null;
+            if (wasVisitRoom || (id == b.CohortRoomId && id != VisitorState.OutsideCohort)) return null;
             RoomState best = null;
             float bestCost = float.PositiveInfinity;
             List<RouteLeg> scratch = Scratch;
@@ -246,26 +252,35 @@ namespace Game.Simulation.Transport
         private static float RemainingCost(TowerSim sim, BatchState b)
         {
             float cost = 0f;
-            int rides = 0;
+            TransportState last = null;
+            int walkSince = 0;
             for (int i = b.LegIndex; i < b.Legs.Count; i++)
             {
                 RouteLeg leg = b.Legs[i];
-                if (leg.Kind == LegKind.Walk) { cost += leg.Ticks; continue; }
+                if (leg.Kind == LegKind.Walk) { cost += leg.Ticks; walkSince += leg.Ticks; continue; }
                 TransportState t = sim.FindTransport(leg.TransportId);
                 if (t == null) return float.PositiveInfinity;
                 cost += sim.Graph.RideCost(t, leg.FromFloor, leg.ToFloor);
-                rides++;
+                // Same rule as the route search: carrying on up a stairwell is not a change of transport.
+                bool stairwell = last != null && walkSince == 0 && last.Def.Kind == TransportKind.Stairs && t.Def.Kind == TransportKind.Stairs;
+                if (last != null && !stairwell) cost += sim.Balance.TransferPenalty;
+                last = t;
+                walkSince = 0;
             }
-            if (rides > 1) cost += sim.Balance.TransferPenalty * (rides - 1);
             return cost;
         }
 
         /// <summary>The trip is abandoned: it is counted and reported as failed, and the people walk back to where they started.</summary>
         public static void GiveUp(TowerSim sim, BatchState b, TripFailReason reason)
         {
-            RoomState cohort = sim.RoomsById[b.CohortRoomId];
-            cohort.TripsFailed += b.Count;
-            sim.Events.Raise(new TripFailed { OriginRoomId = b.OriginRoomId, DestinationRoomId = b.DestinationRoomId, Count = b.Count, Reason = reason });
+            RoomState cohort = sim.CohortRoom(b.CohortRoomId);
+            // Outside visitors who turn back are counted on the visitor tally, not as a tenant's failed trip.
+            if (cohort == null) sim.State.Visitors.TurnedBackToday += b.Count;
+            else
+            {
+                cohort.TripsFailed += b.Count;
+                sim.Events.Raise(new TripFailed { OriginRoomId = b.OriginRoomId, DestinationRoomId = b.DestinationRoomId, Count = b.Count, Reason = reason });
+            }
             RemoveFromQueue(sim, b);
             b.Returning = true;
             Replan(sim, b);
@@ -273,19 +288,20 @@ namespace Game.Simulation.Transport
 
         private static void Arrive(TowerSim sim, BatchState b)
         {
-            RoomState cohort = sim.RoomsById[b.CohortRoomId];
+            RoomState cohort = sim.CohortRoom(b.CohortRoomId);
             RoomState place = sim.FindRoom(b.Returning ? b.OriginRoomId : b.DestinationRoomId);
             if (place == null) { Replan(sim, b); return; }
             long tick = sim.State.Clock.Tick;
             int n = b.Count;
-            if (place.Id == cohort.Id)
+            if (cohort != null && place.Id == cohort.Id)
             {
                 cohort.Present += n;
                 if (cohort.Present > cohort.PeakPresentToday) cohort.PeakPresentToday = cohort.Present;
             }
             else if (place.Def.Category == RoomCategory.Entrance)
             {
-                cohort.Outside += n;
+                if (cohort != null) cohort.Outside += n;
+                else sim.State.Visitors.Inside -= n; // an outside visitor leaves the tower
             }
             else
             {
@@ -299,8 +315,11 @@ namespace Game.Simulation.Transport
                     {
                         if (accepted > 0)
                         {
-                            cohort.TripTicksSum += (tick - b.StartedTick) * accepted;
-                            cohort.TripsCompleted += accepted;
+                            if (cohort != null)
+                            {
+                                cohort.TripTicksSum += (tick - b.StartedTick) * accepted;
+                                cohort.TripsCompleted += accepted;
+                            }
                             StartVisit(sim, place, cohort, accepted);
                         }
                         b.Count = n - accepted;
@@ -310,7 +329,7 @@ namespace Game.Simulation.Transport
                 }
                 StartVisit(sim, place, cohort, accepted);
             }
-            if (!b.Returning)
+            if (!b.Returning && cohort != null)
             {
                 cohort.TripTicksSum += (tick - b.StartedTick) * n;
                 cohort.TripsCompleted += n;
@@ -320,10 +339,11 @@ namespace Game.Simulation.Transport
 
         private static void StartVisit(TowerSim sim, RoomState place, RoomState cohort, int n)
         {
-            sim.State.Visits.Add(new VisitState { RoomId = place.Id, CohortRoomId = cohort.Id, Count = n, LeaveTick = sim.State.Clock.Tick + sim.Balance.VisitTicks });
+            int cohortId = cohort == null ? VisitorState.OutsideCohort : cohort.Id;
+            sim.State.Visits.Add(new VisitState { RoomId = place.Id, CohortRoomId = cohortId, Count = n, LeaveTick = sim.State.Clock.Tick + sim.Balance.VisitTicks });
             place.Visitors += n;
             place.VisitsToday += n;
-            cohort.AtVisit += n;
+            if (cohort != null) cohort.AtVisit += n;
         }
 
         /// <summary>The entrance with the cheapest route to or from a room; null if none connects.</summary>

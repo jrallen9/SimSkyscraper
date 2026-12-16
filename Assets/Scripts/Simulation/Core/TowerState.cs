@@ -26,6 +26,7 @@ namespace Game.Simulation.Core
         /// <summary>Sorted by Id.</summary>
         public List<BatchState> Batches = new List<BatchState>();
         public List<VisitState> Visits = new List<VisitState>();
+        public VisitorState Visitors = new VisitorState();
         public EconomyState Economy = new EconomyState();
         public DemandState Demand = new DemandState();
         public List<Command> PendingCommands = new List<Command>();
@@ -247,6 +248,34 @@ namespace Game.Simulation.Core
         public long QueueEnterTick;
         public bool TriedReroute;
         public bool NeedsReplan;
+    }
+
+    /// <summary>
+    /// People from outside who come in to eat or shop and leave again (Formulas.md section 16).
+    /// They belong to no room: their batches and visits carry <see cref="OutsideCohort"/> as the cohort.
+    /// </summary>
+    public sealed class VisitorState
+    {
+        /// <summary>The cohort id of a batch or visit made by outside visitors.</summary>
+        public const int OutsideCohort = 0;
+
+        /// <summary>Fraction of a visitor carried over between ticks.</summary>
+        public float Accumulator;
+        /// <summary>The day the daily counts below belong to.</summary>
+        public int Day;
+        /// <summary>Visitors in the tower now: walking, riding, queueing or in a shop.</summary>
+        public int Inside;
+        /// <summary>The size of today's pool, as last worked out, and the parts it was made from.</summary>
+        public float PoolToday;
+        public int Residents;
+        public int Workers;
+        public int ShopKinds;
+        public int Connections;
+        public int EnteredToday;
+        public int EnteredYesterday;
+        /// <summary>Visitors who turned back because the shop was full or shut, or the wait too long.</summary>
+        public int TurnedBackToday;
+        public int TurnedBackYesterday;
     }
 
     public struct VisitState

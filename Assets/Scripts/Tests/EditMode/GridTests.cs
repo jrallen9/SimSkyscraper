@@ -89,7 +89,7 @@ namespace Game.Tests
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, 19)), "More than the type can span.");
 
             // A room at each end is in reach once a lobby stands on the ground floor.
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, 31, 0, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, 27, 0, 0));
             TestTower.Do(sim, Command.PlaceFloor(26, 0, -1, 4, 1));
             TestTower.Do(sim, Command.PlaceFloor(26, 0, -2, 4, 1));
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 26, 0, -2));

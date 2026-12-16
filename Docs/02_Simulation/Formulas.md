@@ -131,11 +131,24 @@ legCost(elevator)  = WaitEma[floor, dir] + travelTicks + StopTicks * expectedSto
 routeCost          = sum(legCost) + TransferPenalty * (verticalLegs - 1)
 ```
 
+Changing from one transport to another costs `TransferPenalty`. Carrying on from one flight of stairs to the next where they share a landing (a stairwell) is not a change and costs nothing.
+
+**Stairs before elevators (owner request, 16 December 2026).** A route is chosen in this order:
+
+1. Stairs alone, if the destination can be reached with no more than `MaxStairFlights` flights. One flight is one floor. This wins even when an elevator would be quicker.
+2. Otherwise the cheapest route that climbs no more than `MaxStairFlights` flights in all. Stairs may carry people to or from an elevator.
+3. Otherwise, so that a tower with no elevator still works, the cheapest route of any kind.
+
+The owner's wording also had people prefer stairs "except when destination is over 3 floors away and over 10 tiles away", counting a flight as one tile. Under rule 1 a stairs route never covers more than 3 floors, so that exception cannot arise and is not coded; if long walks to a far stairwell turn out to look wrong in play, a walking limit on rule 1 is the place to add it.
+
+**Elevators and the lobby (owner request, 16 December 2026).** An elevator lets people on and off at the ground floor only where its shaft stands in an entrance room (a lobby). Every other stop is open. An elevator that reaches the ground outside a lobby still serves its other floors, for people who get to it by stairs or another elevator.
+
 A batch with a cached route switches only if `newCost < oldCost * (1 - RouteSwitchMargin)`.
 
 | Constant | Start | Unit |
 |---|---|---|
 | `TransferPenalty` | 3 | ticks |
+| `MaxStairFlights` | 3 | flights; 0 turns the stairs rules off |
 | `RouteSwitchMargin` | 0.15 | |
 | `RouteRefreshTicks` | 15 | ticks |
 
@@ -566,3 +579,33 @@ After the pass, same tower: one shaft with two cars fails about 760 trips a day 
 **Batches.** Trips with the same origin, destination and purpose that start within `BatchMergeTicks = 5` merge, up to `MaxBatchSize = 40`. A queue past `QueueOverflowPeople = 60` raises an overflow event. `PatienceTicks` is per transport blueprint; `GiveUpFactor = 2.5`.
 
 **Known from a 30-day run of the scripted 20-floor tower (before the hourly move-in change).** People are conserved and no value leaves its range. The single elevator bank is far too small: about 1,500 trips a work day time out in the queue. Daily income is about 59,400 against 17,000 of costs, so the tower is comfortably profitable with no effort. Invariant 7 (no snowball) is not tested yet. Both are for the M1 tuning pass.
+
+## 16. Outside visitors (owner request, 16 December 2026)
+
+People from outside the tower who come in to eat or shop and leave again. They belong to no room. Each hour the size of the day's pool is worked out from the tower as it stands:
+
+```
+people      = VisitorBasePerDay
+            + residents * VisitorsPerResident[dayType]
+            + workers   * VisitorsPerWorker[dayType]
+variety     = 1 + VisitorVarietyBonus    * (kindsOfShopOpen - 1)
+connections = 1 + VisitorConnectionBonus * (entrances - 1)
+pool        = people * variety * connections        (0 with no open shop or no entrance)
+arrivals per tick = pool * VisitorHourlyShare[hour] / TicksPerHour
+```
+
+`residents` and `workers` are the people of occupied residential and workplace rooms. A kind of shop counts when at least one room of that blueprint is occupied and reachable. Arrivals go through the fractional accumulator of section 1. Each arrival picks an entrance and a shop by the destination rule of section 1, is limited by the entrance's `ThroughputPerTick` and the shop's free `VisitorCapacity`, walks and rides like anyone else under the rules of section 3, stays `VisitTicks`, and walks out by the nearest entrance. When no shop has room, at most 4 arrivals are held over; the rest do not come. A visitor who finds the shop full or shut, or waits `GiveUpFactor * VisitorPatienceTicks` in a queue, turns back and is counted in `TurnedBackToday`, not as a tenant's failed trip. Visits by outsiders count toward a shop's `VisitsToday` exactly as tenants' visits do.
+
+People conservation covers them: the visitors inside equal the visitors in batches plus the visitors in shops, checked by the same test as the cohorts.
+
+| Constant | Start | Unit |
+|---|---|---|
+| `VisitorBasePerDay` | 12 | people a day |
+| `VisitorsPerResidentWorkDay` / `RestDay` | 0.05 / 0.25 | visitors a day per resident |
+| `VisitorsPerWorkerWorkDay` / `RestDay` | 0.06 / 0.01 | visitors a day per worker |
+| `VisitorVarietyBonus` | 0.35 | per extra kind of shop |
+| `VisitorConnectionBonus` | 0.25 | per extra entrance |
+| `VisitorHourlyShare` | 11h 0.10, 12h 0.22, 13h 0.18, 14h 0.06, 17h 0.08, 18h 0.16, 19h 0.14, 20h 0.06 | share of the pool; sums to 1 |
+| `VisitorPatienceTicks` | 40 | ticks |
+
+None of these is tuned. The rest-day values already make family and friends outnumber office guests at weekends; the owner has said this is to be refined later (separate weekend and lunch curves, guests who go to a flat or an office instead of a shop). External connections are entrances only until transit exists.

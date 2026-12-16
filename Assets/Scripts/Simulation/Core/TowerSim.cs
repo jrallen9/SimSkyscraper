@@ -71,6 +71,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new ClockSystem());
             Scheduler.Add(_topologySystem);
             Scheduler.Add(new TripGenerationSystem());
+            Scheduler.Add(new VisitorSystem());
             Scheduler.Add(new TransportSystem());
             Scheduler.Add(new RoutingSystem(), Balance.RouteRefreshTicks);
             Scheduler.Add(new VisitSystem());
@@ -171,7 +172,7 @@ namespace Game.Simulation.Core
                 if (Grid.Kind[cell] != CellKind.Empty && !Grid.Plate[cell]) { error = "The save is damaged: something stands on no floor."; return false; }
             foreach (BatchState batch in State.Batches)
             {
-                if (!RoomsById.ContainsKey(batch.CohortRoomId)) { error = "A trip batch refers to a missing room."; return false; }
+                if (batch.CohortRoomId != VisitorState.OutsideCohort && !RoomsById.ContainsKey(batch.CohortRoomId)) { error = "A trip batch refers to a missing room."; return false; }
                 BatchesById[batch.Id] = batch;
             }
             TopologySystem.RebuildAll(this);
@@ -341,6 +342,12 @@ namespace Game.Simulation.Core
             State.Economy.Balance += amount;
         }
 
+        /// <summary>The room a batch or visit belongs to; null for outside visitors, who belong to none.</summary>
+        internal RoomState CohortRoom(int cohortRoomId)
+        {
+            return cohortRoomId == VisitorState.OutsideCohort ? null : RoomsById[cohortRoomId];
+        }
+
         internal void AddBatch(BatchState batch)
         {
             State.Batches.Add(batch);
@@ -371,6 +378,13 @@ namespace Game.Simulation.Core
                 atVisit[v.CohortRoomId] = n + v.Count;
                 visitors.TryGetValue(v.RoomId, out n);
                 visitors[v.RoomId] = n + v.Count;
+            }
+            {
+                int walking, visiting;
+                inBatches.TryGetValue(VisitorState.OutsideCohort, out walking);
+                atVisit.TryGetValue(VisitorState.OutsideCohort, out visiting);
+                if (State.Visitors.Inside != walking + visiting)
+                { problem = "Outside visitors: " + State.Visitors.Inside + " inside but " + walking + " in batches + " + visiting + " visiting"; return false; }
             }
             foreach (RoomState r in State.Rooms)
             {

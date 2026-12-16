@@ -170,6 +170,21 @@ namespace Game.Simulation.Blueprints
         public float ShopTripScale;
         public int VisitTicks;
 
+        // 16. Outside visitors
+        /// <summary>Visitors a day that one entrance and one kind of shop draw with nobody living or working in the tower.</summary>
+        public float VisitorBasePerDay;
+        public float VisitorsPerResidentWorkDay;
+        public float VisitorsPerResidentRestDay;
+        public float VisitorsPerWorkerWorkDay;
+        public float VisitorsPerWorkerRestDay;
+        /// <summary>Share added to the pool by each kind of shop after the first.</summary>
+        public float VisitorVarietyBonus;
+        /// <summary>Share added to the pool by each entrance after the first.</summary>
+        public float VisitorConnectionBonus;
+        /// <summary>Share of the day's pool that arrives in each hour. Sums to 1.</summary>
+        public float[] VisitorHourlyShare = new float[24];
+        public int VisitorPatienceTicks;
+
         // 2. Transport
         public float WalkCellsPerTick;
         public float BoardTicksPerPerson;
@@ -181,6 +196,8 @@ namespace Game.Simulation.Blueprints
 
         // 3. Routing
         public float TransferPenalty;
+        /// <summary>People take stairs alone when that needs no more flights than this, and never plan more than this many flights when an elevator can do the rest. 0 turns the rule off.</summary>
+        public int MaxStairFlights;
         public float RouteSwitchMargin;
         public int RouteRefreshTicks;
         public float ExpectedStopsPerFloor;

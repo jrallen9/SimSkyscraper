@@ -70,6 +70,14 @@ namespace Game.Tests
             foreach (var field in ReflectionCache.Fields(typeof(BalanceDef)))
             {
                 object value = field.GetValue(balance);
+                var shares = value as float[];
+                if (shares != null)
+                {
+                    float sum = 0f;
+                    foreach (float share in shares) sum += share;
+                    Assert.AreEqual(1f, sum, 1e-4f, "BalanceDef." + field.Name + " must add up to 1.");
+                    continue;
+                }
                 Assert.AreNotEqual(0.0, Convert.ToDouble(value), "BalanceDef." + field.Name + " is zero.");
             }
         }

@@ -236,9 +236,10 @@ namespace Game.Tests
         public void RemovingAnElevatorMidTripReroutesToTheStairs()
         {
             RoomState lobby; List<RoomState> offices;
-            TowerSim sim = Shaft(3, 1, out lobby, out offices);
-            TestTower.Stairwell(sim, TestTower.StairsColumn, 0, 3);
-            RoomState office = offices[3];
+            // Four floors up is one flight more than people climb by choice, so they start with the elevator.
+            TowerSim sim = Shaft(4, 1, out lobby, out offices);
+            TestTower.Stairwell(sim, TestTower.StairsColumn, 0, 4);
+            RoomState office = offices[4];
             var failed = TestTower.Record<TripFailed>(sim);
             Send(sim, lobby, office, 30);
             bool queued = false;
@@ -259,7 +260,7 @@ namespace Game.Tests
             Assert.IsTrue(sawClimbers, "The people left waiting took the stairs.");
             foreach (TripFailed f in failed) Assert.Fail("Trip failed: " + f.Reason + " x" + f.Count + " from " + f.OriginRoomId + " to " + f.DestinationRoomId);
             Assert.AreEqual(30, office.Present);
-            Assert.AreEqual(3, sim.State.Transports.Count, "The elevator is gone; the three flights of stairs remain.");
+            Assert.AreEqual(4, sim.State.Transports.Count, "The elevator is gone; the four flights of stairs remain.");
         }
 
         [Test]

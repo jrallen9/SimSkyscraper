@@ -240,7 +240,8 @@ File: gzip of `{ "Header": {…}, "State": {…} }`. `Header` is as in section 2
 | `Rooms` | Below |
 | `FloorCells` | Cell indices of cells with floor plate, sorted. Plate lies under rooms and shafts and is what people walk on. A save in which something stands on no plate is refused as damaged |
 | `Transports`, `Batches` | Below |
-| `Visits` | People currently inside a food or shop room: `RoomId`, `CohortRoomId`, `Count`, `LeaveTick` |
+| `Visits` | People currently inside a food or shop room: `RoomId`, `CohortRoomId`, `Count`, `LeaveTick`. `CohortRoomId` 0 means outside visitors, on a batch too |
+| `Visitors` | Outside visitors (Formulas.md section 16): `Accumulator`, `Day`, `Inside`, `PoolToday` and the parts it was made from (`Residents`, `Workers`, `ShopKinds`, `Connections`), `EnteredToday`, `EnteredYesterday`, `TurnedBackToday`, `TurnedBackYesterday` |
 | `Economy` | `Balance`, `RentSliders` (one per room category), `LedgerDays` |
 | `Demand` | `Residential`, `Commercial`, `Workplace` |
 | `PendingCommands` | Commands queued but not yet applied |

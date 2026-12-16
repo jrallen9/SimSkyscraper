@@ -21,6 +21,39 @@ MonoBehaviour:
     MaxBatchSize: 40
     ShopTripScale: 20
     VisitTicks: 30
+    VisitorBasePerDay: 12
+    VisitorsPerResidentWorkDay: 0.05
+    VisitorsPerResidentRestDay: 0.25
+    VisitorsPerWorkerWorkDay: 0.06
+    VisitorsPerWorkerRestDay: 0.01
+    VisitorVarietyBonus: 0.35
+    VisitorConnectionBonus: 0.25
+    VisitorHourlyShare:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0.1
+    - 0.22
+    - 0.18
+    - 0.06
+    - 0
+    - 0
+    - 0.08
+    - 0.16
+    - 0.14
+    - 0.06
+    - 0
+    - 0
+    - 0
+    VisitorPatienceTicks: 40
     WalkCellsPerTick: 2
     BoardTicksPerPerson: 0.05
     StopsPerRiderFactor: 0.5
@@ -29,6 +62,7 @@ MonoBehaviour:
     GiveUpFactor: 2.5
     QueueOverflowPeople: 60
     TransferPenalty: 3
+    MaxStairFlights: 3
     RouteSwitchMargin: 0.15
     RouteRefreshTicks: 15
     ExpectedStopsPerFloor: 0.25
