@@ -338,7 +338,7 @@ namespace Game.Presentation.UI
                     Text = PlacementTool.DisplayName(transport.Def.Id) + ": " +
                            (oneLanding ? worst.People + " waiting on floor " + worst.Floor
                                        : waiting + " waiting across " + landings + " landings, most on floor " + worst.Floor) +
-                           ", about " + worst.WaitEma.ToString("0") + " min. Add cars or another shaft.",
+                           (worst.WaitEma >= 1f ? ", about " + worst.WaitEma.ToString("0") + " min" : "") + ". Add cars or another shaft.",
                 });
             }
 
