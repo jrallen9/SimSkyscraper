@@ -79,7 +79,7 @@ Selling GPL software is allowed, but the licence requires offering source to rec
 - B. Keep GPL-2.0 on purpose as an open-source commercial game, and vet every dependency for compatibility.
 - C. Split: open-source the code under a chosen licence, keep art and data proprietary.
 
-**Status.** The owner has asked for a proprietary licence; pull request 1 replaces the GPL text with an all-rights-reserved licence. This entry closes as option A when that pull request merges.
+**Status. Decided: option A.** The owner asked for a proprietary licence; pull request 1 replaced the GPL text with an all-rights-reserved licence and is merged.
 
 **Recommendation: A, unless open source is an intended goal,** in which case take C to a lawyer. The licence should be settled before outside contributors or third-party code enter the repo, because changing it later needs every contributor's agreement.
 
