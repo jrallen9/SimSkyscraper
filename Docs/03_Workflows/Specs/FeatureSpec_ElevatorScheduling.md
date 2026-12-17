@@ -8,11 +8,11 @@
 
 ## 1. Player-facing summary
 
-A new elevator runs itself. A player who wants more opens the elevator's **Schedule** panel and takes control: which floor idle cars wait on, how the bank behaves in each hour of the day, and how it answers calls. Later, a second elevator type lets a tall tower be split into low, mid and high banks fed by express shuttles to sky lobbies. Every setting changes something the player can watch: where idle cars sit, which line empties first, how full the cars leave.
+A new elevator runs itself, well enough for a small tower. A player who wants more opens the elevator's **Schedule** panel and takes control car by car: which floor each idle car waits on, what it gives priority to in each hour of the day, and how it answers calls, for a small rise in upkeep. A tower grows in blocks of 15 floors, each opened by a sky lobby, up to 130 floors, with express elevators as the trunk once researched. Every setting changes something the player can watch: where idle cars sit, which line empties first, how full the cars leave.
 
 ## 2. Pillar check
 
-Pillar 1, vertical transport is the game. The owner's ruling is that the default must need no attention and the depth must be optional. The side-on view exists so the player can see queues; this feature gives them levers whose effect shows up in those queues.
+Pillar 1, vertical transport is the game. The owner's ruling is that the default needs no attention but is only barely adequate, and that managing elevators by hand is rewarded. The side-on view exists so the player can see queues; this feature gives them levers whose effect shows up in those queues.
 
 ## 3. Behaviour
 
