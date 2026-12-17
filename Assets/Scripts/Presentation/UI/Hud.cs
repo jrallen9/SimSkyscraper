@@ -72,6 +72,16 @@ namespace Game.Presentation.UI
             NewButton(top, "Budget", () => ToggleBudget());
             NewButton(top, "Test towers", () => _sampleMenu.style.display = _sampleMenu.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
             NewButton(top, "Rebuild view", () => View.Rebuild());
+            // Quit: light red with a cross. The first click arms it, a second within a few seconds quits,
+            // so a stray click cannot throw away an unsaved tower.
+            _quitButton = NewButton(top, QuitSymbol, QuitClicked);
+            _quitButton.tooltip = "Quit the game";
+            _quitButton.style.backgroundColor = QuitColour;
+            _quitButton.style.color = new Color(0.25f, 0.05f, 0.05f);
+            _quitButton.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _quitButton.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _quitButton.style.fontSize = 15;
+            _quitButton.style.minWidth = 30;
             // Last in the bar: its length changes through the day, and nothing should move when it does.
             _visitors = Text(top, "");
             _visitors.style.marginLeft = 10;
@@ -190,6 +200,28 @@ namespace Game.Presentation.UI
             return bar;
         }
 
+        private const string QuitSymbol = "\u00D7";
+        private const float QuitConfirmSeconds = 4f;
+        private static readonly Color QuitColour = new Color(0.96f, 0.62f, 0.62f);
+        private Button _quitButton;
+        private float _quitArmedUntil;
+
+        private void QuitClicked()
+        {
+            if (Time.unscaledTime > _quitArmedUntil)
+            {
+                _quitArmedUntil = Time.unscaledTime + QuitConfirmSeconds;
+                _quitButton.text = QuitSymbol + " Quit? Click again";
+                Flash("Click the red button again to quit. Unsaved changes will be lost.");
+                return;
+            }
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         private static Label Text(VisualElement parent, string text)
         {
             var label = new Label(text);
@@ -228,6 +260,12 @@ namespace Game.Presentation.UI
             }
             Tool.PointerInWorld = inWorld;
             Rig.PointerInWorld = inWorld;
+
+            if (_quitButton != null && _quitArmedUntil > 0f && Time.unscaledTime > _quitArmedUntil)
+            {
+                _quitArmedUntil = 0f;
+                _quitButton.text = QuitSymbol;
+            }
 
             Keyboard keys = Keyboard.current;
             if (keys != null)
