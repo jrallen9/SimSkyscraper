@@ -343,6 +343,30 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>How long the people of a batch will wait in a queue before they look for another way.</summary>
+        /// <summary>The traffic mode a car is in this hour: two-way on Automatic, otherwise what its plan for today says.</summary>
+        public TrafficMode CarMode(CarState car)
+        {
+            if (!car.Scheduled) return TrafficMode.TwoWay;
+            int[] plan = CurrentDayType == DayType.RestDay ? car.RestDayPlan : car.WorkDayPlan;
+            return (TrafficMode)plan[GameClock.Hour(State.Clock.Tick)];
+        }
+
+        /// <summary>A shaft's daily upkeep before any surcharge (Formulas.md section 10).</summary>
+        public long ShaftUpkeep(TransportState t)
+        {
+            return t.Def.UpkeepBase + t.Def.UpkeepPerFloor * (t.TopFloor - t.BottomFloor + 1) + t.Def.UpkeepPerCar * t.CarCount;
+        }
+
+        /// <summary>The daily surcharge for a shaft's cars that are off Automatic: a share of its upkeep per car, up to a cap.</summary>
+        public long ScheduleSurcharge(TransportState t)
+        {
+            int scheduled = 0;
+            for (int i = 0; i < t.Cars.Count; i++) if (t.Cars[i].Scheduled) scheduled++;
+            if (scheduled == 0) return 0;
+            float share = Math.Min(Balance.ScheduledUpkeepShareMax, Balance.ScheduledCarUpkeepShare * scheduled);
+            return SimMath.RoundMoney((double)ShaftUpkeep(t) * share);
+        }
+
         public int PatienceOf(BatchState batch)
         {
             RoomState cohort = CohortRoom(batch.CohortRoomId);

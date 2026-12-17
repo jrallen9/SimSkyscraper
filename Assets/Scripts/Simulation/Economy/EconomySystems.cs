@@ -85,7 +85,7 @@ namespace Game.Simulation.Economy
         {
             BalanceDef balance = sim.Balance;
             EconomyState economy = sim.State.Economy;
-            long rent = 0, upkeep = 0, transportUpkeep = 0;
+            long rent = 0, upkeep = 0, transportUpkeep = 0, surcharge = 0;
             List<RoomState> rooms = sim.State.Rooms;
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -100,7 +100,8 @@ namespace Game.Simulation.Economy
             for (int i = 0; i < transports.Count; i++)
             {
                 TransportState t = transports[i];
-                transportUpkeep += t.Def.UpkeepBase + t.Def.UpkeepPerFloor * (t.TopFloor - t.BottomFloor + 1) + t.Def.UpkeepPerCar * t.CarCount;
+                transportUpkeep += sim.ShaftUpkeep(t);
+                surcharge += sim.ScheduleSurcharge(t);
             }
             int cells = sim.Grid.BuiltCells;
             double height = Math.Pow(sim.Grid.TopBuiltFloor / (double)balance.StructuralHeightScale, balance.StructuralExponent);
@@ -110,6 +111,7 @@ namespace Game.Simulation.Economy
             sim.Post(LedgerCategory.Rent, rent);
             sim.Post(LedgerCategory.Upkeep, -upkeep);
             sim.Post(LedgerCategory.TransportUpkeep, -transportUpkeep);
+            if (surcharge != 0) sim.Post(LedgerCategory.ScheduleSurcharge, -surcharge);
             sim.Post(LedgerCategory.StructuralUpkeep, -structural);
             sim.Post(LedgerCategory.CharterFee, -charter);
             long interest = 0;
@@ -122,7 +124,7 @@ namespace Game.Simulation.Economy
             {
                 Day = sim.CurrentDay,
                 Income = rent,
-                Expense = upkeep + transportUpkeep + structural + charter + interest,
+                Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest,
                 Balance = economy.Balance,
             });
         }

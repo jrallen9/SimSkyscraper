@@ -175,6 +175,16 @@ namespace Game.Simulation.Blueprints
         public float ShopTripScale;
         public int VisitTicks;
 
+        // 18. Elevator schedules (OD-18)
+        /// <summary>Share of a shaft's daily upkeep added for each car that is off Automatic.</summary>
+        public float ScheduledCarUpkeepShare;
+        /// <summary>The most the surcharge can add to one shaft's daily upkeep, as a share of it.</summary>
+        public float ScheduledUpkeepShareMax;
+        /// <summary>An up-peak car leaves the entry floor once it is this full.</summary>
+        public float UpPeakLoadShare;
+        /// <summary>An up-peak car that is not yet that full holds its doors this long at the entry floor.</summary>
+        public int UpPeakDwellTicks;
+
         // 17. Each tenant's own hours
         /// <summary>A tenant's day runs up to this many ticks earlier or later than the schedule curves say.</summary>
         public int ScheduleScatterTicks;

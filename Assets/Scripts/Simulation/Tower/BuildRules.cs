@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
@@ -28,6 +29,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.ExtendTransport: return ValidateExtend(sim, c, out cost);
                 case CommandKind.AddTransportCars: return ValidateAddCars(sim, c, out cost);
                 case CommandKind.SetCarSchedule: return ValidateCarSchedule(sim, c);
+                case CommandKind.SetCarPlan: return ValidateCarPlan(sim, c);
+                case CommandKind.CopyCarSchedule: return ValidateCopySchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
                     bool rentable = c.Category == RoomCategory.Residential || c.Category == RoomCategory.Commercial || c.Category == RoomCategory.Workplace;
@@ -47,6 +50,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.ExtendTransport: ApplyExtend(sim, c, cost); break;
                 case CommandKind.AddTransportCars: ApplyAddCars(sim, c, cost); break;
                 case CommandKind.SetCarSchedule: ApplyCarSchedule(sim, c); break;
+                case CommandKind.SetCarPlan: ApplyCarPlan(sim, c); break;
+                case CommandKind.CopyCarSchedule: ApplyCopySchedule(sim, c); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();
                     ValidateDemolish(sim, c, targets);
@@ -423,6 +428,46 @@ namespace Game.Simulation.Tower
             car.HasWaitingFloor = c.Scheduled && c.HasWaitingFloor;
             car.WaitingFloor = car.HasWaitingFloor ? c.Floor : 0;
             sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = car.Scheduled, HasWaitingFloor = car.HasWaitingFloor, WaitingFloor = car.WaitingFloor });
+        }
+
+        private static RejectReason ValidateCarPlan(TowerSim sim, Command c)
+        {
+            TransportState t;
+            if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing || t.Def.Kind != TransportKind.Elevator) return RejectReason.UnknownTarget;
+            if (c.CarIndex < 0 || c.CarIndex >= t.Cars.Count) return RejectReason.InvalidValue;
+            if (c.FromHour < 0 || c.ToHour > 23 || c.FromHour > c.ToHour) return RejectReason.InvalidValue;
+            if (c.Mode < TrafficMode.TwoWay || c.Mode > TrafficMode.Random) return RejectReason.InvalidValue;
+            return RejectReason.None;
+        }
+
+        private static void ApplyCarPlan(TowerSim sim, Command c)
+        {
+            TransportState t = sim.TransportsById[c.TargetId];
+            CarState car = t.Cars[c.CarIndex];
+            car.Scheduled = true;
+            int[] plan = c.RestDay ? car.RestDayPlan : car.WorkDayPlan;
+            for (int h = c.FromHour; h <= c.ToHour; h++) plan[h] = (int)c.Mode;
+            sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = true, HasWaitingFloor = car.HasWaitingFloor, WaitingFloor = car.WaitingFloor });
+        }
+
+        private static RejectReason ValidateCopySchedule(TowerSim sim, Command c)
+        {
+            TransportState t;
+            if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing || t.Def.Kind != TransportKind.Elevator) return RejectReason.UnknownTarget;
+            if (c.CarIndex < 0 || c.CarIndex >= t.Cars.Count || c.SourceCarIndex < 0 || c.SourceCarIndex >= t.Cars.Count || c.CarIndex == c.SourceCarIndex) return RejectReason.InvalidValue;
+            return RejectReason.None;
+        }
+
+        private static void ApplyCopySchedule(TowerSim sim, Command c)
+        {
+            TransportState t = sim.TransportsById[c.TargetId];
+            CarState from = t.Cars[c.SourceCarIndex], to = t.Cars[c.CarIndex];
+            to.Scheduled = from.Scheduled;
+            to.HasWaitingFloor = from.HasWaitingFloor;
+            to.WaitingFloor = from.WaitingFloor;
+            Array.Copy(from.WorkDayPlan, to.WorkDayPlan, 24);
+            Array.Copy(from.RestDayPlan, to.RestDayPlan, 24);
+            sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = to.Scheduled, HasWaitingFloor = to.HasWaitingFloor, WaitingFloor = to.WaitingFloor });
         }
 
         internal static void RemoveTransport(TowerSim sim, TransportState t)

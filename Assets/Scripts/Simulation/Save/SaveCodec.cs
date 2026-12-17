@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 3;
+        public const int CurrentFormatVersion = 4;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -102,7 +102,26 @@ namespace Game.Simulation.Save
                 {
                     if (state.Economy.RentSliders.Length != 4) { error = "The save has a damaged economy section."; return false; }
                     foreach (LedgerDay day in state.Economy.LedgerDays)
-                        if (day == null || day.Amounts.Length != (int)LedgerCategory.Count) { error = "The save has a damaged ledger."; return false; }
+                    {
+                        if (day == null || day.Amounts.Length > (int)LedgerCategory.Count || day.Amounts.Length < 7) { error = "The save has a damaged ledger."; return false; }
+                        // Ledger lines added since the save was made start at nothing.
+                        if (day.Amounts.Length < (int)LedgerCategory.Count) Array.Resize(ref day.Amounts, (int)LedgerCategory.Count);
+                    }
+                    if (state.Transports != null)
+                        foreach (TransportState t in state.Transports)
+                        {
+                            if (t == null) continue;
+                            if (t.RidersFromEntry.Length != 24 || t.RidersToEntry.Length != 24 || t.RidersBetween.Length != 24 ||
+                                t.RidersFromEntryYesterday.Length != 24 || t.RidersToEntryYesterday.Length != 24 || t.RidersBetweenYesterday.Length != 24)
+                            { error = "The save has a damaged elevator record."; return false; }
+                            foreach (CarState car in t.Cars)
+                            {
+                                if (car == null || car.WorkDayPlan.Length != 24 || car.RestDayPlan.Length != 24) { error = "The save has a damaged elevator schedule."; return false; }
+                                for (int h = 0; h < 24; h++)
+                                    if (car.WorkDayPlan[h] < 0 || car.WorkDayPlan[h] > (int)TrafficMode.Random || car.RestDayPlan[h] < 0 || car.RestDayPlan[h] > (int)TrafficMode.Random)
+                                    { error = "The save has a damaged elevator schedule."; return false; }
+                            }
+                        }
                 }
                 return TowerSim.TryFromState(blueprints, state, out sim, out error);
             }
@@ -123,12 +142,13 @@ namespace Game.Simulation.Save
         /// The migration chain: one step per format version, each upgrading the parsed JSON to the
         /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
         /// has one row per floor and no corridors, so those towers cannot be carried over.
-        /// Format 2 to 3 (elevator schedules) needs no rewriting: the car fields a format 2 save
-        /// predates keep their defaults, which put every car on Automatic with no waiting floor.
+        /// Formats 2 and 3 to 4 (elevator schedules, then hourly plans and the surcharge ledger
+        /// line) need no rewriting: the fields an older save predates keep their defaults, which put
+        /// every car on Automatic with a two-way plan, and the ledger gets its new line on loading.
         /// </summary>
         private static bool Migrate(JsonNode root, int fromVersion)
         {
-            return fromVersion == 2 || fromVersion == CurrentFormatVersion;
+            return fromVersion >= 2 && fromVersion <= CurrentFormatVersion;
         }
 
         // ---- Files ----

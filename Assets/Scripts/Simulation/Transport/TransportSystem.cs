@@ -13,6 +13,8 @@ namespace Game.Simulation.Transport
     internal sealed class TransportSystem : ISimSystem
     {
         private const float AtFloorEpsilon = 0.0001f;
+        /// <summary>Larger than any shaft is tall: puts a peak mode's own calls ahead of every other call when cars choose.</summary>
+        private const int PeakBias = 100000;
 
         public string Name { get { return "Transport"; } }
 
@@ -20,7 +22,7 @@ namespace Game.Simulation.Transport
         {
             List<BatchState> batches = sim.State.Batches;
             List<TransportState> transports = sim.State.Transports;
-            if (batches.Count == 0 && sim.ClosingTransports == 0 && !AnyCarOffItsWaitingFloor(transports))
+            if (batches.Count == 0 && sim.ClosingTransports == 0 && !AnyCarOffItsWaitingFloor(sim, transports))
             {
                 // Idle cars with nobody waiting have nothing to do.
                 return;
@@ -80,28 +82,93 @@ namespace Game.Simulation.Transport
         }
 
         /// <summary>
-        /// The floor a car with no call should go to wait at, or null to stay put. A waiting floor
-        /// the shaft no longer reaches is ignored, so the car stays where it stopped.
+        /// The floor a car with no call should go to wait at, or null to stay put. Up-peak cars
+        /// wait at the entry floor; cars on random each take their own stretch of the shaft; the
+        /// rest use their waiting floor. A waiting floor the shaft no longer reaches is ignored.
         /// </summary>
-        private static int? WaitingFloorOf(TransportState t, CarState car)
+        private static int? IdleFloorOf(TowerSim sim, TransportState t, CarState car, int carIndex)
         {
-            if (!car.Scheduled || !car.HasWaitingFloor || t.Closing) return null;
-            if (car.WaitingFloor < t.BottomFloor || car.WaitingFloor > t.TopFloor) return null;
+            if (!car.Scheduled || t.Closing) return null;
+            TrafficMode mode = sim.CarMode(car);
+            if (mode == TrafficMode.UpPeak) return t.EntryFloor;
+            if (mode == TrafficMode.Random)
+            {
+                int group = 0, place = 0;
+                for (int i = 0; i < t.Cars.Count; i++)
+                {
+                    CarState other = t.Cars[i];
+                    if (!other.Scheduled || sim.CarMode(other) != TrafficMode.Random) continue;
+                    if (i < carIndex) place++;
+                    group++;
+                }
+                return t.BottomFloor + (t.TopFloor - t.BottomFloor) * (2 * place + 1) / (2 * group);
+            }
+            if (!car.HasWaitingFloor || car.WaitingFloor < t.BottomFloor || car.WaitingFloor > t.TopFloor) return null;
             return car.WaitingFloor;
         }
 
-        private static bool AnyCarOffItsWaitingFloor(List<TransportState> transports)
+        private static bool AnyCarOffItsWaitingFloor(TowerSim sim, List<TransportState> transports)
         {
             for (int i = 0; i < transports.Count; i++)
             {
                 TransportState t = transports[i];
                 for (int c = 0; c < t.Cars.Count; c++)
                 {
-                    int? wait = WaitingFloorOf(t, t.Cars[c]);
+                    int? wait = IdleFloorOf(sim, t, t.Cars[c], c);
                     if (wait.HasValue && Math.Abs(t.Cars[c].Position - wait.Value) > AtFloorEpsilon) return true;
                 }
             }
             return false;
+        }
+
+        /// <summary>A call the mode does not favour: for up-peak any call away from the entry floor, for down-peak any call that does not head for it.</summary>
+        private static bool IsSideCall(TrafficMode mode, TransportState t, int floor, int direction)
+        {
+            int entry = t.EntryFloor;
+            if (mode == TrafficMode.UpPeak) return floor != entry;
+            if (mode == TrafficMode.DownPeak) return floor == entry || direction != (floor > entry ? -1 : 1);
+            return false;
+        }
+
+        /// <summary>Whether another car of this shaft in the same mode is already on its way to a side call. Each group spares one car for those.</summary>
+        private static bool GroupHasCarOnSideCall(TowerSim sim, TransportState t, int carIndex, TrafficMode mode)
+        {
+            for (int i = 0; i < t.Cars.Count; i++)
+            {
+                CarState other = t.Cars[i];
+                if (i == carIndex || !other.Scheduled || !other.HasTarget || sim.CarMode(other) != mode) continue;
+                if (IsSideCall(mode, t, other.TargetFloor, other.TargetDirection)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>People at the head of this queue have waited half as long as it takes them to give up: every mode answers such a call first.</summary>
+        private static bool Overdue(TowerSim sim, QueueState q)
+        {
+            if (q.Entries.Count == 0) return false;
+            QueueEntry head = q.Entries[0];
+            return sim.State.Clock.Tick - head.EnqueuedTick >= sim.Balance.GiveUpFactor * sim.PatienceOf(sim.BatchesById[head.BatchId]) / 2f;
+        }
+
+        private static void CountRiders(TowerSim sim, TransportState t, int fromFloor, int toFloor, int people)
+        {
+            int day = sim.CurrentDay;
+            if (t.StatsDay != day)
+            {
+                bool next = t.StatsDay == day - 1;
+                for (int h = 0; h < 24; h++)
+                {
+                    t.RidersFromEntryYesterday[h] = next ? t.RidersFromEntry[h] : 0;
+                    t.RidersToEntryYesterday[h] = next ? t.RidersToEntry[h] : 0;
+                    t.RidersBetweenYesterday[h] = next ? t.RidersBetween[h] : 0;
+                    t.RidersFromEntry[h] = 0; t.RidersToEntry[h] = 0; t.RidersBetween[h] = 0;
+                }
+                t.StatsDay = day;
+            }
+            int hour = GameClock.Hour(sim.State.Clock.Tick), entry = t.EntryFloor;
+            if (fromFloor == entry) t.RidersFromEntry[hour] += people;
+            else if (toFloor == entry) t.RidersToEntry[hour] += people;
+            else t.RidersBetween[hour] += people;
         }
 
         private static void RecordBoarding(TowerSim sim, QueueState q, long enqueuedTick)
@@ -267,6 +334,7 @@ namespace Game.Simulation.Transport
             }
 
             // Board.
+            bool arrivedEmpty = car.RiderCount == 0;
             int boarders = 0;
             int direction = BoardDirection(sim, t, car, carIndex, floor);
             bool atEnd = direction > 0 ? floor >= t.TopFloor : floor <= t.BottomFloor;
@@ -288,6 +356,7 @@ namespace Game.Simulation.Transport
                     rider.Phase = BatchPhase.Riding;
                     car.Riders.Add(rider.Id);
                     car.RiderCount += take;
+                    CountRiders(sim, t, floor, rider.Legs[rider.LegIndex].ToFloor, take);
                     RecordBoarding(sim, q, entry.EnqueuedTick);
                 }
                 if (q.ClaimCar == carIndex) q.ClaimCar = -1;
@@ -304,6 +373,14 @@ namespace Game.Simulation.Transport
             }
             if (car.RiderCount == 0 && !car.HasTarget) car.Direction = 0;
             car.StopTicksLeft = t.Def.StopTicks + boarders * sim.Balance.BoardTicksPerPerson;
+            // Up-peak: a car that is not yet well filled holds its doors a little at the entry floor.
+            if (boarders > 0 && floor == t.EntryFloor && car.Scheduled && sim.CarMode(car) == TrafficMode.UpPeak)
+            {
+                long tick = sim.State.Clock.Tick;
+                if (arrivedEmpty) car.DwellUntilTick = tick + sim.Balance.UpPeakDwellTicks;
+                if (car.RiderCount < sim.Balance.UpPeakLoadShare * t.Def.CarCapacity && tick < car.DwellUntilTick)
+                    car.StopTicksLeft = Math.Max(car.StopTicksLeft, car.DwellUntilTick - tick);
+            }
         }
 
         /// <summary>
@@ -322,11 +399,27 @@ namespace Game.Simulation.Transport
             {
                 QueueState best = null;
                 int bestDistance = int.MaxValue;
+                // Automatic and two-way: the nearest call. A peak mode favours its own calls and
+                // spares one car of its group for the others, unless a call is overdue.
+                TrafficMode mode = sim.CarMode(car);
+                bool peak = mode == TrafficMode.UpPeak || mode == TrafficMode.DownPeak;
+                bool sideTaken = peak && GroupHasCarOnSideCall(sim, t, carIndex, mode);
+                int entryFloor = t.EntryFloor;
                 for (int i = 0; i < t.Queues.Count; i++)
                 {
                     QueueState q = t.Queues[i];
                     if (q.People <= 0 || q.ClaimCar >= 0) continue;
                     int distance = Math.Abs(q.Floor - floor);
+                    if (peak)
+                    {
+                        bool overdue = Overdue(sim, q);
+                        if (IsSideCall(mode, t, q.Floor, q.Direction))
+                        {
+                            if (sideTaken && !overdue) continue;
+                            if (overdue) distance -= 2 * PeakBias;
+                        }
+                        else distance = mode == TrafficMode.DownPeak ? -PeakBias - Math.Abs(q.Floor - entryFloor) : -PeakBias + distance;
+                    }
                     if (distance < bestDistance) { bestDistance = distance; best = q; }
                 }
                 if (best != null)
@@ -340,7 +433,7 @@ namespace Game.Simulation.Transport
             if (!car.HasTarget)
             {
                 // No call: a scheduled car heads for its waiting floor and answers calls it meets on the way.
-                int? wait = WaitingFloorOf(t, car);
+                int? wait = IdleFloorOf(sim, t, car, carIndex);
                 car.Direction = !wait.HasValue || wait.Value == floor ? 0 : (wait.Value > floor ? 1 : -1);
                 return;
             }
