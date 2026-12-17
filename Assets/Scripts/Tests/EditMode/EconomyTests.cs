@@ -223,9 +223,10 @@ namespace Game.Tests
                 }
             }
             Assert.AreEqual(6, seen.Count, "All six interiors turn up.");
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Apartment, 20, 0, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 20, 0, 0));
             TestTower.Occupy(sim, TestTower.LastRoom(sim));
-            Assert.AreEqual(0, TestTower.LastRoom(sim).Interior, "A blueprint with no styles has none.");
+            Assert.IsTrue(TestTower.LastRoom(sim).Interior >= 1 && TestTower.LastRoom(sim).Interior <= 4, "A food counter has four.");
+            Assert.AreEqual(0, sim.State.Rooms[0].Interior, "The lobby has no tenant and no styles.");
         }
 
         [Test]

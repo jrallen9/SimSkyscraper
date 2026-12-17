@@ -75,7 +75,7 @@ namespace Game.Tests
                     Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
-                    CohortArchetypeId = Resident, OccupantCapacity = 3,
+                    CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
                 },
                 new RoomDef
                 {
@@ -83,7 +83,7 @@ namespace Game.Tests
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
-                    VisitPurpose = TripPurpose.ToFood,
+                    VisitPurpose = TripPurpose.ToFood, InteriorStyles = 4,
                 },
             };
         }
