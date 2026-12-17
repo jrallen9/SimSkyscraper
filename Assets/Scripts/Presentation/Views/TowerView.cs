@@ -187,6 +187,7 @@ namespace Game.Presentation.Views
             _rooms.Clear();
             _roomBodies.Clear();
             _celRooms.Clear();
+            _celCheckedTick = long.MinValue / 2;
             _transports.Clear();
             _glides.Clear();
             _batchDrawn.Clear();
@@ -246,11 +247,10 @@ namespace Game.Presentation.Views
             return CategoryColour(room.Def.Category);
         }
 
-        private static Mesh CelMesh(RoomState room)
+        private Mesh CelMesh(RoomState room)
         {
-            // A food counter is lit while it has customers, the others while their own people are in.
-            bool someoneIn = room.Def.VisitorCapacity > 0 ? room.Visitors > 0 : room.Present > 0;
-            return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), someoneIn, room.Width, ClearHeight - 0.06f);
+            // One rule for the lights, kept by the simulation: who is in, who is awake, a shop's opening hours.
+            return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), _sim.IsLit(room), room.Width, ClearHeight - 0.06f);
         }
 
         private void AddRoom(RoomState room)
@@ -307,10 +307,16 @@ namespace Game.Presentation.Views
             else WorldSpace.SetColour(go, RoomColour(room));
         }
 
-        /// <summary>People come and go and tenants change without a room event, so this looks at every cel room after each step.</summary>
+        /// <summary>People come and go and the clock moves lights (a home at bedtime, a shop at closing) without any room event, so every cel room is looked at every few ticks.</summary>
+        private const int CelCheckTicks = 5;
+        private long _celCheckedTick = long.MinValue / 2;
+
         private void RefreshCelRooms()
         {
             if (_celRooms.Count == 0) return;
+            long now = _sim.State.Clock.Tick;
+            if (now >= _celCheckedTick && now - _celCheckedTick < CelCheckTicks) return;
+            _celCheckedTick = now;
             List<RoomState> rooms = _sim.State.Rooms;
             for (int i = 0; i < rooms.Count; i++)
             {

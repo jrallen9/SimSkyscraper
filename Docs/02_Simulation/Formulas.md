@@ -609,3 +609,32 @@ People conservation covers them: the visitors inside equal the visitors in batch
 | `VisitorPatienceTicks` | 40 | ticks |
 
 None of these is tuned. The rest-day values already make family and friends outnumber office guests at weekends; the owner has said this is to be refined later (separate weekend and lunch curves, guests who go to a flat or an office instead of a shop). External connections are entrances only until transit exists.
+
+## 17. Each tenant's own hours (owner request, 17 December 2026)
+
+So that a tower's lights come on and go off at scattered times and not as one block.
+
+```
+ScheduleOffset = a fixed pick at move-in, evenly spread over -ScheduleScatterTicks .. +ScheduleScatterTicks
+roomHour       = hour of (tick - ScheduleOffset)
+```
+
+A cohort's schedule curves (section 1) are read at `roomHour`, so one office starts and ends its day up to an hour earlier than the clock and another up to an hour later: opening and closing are spread over 2 hours around each rush. The same shift applies to homes and shops.
+
+Lights (`TowerSim.IsLit`, colour shading only for now):
+
+| Room | Lit when |
+|---|---|
+| Workplace | anyone is in it |
+| Home | someone is in it and `roomHour` is outside `SleepStartHour`..`SleepEndHour` |
+| Shop | it has a tenant and `roomHour` is within the blueprint's `OpenHour`..`CloseHour`, or it has customers |
+| No tenant | never |
+
+| Constant | Start | Unit |
+|---|---|---|
+| `ScheduleScatterTicks` | 60 | ticks (minutes) each way |
+| `SleepStartHour`, `SleepEndHour` | 23, 6 | hour |
+| Food counter `OpenHour`, `CloseHour` | 10, 22 | hour |
+
+Opening hours only set the lights so far. A shop still serves anyone who arrives outside them; turning customers away at a closed shop is a later change. Spreading the rush over 2 hours also lowers the peak load on elevators a little; the elevator lesson test still passes.
+

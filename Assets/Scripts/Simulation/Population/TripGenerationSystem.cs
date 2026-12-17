@@ -29,14 +29,14 @@ namespace Game.Simulation.Population
             }
             for (int i = 0; i < sim.Entrances.Count; i++) sim.Entrances[i].ThroughputLeft = sim.Entrances[i].Def.ThroughputPerTick;
 
-            long tick = sim.State.Clock.Tick;
-            int hour = GameClock.Hour(tick);
             DayType dayType = sim.CurrentDayType;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
                 CohortArchetypeDef cohort = room.Cohort;
                 if (cohort == null || room.Occupancy == OccupancyState.Vacant) continue;
+                // Each tenant keeps its own hours: its curves are read a little earlier or later than the clock.
+                int hour = sim.RoomHour(room);
                 if (room.Occupancy == OccupancyState.MovingOut)
                 {
                     if (room.Present > 0) Emit(sim, room, TripPurpose.MoveOut, room.Present);
@@ -382,11 +382,22 @@ namespace Game.Simulation.Population
             return pick;
         }
 
+        /// <summary>Evenly spread over minus to plus ScheduleScatterTicks, by the same kind of fixed scramble as the interior.</summary>
+        private static int PickScheduleOffset(TowerSim sim, RoomState room)
+        {
+            int scatter = sim.Balance.ScheduleScatterTicks;
+            if (scatter <= 0) return 0;
+            ulong x = (ulong)room.Id * 0xD6E8FEB86659FD93UL ^ ((ulong)sim.State.Clock.Tick + 0x51UL) * 0x9E3779B97F4A7C15UL;
+            x ^= x >> 29; x *= 0xC2B2AE3D27D4EB4FUL; x ^= x >> 32;
+            return (int)(x % (ulong)(2 * scatter + 1)) - scatter;
+        }
+
         internal static void MoveIn(TowerSim sim, RoomState room)
         {
             room.MoveInProgress = 0f;
             room.Occupancy = OccupancyState.Occupied;
             room.Interior = PickInterior(sim, room);
+            room.ScheduleOffset = PickScheduleOffset(sim, room);
             room.OccupantCount = room.Cohort != null ? room.Def.OccupantCapacity : 0;
             room.Outside = room.OccupantCount;
             room.Present = 0;

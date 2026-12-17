@@ -342,6 +342,35 @@ namespace Game.Simulation.Core
             State.Economy.Balance += amount;
         }
 
+        /// <summary>The hour of the day by this room's own clock: the tower's clock shifted by the tenant's offset.</summary>
+        public int RoomHour(RoomState room)
+        {
+            long tick = State.Clock.Tick - room.ScheduleOffset;
+            return GameClock.Hour(tick < 0 ? tick + GameClock.TicksPerDay : tick);
+        }
+
+        private static bool HourWithin(int hour, int from, int to)
+        {
+            return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
+        }
+
+        /// <summary>
+        /// Whether a room's lights are on. An office is lit while anyone is in it. A home is lit while
+        /// someone is in and awake. A shop is lit during its opening hours and whenever it has customers.
+        /// A room with no tenant is dark.
+        /// </summary>
+        public bool IsLit(RoomState room)
+        {
+            if (room.Occupancy == OccupancyState.Vacant) return false;
+            RoomDef def = room.Def;
+            int hour = RoomHour(room);
+            if (def.VisitorCapacity > 0)
+                return room.Visitors > 0 || (room.Occupancy == OccupancyState.Occupied && def.OpenHour != def.CloseHour && HourWithin(hour, def.OpenHour, def.CloseHour));
+            if (room.Present <= 0) return false;
+            if (def.Category == RoomCategory.Residential) return !HourWithin(hour, Balance.SleepStartHour, Balance.SleepEndHour);
+            return true;
+        }
+
         /// <summary>Whether a transport lets people on and off at a floor. An elevator opens on the ground floor only inside a lobby.</summary>
         public bool TransportOpensAt(TransportState transport, int floor)
         {

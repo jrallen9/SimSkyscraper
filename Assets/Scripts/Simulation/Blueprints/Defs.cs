@@ -81,6 +81,9 @@ namespace Game.Simulation.Blueprints
         public int MaxWidth;
         /// <summary>How many interiors a tenant of this room may bring. One is picked at each move-in. 0 or 1: every tenant looks the same.</summary>
         public int InteriorStyles;
+        /// <summary>Hours a shop keeps its lights on, before each tenant's own shift. Both 0: the room keeps no hours.</summary>
+        public int OpenHour;
+        public int CloseHour;
         public int MinWidth;
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;
@@ -171,6 +174,13 @@ namespace Game.Simulation.Blueprints
         public int MaxBatchSize;
         public float ShopTripScale;
         public int VisitTicks;
+
+        // 17. Each tenant's own hours
+        /// <summary>A tenant's day runs up to this many ticks earlier or later than the schedule curves say.</summary>
+        public int ScheduleScatterTicks;
+        /// <summary>Residents at home are asleep, lights off, between these hours (shifted by the tenant's own offset).</summary>
+        public int SleepStartHour;
+        public int SleepEndHour;
 
         // 16. Outside visitors
         /// <summary>Visitors a day that one entrance and one kind of shop draw with nobody living or working in the tower.</summary>

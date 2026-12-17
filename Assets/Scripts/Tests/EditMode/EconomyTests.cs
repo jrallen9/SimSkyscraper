@@ -230,6 +230,74 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TenantsKeepTheirOwnHoursSoLightsGoOnAndOffAtScatteredTimes()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildScripted(sim, 8, 3);
+            TestTower.OccupyAll(sim);
+            int scatter = sim.Balance.ScheduleScatterTicks;
+            var offsets = new HashSet<int>();
+            foreach (RoomState r in sim.State.Rooms)
+            {
+                if (r.Occupancy != OccupancyState.Occupied) continue;
+                Assert.IsTrue(r.ScheduleOffset >= -scatter && r.ScheduleOffset <= scatter, "Offset " + r.ScheduleOffset);
+                offsets.Add(r.ScheduleOffset);
+            }
+            Assert.Greater(offsets.Count, 20, "The offsets are spread, not a few values.");
+
+            // Watch one work day: when does each office go dark for the evening, each home for the night, each shop shut?
+            var officeDark = new Dictionary<int, long>();
+            var homeDark = new Dictionary<int, long>();
+            var shopDark = new Dictionary<int, long>();
+            var wasLit = new Dictionary<int, bool>();
+            bool anyOfficeLit = false, anyHomeLit = false, anyShopLit = false;
+            for (int i = 0; i < GameClock.TicksPerDay + 4 * GameClock.TicksPerHour; i++)
+            {
+                sim.Tick();
+                long tick = sim.State.Clock.Tick;
+                bool evening = GameClock.Hour(tick) >= 15 || GameClock.Day(tick) > 0;
+                foreach (RoomState r in sim.State.Rooms)
+                {
+                    bool lit = sim.IsLit(r), before;
+                    wasLit.TryGetValue(r.Id, out before);
+                    wasLit[r.Id] = lit;
+                    if (lit)
+                    {
+                        if (r.Def.Category == RoomCategory.Workplace) anyOfficeLit = true;
+                        else if (r.Def.Category == RoomCategory.Residential) anyHomeLit = true;
+                        else if (r.Def.VisitorCapacity > 0) anyShopLit = true;
+                    }
+                    if (!evening || !before || lit) continue;
+                    if (r.Def.Category == RoomCategory.Workplace) officeDark[r.Id] = tick;
+                    else if (r.Def.Category == RoomCategory.Residential) homeDark[r.Id] = tick;
+                    else if (r.Def.VisitorCapacity > 0) shopDark[r.Id] = tick;
+                }
+            }
+            Assert.IsTrue(anyOfficeLit && anyHomeLit && anyShopLit);
+            Assert.Greater(Spread(officeDark), 45, "Offices close over a stretch of the evening, not in the same few minutes.");
+            Assert.LessOrEqual(Spread(officeDark), 4 * GameClock.TicksPerHour);
+            Assert.Greater(Spread(homeDark), 45, "Homes go dark at different bedtimes.");
+            Assert.Greater(Median(shopDark), Median(officeDark), "Shops close later than offices.");
+            Assert.Greater(Median(homeDark), Median(officeDark), "Homes go dark later than offices.");
+        }
+
+        private static long Spread(Dictionary<int, long> ticks)
+        {
+            Assert.Greater(ticks.Count, 1);
+            long min = long.MaxValue, max = long.MinValue;
+            foreach (long t in ticks.Values) { if (t < min) min = t; if (t > max) max = t; }
+            return max - min;
+        }
+
+        private static long Median(Dictionary<int, long> ticks)
+        {
+            Assert.Greater(ticks.Count, 0);
+            var list = new List<long>(ticks.Values);
+            list.Sort();
+            return list[list.Count / 2];
+        }
+
+        [Test]
         public void ARoomWithNoRouteToAnEntranceIsNeverLet()
         {
             TowerSim sim = TestTower.NewSim(4);

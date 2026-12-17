@@ -21,6 +21,9 @@ MonoBehaviour:
     MaxBatchSize: 40
     ShopTripScale: 20
     VisitTicks: 30
+    ScheduleScatterTicks: 60
+    SleepStartHour: 23
+    SleepEndHour: 6
     VisitorBasePerDay: 12
     VisitorsPerResidentWorkDay: 0.05
     VisitorsPerResidentRestDay: 0.25

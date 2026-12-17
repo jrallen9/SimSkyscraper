@@ -372,6 +372,22 @@ Note: these options were written for a one-room-deep tower. With the OD-07 decis
 
 Planned after the milestone 1 items in hand (alert, cel-shaded room, stress test) unless the owner asks sooner. A feature spec comes first; the dispatch in the code today is closest to selective collective.
 
+**Owner's answers to the spec's questions, 17 December 2026** (written by him into section 15 of his copy of `FeatureSpec_ElevatorScheduling.md`; the spec itself is to be revised to match):
+
+1. *Plan per bank or per car?* Per car. Advanced mode schedules by the hour for each car, for example random for 2 of 5 cars, and for the rest up-peak in the morning, two-way off-peak and down-peak in the evening rush.
+2. *Does destination control cost money?* A global economy setting: automatic mode is free; each car set to a non-automatic traffic mode adds 5 percent, up to 25 percent per shaft.
+3. *Sky lobby?* A special room, unlocked in higher tiers of tower. It allows the tower to be extended every 15 floors. Standard elevators span 30 floors; the express elevator spans 100.
+4. *How good is Automatic?* Barely adequate for small towers of around 10 floors. Advanced mode is what lets traffic be managed at scale in the rush hours; this may need tuning against tower population. The goal is a reward for micromanaging.
+5. *Unlocks?* Destination control and the express elevator are held for the research milestones.
+
+**Settled by the owner the same day:**
+
+- The 5 percent is on the shaft's daily upkeep: 5 percent for each car not on automatic mode, up to 25 percent a shaft.
+- A tower needs a sky lobby every 15 floors to be extended for the next 15 floors.
+- Plan for a tower of 130 floors. Express elevators can stop every 30 floors and at floor 100.
+
+Consequences to work through in the revised spec: the plot grows from 40 floors to 130 (OD-07; grid size, camera and performance budgets); the sky lobby becomes a gate on building height, a new support rule beside the overhang rule; express stops are fixed positions (every 30 floors and floor 100), not free choices.
+
 ---
 
 ## OD-19. Setting specifics
