@@ -373,6 +373,14 @@ namespace Game.Presentation.Views
             }
 
             /// <summary>Writes the shapes into an existing mesh, keeping its index format.</summary>
+            /// <summary>Forgets every shape so the builder can draw the next frame without new allocations.</summary>
+            public void Clear()
+            {
+                _vertices.Clear(); _colours.Clear(); _triangles.Clear(); _layer = 0;
+            }
+
+            public int VertexCount { get { return _vertices.Count; } }
+
             public void Fill(Mesh mesh)
             {
                 mesh.Clear();

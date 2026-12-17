@@ -27,6 +27,7 @@ namespace Game.Presentation.Controllers
         public CameraRig Rig { get; private set; }
         public PlacementTool Tool { get; private set; }
         public PlotView Plot { get; private set; }
+        public RoomActivityView Activity { get; private set; }
 
         private BlueprintDatabase _blueprints;
 
@@ -62,9 +63,12 @@ namespace Game.Presentation.Controllers
             View = Child<TowerView>("Tower view");
             Plot = Child<PlotView>("Plot");
             Rig = Child<CameraRig>("Camera rig");
+            Activity = Child<RoomActivityView>("Room activity");
             Tool = Child<PlacementTool>("Placement tool");
 
             Rig.Camera = cam;
+            Activity.Runner = Runner;
+            Activity.Camera = cam;
             Tool.Runner = Runner;
             Tool.Rig = Rig;
 
