@@ -315,20 +315,30 @@ namespace Game.Presentation.UI
             for (int i = 0; i < transports.Count; i++)
             {
                 TransportState transport = transports[i];
+                if (transport.Closing || transport.Def.Kind != TransportKind.Elevator) continue;
+                // A shaft is crowded when one landing is, or when the people waiting on all its landings together are:
+                // twenty floors with a few people each is the same shortage of cars as one long line.
                 QueueState worst = null;
+                int waiting = 0, landings = 0;
                 for (int q = 0; q < transport.Queues.Count; q++)
                 {
                     QueueState queue = transport.Queues[q];
-                    if ((queue.Overflowing || queue.People >= warnAt) && (worst == null || queue.People > worst.People)) worst = queue;
+                    if (queue.People <= 0) continue;
+                    waiting += queue.People;
+                    landings++;
+                    if (worst == null || queue.People > worst.People) worst = queue;
                 }
-                if (worst == null) continue;
+                if (worst == null || !(worst.Overflowing || waiting >= warnAt)) continue;
                 crowded++;
+                bool oneLanding = worst.Overflowing || worst.People >= warnAt;
                 // Crowded landings go first: they are the cause, the unhappy rooms are the effect.
                 _alerts.Insert(crowded - 1, new Alert
                 {
                     Column = transport.Column, Floor = worst.Floor, TransportId = transport.Id,
-                    Text = PlacementTool.DisplayName(transport.Def.Id) + ": " + worst.People + " waiting on floor " + worst.Floor +
-                           ", about " + worst.WaitEma.ToString("0") + " min. Add cars or another shaft.",
+                    Text = PlacementTool.DisplayName(transport.Def.Id) + ": " +
+                           (oneLanding ? worst.People + " waiting on floor " + worst.Floor
+                                       : waiting + " waiting across " + landings + " landings, most on floor " + worst.Floor) +
+                           (worst.WaitEma >= 1f ? ", about " + worst.WaitEma.ToString("0") + " min" : "") + ". Add cars or another shaft.",
                 });
             }
 
