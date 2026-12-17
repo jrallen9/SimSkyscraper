@@ -23,6 +23,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Income: rent", Category = LedgerCategory.Rent },
             new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
             new BudgetRow { Label = "Elevators and stairs upkeep", Category = LedgerCategory.TransportUpkeep },
+            new BudgetRow { Label = "Schedule surcharge", Category = LedgerCategory.ScheduleSurcharge },
             new BudgetRow { Label = "Structure upkeep", Category = LedgerCategory.StructuralUpkeep },
             new BudgetRow { Label = "Charter fee", Category = LedgerCategory.CharterFee },
             new BudgetRow { Label = "Construction", Category = LedgerCategory.Construction },

@@ -21,6 +21,10 @@ MonoBehaviour:
     MaxBatchSize: 40
     ShopTripScale: 20
     VisitTicks: 30
+    ScheduledCarUpkeepShare: 0.05
+    ScheduledUpkeepShareMax: 0.25
+    UpPeakLoadShare: 0.8
+    UpPeakDwellTicks: 4
     ScheduleScatterTicks: 60
     SleepStartHour: 23
     SleepEndHour: 6

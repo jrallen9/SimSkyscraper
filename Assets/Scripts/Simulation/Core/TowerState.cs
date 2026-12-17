@@ -153,6 +153,19 @@ namespace Game.Simulation.Core
         public bool Overflowing;
     }
 
+    /// <summary>What a scheduled car gives priority to in an hour (OD-18). Cars of one shaft in the same mode work as a group.</summary>
+    public enum TrafficMode
+    {
+        /// <summary>Nearest free car takes the nearest call in either direction. What Automatic does.</summary>
+        TwoWay = 0,
+        /// <summary>Empty cars return to the entry floor and leave it well filled.</summary>
+        UpPeak = 1,
+        /// <summary>Empty cars go to the farthest call towards the entry floor and collect on the way back.</summary>
+        DownPeak = 2,
+        /// <summary>Idle cars spread out, each parking in its own stretch of the shaft.</summary>
+        Random = 3,
+    }
+
     public sealed class CarState
     {
         public float Position;
@@ -169,6 +182,12 @@ namespace Game.Simulation.Core
         public bool HasWaitingFloor;
         /// <summary>Where a scheduled car with no call goes to wait. Only read when <see cref="HasWaitingFloor"/> is set.</summary>
         public int WaitingFloor;
+        /// <summary>A <see cref="TrafficMode"/> for each hour of a work day. Only read while <see cref="Scheduled"/>.</summary>
+        public int[] WorkDayPlan = new int[24];
+        /// <summary>The same for a rest day.</summary>
+        public int[] RestDayPlan = new int[24];
+        /// <summary>Up-peak: the tick until which this car holds its doors at the entry floor for more riders.</summary>
+        public long DwellUntilTick;
     }
 
     public struct ClimbState
@@ -191,6 +210,18 @@ namespace Game.Simulation.Core
         /// <summary>Elevators: two per floor, index (floor - BottomFloor) * 2 + (up ? 1 : 0). Stairs: index 0 down, 1 up.</summary>
         public List<QueueState> Queues = new List<QueueState>();
         public List<ClimbState> Climbers = new List<ClimbState>();
+        /// <summary>Elevators: riders boarded in each hour of <see cref="StatsDay"/>, leaving the entry floor, going to it, and between other floors.</summary>
+        public int[] RidersFromEntry = new int[24];
+        public int[] RidersToEntry = new int[24];
+        public int[] RidersBetween = new int[24];
+        /// <summary>The same three for the day before.</summary>
+        public int[] RidersFromEntryYesterday = new int[24];
+        public int[] RidersToEntryYesterday = new int[24];
+        public int[] RidersBetweenYesterday = new int[24];
+        public int StatsDay;
+
+        /// <summary>The floor a shaft's riders mostly arrive at: the ground floor if it stops there, otherwise the end nearest the ground.</summary>
+        public int EntryFloor { get { return BottomFloor <= 0 && TopFloor >= 0 ? 0 : (BottomFloor > 0 ? BottomFloor : TopFloor); } }
 
         [NonSerialized] public TransportDef Def;
         [NonSerialized] public int FlowLeftUp;
@@ -305,7 +336,9 @@ namespace Game.Simulation.Core
         CharterFee = 4,
         Construction = 5,
         Interest = 6,
-        Count = 7,
+        /// <summary>The extra upkeep for elevator cars that are off Automatic.</summary>
+        ScheduleSurcharge = 7,
+        Count = 8,
     }
 
     public sealed class LedgerDay

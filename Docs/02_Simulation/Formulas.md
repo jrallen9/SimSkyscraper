@@ -638,3 +638,42 @@ Lights (`TowerSim.IsLit`, colour shading only for now):
 
 Opening hours only set the lights so far. A shop still serves anyone who arrives outside them; turning customers away at a closed shop is a later change. Spreading the rush over 2 hours also lowers the peak load on elevators a little; the elevator lesson test still passes.
 
+## 18. Elevator schedules (OD-18; steps 1 and 2 of FeatureSpec_ElevatorScheduling)
+
+A car is on **Automatic** (the default, free, section 2's dispatch unchanged) or **scheduled**. A scheduled car has a waiting floor (or "stay where it stopped") and two plans of 24 hours, one for work days and one for rest days, each hour holding a traffic mode. Cars of one shaft in the same mode act as a group.
+
+```
+entryFloor(shaft) = 0 if the shaft stops at the ground floor, otherwise its end nearest the ground
+
+Choosing a call (an empty car with no call):
+  two-way, random: the nearest unclaimed call
+  up-peak:   a call at the entry floor first (nearest), then other calls
+  down-peak: a call heading for the entry floor first (farthest from it), then other calls
+  "other calls" (side calls): at most one car of the group is on its way to one at a time,
+  unless the people at the head of that queue have waited GiveUpFactor * patience / 2,
+  in which case any car takes it ahead of everything else
+
+Where a scheduled car with no call goes:
+  up-peak: the entry floor
+  random:  car k of n on random parks at bottom + span * (2k + 1) / (2n)
+  two-way, down-peak: its waiting floor, or stays put
+  It answers calls it meets on the way.
+
+Up-peak departure from the entry floor:
+  a car that arrived empty holds its doors until riders >= UpPeakLoadShare * CarCapacity
+  or UpPeakDwellTicks have passed since it first boarded
+
+Surcharge, its own ledger line, billed with the daily upkeep:
+  surcharge = shaftUpkeep * min(ScheduledUpkeepShareMax, ScheduledCarUpkeepShare * carsOffAutomatic)
+```
+
+| Constant | Value | Unit |
+|---|---|---|
+| `ScheduledCarUpkeepShare` | 0.05 | of the shaft's daily upkeep per scheduled car |
+| `ScheduledUpkeepShareMax` | 0.25 | of the shaft's daily upkeep |
+| `UpPeakLoadShare` | 0.8 | |
+| `UpPeakDwellTicks` | 4 | ticks |
+
+Each shaft counts riders boarded per hour for today and yesterday in three groups: leaving the entry floor, going to it, and between other floors. This is shown to the player and drives nothing.
+
+Measured on the large sample tower (35 floors, two shafts, about 2,400 people; person-ticks spent queueing for elevators on day 1): every car on up-peak from 06:00 to 10:59, random to 14:59 and down-peak to 21:59 gave 15,184 against 22,073 on Automatic in the morning, 7,427 against 9,609 at lunch and 28,266 against 31,751 in the evening. The wrong mode costs in proportion: down-peak all day gave 38,925 in the morning. In the Unity editor the same run gave 28,265 against 29,220 in the evening, so the evening gain is between 3 and 11 percent depending on the runtime; down-peak needs tuning before it earns its surcharge.

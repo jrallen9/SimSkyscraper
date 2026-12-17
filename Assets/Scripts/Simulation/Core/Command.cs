@@ -13,6 +13,8 @@ namespace Game.Simulation.Core
         ExtendTransport = 6,
         AddTransportCars = 7,
         SetCarSchedule = 8,
+        SetCarPlan = 9,
+        CopyCarSchedule = 10,
     }
 
     /// <summary>
@@ -40,6 +42,12 @@ namespace Game.Simulation.Core
         public int CarIndex;
         public bool Scheduled;
         public bool HasWaitingFloor;
+        /// <summary>Plan commands: the rest-day plan rather than the work-day plan.</summary>
+        public bool RestDay;
+        public int FromHour;
+        public int ToHour;
+        public TrafficMode Mode;
+        public int SourceCarIndex;
 
         /// <summary>width is for rooms that can be stretched (a lobby); 0 builds the blueprint's own width.</summary>
         public static Command PlaceRoom(string blueprintId, int column, int row, int floor, int rotation = 0, int width = 0)
@@ -86,6 +94,21 @@ namespace Game.Simulation.Core
         public static Command SetCarSchedule(int transportId, int carIndex, int? waitingFloor)
         {
             return new Command { Kind = CommandKind.SetCarSchedule, TargetId = transportId, CarIndex = carIndex, Scheduled = true, HasWaitingFloor = waitingFloor.HasValue, Floor = waitingFloor ?? 0 };
+        }
+
+        /// <summary>
+        /// Sets the traffic mode of one car for the hours fromHour to toHour inclusive, on work days
+        /// or on rest days. The car is taken off Automatic if it was on it.
+        /// </summary>
+        public static Command SetCarPlan(int transportId, int carIndex, bool restDay, int fromHour, int toHour, TrafficMode mode)
+        {
+            return new Command { Kind = CommandKind.SetCarPlan, TargetId = transportId, CarIndex = carIndex, RestDay = restDay, FromHour = fromHour, ToHour = toHour, Mode = mode };
+        }
+
+        /// <summary>Copies one car's whole schedule (waiting floor and both plans) to another car of the same elevator.</summary>
+        public static Command CopyCarSchedule(int transportId, int fromCarIndex, int toCarIndex)
+        {
+            return new Command { Kind = CommandKind.CopyCarSchedule, TargetId = transportId, SourceCarIndex = fromCarIndex, CarIndex = toCarIndex };
         }
 
         /// <summary>

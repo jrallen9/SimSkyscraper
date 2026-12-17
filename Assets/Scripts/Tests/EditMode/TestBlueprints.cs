@@ -165,6 +165,7 @@ namespace Game.Tests
                 WalkCellsPerTick = 2f, BoardTicksPerPerson = 0.05f, StopsPerRiderFactor = 0.5f,
                 WaitEmaTau = 30f, WaitStaleTicks = 20, GiveUpFactor = 2.5f, QueueOverflowPeople = 60,
 
+                ScheduledCarUpkeepShare = 0.05f, ScheduledUpkeepShareMax = 0.25f, UpPeakLoadShare = 0.8f, UpPeakDwellTicks = 4,
                 MaxStairFlights = 3, ScheduleScatterTicks = 60, SleepStartHour = 23, SleepEndHour = 6,
                 VisitorBasePerDay = 12f, VisitorsPerResidentWorkDay = 0.05f, VisitorsPerResidentRestDay = 0.25f,
                 VisitorsPerWorkerWorkDay = 0.06f, VisitorsPerWorkerRestDay = 0.01f,
