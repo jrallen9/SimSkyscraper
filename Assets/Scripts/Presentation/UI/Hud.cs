@@ -16,7 +16,7 @@ namespace Game.Presentation.UI
     /// status line, and an inspector with the satisfaction breakdown. Text is refreshed from a
     /// snapshot after ticks, never polled per frame from simulation systems.
     /// </summary>
-    public sealed class Hud : MonoBehaviour
+    public sealed partial class Hud : MonoBehaviour
     {
         public UIDocument Document;
         public SimulationRunner Runner;
@@ -69,6 +69,7 @@ namespace Game.Presentation.UI
             NewButton(top, "Waits", () => View.WaitOverlay = !View.WaitOverlay);
             NewButton(top, "Save", () => Flash(World.QuickSave()));
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
+            NewButton(top, "Budget", () => ToggleBudget());
             NewButton(top, "Test towers", () => _sampleMenu.style.display = _sampleMenu.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
             NewButton(top, "Rebuild view", () => View.Rebuild());
             // Last in the bar: its length changes through the day, and nothing should move when it does.
@@ -87,6 +88,8 @@ namespace Game.Presentation.UI
             NewButton(_sampleMenu, "Small test tower (6 floors)", () => LoadSample(SampleTower.Small));
             NewButton(_sampleMenu, "Large test tower (35 floors)", () => LoadSample(SampleTower.Large));
             root.Add(_sampleMenu);
+
+            BuildBudget(root);
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;
@@ -228,6 +231,7 @@ namespace Game.Presentation.UI
             Keyboard keys = Keyboard.current;
             if (keys != null)
             {
+                if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
                 if (keys.spaceKey.wasPressedThisFrame) Runner.SetSpeed(Runner.Speed == 0 ? 1 : 0);
                 if (keys.digit1Key.wasPressedThisFrame) Runner.SetSpeed(1);
                 if (keys.digit2Key.wasPressedThisFrame) Runner.SetSpeed(2);
@@ -285,6 +289,7 @@ namespace Game.Presentation.UI
         {
             TowerSim sim = Runner.Sim;
             if (sim == null || _balance == null) return;
+            if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
             long tick = sim.State.Clock.Tick;
             _balance.text = "Balance " + sim.State.Economy.Balance.ToString("N0");
             _clock.text = "Day " + (GameClock.Day(tick) + 1) + "  " + GameClock.Hour(tick).ToString("00") + ":" + GameClock.Minute(tick).ToString("00") +

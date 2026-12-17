@@ -1,0 +1,143 @@
+using Game.Simulation.Core;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Game.Presentation.UI
+{
+    /// <summary>
+    /// The budget window: one column each for today so far, yesterday and the total of the days the
+    /// ledger still keeps, with a row per kind of income and cost. It only reads the ledger the
+    /// simulation already keeps, and refreshes on the tick while it is open.
+    /// </summary>
+    public sealed partial class Hud
+    {
+        private const int BudgetColumns = 3;
+        private readonly string[] BudgetColumnNames = { "Today so far", "Yesterday", "All kept days" };
+        private static readonly Color Gain = new Color(0.45f, 0.85f, 0.5f, 1f);
+        private static readonly Color Loss = new Color(0.95f, 0.45f, 0.4f, 1f);
+        private static readonly Color Neutral = new Color(0.8f, 0.82f, 0.87f, 1f);
+
+        private struct BudgetRow { public string Label; public LedgerCategory Category; public bool IsNet, IsStart, IsEnd; }
+        private readonly BudgetRow[] BudgetRows =
+        {
+            new BudgetRow { Label = "Income: rent", Category = LedgerCategory.Rent },
+            new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
+            new BudgetRow { Label = "Elevators and stairs upkeep", Category = LedgerCategory.TransportUpkeep },
+            new BudgetRow { Label = "Structure upkeep", Category = LedgerCategory.StructuralUpkeep },
+            new BudgetRow { Label = "Charter fee", Category = LedgerCategory.CharterFee },
+            new BudgetRow { Label = "Construction", Category = LedgerCategory.Construction },
+            new BudgetRow { Label = "Interest", Category = LedgerCategory.Interest },
+            new BudgetRow { Label = "Net for the period", IsNet = true },
+            new BudgetRow { Label = "Balance at start", IsStart = true },
+            new BudgetRow { Label = "Balance at end", IsEnd = true },
+        };
+
+        private VisualElement _budget;
+        private Label[,] _budgetCells;
+        private Label _budgetNote;
+
+        private void ToggleBudget()
+        {
+            bool show = _budget.style.display == DisplayStyle.None;
+            _budget.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (show && Runner.Sim != null) RefreshBudget(Runner.Sim);
+        }
+
+        private void BuildBudget(VisualElement root)
+        {
+            _budget = new VisualElement();
+            _budget.style.position = Position.Absolute;
+            _budget.style.top = 56;
+            _budget.style.left = 250;
+            _budget.style.backgroundColor = Panel;
+            _budget.style.paddingLeft = _budget.style.paddingRight = 12;
+            _budget.style.paddingTop = _budget.style.paddingBottom = 8;
+            _budget.style.display = DisplayStyle.None;
+            root.Add(_budget);
+
+            var title = new VisualElement();
+            title.style.flexDirection = FlexDirection.Row;
+            title.style.justifyContent = Justify.SpaceBetween;
+            title.style.alignItems = Align.Center;
+            Label heading = Text(title, "Budget");
+            heading.style.unityFontStyleAndWeight = FontStyle.Bold;
+            NewButton(title, "Close", () => ToggleBudget());
+            _budget.Add(title);
+
+            _budgetCells = new Label[BudgetRows.Length + 1, BudgetColumns + 1];
+            for (int r = 0; r <= BudgetRows.Length; r++)
+            {
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Row;
+                if (r == BudgetRows.Length - 2 || r == BudgetRows.Length - 1) row.style.borderTopWidth = r == BudgetRows.Length - 2 ? 1 : 0;
+                row.style.borderTopColor = Neutral;
+                _budget.Add(row);
+                for (int c = 0; c <= BudgetColumns; c++)
+                {
+                    Label cell = Text(row, r == 0 ? (c == 0 ? "" : BudgetColumnNames[c - 1]) : c == 0 ? BudgetRows[r - 1].Label : "");
+                    cell.style.width = c == 0 ? 210 : 110;
+                    cell.style.unityTextAlign = c == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+                    cell.style.marginRight = 6;
+                    _budgetCells[r, c] = cell;
+                }
+            }
+            _budgetNote = Text(_budget, "");
+            _budgetNote.style.fontSize = 11;
+            _budgetNote.style.whiteSpace = WhiteSpace.Normal;
+            _budgetNote.style.maxWidth = 210 + 3 * 116;
+        }
+
+        private static LedgerDay FindDay(TowerSim sim, int day)
+        {
+            var days = sim.State.Economy.LedgerDays;
+            for (int i = days.Count - 1; i >= 0; i--) if (days[i].Day == day) return days[i];
+            return null;
+        }
+
+        private static void SetMoney(Label cell, long value, bool colour)
+        {
+            cell.text = value.ToString("N0");
+            cell.style.color = !colour || value == 0 ? Neutral : value > 0 ? Gain : Loss;
+        }
+
+        private void RefreshBudget(TowerSim sim)
+        {
+            var economy = sim.State.Economy;
+            int today = sim.CurrentDay;
+            var columns = new LedgerDay[BudgetColumns];
+            columns[0] = FindDay(sim, today);
+            columns[1] = FindDay(sim, today - 1);
+            var total = new LedgerDay();
+            bool any = false;
+            foreach (LedgerDay d in economy.LedgerDays)
+            {
+                if (!any) { total.StartBalance = d.StartBalance; any = true; }
+                for (int i = 0; i < d.Amounts.Length; i++) total.Amounts[i] += d.Amounts[i];
+            }
+            if (!any) total.StartBalance = economy.Balance;
+            columns[2] = total;
+
+            for (int c = 0; c < BudgetColumns; c++)
+            {
+                LedgerDay day = columns[c];
+                bool missing = day == null;
+                // A day with no entry had no income or cost. Today sits at the current balance; a day that is gone shows a dash.
+                bool dash = missing && c == 1;
+                long net = 0;
+                for (int r = 1; r <= BudgetRows.Length; r++)
+                {
+                    BudgetRow row = BudgetRows[r - 1];
+                    Label cell = _budgetCells[r, c + 1];
+                    if (dash) { cell.text = "-"; cell.style.color = Neutral; continue; }
+                    if (row.IsNet) { SetMoney(cell, net, true); continue; }
+                    if (row.IsStart) { SetMoney(cell, missing ? economy.Balance : day.StartBalance, false); continue; }
+                    if (row.IsEnd) { SetMoney(cell, missing ? economy.Balance : c == 0 || c == 2 ? economy.Balance : day.StartBalance + net, false); continue; }
+                    long amount = missing ? 0 : day.Amounts[(int)row.Category];
+                    net += amount;
+                    SetMoney(cell, amount, true);
+                }
+            }
+            _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days.";
+        }
+    }
+}
