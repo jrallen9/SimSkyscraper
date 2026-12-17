@@ -79,6 +79,8 @@ namespace Game.Simulation.Blueprints
         public int Depth = 1;
         /// <summary>Above zero, the room can be built wider or narrower than Width, from MinWidth to MaxWidth cells. Cost and upkeep scale with the width.</summary>
         public int MaxWidth;
+        /// <summary>How many interiors a tenant of this room may bring. One is picked at each move-in. 0 or 1: every tenant looks the same.</summary>
+        public int InteriorStyles;
         public int MinWidth;
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;

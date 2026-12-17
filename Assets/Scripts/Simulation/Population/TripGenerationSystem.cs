@@ -366,10 +366,27 @@ namespace Game.Simulation.Population
         }
 
         /// <summary>New tenants start outside the tower and arrive through an entrance on their own schedule.</summary>
+        /// <summary>
+        /// Each tenant brings its own interior. The pick is a fixed scramble of the room and the
+        /// moment of moving in, so it is repeatable and does not disturb the seeded generator,
+        /// and a new tenant never repeats the look of the one before.
+        /// </summary>
+        private static int PickInterior(TowerSim sim, RoomState room)
+        {
+            int styles = room.Def.InteriorStyles;
+            if (styles <= 1) return styles;
+            ulong x = (ulong)room.Id * 0x9E3779B97F4A7C15UL ^ (ulong)sim.State.Clock.Tick * 0xC2B2AE3D27D4EB4FUL;
+            x ^= x >> 31; x *= 0xD6E8FEB86659FD93UL; x ^= x >> 32;
+            int pick = 1 + (int)(x % (ulong)styles);
+            if (pick == room.Interior) pick = pick % styles + 1;
+            return pick;
+        }
+
         internal static void MoveIn(TowerSim sim, RoomState room)
         {
             room.MoveInProgress = 0f;
             room.Occupancy = OccupancyState.Occupied;
+            room.Interior = PickInterior(sim, room);
             room.OccupantCount = room.Cohort != null ? room.Def.OccupantCapacity : 0;
             room.Outside = room.OccupantCount;
             room.Present = 0;
