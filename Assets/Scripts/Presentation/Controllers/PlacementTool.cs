@@ -67,6 +67,27 @@ namespace Game.Presentation.Controllers
         /// <summary>False while the pointer is over the UI.</summary>
         public bool PointerInWorld = true;
 
+        public int SelectedTransportId { get { return _selectedTransport; } }
+
+        private Action<int> _floorPicked;
+        private Action _floorPickCancelled;
+        public bool FloorPickActive { get { return _floorPicked != null; } }
+
+        /// <summary>The next click in the world, on any floor, hands that floor number to the callback instead of doing what the tool would. Escape cancels.</summary>
+        public void BeginFloorPick(Action<int> picked, Action cancelled)
+        {
+            CancelFloorPick();
+            _floorPicked = picked; _floorPickCancelled = cancelled;
+        }
+
+        public void CancelFloorPick()
+        {
+            Action cancelled = _floorPickCancelled;
+            bool was = _floorPicked != null;
+            _floorPicked = null; _floorPickCancelled = null;
+            if (was && cancelled != null) cancelled();
+        }
+
         public event Action<int> RoomSelected;
         public event Action<int> TransportSelected;
         public event Action SelectionCleared;
@@ -113,7 +134,7 @@ namespace Game.Presentation.Controllers
 
             if (keys != null)
             {
-                if (keys.escapeKey.wasPressedThisFrame) SetTool(ToolKind.Select);
+                if (keys.escapeKey.wasPressedThisFrame) { if (_floorPicked != null) { CancelFloorPick(); return; } SetTool(ToolKind.Select); }
                 if (Tool == ToolKind.Transport)
                 {
                     if (keys.minusKey.wasPressedThisFrame) AdjustTransportCars(-1);
@@ -121,6 +142,18 @@ namespace Game.Presentation.Controllers
                 }
             }
             bool shift = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
+
+            if (_floorPicked != null)
+            {
+                int pickColumn, pickFloor;
+                if (PointerInWorld && mouse.leftButton.wasPressedThisFrame && Rig.ScreenToCell(mouse.position.ReadValue(), out pickColumn, out pickFloor))
+                {
+                    Action<int> picked = _floorPicked;
+                    _floorPicked = null; _floorPickCancelled = null;
+                    picked(pickFloor);
+                }
+                return;
+            }
 
             if (Tool == ToolKind.Select && UpdateExtendHandles(Runner.Sim, mouse)) return;
 

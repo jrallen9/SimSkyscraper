@@ -140,7 +140,7 @@ Top-level JSON object. Derived data (floor regions, graph, routes, overlay cache
 ```json
 {
   "Header": {
-    "SaveFormatVersion": 2,
+    "SaveFormatVersion": 3,
     "GameVersion": "0.1.0",
     "BlueprintHash": "…",
     "SavedAtUtc": "…",
@@ -221,7 +221,7 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 
 ## 3. Versioning
 
-- `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`. The one exception so far: format 1 (deep floors with corridor cells, sprint 1 prototype) is refused with a clear message instead of migrated, because the side-on model of format 2 (ADR003) has no place for depth or corridors.
+- `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`. The one exception so far: format 1 (deep floors with corridor cells, sprint 1 prototype) is refused with a clear message instead of migrated, because the side-on model of format 2 (ADR003) has no place for depth or corridors. Format 3 (17 December 2026) adds elevator schedules per car; a format 2 save loads unchanged with every car on Automatic, and the milestone 1 reference save is its fixture.
 - `GameVersion` is the build's semantic version.
 - `BlueprintHash` is a hash of all baked definitions. A mismatch on load is allowed (balance changes are normal) and is logged; it is included in crash reports.
 
@@ -257,7 +257,7 @@ Not in version 1: `Logistics`, `Utilities`, `Progression`, solvency state.
 
 **TransportState.** `Id`, `BlueprintId`, `Column`, `Row`, `BottomFloor`, `TopFloor`, `CarCount`, `Closing`, `Cars`, `Queues`, `Climbers`.
 
-- `CarState`: `Position` (floor, fractional), `Direction`, `StopTicksLeft`, `HasTarget`, `TargetFloor`, `TargetDirection`, `Riders` (batch IDs), `RiderCount`.
+- `CarState`: `Position` (floor, fractional), `Direction`, `StopTicksLeft`, `HasTarget`, `TargetFloor`, `TargetDirection`, `Riders` (batch IDs), `RiderCount`, and from format 3 `Scheduled` (off Automatic), `HasWaitingFloor`, `WaitingFloor` (where a scheduled car with no call goes to park).
 - `QueueState`, one per floor and direction: `Entries` (`BatchId`, `EnqueuedTick`, in arrival order), `People`, `WaitEma`, `LastEmaTick`, `LastBoardTick`, `RoutingWait` (the snapshot routing uses), `ClaimCar` (the car answering the call, or -1), `Overflowing`. The measured wait lives here rather than in a separate `WaitEma` list.
 - `Climbers`: batches on stairs, `BatchId` and `TicksLeft`.
 - `ServedFloors` is not in version 1; an elevator serves every floor in its range.

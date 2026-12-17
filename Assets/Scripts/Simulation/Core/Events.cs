@@ -84,6 +84,8 @@ namespace Game.Simulation.Core
     public struct TransportPlaced { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
     public struct TransportRemoved { public int TransportId; public string BlueprintId; public int Column; public int Row; public int BottomFloor; public int TopFloor; }
     /// <summary>A built transport was extended or got more cars. The fields are its new extent.</summary>
+    /// <summary>A car was put on a schedule of its own, given another waiting floor, or put back on Automatic.</summary>
+    public struct TransportScheduleChanged { public int TransportId; public int CarIndex; public bool Scheduled; public bool HasWaitingFloor; public int WaitingFloor; }
     public struct TransportChanged { public int TransportId; public int BottomFloor; public int TopFloor; public int CarCount; }
     /// <summary>The transport stopped taking passengers and will be removed once it is empty.</summary>
     public struct TransportClosing { public int TransportId; }

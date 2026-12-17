@@ -163,6 +163,12 @@ namespace Game.Simulation.Core
         public int TargetDirection;
         public List<int> Riders = new List<int>();
         public int RiderCount;
+        /// <summary>Off Automatic: the player has given this car a schedule of its own (OD-18).</summary>
+        public bool Scheduled;
+        /// <summary>False means the car stays where it last stopped.</summary>
+        public bool HasWaitingFloor;
+        /// <summary>Where a scheduled car with no call goes to wait. Only read when <see cref="HasWaitingFloor"/> is set.</summary>
+        public int WaitingFloor;
     }
 
     public struct ClimbState

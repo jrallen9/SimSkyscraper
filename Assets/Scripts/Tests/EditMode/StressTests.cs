@@ -169,6 +169,8 @@ namespace Game.Tests
             Assert.IsTrue(File.Exists(path), path + " is missing.");
             TowerSim sim; SaveHeader header; string error;
             Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.ReadFile(path), TestBlueprints.BuildRich(), out sim, out header, out error), error);
+            Assert.AreEqual(2, header.SaveFormatVersion, "The reference save is the format 2 fixture.");
+            foreach (TransportState t in sim.State.Transports) foreach (CarState c in t.Cars) Assert.IsFalse(c.Scheduled || c.HasWaitingFloor, "Cars of an older save are on Automatic.");
             Assert.AreEqual(9, sim.CurrentDay);
             Assert.GreaterOrEqual(sim.State.Rooms.Count, 60);
             AssertSane(sim);

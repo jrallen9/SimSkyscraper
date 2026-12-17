@@ -20,7 +20,7 @@ namespace Game.Simulation.Transport
         {
             List<BatchState> batches = sim.State.Batches;
             List<TransportState> transports = sim.State.Transports;
-            if (batches.Count == 0 && sim.ClosingTransports == 0)
+            if (batches.Count == 0 && sim.ClosingTransports == 0 && !AnyCarOffItsWaitingFloor(transports))
             {
                 // Idle cars with nobody waiting have nothing to do.
                 return;
@@ -77,6 +77,31 @@ namespace Game.Simulation.Transport
                 batches[write++] = b;
             }
             if (write < batches.Count) batches.RemoveRange(write, batches.Count - write);
+        }
+
+        /// <summary>
+        /// The floor a car with no call should go to wait at, or null to stay put. A waiting floor
+        /// the shaft no longer reaches is ignored, so the car stays where it stopped.
+        /// </summary>
+        private static int? WaitingFloorOf(TransportState t, CarState car)
+        {
+            if (!car.Scheduled || !car.HasWaitingFloor || t.Closing) return null;
+            if (car.WaitingFloor < t.BottomFloor || car.WaitingFloor > t.TopFloor) return null;
+            return car.WaitingFloor;
+        }
+
+        private static bool AnyCarOffItsWaitingFloor(List<TransportState> transports)
+        {
+            for (int i = 0; i < transports.Count; i++)
+            {
+                TransportState t = transports[i];
+                for (int c = 0; c < t.Cars.Count; c++)
+                {
+                    int? wait = WaitingFloorOf(t, t.Cars[c]);
+                    if (wait.HasValue && Math.Abs(t.Cars[c].Position - wait.Value) > AtFloorEpsilon) return true;
+                }
+            }
+            return false;
         }
 
         private static void RecordBoarding(TowerSim sim, QueueState q, long enqueuedTick)
@@ -312,7 +337,13 @@ namespace Game.Simulation.Transport
                     car.TargetDirection = best.Direction;
                 }
             }
-            if (!car.HasTarget) { car.Direction = 0; return; }
+            if (!car.HasTarget)
+            {
+                // No call: a scheduled car heads for its waiting floor and answers calls it meets on the way.
+                int? wait = WaitingFloorOf(t, car);
+                car.Direction = !wait.HasValue || wait.Value == floor ? 0 : (wait.Value > floor ? 1 : -1);
+                return;
+            }
             car.Direction = car.TargetFloor > floor ? 1 : (car.TargetFloor < floor ? -1 : 0);
         }
 
