@@ -372,7 +372,7 @@ Note: these options were written for a one-room-deep tower. With the OD-07 decis
 
 Planned after the milestone 1 items in hand (alert, cel-shaded room, stress test) unless the owner asks sooner. A feature spec comes first; the dispatch in the code today is closest to selective collective.
 
-**Owner's answers to the spec's questions, 17 December 2026** (written by him into section 15 of his copy of `FeatureSpec_ElevatorScheduling.md`; the spec itself is to be revised to match):
+**Owner's answers to the spec's questions, 17 December 2026** (written by him into section 15 of his copy of `FeatureSpec_ElevatorScheduling.md`; the spec's draft 2 carries them):
 
 1. *Plan per bank or per car?* Per car. Advanced mode schedules by the hour for each car, for example random for 2 of 5 cars, and for the rest up-peak in the morning, two-way off-peak and down-peak in the evening rush.
 2. *Does destination control cost money?* A global economy setting: automatic mode is free; each car set to a non-automatic traffic mode adds 5 percent, up to 25 percent per shaft.
