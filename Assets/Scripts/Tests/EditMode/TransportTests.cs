@@ -273,13 +273,17 @@ namespace Game.Tests
             var failed = TestTower.Record<TripFailed>(sim);
             // Far more people than one car can carry within their patience.
             for (int i = 0; i < 10; i++) { Send(sim, lobby, office, 40); sim.Tick(); }
-            bool sawReturning = false;
+            bool sawReturning = false, sawQueued = false, sawImpatient = false;
             for (int i = 0; i < 1500; i++)
             {
                 sim.Tick();
                 AssertConserved(sim);
                 foreach (BatchState b in sim.State.Batches)
+                {
+                    if (b.Phase == BatchPhase.Queued) { sawQueued = true; if (sim.WaitedShare(b) > 1f) sawImpatient = true; Assert.GreaterOrEqual(sim.WaitedShare(b), 0f); }
+                    else Assert.AreEqual(0f, sim.WaitedShare(b), "Only queued people are waiting.");
                     if (b.Returning) { sawReturning = true; Assert.AreEqual(0, b.Floor, "People who give up in the lobby queue stay on the ground floor."); }
+                }
             }
             int failedPeople = 0;
             foreach (TripFailed f in failed)
@@ -291,6 +295,7 @@ namespace Game.Tests
             }
             Assert.Greater(failedPeople, 0);
             Assert.IsTrue(sawReturning);
+            Assert.IsTrue(sawQueued && sawImpatient, "Some people waited past their patience before giving up.");
             Assert.AreEqual(0, sim.State.Batches.Count, "Everyone ended up somewhere.");
             Assert.AreEqual(400 - failedPeople, office.Present, "Those who did not give up arrived.");
             Assert.AreEqual(total - office.Present, office.Outside, "Those who gave up are back where they started: outside.");

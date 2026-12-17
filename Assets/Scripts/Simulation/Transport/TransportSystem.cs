@@ -45,8 +45,7 @@ namespace Game.Simulation.Transport
                 }
                 else if (b.Phase == BatchPhase.Queued)
                 {
-                    RoomState cohortRoom = sim.CohortRoom(b.CohortRoomId);
-                    int patience = cohortRoom == null ? sim.Balance.VisitorPatienceTicks : cohortRoom.Cohort.PatienceTicks;
+                    int patience = sim.PatienceOf(b);
                     long waited = tick - b.QueueEnterTick;
                     if (!b.TriedReroute && waited >= patience)
                     {

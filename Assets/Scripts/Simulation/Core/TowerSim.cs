@@ -342,6 +342,24 @@ namespace Game.Simulation.Core
             State.Economy.Balance += amount;
         }
 
+        /// <summary>How long the people of a batch will wait in a queue before they look for another way.</summary>
+        public int PatienceOf(BatchState batch)
+        {
+            RoomState cohort = CohortRoom(batch.CohortRoomId);
+            return cohort == null || cohort.Cohort == null ? Balance.VisitorPatienceTicks : cohort.Cohort.PatienceTicks;
+        }
+
+        /// <summary>
+        /// How far a queued batch is through its patience: 0 on joining the queue, 1 when patience runs
+        /// out, more than 1 while it waits on toward giving up. 0 for a batch that is not queued.
+        /// </summary>
+        public float WaitedShare(BatchState batch)
+        {
+            if (batch.Phase != BatchPhase.Queued) return 0f;
+            int patience = PatienceOf(batch);
+            return patience > 0 ? (float)(State.Clock.Tick - batch.QueueEnterTick) / patience : 0f;
+        }
+
         /// <summary>The hour of the day by this room's own clock: the tower's clock shifted by the tenant's offset.</summary>
         public int RoomHour(RoomState room)
         {
