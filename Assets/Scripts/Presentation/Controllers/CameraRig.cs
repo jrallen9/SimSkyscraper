@@ -38,6 +38,29 @@ namespace Game.Presentation.Controllers
             Apply();
         }
 
+        /// <summary>Fits the whole of a built tower on screen: its rooms, floors and shafts, with a little room around them.</summary>
+        public void Frame(Game.Simulation.Core.TowerSim sim)
+        {
+            if (Camera == null || sim == null) return;
+            int left = int.MaxValue, right = int.MinValue, top = 0, bottom = 0;
+            var grid = sim.Grid;
+            foreach (int cell in sim.State.FloorCells)
+            {
+                int column = cell % grid.Columns, floor = cell / grid.CellsPerFloor + grid.MinFloor;
+                if (column < left) left = column;
+                if (column + 1 > right) right = column + 1;
+                if (floor > top) top = floor;
+                if (floor < bottom) bottom = floor;
+            }
+            if (left > right) return;
+            float x0 = left * WorldSpace.CellSize, x1 = right * WorldSpace.CellSize;
+            float y0 = WorldSpace.FloorY(bottom), y1 = WorldSpace.FloorY(top + 1);
+            float byHeight = (y1 - y0) * 0.5f * 1.12f, byWidth = (x1 - x0) * 0.5f * 1.12f / Mathf.Max(0.5f, Camera.aspect);
+            Camera.orthographicSize = Mathf.Clamp(Mathf.Max(byHeight, byWidth), MinSize, MaxSize);
+            _focus = new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
+            Apply();
+        }
+
         /// <summary>Centres the view on a cell, for example the landing an alert is about.</summary>
         public void LookAt(float column, int floor)
         {

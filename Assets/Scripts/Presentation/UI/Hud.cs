@@ -4,6 +4,7 @@ using Game.Presentation.Controllers;
 using Game.Presentation.Views;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
+using Game.Simulation.Tower;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -68,10 +69,24 @@ namespace Game.Presentation.UI
             NewButton(top, "Waits", () => View.WaitOverlay = !View.WaitOverlay);
             NewButton(top, "Save", () => Flash(World.QuickSave()));
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
+            NewButton(top, "Test towers", () => _sampleMenu.style.display = _sampleMenu.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
             NewButton(top, "Rebuild view", () => View.Rebuild());
             // Last in the bar: its length changes through the day, and nothing should move when it does.
             _visitors = Text(top, "");
             _visitors.style.marginLeft = 10;
+
+            // A small menu under the bar, shown by the Test towers button: ready-made towers to try a build on.
+            _sampleMenu = new VisualElement();
+            _sampleMenu.style.position = Position.Absolute;
+            _sampleMenu.style.top = 52;
+            _sampleMenu.style.left = 250;
+            _sampleMenu.style.backgroundColor = Panel;
+            _sampleMenu.style.paddingLeft = _sampleMenu.style.paddingRight = _sampleMenu.style.paddingTop = _sampleMenu.style.paddingBottom = 6;
+            _sampleMenu.style.display = DisplayStyle.None;
+            Text(_sampleMenu, "Replace the tower with a ready-made one:").style.fontSize = 11;
+            NewButton(_sampleMenu, "Small test tower (6 floors)", () => LoadSample(SampleTower.Small));
+            NewButton(_sampleMenu, "Large test tower (35 floors)", () => LoadSample(SampleTower.Large));
+            root.Add(_sampleMenu);
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;
@@ -233,6 +248,13 @@ namespace Game.Presentation.UI
         }
 
         private int _flashFrames;
+        private VisualElement _sampleMenu;
+
+        private void LoadSample(SampleTower kind)
+        {
+            _sampleMenu.style.display = DisplayStyle.None;
+            Flash(World.LoadSample(kind));
+        }
 
         private void Flash(string message)
         {
