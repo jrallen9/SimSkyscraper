@@ -44,8 +44,10 @@ jobs:
         include:
           - name: Windows
             targetPlatform: StandaloneWindows64
+            imageModule: windows-mono
           - name: macOS
             targetPlatform: StandaloneOSX
+            imageModule: mac-mono
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v4
@@ -61,11 +63,14 @@ jobs:
         with:
           unityVersion: ${{ needs.editor-version.outputs.version }}
           targetPlatform: ${{ matrix.targetPlatform }}
+          # unity-builder v4 looks for the "-3" image series; the published images are now "-4".
+          customImage: unityci/editor:ubuntu-${{ needs.editor-version.outputs.version }}-${{ matrix.imageModule }}-4
           buildName: SimSkyscraper
           versioning: Semantic
       - name: Zip the build
         run: |
-          name="SimSkyscraper-${{ matrix.name }}-${{ github.ref_name }}-${GITHUB_SHA::7}"
+          ref="${GITHUB_REF_NAME//\//-}" # branch names can contain slashes
+          name="SimSkyscraper-${{ matrix.name }}-${ref}-${GITHUB_SHA::7}"
           # zip -y keeps symlinks, which the macOS .app bundle needs.
           (cd build/${{ matrix.targetPlatform }} && zip -qry "$GITHUB_WORKSPACE/$name.zip" .)
           echo "ZIP=$name.zip" >> "$GITHUB_ENV"
