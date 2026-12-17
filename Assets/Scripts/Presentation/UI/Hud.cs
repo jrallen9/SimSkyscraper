@@ -233,6 +233,7 @@ namespace Game.Presentation.UI
             if (keys != null)
             {
                 if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
+                if (keys.escapeKey.wasPressedThisFrame) EscapeClosesSchedule();
                 if (keys.spaceKey.wasPressedThisFrame) Runner.SetSpeed(Runner.Speed == 0 ? 1 : 0);
                 if (keys.digit1Key.wasPressedThisFrame) Runner.SetSpeed(1);
                 if (keys.digit2Key.wasPressedThisFrame) Runner.SetSpeed(2);
