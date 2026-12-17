@@ -5,6 +5,7 @@ using Game.Presentation.Views;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using Game.Simulation.Save;
+using Game.Simulation.Tower;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -119,6 +120,25 @@ namespace Game.Presentation.Controllers
             {
                 Debug.LogException(e);
                 return "Could not save: " + e.Message;
+            }
+        }
+
+        /// <summary>Swaps in one of the ready-made test towers, keeping the speed, and frames it. Never touches the quick save.</summary>
+        public string LoadSample(SampleTower kind)
+        {
+            try
+            {
+                TowerSim sim = SampleTowers.Build(kind, _blueprints, Seed);
+                int speed = Runner.Speed;
+                Runner.SetSim(sim);
+                Runner.SetSpeed(speed);
+                Rig.Frame(sim);
+                return "Loaded the " + SampleTowers.DisplayName(kind).ToLowerInvariant() + ".";
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return "Could not load the test tower: " + e.Message;
             }
         }
 
