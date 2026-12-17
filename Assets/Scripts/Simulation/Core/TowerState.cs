@@ -69,6 +69,8 @@ namespace Game.Simulation.Core
         public int StretchWidth;
         /// <summary>The interior the current tenant brought: 1 to the blueprint's InteriorStyles, picked at move-in. 0 when the room has never been let or has no styles.</summary>
         public int Interior;
+        /// <summary>How many ticks later (or, negative, earlier) than the schedule curves this tenant keeps its day. Picked at move-in.</summary>
+        public int ScheduleOffset;
         public int BuiltOnDay;
         public OccupancyState Occupancy;
         public bool Reachable = true;

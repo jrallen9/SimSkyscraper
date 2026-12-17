@@ -20,6 +20,8 @@ MonoBehaviour:
     Depth: 1
     MaxWidth: 96
     InteriorStyles: 0
+    OpenHour: 0
+    CloseHour: 0
     MinWidth: 2
     Doors: []
     PlacementRules: 1

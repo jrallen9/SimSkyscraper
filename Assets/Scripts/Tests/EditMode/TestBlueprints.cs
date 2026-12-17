@@ -83,7 +83,7 @@ namespace Game.Tests
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
-                    VisitPurpose = TripPurpose.ToFood, InteriorStyles = 4,
+                    VisitPurpose = TripPurpose.ToFood, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
                 },
             };
         }
@@ -165,7 +165,7 @@ namespace Game.Tests
                 WalkCellsPerTick = 2f, BoardTicksPerPerson = 0.05f, StopsPerRiderFactor = 0.5f,
                 WaitEmaTau = 30f, WaitStaleTicks = 20, GiveUpFactor = 2.5f, QueueOverflowPeople = 60,
 
-                MaxStairFlights = 3,
+                MaxStairFlights = 3, ScheduleScatterTicks = 60, SleepStartHour = 23, SleepEndHour = 6,
                 VisitorBasePerDay = 12f, VisitorsPerResidentWorkDay = 0.05f, VisitorsPerResidentRestDay = 0.25f,
                 VisitorsPerWorkerWorkDay = 0.06f, VisitorsPerWorkerRestDay = 0.01f,
                 VisitorVarietyBonus = 0.35f, VisitorConnectionBonus = 0.25f, VisitorPatienceTicks = 40,

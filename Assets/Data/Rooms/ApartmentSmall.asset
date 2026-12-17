@@ -20,6 +20,8 @@ MonoBehaviour:
     Depth: 1
     MaxWidth: 0
     InteriorStyles: 6
+    OpenHour: 0
+    CloseHour: 0
     MinWidth: 0
     Doors:
     - Column: 1
