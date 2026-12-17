@@ -202,6 +202,33 @@ namespace Game.Tests
         }
 
         [Test]
+        public void EachTenantBringsOneOfTheOfficeInteriorsAndTheNextTenantBringsAnother()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            var seen = new HashSet<int>();
+            for (int c = 0; c < 20; c += 4)
+            {
+                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, c, 0, 0));
+                RoomState office = TestTower.LastRoom(sim);
+                Assert.AreEqual(0, office.Interior, "A room that was never let has no interior.");
+                for (int tenant = 0; tenant < 6; tenant++)
+                {
+                    int before = office.Interior;
+                    TestTower.Occupy(sim, office);
+                    Assert.IsTrue(office.Interior >= 1 && office.Interior <= office.Def.InteriorStyles);
+                    Assert.AreNotEqual(before, office.Interior, "A new tenant does not repeat the last look.");
+                    seen.Add(office.Interior);
+                    sim.Tick();
+                }
+            }
+            Assert.AreEqual(6, seen.Count, "All six interiors turn up.");
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Apartment, 20, 0, 0));
+            TestTower.Occupy(sim, TestTower.LastRoom(sim));
+            Assert.AreEqual(0, TestTower.LastRoom(sim).Interior, "A blueprint with no styles has none.");
+        }
+
+        [Test]
         public void ARoomWithNoRouteToAnEntranceIsNeverLet()
         {
             TowerSim sim = TestTower.NewSim(4);

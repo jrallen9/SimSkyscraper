@@ -67,6 +67,8 @@ namespace Game.Simulation.Core
         public int Rotation;
         /// <summary>Width in cells of a stretched room (a lobby); 0 means the blueprint's width.</summary>
         public int StretchWidth;
+        /// <summary>The interior the current tenant brought: 1 to the blueprint's InteriorStyles, picked at move-in. 0 when the room has never been let or has no styles.</summary>
+        public int Interior;
         public int BuiltOnDay;
         public OccupancyState Occupancy;
         public bool Reachable = true;

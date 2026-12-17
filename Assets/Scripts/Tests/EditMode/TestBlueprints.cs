@@ -68,7 +68,7 @@ namespace Game.Tests
                     Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
-                    CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12,
+                    CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
                 },
                 new RoomDef
                 {

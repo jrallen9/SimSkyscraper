@@ -19,6 +19,7 @@ MonoBehaviour:
     Width: 3
     Depth: 1
     MaxWidth: 0
+    InteriorStyles: 0
     MinWidth: 0
     Doors:
     - Column: 1
