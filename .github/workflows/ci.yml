@@ -96,6 +96,9 @@ jobs:
           unityVersion: ${{ needs.editor-version.outputs.version }}
           targetPlatform: StandaloneWindows64
           buildName: SimSkyscraper
+          # unity-builder@v4 asks for image revision 3, which GameCI has not published for this
+          # editor version; the test runner already uses revision 4 of the same image family.
+          customImage: unityci/editor:ubuntu-${{ needs.editor-version.outputs.version }}-windows-mono-4
       - uses: actions/upload-artifact@v4
         with:
           name: SimSkyscraper-Windows
