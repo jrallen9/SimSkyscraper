@@ -28,6 +28,7 @@ namespace Game.Presentation.Controllers
         public PlacementTool Tool { get; private set; }
         public PlotView Plot { get; private set; }
         public RoomActivityView Activity { get; private set; }
+        public ShaftLabelsView ShaftLabels { get; private set; }
 
         private BlueprintDatabase _blueprints;
 
@@ -64,11 +65,15 @@ namespace Game.Presentation.Controllers
             Plot = Child<PlotView>("Plot");
             Rig = Child<CameraRig>("Camera rig");
             Activity = Child<RoomActivityView>("Room activity");
+            ShaftLabels = Child<ShaftLabelsView>("Shaft labels");
             Tool = Child<PlacementTool>("Placement tool");
 
             Rig.Camera = cam;
             Activity.Runner = Runner;
             Activity.Camera = cam;
+            ShaftLabels.Runner = Runner;
+            ShaftLabels.Tool = Tool;
+            ShaftLabels.Camera = cam;
             Tool.Runner = Runner;
             Tool.Rig = Rig;
 

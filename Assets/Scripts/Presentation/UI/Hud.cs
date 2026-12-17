@@ -162,6 +162,7 @@ namespace Game.Presentation.UI
             _extendButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
             _extendDownButton = NewButton(_inspectorPanel, "", () => { TransportState t = Runner.Sim.FindTransport(_selectedTransport); if (t != null) Runner.Enqueue(Command.ExtendTransport(t.Id, t.BottomFloor - 1)); });
             _addCarButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.AddTransportCars(_selectedTransport, 1)); });
+            BuildScheduleBox(_inspectorPanel);
 
             VisualElement bottom = Bar(root);
             _status = Text(bottom, "");
@@ -411,6 +412,7 @@ namespace Game.Presentation.UI
             _inspectorPanel.style.display = _text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _inspector.text = _text.ToString();
             RefreshTransportButtons(sim, room == null ? transport : null);
+            RefreshSchedule(sim, room == null ? transport : null);
         }
 
         private int ExtendTarget()
