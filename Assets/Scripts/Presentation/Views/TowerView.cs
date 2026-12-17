@@ -31,17 +31,19 @@ namespace Game.Presentation.Views
         private static readonly Color32 MovingOut = new Color32(230, 140, 40, 255);
         /// <summary>A tenant who is thinking of leaving: the room turns yellow before it turns orange and empties.</summary>
         private static readonly Color32 Warning = new Color32(240, 215, 60, 255);
-        private static readonly Color32 QueueBackRankColour = new Color32(255, 170, 160, 255);
-        private static readonly Color32 QueueOverflowColour = new Color32(120, 10, 10, 255);
+        /// <summary>People in a waiting line: a calm slate, going to red only as their patience runs out.</summary>
+        private static readonly Color32 QueueNeutral = new Color32(104, 118, 152, 255);
+        private static readonly Color32 QueueImpatient = new Color32(214, 48, 48, 255);
+        private static readonly Color32 QueueBackRankColour = new Color32(196, 206, 228, 255);
+        /// <summary>Share of patience used at which a waiting figure starts to turn red; it is fully red at 1.</summary>
+        private const float ImpatientFrom = 0.6f;
 
         private static readonly Color32 Unreachable = new Color32(150, 40, 40, 255);
-        private static readonly Color32 BackdropColour = new Color32(196, 200, 204, 255);
         private static readonly Color32 ShaftColour = new Color32(70, 80, 110, 255);
         private static readonly Color32 StairsColour = new Color32(140, 110, 80, 255);
         private static readonly Color32 CarColour = new Color32(250, 210, 60, 255);
         private static readonly Color32 CarFullColour = new Color32(235, 95, 30, 255);
         private static readonly Color32 PersonColour = new Color32(30, 30, 30, 255);
-        private static readonly Color32 QueueColour = new Color32(200, 50, 50, 255);
         private static readonly Color32 DoorColour = new Color32(176, 136, 92, 255);
         private static readonly Color32 SlabColour = new Color32(96, 108, 124, 255);
         private static readonly Color32 WallColour = new Color32(52, 60, 74, 255);
@@ -86,6 +88,8 @@ namespace Game.Presentation.Views
         /// <summary>Pool of figures for the waiting lines beside the shafts.</summary>
         private readonly List<GameObject> _queueFigures = new List<GameObject>();
         private int _queueFiguresUsed;
+        /// <summary>Batches by id for this refresh, so a waiting line can find the batch of each entry.</summary>
+        private readonly Dictionary<int, BatchState> _batchLookup = new Dictionary<int, BatchState>();
 
         // Smoothing between simulation steps. The simulation moves people and cars once a tick;
         // the view glides each one from where it was drawn to where it now is, over about one
@@ -249,6 +253,12 @@ namespace Game.Presentation.Views
 
         private Mesh CelMesh(RoomState room)
         {
+            // A lobby has no tenant, so it is lit by day and shaded down from 23:00 to 05:00.
+            if (room.Def.Category == RoomCategory.Entrance)
+            {
+                int hour = GameClock.Hour(_sim.State.Clock.Tick);
+                return CelRooms.MeshFor(room.BlueprintId, 1, CelState.Occupied, hour >= 5 && hour < 23, room.Width, ClearHeight - 0.06f);
+            }
             // One rule for the lights, kept by the simulation: who is in, who is awake, a shop's opening hours.
             return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), _sim.IsLit(room), room.Width, ClearHeight - 0.06f);
         }
@@ -264,7 +274,7 @@ namespace Game.Presentation.Views
             var root = new GameObject("Room " + room.Id + " " + room.BlueprintId);
             root.transform.SetParent(FloorRoot(room.Floor), false);
             _rooms[room.Id] = root;
-            // Offices, apartments and food counters are drawn cel-shaded on the box's front face, the rest stay plain boxes.
+            // Offices, apartments, food counters and the lobby are drawn cel-shaded on the box's front face, the rest stay plain boxes.
             bool cel = CelRooms.Draws(room.BlueprintId);
             if (cel)
             {
@@ -339,7 +349,7 @@ namespace Game.Presentation.Views
                 plate.Root.transform.SetParent(FloorRoot(floor), false);
                 plate.Slab = PlateLayer(plate.Root.transform, "Slab", SlabColour);
                 plate.Walls = PlateLayer(plate.Root.transform, "Outer walls", WallColour);
-                plate.Backdrop = PlateLayer(plate.Root.transform, "Back wall", BackdropColour);
+                plate.Backdrop = ShellLayer(plate.Root.transform);
                 _plates[floor] = plate;
             }
 
@@ -364,16 +374,20 @@ namespace Game.Presentation.Views
             }
             FillMesh(plate.Slab);
 
-            // Back wall: a light panel behind every plate cell, so built floor reads as the inside of the tower.
-            ClearMeshLists();
-            for (int row = 0; row < grid.Rows; row++)
-                for (int column = 0; column < grid.Columns; column++)
-                {
-                    if (!grid.Plate[grid.Index(column, row, floor)]) continue;
-                    float x0 = column * cell, x1 = x0 + cell;
-                    Quad(new Vector3(x0, y, back), new Vector3(x0, y + ClearHeight, back), new Vector3(x1, y + ClearHeight, back), new Vector3(x1, y, back), Vector3.back);
-                }
-            FillMesh(plate.Backdrop);
+            // Back wall: the unfinished shell behind every run of plate, so bare floor reads as unbuilt space and rooms stand out from it.
+            _runFrom.Clear();
+            _runTo.Clear();
+            int shellStart = -1;
+            for (int column = 0; column <= grid.Columns; column++)
+            {
+                bool any = false;
+                for (int row = 0; row < grid.Rows && column < grid.Columns; row++) any |= grid.Plate[grid.Index(column, row, floor)];
+                if (any) { if (shellStart < 0) shellStart = column; continue; }
+                if (shellStart < 0) continue;
+                _runFrom.Add(shellStart); _runTo.Add(column);
+                shellStart = -1;
+            }
+            CelRooms.FillShell(plate.Backdrop, floor, floor < 0, _runFrom, _runTo, ClearHeight);
 
             // Outer wall: at each end of a run of plate, the full height of the floor.
             ClearMeshLists();
@@ -401,6 +415,21 @@ namespace Game.Presentation.Views
         private static bool HasPlate(TowerGrid grid, int column, int row, int floor)
         {
             return grid.InBounds(column, row, floor) && grid.Plate[grid.Index(column, row, floor)];
+        }
+
+        private readonly List<int> _runFrom = new List<int>();
+        private readonly List<int> _runTo = new List<int>();
+
+        private static Mesh ShellLayer(Transform parent)
+        {
+            var go = new GameObject("Back wall");
+            go.transform.SetParent(parent, false);
+            var mesh = new Mesh { name = "Back wall", indexFormat = IndexFormat.UInt32 };
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CelRooms.Material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return mesh;
         }
 
         private static Mesh PlateLayer(Transform parent, string layerName, Color32 colour)
@@ -568,6 +597,8 @@ namespace Game.Presentation.Views
             _refreshTime = now;
             _glides.Clear();
             _batchDrawnNext.Clear();
+            _batchLookup.Clear();
+            for (int i = 0; i < state.Batches.Count; i++) _batchLookup[state.Batches[i].Id] = state.Batches[i];
             _queueFiguresUsed = 0;
             float carHeight = ClearHeight * 0.8f;
 
@@ -644,7 +675,7 @@ namespace Game.Presentation.Views
                 _batchDrawnNext[batch.Id] = p;
                 // A sample of the group, walking in single file.
                 int figures = Mathf.Min(Mathf.Min(batch.Count, MaxFiguresPerGroup), MaxPedestrians - used);
-                Color32 colour = batch.Phase == BatchPhase.Walking ? PersonColour : QueueColour;
+                Color32 colour = batch.Phase == BatchPhase.Walking ? PersonColour : WaitColour(_sim.WaitedShare(batch));
                 for (int k = 0; k < figures; k++)
                 {
                     var offset = new Vector3((k - (figures - 1) * 0.5f) * 0.22f, 0f, 0f);
@@ -687,7 +718,7 @@ namespace Game.Presentation.Views
         /// <summary>
         /// The people waiting at one landing, standing in line on the floor beside the shaft: those
         /// going up to its left, those going down to its right. One figure per person, so the length
-        /// of the line is the size of the queue. Dark red once the queue overflows.
+        /// of the line is the size of the queue. Each figure takes its colour from the batch it belongs to, front of the line first.
         /// </summary>
         private void DrawQueues(TransportState transport, int floor)
         {
@@ -725,11 +756,19 @@ namespace Game.Presentation.Views
             // Past a full line, people form further ranks behind the first: each standing higher and drawn lighter, so the front rank keeps its gaps and the heads behind show above it.
             int perRank = Mathf.Max(1, QueueLineFullPeople);
             float spacing = QueueSpacing;
-            Color32 colour = queue.Overflowing ? QueueOverflowColour : QueueColour;
+            int entry = 0, left = 0;
+            Color32 colour = QueueNeutral;
             for (int i = 0; i < figures; i++)
             {
+                // The line is the queue's entries in order: the first batch's people stand at the front.
+                while (left <= 0 && entry < queue.Entries.Count)
+                {
+                    BatchState batch;
+                    if (_batchLookup.TryGetValue(queue.Entries[entry++].BatchId, out batch)) { left = batch.Count; colour = WaitColour(_sim.WaitedShare(batch)); }
+                }
+                left--;
                 if (_queueFigures.Count <= _queueFiguresUsed)
-                    _queueFigures.Add(WorldSpace.NewBox("Waiting", _moving, Vector3.zero, new Vector3(PersonWidth, PersonHeight, 0.08f), QueueColour));
+                    _queueFigures.Add(WorldSpace.NewBox("Waiting", _moving, Vector3.zero, new Vector3(PersonWidth, PersonHeight, 0.08f), QueueNeutral));
                 GameObject figure = _queueFigures[_queueFiguresUsed++];
                 int rank = i / perRank;
                 Vector3 p = WorldSpace.LayerCentre(edge + direction * (i % perRank + 1) * spacing, floor, 1f, PersonHeight, WorldSpace.QueueZ);
@@ -740,6 +779,13 @@ namespace Game.Presentation.Views
                 figure.SetActive(true);
             }
             return Mathf.Min(figures, perRank) * spacing + QueueSpacing * 3f;
+        }
+
+        /// <summary>Neutral until a queued batch has used 60% of its patience, then shading to red at 100%, in eighths so the number of materials stays small.</summary>
+        private static Color32 WaitColour(float waitedShare)
+        {
+            float t = Mathf.Clamp01((waitedShare - ImpatientFrom) / (1f - ImpatientFrom));
+            return Color32.Lerp(QueueNeutral, QueueImpatient, Mathf.Round(t * 8f) / 8f);
         }
 
         private GameObject Pedestrian(int index)

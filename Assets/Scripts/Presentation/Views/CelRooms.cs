@@ -24,7 +24,7 @@ namespace Game.Presentation.Views
     /// </summary>
     public static partial class CelRooms
     {
-        private enum Kind { Office, Apartment, FoodCounter }
+        private enum Kind { Office, Apartment, FoodCounter, Lobby }
 
         /// <summary>The cell the drawn door stands in.</summary>
         public const int DoorColumn = 1;
@@ -46,6 +46,8 @@ namespace Game.Presentation.Views
         [AutoStaticsCleanup]
         private static Material _material;
 
+        public static Material Material { get { return SharedMaterial; } }
+
         private static Material SharedMaterial
         {
             get
@@ -63,6 +65,7 @@ namespace Game.Presentation.Views
                 case "room.office_small": kind = Kind.Office; return true;
                 case "room.apartment_small": kind = Kind.Apartment; return true;
                 case "room.food_counter": kind = Kind.FoodCounter; return true;
+                case "room.lobby": kind = Kind.Lobby; return true;
                 default: kind = Kind.Office; return false;
             }
         }
@@ -96,8 +99,10 @@ namespace Game.Presentation.Views
         {
             Kind kind;
             TryKind(blueprintId, out kind);
+            // A lobby has no tenant: it is never bare, and its light follows the time of day.
+            if (kind == Kind.Lobby) { state = CelState.Occupied; interior = 1; }
             bool bare = state == CelState.Vacant || state == CelState.Unreachable;
-            int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : 6);
+            int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : kind == Kind.Lobby ? 1 : 6);
             bool lit = !bare && occupantsPresent;
             int key = (((width * 4 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0);
             Mesh mesh;
@@ -128,6 +133,11 @@ namespace Game.Presentation.Views
             {
                 p.Ceiling = new Color32(248, 214, 232, 255); p.Wall = new Color32(212, 122, 172, 255); p.Wainscot = new Color32(166, 82, 132, 255);
                 p.Floor = new Color32(104, 48, 82, 255);
+            }
+            else if (kind == Kind.Lobby)
+            {
+                p.Ceiling = new Color32(250, 246, 222, 255); p.Wall = new Color32(234, 226, 188, 255); p.Wainscot = new Color32(198, 184, 140, 255);
+                p.Floor = new Color32(120, 108, 84, 255); p.Glass = new Color32(36, 48, 86, 255); p.Plant = new Color32(62, 150, 90, 255);
             }
             switch (state)
             {
@@ -194,10 +204,11 @@ namespace Game.Presentation.Views
             {
                 case Kind.Apartment: Apartment(b, p, style); break;
                 case Kind.FoodCounter: FoodCounter(b, p, style); break;
+                case Kind.Lobby: Lobby(b, p, lit, width, top); break;
                 default: Office(b, p, style, right); break;
             }
 
-            Door(b, p);
+            if (kind != Kind.Lobby) Door(b, p);
             return b;
         }
 
@@ -305,7 +316,12 @@ namespace Game.Presentation.Views
             private readonly List<Vector3> _vertices = new List<Vector3>();
             private readonly List<Color> _colours = new List<Color>();
             private readonly List<int> _triangles = new List<int>();
+            /// <summary>Where the drawing starts in the world: a room is built at its own origin, a floor shell in place.</summary>
+            public Vector3 Offset;
             private int _layer;
+
+            /// <summary>How many shapes are already stacked; set it back to start a separate piece on the same plane.</summary>
+            public int Layer { get { return _layer; } set { _layer = value; } }
 
             /// <summary>A convex, or fan-friendly, polygon given in order round its edge.</summary>
             public void Polygon(Color32 colour, params Vector2[] points)
@@ -317,7 +333,7 @@ namespace Game.Presentation.Views
                 float z = -Step * _layer++;
                 for (int i = 0; i < points.Length; i++)
                 {
-                    _vertices.Add(new Vector3(points[i].x, points[i].y, z));
+                    _vertices.Add(new Vector3(points[i].x, points[i].y, z) + Offset);
                     _colours.Add(c);
                 }
                 for (int i = 1; i + 1 < points.Length; i++)
@@ -354,6 +370,16 @@ namespace Game.Presentation.Views
                 float c = Mathf.Min(corner, Mathf.Min(x1 - x0, y1 - y0) * 0.45f);
                 Polygon(colour, new Vector2(x0 + c, y0), new Vector2(x1 - c, y0), new Vector2(x1, y0 + c), new Vector2(x1, y1 - c),
                         new Vector2(x1 - c, y1), new Vector2(x0 + c, y1), new Vector2(x0, y1 - c), new Vector2(x0, y0 + c));
+            }
+
+            /// <summary>Writes the shapes into an existing mesh, keeping its index format.</summary>
+            public void Fill(Mesh mesh)
+            {
+                mesh.Clear();
+                mesh.SetVertices(_vertices);
+                mesh.SetColors(_colours);
+                mesh.SetTriangles(_triangles, 0);
+                mesh.RecalculateBounds();
             }
 
             public Mesh ToMesh(string name)
