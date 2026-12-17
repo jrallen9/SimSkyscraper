@@ -248,7 +248,9 @@ namespace Game.Presentation.Views
 
         private static Mesh CelMesh(RoomState room)
         {
-            return CelOffice.MeshFor(room.Interior, CelStateOf(room), room.Present > 0, room.Width, ClearHeight - 0.06f);
+            // A food counter is lit while it has customers, the others while their own people are in.
+            bool someoneIn = room.Def.VisitorCapacity > 0 ? room.Visitors > 0 : room.Present > 0;
+            return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), someoneIn, room.Width, ClearHeight - 0.06f);
         }
 
         private void AddRoom(RoomState room)
@@ -262,11 +264,11 @@ namespace Game.Presentation.Views
             var root = new GameObject("Room " + room.Id + " " + room.BlueprintId);
             root.transform.SetParent(FloorRoot(room.Floor), false);
             _rooms[room.Id] = root;
-            // A look test: the small office is drawn cel-shaded on the box's front face, the rest stay plain boxes.
-            bool cel = room.BlueprintId == CelOffice.BlueprintId;
+            // Offices, apartments and food counters are drawn cel-shaded on the box's front face, the rest stay plain boxes.
+            bool cel = CelRooms.Draws(room.BlueprintId);
             if (cel)
             {
-                GameObject body = CelOffice.Create(root.transform, room.Column, room.Floor, WorldSpace.RoomZ - WorldSpace.RoomDepth * 0.5f, CelMesh(room));
+                GameObject body = CelRooms.Create(root.transform, room.Column, room.Floor, WorldSpace.RoomZ - WorldSpace.RoomDepth * 0.5f, CelMesh(room));
                 _roomBodies[room.Id] = body;
                 _celRooms[room.Id] = body.GetComponent<MeshFilter>();
             }
@@ -277,8 +279,8 @@ namespace Game.Presentation.Views
             {
                 int column, row, stepColumn, stepRow;
                 Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out column, out row, out stepColumn, out stepRow);
-                // The cel office draws its own door.
-                if (cel && column == CelOffice.DoorColumn) continue;
+                // A cel room draws its own door.
+                if (cel && column == CelRooms.DoorColumn) continue;
                 Vector3 doorCentre, doorSize;
                 WorldSpace.DoorMarker(room.Column + column, room.Floor, WorldSpace.DoorZ, out doorCentre, out doorSize);
                 WorldSpace.NewBox("Door", root.transform, doorCentre, doorSize, DoorColour);
