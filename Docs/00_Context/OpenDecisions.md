@@ -380,7 +380,13 @@ Planned after the milestone 1 items in hand (alert, cel-shaded room, stress test
 4. *How good is Automatic?* Barely adequate for small towers of around 10 floors. Advanced mode is what lets traffic be managed at scale in the rush hours; this may need tuning against tower population. The goal is a reward for micromanaging.
 5. *Unlocks?* Destination control and the express elevator are held for the research milestones.
 
-Still to settle from these: what the 5 percent is a percentage of (this record assumes the shaft's daily upkeep); how "extension every 15 floors" works as a rule; the plot is 40 floors today, so 100-floor express shafts imply a taller plot (OD-07).
+**Settled by the owner the same day:**
+
+- The 5 percent is on the shaft's daily upkeep: 5 percent for each car not on automatic mode, up to 25 percent a shaft.
+- A tower needs a sky lobby every 15 floors to be extended for the next 15 floors.
+- Plan for a tower of 130 floors. Express elevators can stop every 30 floors and at floor 100.
+
+Consequences to work through in the revised spec: the plot grows from 40 floors to 130 (OD-07; grid size, camera and performance budgets); the sky lobby becomes a gate on building height, a new support rule beside the overhang rule; express stops are fixed positions (every 30 floors and floor 100), not free choices.
 
 ---
 
