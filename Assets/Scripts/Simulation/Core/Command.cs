@@ -12,6 +12,7 @@ namespace Game.Simulation.Core
         PlaceFloor = 5,
         ExtendTransport = 6,
         AddTransportCars = 7,
+        SetCarSchedule = 8,
     }
 
     /// <summary>
@@ -35,6 +36,10 @@ namespace Game.Simulation.Core
         public float Value;
         /// <summary>Room or transport the command acts on, for commands that change something already built.</summary>
         public int TargetId;
+        /// <summary>Which car of the target elevator, counted from 0.</summary>
+        public int CarIndex;
+        public bool Scheduled;
+        public bool HasWaitingFloor;
 
         /// <summary>width is for rooms that can be stretched (a lobby); 0 builds the blueprint's own width.</summary>
         public static Command PlaceRoom(string blueprintId, int column, int row, int floor, int rotation = 0, int width = 0)
@@ -66,6 +71,21 @@ namespace Game.Simulation.Core
         public static Command AddTransportCars(int transportId, int cars = 1)
         {
             return new Command { Kind = CommandKind.AddTransportCars, TargetId = transportId, Cars = cars };
+        }
+
+        /// <summary>Puts one car of an elevator back on Automatic. It forgets its waiting floor.</summary>
+        public static Command SetCarAutomatic(int transportId, int carIndex)
+        {
+            return new Command { Kind = CommandKind.SetCarSchedule, TargetId = transportId, CarIndex = carIndex };
+        }
+
+        /// <summary>
+        /// Takes one car of an elevator off Automatic. With a waiting floor, the car goes there and
+        /// parks whenever it has no call; without one it stays where it last stopped.
+        /// </summary>
+        public static Command SetCarSchedule(int transportId, int carIndex, int? waitingFloor)
+        {
+            return new Command { Kind = CommandKind.SetCarSchedule, TargetId = transportId, CarIndex = carIndex, Scheduled = true, HasWaitingFloor = waitingFloor.HasValue, Floor = waitingFloor ?? 0 };
         }
 
         /// <summary>

@@ -27,6 +27,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.PlaceTransport: return ValidateTransport(sim, c, out cost);
                 case CommandKind.ExtendTransport: return ValidateExtend(sim, c, out cost);
                 case CommandKind.AddTransportCars: return ValidateAddCars(sim, c, out cost);
+                case CommandKind.SetCarSchedule: return ValidateCarSchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
                     bool rentable = c.Category == RoomCategory.Residential || c.Category == RoomCategory.Commercial || c.Category == RoomCategory.Workplace;
@@ -45,6 +46,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.PlaceTransport: ApplyTransport(sim, c, cost); break;
                 case CommandKind.ExtendTransport: ApplyExtend(sim, c, cost); break;
                 case CommandKind.AddTransportCars: ApplyAddCars(sim, c, cost); break;
+                case CommandKind.SetCarSchedule: ApplyCarSchedule(sim, c); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();
                     ValidateDemolish(sim, c, targets);
@@ -401,6 +403,26 @@ namespace Game.Simulation.Tower
             t.CarCount += c.Cars;
             sim.Post(LedgerCategory.Construction, -cost);
             sim.Events.Raise(new TransportChanged { TransportId = t.Id, BottomFloor = t.BottomFloor, TopFloor = t.TopFloor, CarCount = t.CarCount });
+        }
+
+        private static RejectReason ValidateCarSchedule(TowerSim sim, Command c)
+        {
+            TransportState t;
+            if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing || t.Def.Kind != TransportKind.Elevator) return RejectReason.UnknownTarget;
+            if (c.CarIndex < 0 || c.CarIndex >= t.Cars.Count) return RejectReason.InvalidValue;
+            if (!c.Scheduled) return c.HasWaitingFloor ? RejectReason.InvalidValue : RejectReason.None;
+            if (c.HasWaitingFloor && (c.Floor < t.BottomFloor || c.Floor > t.TopFloor)) return RejectReason.InvalidValue;
+            return RejectReason.None;
+        }
+
+        private static void ApplyCarSchedule(TowerSim sim, Command c)
+        {
+            TransportState t = sim.TransportsById[c.TargetId];
+            CarState car = t.Cars[c.CarIndex];
+            car.Scheduled = c.Scheduled;
+            car.HasWaitingFloor = c.Scheduled && c.HasWaitingFloor;
+            car.WaitingFloor = car.HasWaitingFloor ? c.Floor : 0;
+            sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = car.Scheduled, HasWaitingFloor = car.HasWaitingFloor, WaitingFloor = car.WaitingFloor });
         }
 
         internal static void RemoveTransport(TowerSim sim, TransportState t)

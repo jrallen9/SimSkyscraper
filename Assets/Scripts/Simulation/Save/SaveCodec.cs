@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 2;
+        public const int CurrentFormatVersion = 3;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -122,11 +122,13 @@ namespace Game.Simulation.Save
         /// <summary>
         /// The migration chain: one step per format version, each upgrading the parsed JSON to the
         /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
-        /// has one row per floor and no corridors, so those towers cannot be carried over. No steps yet.
+        /// has one row per floor and no corridors, so those towers cannot be carried over.
+        /// Format 2 to 3 (elevator schedules) needs no rewriting: the car fields a format 2 save
+        /// predates keep their defaults, which put every car on Automatic with no waiting floor.
         /// </summary>
         private static bool Migrate(JsonNode root, int fromVersion)
         {
-            return fromVersion == CurrentFormatVersion;
+            return fromVersion == 2 || fromVersion == CurrentFormatVersion;
         }
 
         // ---- Files ----
