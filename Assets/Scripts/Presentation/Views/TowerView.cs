@@ -74,6 +74,8 @@ namespace Game.Presentation.Views
         private TowerSim _sim;
         private readonly Dictionary<int, GameObject> _rooms = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, GameObject> _roomBodies = new Dictionary<int, GameObject>();
+        /// <summary>The cel-drawn rooms among <see cref="_roomBodies"/>, whose picture follows who is in and which interior the tenant brought.</summary>
+        private readonly Dictionary<int, MeshFilter> _celRooms = new Dictionary<int, MeshFilter>();
         private readonly Dictionary<int, TransportView> _transports = new Dictionary<int, TransportView>();
         private readonly Dictionary<int, Transform> _floors = new Dictionary<int, Transform>();
         private readonly Dictionary<int, PlateView> _plates = new Dictionary<int, PlateView>();
@@ -184,6 +186,7 @@ namespace Game.Presentation.Views
         {
             _rooms.Clear();
             _roomBodies.Clear();
+            _celRooms.Clear();
             _transports.Clear();
             _glides.Clear();
             _batchDrawn.Clear();
@@ -243,6 +246,11 @@ namespace Game.Presentation.Views
             return CategoryColour(room.Def.Category);
         }
 
+        private static Mesh CelMesh(RoomState room)
+        {
+            return CelOffice.MeshFor(room.Interior, CelStateOf(room), room.Present > 0, room.Width, ClearHeight - 0.06f);
+        }
+
         private void AddRoom(RoomState room)
         {
             if (_rooms.ContainsKey(room.Id)) return;
@@ -255,15 +263,22 @@ namespace Game.Presentation.Views
             root.transform.SetParent(FloorRoot(room.Floor), false);
             _rooms[room.Id] = root;
             // A look test: the small office is drawn cel-shaded on the box's front face, the rest stay plain boxes.
-            _roomBodies[room.Id] = room.BlueprintId == CelOffice.BlueprintId
-                ? CelOffice.Create(root.transform, room.Column, room.Floor, room.Width, height, WorldSpace.RoomZ - WorldSpace.RoomDepth * 0.5f, CelStateOf(room))
-                : WorldSpace.NewBox("Body", root.transform, centre, size, RoomColour(room));
+            bool cel = room.BlueprintId == CelOffice.BlueprintId;
+            if (cel)
+            {
+                GameObject body = CelOffice.Create(root.transform, room.Column, room.Floor, WorldSpace.RoomZ - WorldSpace.RoomDepth * 0.5f, CelMesh(room));
+                _roomBodies[room.Id] = body;
+                _celRooms[room.Id] = body.GetComponent<MeshFilter>();
+            }
+            else _roomBodies[room.Id] = WorldSpace.NewBox("Body", root.transform, centre, size, RoomColour(room));
 
             // Door markers on the front of the room: where its people step onto the floor.
             for (int i = 0; i < room.Def.Doors.Count; i++)
             {
                 int column, row, stepColumn, stepRow;
                 Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out column, out row, out stepColumn, out stepRow);
+                // The cel office draws its own door.
+                if (cel && column == CelOffice.DoorColumn) continue;
                 Vector3 doorCentre, doorSize;
                 WorldSpace.DoorMarker(room.Column + column, room.Floor, WorldSpace.DoorZ, out doorCentre, out doorSize);
                 WorldSpace.NewBox("Door", root.transform, doorCentre, doorSize, DoorColour);
@@ -276,6 +291,7 @@ namespace Game.Presentation.Views
             if (!_rooms.TryGetValue(id, out go)) return;
             _rooms.Remove(id);
             _roomBodies.Remove(id);
+            _celRooms.Remove(id);
             WorldSpace.Kill(go);
         }
 
@@ -284,8 +300,23 @@ namespace Game.Presentation.Views
             GameObject go;
             RoomState room = _sim.FindRoom(id);
             if (room == null || !_roomBodies.TryGetValue(id, out go)) return;
-            if (room.BlueprintId == CelOffice.BlueprintId) CelOffice.SetState(go, room.Width, ClearHeight - 0.06f, CelStateOf(room));
+            MeshFilter celRoom;
+            if (_celRooms.TryGetValue(id, out celRoom)) celRoom.sharedMesh = CelMesh(room);
             else WorldSpace.SetColour(go, RoomColour(room));
+        }
+
+        /// <summary>People come and go and tenants change without a room event, so this looks at every cel room after each step.</summary>
+        private void RefreshCelRooms()
+        {
+            if (_celRooms.Count == 0) return;
+            List<RoomState> rooms = _sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                MeshFilter filter;
+                if (!_celRooms.TryGetValue(rooms[i].Id, out filter)) continue;
+                Mesh mesh = CelMesh(rooms[i]);
+                if (filter.sharedMesh != mesh) filter.sharedMesh = mesh;
+            }
         }
 
         // ---- Floor plate: slab, back wall and end walls, one mesh each per floor, rebuilt when that floor's plate changes ----
@@ -520,6 +551,7 @@ namespace Game.Presentation.Views
         public void RefreshMoving()
         {
             if (_sim == null || _moving == null) return;
+            RefreshCelRooms();
             TowerState state = _sim.State;
 
             // Finish the last glide where it is, then time the new one by the gap between refreshes.
