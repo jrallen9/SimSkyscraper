@@ -190,7 +190,7 @@ namespace Game.Tests
                 WarningShare = 0.3f, MoveInRatePerDay = 6f, MoveInDesirabilityFloor = 0.2f, NewTenantSatisfaction = 0.6f,
                 RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
                 FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
-                DesirabilityTauDays = 3f, SatWeightQuiet = 0.5f,
+                DesirabilityTauDays = 3f, SatWeightQuiet = 3f,
 
                 aR1 = 1.2f, aW1 = 1.2f, OutsideLabourWeight = 0.6f, CommuterShare = 0.5f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
