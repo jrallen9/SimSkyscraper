@@ -92,7 +92,7 @@ namespace Game.Simulation.Economy
                 RoomState room = rooms[i];
                 RoomDef def = room.Def;
                 bool occupied = room.Occupancy == OccupancyState.Occupied;
-                if (occupied) rent += SimMath.RoundMoney((double)def.BaseRent * economy.RentSliders[(int)def.Category]);
+                if (occupied) rent += SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category]);
                 float usage = def.UpkeepIsFixed ? 1f : SimMath.Lerp(balance.VacantUpkeepShare, 1f, occupied ? 1f : 0f);
                 upkeep += SimMath.RoundMoney((double)room.Scaled(def.BaseUpkeep) * usage);
             }

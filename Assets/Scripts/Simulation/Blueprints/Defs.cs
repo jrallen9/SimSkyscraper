@@ -115,6 +115,8 @@ namespace Game.Simulation.Blueprints
         /// <summary>How much each <see cref="NuisanceKind"/> bothers this room's tenants, indexed by kind. All zero: nothing bothers them.</summary>
         public float[] Sensitivity = new float[NuisanceKinds.Count];
         /// <summary>Weights of the desirability components (Formulas.md 5). All zero: the room keeps the default desirability.</summary>
+        /// <summary>Highest tenant tier this room can reach (Formulas.md 7.5). 1 or 0: the room has no tiers.</summary>
+        public int MaxTenantTier;
         public float HeightWeight;
         public float AccessWeight;
         public float QuietWeight;
@@ -308,6 +310,30 @@ namespace Game.Simulation.Blueprints
         public float DesirabilityTauDays;
         /// <summary>Weight of the quiet factor in satisfaction, for rooms that are sensitive to anything.</summary>
         public float SatWeightQuiet;
+
+        // 7.5 Tenant tiers. Sets are indexed by tier, 1 to 3; TierUp is read at the current tier (to reach the next) and TierDown at the current tier (to fall to the one below).
+        public float TierUp_1;
+        public float TierUp_2;
+        public float TierDown_2;
+        public float TierDown_3;
+        public int TierDwellDays;
+        public float TierRentMult_1;
+        public float TierRentMult_2;
+        public float TierRentMult_3;
+        public float TierSpendMult_1;
+        public float TierSpendMult_2;
+        public float TierSpendMult_3;
+        public float TierExpectationMult_1;
+        public float TierExpectationMult_2;
+        public float TierExpectationMult_3;
+
+        /// <summary>Desirability above which a room of this tier (1 to 3) starts earning a step up. Above the top tier: never.</summary>
+        public float TierUp(int tier) { return tier == 1 ? TierUp_1 : tier == 2 ? TierUp_2 : float.MaxValue; }
+        /// <summary>Desirability below which a room of this tier starts losing a step. Tier 1: never.</summary>
+        public float TierDown(int tier) { return tier == 2 ? TierDown_2 : tier == 3 ? TierDown_3 : float.MinValue; }
+        public float TierRentMult(int tier) { return tier <= 1 ? TierRentMult_1 : tier == 2 ? TierRentMult_2 : TierRentMult_3; }
+        public float TierSpendMult(int tier) { return tier <= 1 ? TierSpendMult_1 : tier == 2 ? TierSpendMult_2 : TierSpendMult_3; }
+        public float TierExpectationMult(int tier) { return tier <= 1 ? TierExpectationMult_1 : tier == 2 ? TierExpectationMult_2 : TierExpectationMult_3; }
 
         // 8. Demand (reduced)
         public float aR1;

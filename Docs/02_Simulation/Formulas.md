@@ -729,3 +729,15 @@ Served floors: an elevator can skip floors it passes. A skipped floor has no doo
 
 Not yet built from the spec's step 4: the line across the plot showing where the buildable block ends, and a performance pass at 130 floors (routing and region work are per floor and cached per floor; the first measurement belongs on the development PC).
 
+
+## 20. Milestone 2: tenant tiers as built (S2-04)
+
+Section 7.5 as written, with the shipped starting numbers. `RoomDef.MaxTenantTier` says how far a room can climb (apartments and offices 3, food counters 1: shop tiers wait for spending and demand). The tier and its progress are saved per room (save format 7); an older save reads every room as tier 1.
+
+- Daily, for an occupied room under its maximum: desirability above `TierUp[tier]` with satisfaction above `RecoverThreshold` adds a day of progress; desirability below `TierDown[tier]` (tier 2 and up) takes one off; anything else moves progress one day toward zero. At plus or minus `TierDwellDays = 7` the tier changes and progress resets. A `RoomTierChanged` event is raised.
+- A new tenant starts at tier 1. A room that is moving out is not stepped.
+- Rent: `BaseRent * TierRentMult[tier] * slider` is both what is charged and, with the same multiplier, what is fair, so a higher tier raises income without by itself upsetting the tenant.
+- Expectation: the trip factor's weight is multiplied by `TierExpectationMult[tier]` (1, 1.3, 1.7), so a higher tier minds a bad commute more. Service and goods factors will take the same multiplier when they exist.
+- `TierSpendMult` is stored but unused until shop sales and demand (S2-06).
+
+**First measurement (untuned).** After 30 days from the sample towers' fresh lets: small tower, 0 / 28 / 15 rooms at tier 1 / 2 / 3, mean desirability 0.75; large tower 297 / 54 / 5, mean 0.55. The small tower is close to the lobby and quiet, so almost everything climbs and its rent roughly doubles within a month. That is probably too fast; dwell, the climb thresholds or the rent multipliers need tuning with the owner's playtest, along with the height and access weights.

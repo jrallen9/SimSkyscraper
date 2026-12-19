@@ -35,6 +35,7 @@ MonoBehaviour:
     - 0
     - 0
     - 0
+    MaxTenantTier: 0
     HeightWeight: 0
     AccessWeight: 2
     QuietWeight: 0.5
