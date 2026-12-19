@@ -101,7 +101,7 @@ MonoBehaviour:
     AccessGoodTicks: 5
     AccessBadTicks: 40
     DesirabilityTauDays: 3
-    SatWeightQuiet: 0.5
+    SatWeightQuiet: 3
     aR1: 1.2
     aW1: 1.2
     OutsideLabourWeight: 0.6
