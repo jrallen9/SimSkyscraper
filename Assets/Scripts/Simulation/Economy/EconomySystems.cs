@@ -29,30 +29,43 @@ namespace Game.Simulation.Economy
     }
 
     /// <summary>
-    /// Reduced demand of Formulas.md section 8: job balance plus outside pull. Positive demand
-    /// lets vacant rooms of that category fill.
+    /// Demand of Formulas.md section 8, without the commerce levy (there is none yet) and without
+    /// visitors in the spending (they arrive from the visitor pool, not from demand). Positive
+    /// demand lets vacant rooms of that category fill. Every term is kept in
+    /// <see cref="DemandState.Terms"/> so the player can see why.
     /// </summary>
     internal sealed class DemandSystem : ISimSystem
     {
         public string Name { get { return "Demand"; } }
 
+        // Reused every run so a day boundary allocates nothing.
+        private readonly int[] _rooms = new int[3];
+        private readonly float[] _satSum = new float[3];
+        private readonly int[] _satCount = new int[3];
+        private readonly float[] _a1 = new float[3], _a2 = new float[3], _a3 = new float[3], _pullBase = new float[3], _bal = new float[3];
+
         public void Run(TowerSim sim)
         {
             BalanceDef balance = sim.Balance;
-            float jobs = 0f, localLabour = 0f;
-            int roomsR = 0, roomsC = 0, roomsW = 0;
-            List<RoomState> rooms = sim.State.Rooms;
-            for (int i = 0; i < rooms.Count; i++)
+            float jobs = 0f, localLabour = 0f, spending = 0f, shopCapacity = 0f;
+            int[] rooms = _rooms; float[] satSum = _satSum; int[] satCount = _satCount;
+            for (int c = 0; c < 3; c++) { rooms[c] = 0; satSum[c] = 0f; satCount[c] = 0; }
+            List<RoomState> all = sim.State.Rooms;
+            for (int i = 0; i < all.Count; i++)
             {
-                RoomState room = rooms[i];
+                RoomState room = all[i];
                 RoomDef def = room.Def;
-                if (def.Category == RoomCategory.Residential) roomsR++;
-                else if (def.Category == RoomCategory.Commercial) roomsC++;
-                else if (def.Category == RoomCategory.Workplace) roomsW++;
+                int cat = (int)def.Category;
+                if (cat < 3) rooms[cat]++;
                 if (room.Occupancy != OccupancyState.Occupied) continue;
+                if (cat < 3) { satSum[cat] += room.Satisfaction; satCount[cat]++; }
                 jobs += def.JobSlots;
                 if (def.Category == RoomCategory.Residential && room.Cohort != null)
                     localLabour += room.OccupantCount * room.Cohort.WorkersPerOccupant;
+                if (def.Category != RoomCategory.Commercial)
+                    spending += room.OccupantCount * balance.SpendingPerOccupantPerDay * balance.TierSpendMult(room.Tier);
+                else
+                    shopCapacity += (float)def.ExpectedVisitsPerDay * def.SpendPerVisit;
             }
             float catchment = 0f, throughput = 0f;
             for (int i = 0; i < sim.Entrances.Count; i++)
@@ -63,15 +76,34 @@ namespace Game.Simulation.Economy
             float outsideLabour = Math.Min(catchment, throughput * balance.CommuterShare);
             float labour = localLabour + balance.OutsideLabourWeight * outsideLabour;
             float jobBalance = (jobs - labour) / Math.Max(jobs + labour, 1f);
-
-            float rawR = balance.aR1 * jobBalance + balance.OutsidePullBase_R / (1f + roomsR / balance.OutsidePullHalfRooms);
-            float rawW = -balance.aW1 * jobBalance + balance.OutsidePullBase_W / (1f + roomsW / balance.OutsidePullHalfRooms);
-            float rawC = balance.OutsidePullBase_C / (1f + roomsC / balance.OutsidePullHalfRooms);
+            float spendBalance = (spending - shopCapacity) / Math.Max(spending + shopCapacity, 1f);
 
             DemandState demand = sim.State.Demand;
-            demand.Residential = SimMath.Approach(demand.Residential, (float)Math.Tanh(rawR), balance.DemandTauDays, 1f);
-            demand.Workplace = SimMath.Approach(demand.Workplace, (float)Math.Tanh(rawW), balance.DemandTauDays, 1f);
-            demand.Commercial = SimMath.Approach(demand.Commercial, (float)Math.Tanh(rawC), balance.DemandTauDays, 1f);
+            float[] sliders = sim.State.Economy.RentSliders;
+            // Residential 0, commercial 1, workplace 2.
+            float[] a1 = _a1, a2 = _a2, a3 = _a3, pullBase = _pullBase, bal = _bal;
+            a1[0] = balance.aR1; a1[1] = balance.aC1; a1[2] = -balance.aW1;
+            a2[0] = balance.aR2; a2[1] = balance.aC2; a2[2] = balance.aW2;
+            a3[0] = balance.aR3; a3[1] = balance.aC3; a3[2] = balance.aW3;
+            pullBase[0] = balance.OutsidePullBase_R; pullBase[1] = balance.OutsidePullBase_C; pullBase[2] = balance.OutsidePullBase_W;
+            bal[0] = jobBalance; bal[1] = spendBalance; bal[2] = jobBalance;
+            for (int c = 0; c < 3; c++)
+            {
+                DemandTerms t;
+                t.Balance = a1[c] * bal[c];
+                float avgSat = satCount[c] > 0 ? satSum[c] / satCount[c] : 0.5f;
+                t.Satisfaction = a2[c] * (avgSat - 0.5f);
+                t.RentPressure = -a3[c] * SimMath.Smoothstep(1f, balance.RentToleranceMax, sliders[c]);
+                t.OutsidePull = pullBase[c] / (1f + rooms[c] / balance.OutsidePullHalfRooms);
+                t.Raw = t.Balance + t.Satisfaction + t.RentPressure + t.OutsidePull;
+                demand.Terms[c] = t;
+            }
+            float approachR = (float)Math.Tanh(demand.Terms[0].Raw);
+            float approachC = (float)Math.Tanh(demand.Terms[1].Raw);
+            float approachW = (float)Math.Tanh(demand.Terms[2].Raw);
+            demand.Residential = SimMath.Approach(demand.Residential, approachR, balance.DemandTauDays, 1f);
+            demand.Commercial = SimMath.Approach(demand.Commercial, approachC, balance.DemandTauDays, 1f);
+            demand.Workplace = SimMath.Approach(demand.Workplace, approachW, balance.DemandTauDays, 1f);
             sim.Events.Raise(new DemandChanged { Residential = demand.Residential, Commercial = demand.Commercial, Workplace = demand.Workplace });
         }
     }

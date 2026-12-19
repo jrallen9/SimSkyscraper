@@ -119,7 +119,15 @@ MonoBehaviour:
     TierExpectationMult_2: 1.3
     TierExpectationMult_3: 1.7
     aR1: 1.2
+    aR2: 0.8
+    aR3: 1
     aW1: 1.2
+    aW2: 0.8
+    aW3: 1
+    aC1: 1.5
+    aC2: 0.6
+    aC3: 0.8
+    SpendingPerOccupantPerDay: 500
     OutsideLabourWeight: 0.6
     CommuterShare: 0.5
     OutsidePullBase_R: 0.3

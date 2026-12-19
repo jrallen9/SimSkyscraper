@@ -405,5 +405,18 @@ namespace Game.Simulation.Core
         public float Residential;
         public float Commercial;
         public float Workplace;
+        /// <summary>Derived, for the player to read: what made each demand what it is, by category index 0 residential, 1 commercial, 2 workplace. Refreshed daily.</summary>
+        [NonSerialized] public DemandTerms[] Terms = new DemandTerms[3];
+    }
+
+    /// <summary>The parts of one category's raw demand (Formulas.md 8); Raw is their sum before the tanh.</summary>
+    public struct DemandTerms
+    {
+        /// <summary>Jobs against labour for homes and workplaces, spending against shop capacity for shops, signed so positive pulls tenants in.</summary>
+        public float Balance;
+        public float Satisfaction;
+        public float RentPressure;
+        public float OutsidePull;
+        public float Raw;
     }
 }

@@ -759,3 +759,16 @@ Section 6 as written. Three facility rooms exist: security post, clinic and main
 | Maintenance bay | 70 | 40 | 1,200,000 | 15,000 |
 
 Needs: apartment security 1, medical 1, maintenance 0.5 (weight 1.5); office security 1, maintenance 1 (weight 1); food counter security 0.5, maintenance 1 (weight 0.5). All untuned. The facilities have no art yet and draw as plain shells.
+
+## 22. Milestone 2: R/C/W demand as built (S2-06, OD-13 option A)
+
+Section 8 as written, run daily, with these differences from the text.
+
+- **No levy term.** There is no commerce levy yet, so `aC4 * LevyPressure` is zero.
+- **Spending** is people living or working in the tower: `OccupantCount * SpendingPerOccupantPerDay (500) * TierSpendMult[tier]` over occupied homes and workplaces. Visitors are not in it: they arrive from the visitor pool (section 16) and are not drawn by demand.
+- **Shop capacity** is `ExpectedVisitsPerDay * SpendPerVisit` of each occupied shop (48,000 for a food counter), the same visits the customer score expects.
+- **Rent pressure** reads the category's own slider (residential, commercial, workplace) with `Smoothstep(1.0, RentToleranceMax, slider)`.
+- **Coefficients:** `aR1,aR2,aR3 = 1.2, 0.8, 1.0`; `aW1,aW2,aW3 = 1.2, 0.8, 1.0`; `aC1,aC2,aC3 = 1.5, 0.6, 0.8`.
+- `DemandState.Terms[category]` keeps `Balance`, `Satisfaction`, `RentPressure`, `OutsidePull` and `Raw` (their sum) from the last daily run, for the player to read and for tests. It is derived and not saved. Nothing in the HUD shows it yet.
+
+The first measurement on the sample towers shows nothing, because they start fully let: the large one sits at residential 0.8, commercial 0.7, workplace -0.5 after 60 days, the small one at 0.85, 0.65 and -0.14. Workplace demand is negative in both because the outside catchment already fills more jobs than exist, so the next office will not fill itself until jobs outgrow labour; that is by design in the formula, and whether it feels right is for a playtest.
