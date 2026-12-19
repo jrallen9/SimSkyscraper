@@ -176,6 +176,7 @@ namespace Game.Presentation.UI
 
             VisualElement bottom = Bar(root);
             _status = Text(bottom, "");
+            BuildOverlay(root);
 
             Runner.StateChanged += Refresh;
             Runner.SpeedChanged += OnSpeedChanged;
@@ -518,6 +519,7 @@ namespace Game.Presentation.UI
                 _text.Append(room.Reachable ? "To let: a tenant can move in at any hour, sooner when demand is high\n" : "Cannot be let until its door connects to an entrance\n");
             }
             if (def.VisitorCapacity > 0) _text.Append("Visitors now ").Append(room.Visitors).Append(", visits today ").Append(room.VisitsToday).Append('\n');
+            DescribeSurroundings(sim, room);
 
             if (room.LastBreakdown.Count > 0)
             {
@@ -568,6 +570,7 @@ namespace Game.Presentation.UI
                 case FactorId.Staff: return "Staff turning up";
                 case FactorId.Customer: return "Customers";
                 case FactorId.Evicted: return "Evicted";
+                case FactorId.Quiet: return "Quiet";
                 default: return factor.ToString();
             }
         }

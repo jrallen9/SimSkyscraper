@@ -89,6 +89,19 @@ namespace Game.Simulation.Blueprints
         public float Radius;
     }
 
+    /// <summary>Services a facility room provides and other rooms need (Formulas.md 6).</summary>
+    public enum ServiceKind
+    {
+        Security = 0,
+        Medical = 1,
+        Maintenance = 2,
+    }
+
+    public static class ServiceKinds
+    {
+        public const int Count = 3;
+    }
+
     public static class NuisanceKinds
     {
         public const int Count = 4;
@@ -117,6 +130,15 @@ namespace Game.Simulation.Blueprints
         /// <summary>Weights of the desirability components (Formulas.md 5). All zero: the room keeps the default desirability.</summary>
         /// <summary>Highest tenant tier this room can reach (Formulas.md 7.5). 1 or 0: the room has no tiers.</summary>
         public int MaxTenantTier;
+        /// <summary>A facility room: it provides <see cref="Service"/> to rooms within <see cref="ReachTicks"/> of route cost, up to <see cref="ServiceCapacity"/> units of need per day.</summary>
+        public bool ProvidesService;
+        public ServiceKind Service;
+        public float ReachTicks;
+        public float ServiceCapacity;
+        /// <summary>Units of each <see cref="ServiceKind"/> this room needs per day, indexed by kind. 0: it does not need that service.</summary>
+        public float[] ServiceNeed = new float[ServiceKinds.Count];
+        /// <summary>Weight of service coverage in desirability (Formulas.md 5). Ignored while no service the room needs has a facility.</summary>
+        public float ServiceWeight;
         public float HeightWeight;
         public float AccessWeight;
         public float QuietWeight;
@@ -310,6 +332,8 @@ namespace Game.Simulation.Blueprints
         public float DesirabilityTauDays;
         /// <summary>Weight of the quiet factor in satisfaction, for rooms that are sensitive to anything.</summary>
         public float SatWeightQuiet;
+        /// <summary>Coverage falls off from this share of a facility's reach to its full reach (Formulas.md 6).</summary>
+        public float ReachSoftStart;
 
         // 7.5 Tenant tiers. Sets are indexed by tier, 1 to 3; TierUp is read at the current tier (to reach the next) and TierDown at the current tier (to fall to the one below).
         public float TierUp_1;

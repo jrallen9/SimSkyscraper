@@ -117,6 +117,13 @@ namespace Game.Presentation.Controllers
             _selectedTransport = transportId;
         }
 
+        /// <summary>Selects a room as if it had been clicked: the inspector opens on it. Used by debug captures and by anything that points at a room.</summary>
+        public void SelectRoom(int roomId)
+        {
+            _selectedTransport = 0;
+            if (RoomSelected != null) RoomSelected(roomId);
+        }
+
         public void AdjustTransportCars(int delta)
         {
             TransportDef def;

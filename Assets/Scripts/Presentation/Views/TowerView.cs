@@ -125,10 +125,39 @@ namespace Game.Presentation.Views
             set { _overlay = value; RefreshMoving(); }
         }
 
+        private FieldOverlayView _fieldOverlay;
+
+        /// <summary>The map mode that tints the tower from a simulation field layer (noise, smells, vibration, crowding, desirability).</summary>
+        public FieldOverlayView Fields
+        {
+            get
+            {
+                if (_fieldOverlay == null)
+                {
+                    var go = new GameObject("Field overlay");
+                    go.transform.SetParent(transform, false);
+                    _fieldOverlay = go.AddComponent<FieldOverlayView>();
+                    _fieldOverlay.Bind(_sim);
+                }
+                return _fieldOverlay;
+            }
+        }
+
+        /// <summary>True while a field layer is tinting the tower.</summary>
+        public bool FieldOverlayOn { get { return _fieldOverlay != null && _fieldOverlay.On; } }
+
+        /// <summary>Tints the tower from one field layer, or clears the tint.</summary>
+        public void ShowFieldOverlay(bool on, Game.Simulation.Fields.FieldLayerId layer)
+        {
+            if (!on && _fieldOverlay == null) return;
+            Fields.Show(on, layer);
+        }
+
         public void Bind(TowerSim sim)
         {
             Unsubscribe();
             _sim = sim;
+            if (_fieldOverlay != null) _fieldOverlay.Bind(sim);
             if (sim != null)
             {
                 sim.Events.Subscribe<RoomPlaced>(OnRoomPlaced);

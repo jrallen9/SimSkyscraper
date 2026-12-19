@@ -103,6 +103,7 @@ MonoBehaviour:
     AccessBadTicks: 40
     DesirabilityTauDays: 3
     SatWeightQuiet: 3
+    ReachSoftStart: 0.6
     TierUp_1: 0.6
     TierUp_2: 0.8
     TierDown_2: 0.45

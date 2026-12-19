@@ -30,6 +30,15 @@ MonoBehaviour:
     - 0.5
     - 0.5
     MaxTenantTier: 3
+    ProvidesService: 0
+    Service: 0
+    ReachTicks: 0
+    ServiceCapacity: 0
+    ServiceNeed:
+    - 1
+    - 1
+    - 0.5
+    ServiceWeight: 1.5
     HeightWeight: 1
     AccessWeight: 1
     QuietWeight: 2
