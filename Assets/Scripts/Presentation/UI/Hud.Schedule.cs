@@ -67,7 +67,8 @@ namespace Game.Presentation.UI
         }
 
         private VisualElement _schedule, _carList, _chartBox;
-        private Button _scheduleButton;
+        private Button _scheduleButton, _stopsButton;
+        private Label _stopsLabel;
         private Label _scheduleSummary, _scheduleSurcharge, _paintHint, _chartLegend;
         private readonly Button[] _modeButtons = new Button[4];
         private readonly Button[] _dispatchButtons = new Button[3];
@@ -121,6 +122,17 @@ namespace Game.Presentation.UI
             _scheduleSurcharge.style.fontSize = 12;
             _scheduleSurcharge.style.whiteSpace = WhiteSpace.Normal;
             _scheduleSurcharge.style.color = new Color(1f, 0.85f, 0.35f, 1f);
+
+            // Floors the shaft passes without a door: low-rise and high-rise banks can share a lobby.
+            var stops = new VisualElement();
+            stops.style.flexDirection = FlexDirection.Row;
+            stops.style.alignItems = Align.Center;
+            _stopsButton = NewButton(stops, "Choose stops", () => ToggleStopPick());
+            Compact(_stopsButton);
+            _stopsButton.tooltip = "Click a floor on the shaft to make the elevator skip it, or stop at it again. The ends and the entry floor always stop.";
+            _stopsLabel = Text(stops, "");
+            _stopsLabel.style.fontSize = 12;
+            _schedule.Add(stops);
 
             // The legend doubles as the brush: pick a mode, then click or drag across hours.
             var legend = new VisualElement();
@@ -399,7 +411,7 @@ namespace Game.Presentation.UI
 
         private void CloseSchedule()
         {
-            if (_pickingCar >= 0) { _pickingCar = -1; Tool.CancelFloorPick(); }
+            if (_pickingCar != -1) { _pickingCar = -1; Tool.CancelFloorPick(); }
             if (_schedule != null) _schedule.style.display = DisplayStyle.None;
             _scheduleTransport = 0;
             _blocksTransport = -1;
@@ -448,11 +460,50 @@ namespace Game.Presentation.UI
             Flash("Click the floor car " + (car + 1) + " should wait at. Esc cancels.");
         }
 
+        private void ToggleStopPick()
+        {
+            if (_pickingCar == -2) { Tool.CancelFloorPick(); return; }
+            TransportState t = Runner.Sim.FindTransport(_scheduleTransport);
+            if (t == null) return;
+            _pickingCar = -2; _pickTransport = t.Id;
+            int id = t.Id;
+            _schedule.style.display = DisplayStyle.None;
+            Tool.BeginFloorPick(floor =>
+            {
+                _pickingCar = -1; _pickEndedFrame = Time.frameCount;
+                _schedule.style.display = DisplayStyle.Flex;
+                TransportState now = Runner.Sim.FindTransport(id);
+                if (now == null) return;
+                if (floor < now.BottomFloor || floor > now.TopFloor) Flash("That floor is not served by this elevator (floors " + now.BottomFloor + " to " + now.TopFloor + ").");
+                else
+                {
+                    bool serve = !now.Serves(floor);
+                    Command command = Command.SetServedFloor(id, floor, serve);
+                    RejectReason reason = Runner.Sim.Validate(command);
+                    if (reason != RejectReason.None) Flash("Floor " + floor + " always stops: it is an end of the shaft or its entry floor.");
+                    else { Runner.Enqueue(command); Flash(serve ? "The elevator stops at floor " + floor + " again." : "The elevator now skips floor " + floor + "."); }
+                }
+                RefreshInspector();
+            }, () =>
+            {
+                _pickingCar = -1; _pickEndedFrame = Time.frameCount;
+                _schedule.style.display = DisplayStyle.Flex;
+                Flash("Cancelled."); RefreshInspector();
+            });
+            Flash("Click a floor to skip it or stop at it again. Esc cancels.");
+        }
+
+        private static string SkippedText(TransportState t)
+        {
+            if (t.SkippedFloors.Count == 0) return "  Stops at every floor.";
+            return "  Skips floor" + (t.SkippedFloors.Count == 1 ? " " : "s ") + string.Join(", ", t.SkippedFloors);
+        }
+
         /// <summary>Escape closes the panel, unless it was just used to cancel a floor pick.</summary>
         private bool EscapeClosesSchedule()
         {
-            if (!ScheduleOpen && _pickingCar < 0) return false;
-            if (_pickingCar >= 0 || _pickEndedFrame == Time.frameCount) return false;
+            if (!ScheduleOpen && _pickingCar == -1) return false;
+            if (_pickingCar != -1 || _pickEndedFrame == Time.frameCount) return false;
             CloseSchedule();
             return true;
         }
@@ -490,7 +541,7 @@ namespace Game.Presentation.UI
             int off;
             string surcharge = SurchargeText(sim, transport, out off);
             _scheduleSummary.text = "Cars on Automatic " + (transport.Cars.Count - off) + " of " + transport.Cars.Count + "\n" + (off > 0 ? surcharge : "No schedule surcharge");
-            if (ScheduleOpen && _pickingCar < 0) RefreshSchedulePanel(sim, transport, surcharge);
+            if (ScheduleOpen && _pickingCar == -1) RefreshSchedulePanel(sim, transport, surcharge);
         }
 
         private static string ModeNow(TowerSim sim, CarState car)
@@ -504,6 +555,7 @@ namespace Game.Presentation.UI
         {
             if (_blocksTransport != t.Id || _blocks.Count != t.Cars.Count) RebuildBlocks(t);
             _scheduleSurcharge.text = surcharge;
+            _stopsLabel.text = SkippedText(t);
             bool restToday = sim.CurrentDayType == DayType.RestDay;
             int hour = GameClock.Hour(sim.State.Clock.Tick);
             for (int i = 0; i < t.Cars.Count; i++)

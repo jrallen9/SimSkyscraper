@@ -568,7 +568,7 @@ After the pass, same tower: one shaft with two cars fails about 760 trips a day 
 
 **Correction, same day (the elevator lesson).** The move-out figures above were measured before the trip factor was clamped at zero. With the clamp, satisfaction in the worst rooms settled near 0.37, just above the old `MoveOutThreshold` of 0.35, so an undersized elevator crowded its landings but no tenant ever warned or left. Fixed by `SatWeightTrip` 3 to 4, `MoveOutThreshold` 0.35 to 0.45 and `RecoverThreshold` 0.5 to 0.6. On the 20-floor scripted tower with one two-car shaft, seed 7: a landing overflows on day 1, the first tenant warns on day 9, the first moves out on day 20, and 29 of 120 have left by day 30, mostly from the upper half. With two four-car shafts nobody leaves. The test `AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors` holds this order.
 
-**Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 20, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
+**Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 30 since 19 December 2026, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
 
 **Visits.** A food or shop trip stays `VisitTicks = 30` at the destination, then returns. A destination admits at most `ThroughputPerTick` people per tick and holds at most `VisitorCapacity`.
 
@@ -687,3 +687,31 @@ Each shaft counts riders boarded per hour for today and yesterday in three group
 Measured on the large sample tower (35 floors, two shafts, about 2,400 people; person-ticks spent queueing for elevators on day 1): every car on up-peak from 06:00 to 10:59, random to 14:59 and down-peak to 21:59 gave 15,184 against 22,073 on Automatic in the morning, 7,427 against 9,609 at lunch and 28,266 against 31,751 in the evening. The wrong mode costs in proportion: down-peak all day gave 38,925 in the morning. In the Unity editor the same run gave 28,265 against 29,220 in the evening, so the evening gain is between 3 and 11 percent depending on the runtime; down-peak needs tuning before it earns its surcharge.
 
 Down-peak tuning, 19 December 2026. The 28,266 against 31,751 above mixes two effects: the morning mode also changes who is still in the tower by evening. Scheduling only 15:00 to 21:59 as down-peak, with everything else on Automatic, gave 26,478 against 31,751 on .NET (17 percent less). Six changes were tried and none beat the present rule (farthest call first, one car spared for side calls): zoning cars by band of floors (36,074), nearest down call first (32,041), weighting calls by people waiting (29,024), parking idle cars at the top (27,304), a dwell at the first pick-up (36,775) and sparing more cars for side calls (worse in both rushes). The Unity runtime gives a smaller gain; the test asserts only its direction.
+
+## 19. A taller tower (OD-18; step 4 of FeatureSpec_ElevatorScheduling)
+
+The plot is 96 columns by floors -10 to 130 (a save made when the top was 40 gains room above when it loads). A standard elevator spans 30 floors.
+
+```
+Height gate, on laying floor plate on floor f (PlaceFloor, and the plate under a new or extended shaft):
+  if SkyLobbyEveryFloors = 0 or f <= SkyLobbyEveryFloors: allowed (basements and the first block are free)
+  needed = SkyLobbyEveryFloors * floor((f - 1) / SkyLobbyEveryFloors)
+  refused with NeedsSkyLobby unless a sky lobby room stands on floor `needed`
+  (a lobby on 15 opens 16 to 30, one on 30 opens 31 to 45, and so on)
+
+Sky lobby: a Structure room, 16 wide (8 to 96), placeable only on floors that are multiples of
+  SkyLobbyEveryFloors above the ground. No tenant and no rent (BaseRent 0). Build cost 4,000,000,
+  fixed upkeep 60,000 a day, which is the price of every further block.
+  It cannot be demolished while any floor plate stands in the 15 floors above it.
+
+Served floors: an elevator can skip floors it passes. A skipped floor has no door, no queue and no
+  route through the shaft; the ends and the entry floor always stop. People waiting there re-plan;
+  riders already bound for it still land on it.
+```
+
+| Constant | Value | Unit |
+|---|---|---|
+| `SkyLobbyEveryFloors` | 15 | floors |
+
+Not yet built from the spec's step 4: the line across the plot showing where the buildable block ends, and a performance pass at 130 floors (routing and region work are per floor and cached per floor; the first measurement belongs on the development PC).
+

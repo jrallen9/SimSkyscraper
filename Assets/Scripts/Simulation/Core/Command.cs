@@ -16,6 +16,7 @@ namespace Game.Simulation.Core
         SetCarPlan = 9,
         CopyCarSchedule = 10,
         SetCarDispatch = 11,
+        SetServedFloor = 12,
     }
 
     /// <summary>
@@ -111,6 +112,12 @@ namespace Game.Simulation.Core
         public static Command SetCarDispatch(int transportId, int carIndex, bool restDay, int fromHour, int toHour, DispatchType dispatch)
         {
             return new Command { Kind = CommandKind.SetCarDispatch, TargetId = transportId, CarIndex = carIndex, RestDay = restDay, FromHour = fromHour, ToHour = toHour, Dispatch = dispatch };
+        }
+
+        /// <summary>Makes an elevator stop at a floor it passes (served true) or pass it without a door (served false). The ends and the entry floor always stop.</summary>
+        public static Command SetServedFloor(int transportId, int floor, bool served)
+        {
+            return new Command { Kind = CommandKind.SetServedFloor, TargetId = transportId, Floor = floor, Scheduled = served };
         }
 
         /// <summary>Copies one car's whole schedule (waiting floor and both plans) to another car of the same elevator.</summary>

@@ -14,7 +14,7 @@ namespace Game.Presentation.Controllers
         public Camera Camera;
         public float PanSpeed = 1.2f;
         public float MinSize = 3f;
-        public float MaxSize = 60f;
+        public float MaxSize = 120f; // a 130-floor tower is about 196 units tall
         public float Distance = 300f;
         /// <summary>World units the view may be panned past the edge of the plot.</summary>
         public float PanMargin = 6f;

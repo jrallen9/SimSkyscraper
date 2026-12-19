@@ -23,6 +23,7 @@ MonoBehaviour:
     OpenHour: 10
     CloseHour: 22
     MinWidth: 0
+    IsSkyLobby: 0
     Doors:
     - Column: 1
       Row: 0

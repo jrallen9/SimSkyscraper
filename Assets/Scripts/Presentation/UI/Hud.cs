@@ -498,6 +498,7 @@ namespace Game.Presentation.UI
             RoomDef def = room.Def;
             _text.Append(PlacementTool.DisplayName(def.Id)).Append("  (floor ").Append(room.Floor).Append(")\n");
             if (def.Category == RoomCategory.Entrance) { _text.Append("Entrance. People arrive and leave here."); return; }
+            if (def.IsSkyLobby) { _text.Append("Sky lobby. It opens floors ").Append(room.Floor + 1).Append(" to ").Append(room.Floor + sim.Balance.SkyLobbyEveryFloors).Append(". Fixed upkeep ").Append(def.BaseUpkeep.ToString("N0")).Append(" a day."); return; }
             _text.Append(room.Occupancy == OccupancyState.Occupied ? "Occupied" : room.Occupancy == OccupancyState.MovingOut ? "Tenant is moving out" : "Vacant");
             if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
             _text.Append('\n');

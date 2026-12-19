@@ -405,7 +405,7 @@ namespace Game.Presentation.Controllers
             long cost;
             RejectReason reason = sim.Validate(command, out cost);
             bool valid = reason == RejectReason.None;
-            Status = valid ? label + (cost != 0 ? "  cost " + cost.ToString("N0") : "") : label + "  cannot be done: " + ReasonText(reason);
+            Status = valid ? label + (cost != 0 ? "  cost " + cost.ToString("N0") : "") : label + "  cannot be done: " + ReasonText(reason, sim, floor + (floors > 1 ? floors - 1 : 0));
 
             if (_preview == null) _preview = WorldSpace.NewBox("Placement preview", transform, Vector3.zero, Vector3.one, ValidColour);
             _preview.SetActive(true);
@@ -466,6 +466,14 @@ namespace Game.Presentation.Controllers
             HideDoors();
         }
 
+        /// <summary>As <see cref="ReasonText(RejectReason)"/>, naming the floor of the sky lobby that a refused floor needs.</summary>
+        public static string ReasonText(RejectReason reason, TowerSim sim, int topFloor)
+        {
+            if (reason != RejectReason.NeedsSkyLobby) return ReasonText(reason);
+            int needed = sim.SkyLobbyNeededFor(topFloor);
+            return needed > 0 ? "needs a sky lobby on floor " + needed : ReasonText(reason);
+        }
+
         public static string ReasonText(RejectReason reason)
         {
             switch (reason)
@@ -487,6 +495,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.UnknownTarget: return "it is no longer there";
                 case RejectReason.BlocksDoor: return "a room's door would be behind it";
                 case RejectReason.InvalidValue: return "it cannot be that size";
+                case RejectReason.NeedsSkyLobby: return "needs a sky lobby on the top floor of the block below";
                 default: return reason.ToString();
             }
         }

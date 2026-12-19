@@ -23,6 +23,7 @@ MonoBehaviour:
     OpenHour: 0
     CloseHour: 0
     MinWidth: 2
+    IsSkyLobby: 0
     Doors: []
     PlacementRules: 1
     MinFloor: 0
