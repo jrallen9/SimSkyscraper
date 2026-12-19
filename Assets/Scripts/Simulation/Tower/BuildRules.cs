@@ -32,6 +32,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarPlan: return ValidateCarPlan(sim, c);
                 case CommandKind.SetCarDispatch: return ValidateCarDispatch(sim, c);
                 case CommandKind.SetServedFloor: return ValidateServedFloor(sim, c);
+                case CommandKind.Unlock: return string.IsNullOrEmpty(c.BlueprintId) ? RejectReason.InvalidValue : RejectReason.None;
                 case CommandKind.CopyCarSchedule: return ValidateCopySchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
@@ -55,6 +56,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarPlan: ApplyCarPlan(sim, c); break;
                 case CommandKind.SetCarDispatch: ApplyCarDispatch(sim, c); break;
                 case CommandKind.SetServedFloor: ApplyServedFloor(sim, c); break;
+                case CommandKind.Unlock: if (!sim.State.Unlocked.Contains(c.BlueprintId)) sim.State.Unlocked.Add(c.BlueprintId); break;
                 case CommandKind.CopyCarSchedule: ApplyCopySchedule(sim, c); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();
@@ -339,6 +341,7 @@ namespace Game.Simulation.Tower
             cost = 0;
             TransportDef def;
             if (!sim.Blueprints.TryGetTransport(c.BlueprintId, out def)) return RejectReason.UnknownBlueprint;
+            if (!sim.IsUnlocked(def.UnlockId)) return RejectReason.Locked;
             int bottom = c.Floor, top = c.TopFloor;
             TowerGrid grid = sim.Grid;
             if (!grid.InBounds(c.Column, c.Row, bottom) || !grid.InBounds(c.Column + def.Width - 1, c.Row, bottom)) return RejectReason.OutOfBounds;
@@ -525,6 +528,8 @@ namespace Game.Simulation.Tower
         {
             TransportState t;
             if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing || t.Def.Kind != TransportKind.Elevator) return RejectReason.UnknownTarget;
+            // An express shaft has fixed stops.
+            if (t.Def.StopEvery > 0) return RejectReason.InvalidValue;
             // The ends and the entry floor always stop.
             if (c.Floor <= t.BottomFloor || c.Floor >= t.TopFloor || c.Floor == t.EntryFloor) return RejectReason.InvalidValue;
             return RejectReason.None;
@@ -571,7 +576,8 @@ namespace Game.Simulation.Tower
             if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing || t.Def.Kind != TransportKind.Elevator) return RejectReason.UnknownTarget;
             if (c.CarIndex < 0 || c.CarIndex >= t.Cars.Count) return RejectReason.InvalidValue;
             if (c.FromHour < 0 || c.ToHour > 23 || c.FromHour > c.ToHour) return RejectReason.InvalidValue;
-            if (c.Dispatch < DispatchType.SelectiveCollective || c.Dispatch > DispatchType.PushButton) return RejectReason.InvalidValue;
+            if (c.Dispatch < DispatchType.SelectiveCollective || c.Dispatch > DispatchType.Destination) return RejectReason.InvalidValue;
+            if (c.Dispatch == DispatchType.Destination && !sim.IsUnlocked(Unlocks.DestinationControl)) return RejectReason.Locked;
             return RejectReason.None;
         }
 

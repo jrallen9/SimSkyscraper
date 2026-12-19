@@ -729,3 +729,22 @@ Served floors: an elevator can skip floors it passes. A skipped floor has no doo
 
 Not yet built from the spec's step 4: the line across the plot showing where the buildable block ends, and a performance pass at 130 floors (routing and region work are per floor and cached per floor; the first measurement belongs on the development PC).
 
+## 21. Research unlocks: destination control and the express elevator (OD-18; step 5)
+
+Both are held for the research milestones (M4), which do not exist yet. `TowerState.Unlocked` lists the unlocks granted; the `Unlock` command adds one, and **Game > Debug > Unlock Research Items** issues it for both while the World scene plays. Until then `PlaceTransport` of the express elevator and `SetCarDispatch` to destination control are refused with `Locked` ("held for a research milestone").
+
+```
+Destination control (dispatch type 3), choosing who boards a car at a landing:
+  anchor = the destination floor of the first rider already in the car, or of the oldest waiting group if it is empty
+  the next group to board is the waiting group whose floor is nearest the anchor
+  unless the people at the head of the queue are overdue (GiveUpFactor * patience / 2), who go first
+  Calls are still answered as selective collective; only who boards changes.
+
+Express elevator (transport.elevator_express): spans up to 100 floors, 4 cars of 50, 4 floors a tick,
+  0.75 ticks a stop. Stops only at its ends, its entry floor, every StopEvery = 30th floor and floor 100;
+  the player cannot change them. Build 6,000,000 + 900,000 a floor + 3,000,000 a car; upkeep 60,000 +
+  6,000 a floor + 30,000 a car: about three times a standard shaft.
+```
+
+Not built: the kiosk drawn beside a queue, and a destination car taking riders assigned before they board (the group is chosen at the moment the doors open). Both wait for the research screens.
+
