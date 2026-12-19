@@ -200,6 +200,17 @@ namespace Game.Tests
             Assert.Less(eveningS, eveningA, "Down-peak in the evening: " + eveningS + " against " + eveningA);
         }
 
+        [Test]
+        public void DownPeakAloneShortensTheEveningRushWithTheRestOfTheDayOnAutomatic()
+        {
+            // Scheduling the morning too changes who is in the tower by evening, so this isolates the mode: only 15:00 to 21:59 differs.
+            TowerSim automatic = SampleTowers.Build(SampleTower.Large, TestBlueprints.BuildRich(), 3);
+            TowerSim downPeak = SampleTowers.Build(SampleTower.Large, TestBlueprints.BuildRich(), 3);
+            PlanAll(downPeak, 15, 21, TrafficMode.DownPeak);
+            long a = QueueTicks(automatic, 15, 22), d = QueueTicks(downPeak, 15, 22);
+            Assert.Less(d, a * 0.92, "Down-peak: " + d + " person-ticks against " + a + " on Automatic (about 17 percent less when measured).");
+        }
+
         [Test, Explicit("Prints queueing totals for each mode on the large sample tower.")]
         public void Report()
         {
@@ -210,6 +221,10 @@ namespace Game.Tests
                 long morning = QueueTicks(sim, 6, 11), lunch = QueueTicks(sim, 11, 15), evening = QueueTicks(sim, 15, 22);
                 Console.WriteLine(mode + ": morning " + morning + " lunch " + lunch + " evening " + evening);
             }
+            // The evening alone, with the rest of the day left on Automatic, so the morning does not change who is in the tower.
+            TowerSim eveningOnly = SampleTowers.Build(SampleTower.Large, TestBlueprints.BuildRich(), 3);
+            PlanAll(eveningOnly, 15, 21, TrafficMode.DownPeak);
+            Console.WriteLine("Evening only: " + QueueTicks(eveningOnly, 15, 22));
             TowerSim hand = SampleTowers.Build(SampleTower.Large, TestBlueprints.BuildRich(), 3);
             PlanAll(hand, 6, 10, TrafficMode.UpPeak); PlanAll(hand, 11, 14, TrafficMode.Random); PlanAll(hand, 15, 21, TrafficMode.DownPeak);
             Console.WriteLine("Hand: morning " + QueueTicks(hand, 6, 11) + " lunch " + QueueTicks(hand, 11, 15) + " evening " + QueueTicks(hand, 15, 22));
