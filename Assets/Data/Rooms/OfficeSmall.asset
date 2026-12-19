@@ -23,6 +23,15 @@ MonoBehaviour:
     OpenHour: 0
     CloseHour: 0
     MinWidth: 0
+    Emitters: []
+    Sensitivity:
+    - 0.5
+    - 0
+    - 0.3
+    - 0
+    HeightWeight: 0.5
+    AccessWeight: 2
+    QuietWeight: 1
     Doors:
     - Column: 1
       Row: 0

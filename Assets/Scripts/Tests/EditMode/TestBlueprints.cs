@@ -50,6 +50,8 @@ namespace Game.Tests
             return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
         }
 
+        private static float[] Sens(float noise, float odour, float vibration, float crowd) { return new[] { noise, odour, vibration, crowd }; }
+
         public static List<RoomDef> Rooms()
         {
             // One room deep: the door is the cell people step in from, on the floor in front of the room.
@@ -69,6 +71,7 @@ namespace Game.Tests
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
+                    Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f,
                 },
                 new RoomDef
                 {
@@ -76,6 +79,7 @@ namespace Game.Tests
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
+                    Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f,
                 },
                 new RoomDef
                 {
@@ -84,6 +88,12 @@ namespace Game.Tests
                     BuildCost = 1500000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToFood, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
+                    Emitters = new List<EmitterDef>
+                    {
+                        new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.8f, Radius = 8f },
+                        new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.5f, Radius = 5f },
+                    },
+                    AccessWeight = 2f, QuietWeight = 0.5f,
                 },
             };
         }
@@ -179,6 +189,8 @@ namespace Game.Tests
                 MoveOutThreshold = 0.45f, RecoverThreshold = 0.6f, MoveOutGraceDays = 5f, GrievanceRecoveryPerDay = 0.5f,
                 WarningShare = 0.3f, MoveInRatePerDay = 6f, MoveInDesirabilityFloor = 0.2f, NewTenantSatisfaction = 0.6f,
                 RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
+                FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
+                DesirabilityTauDays = 3f, SatWeightQuiet = 0.5f,
 
                 aR1 = 1.2f, aW1 = 1.2f, OutsideLabourWeight = 0.6f, CommuterShare = 0.5f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,

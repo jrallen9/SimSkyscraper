@@ -226,6 +226,12 @@ namespace Game.Simulation.Population
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Customer, Weight = balance.SatWeightCustomer, Value = customer });
                 }
 
+                if (balance.SatWeightQuiet > 0f && IsBotheredByNuisance(def))
+                {
+                    sim.Fields.EnsureCurrent();
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = balance.SatWeightQuiet, Value = 1f - room.NuisanceLoad });
+                }
+
                 float sum = 0f, weights = 0f, worst = 0f;
                 FactorId top = FactorId.None;
                 for (int f = 0; f < room.LastBreakdown.Count; f++)
@@ -241,6 +247,12 @@ namespace Game.Simulation.Population
                 float tau = target < room.Satisfaction ? balance.SatTauDown : balance.SatTauUp;
                 room.Satisfaction = SimMath.Clamp01(SimMath.Approach(room.Satisfaction, target, tau, dtDays));
             }
+        }
+
+        private static bool IsBotheredByNuisance(RoomDef def)
+        {
+            for (int k = 0; k < def.Sensitivity.Length; k++) if (def.Sensitivity[k] > 0f) return true;
+            return false;
         }
 
         private static void FoldTripStats(RoomState room, BalanceDef balance, float dtDays)

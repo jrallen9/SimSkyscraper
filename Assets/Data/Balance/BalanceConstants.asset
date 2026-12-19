@@ -93,6 +93,15 @@ MonoBehaviour:
     RelistDays: 5
     RelistRateFactor: 0.3
     DefaultDesirability: 0.5
+    FloorDistanceWeight_Noise: 3
+    FloorDistanceWeight_Odour: 2
+    FloorDistanceWeight_Vibration: 4
+    FloorDistanceWeight_Crowd: 6
+    HeightFullFloor: 80
+    AccessGoodTicks: 5
+    AccessBadTicks: 40
+    DesirabilityTauDays: 3
+    SatWeightQuiet: 0.5
     aR1: 1.2
     aW1: 1.2
     OutsideLabourWeight: 0.6

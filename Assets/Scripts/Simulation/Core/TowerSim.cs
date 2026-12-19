@@ -37,6 +37,7 @@ namespace Game.Simulation.Core
 
         internal readonly TransportGraph Graph;
         internal readonly RouteCache Routes;
+        internal readonly Game.Simulation.Fields.FieldSet Fields;
         internal readonly Dictionary<int, RoomState> RoomsById = new Dictionary<int, RoomState>();
         internal readonly Dictionary<int, TransportState> TransportsById = new Dictionary<int, TransportState>();
         internal readonly Dictionary<int, BatchState> BatchesById = new Dictionary<int, BatchState>();
@@ -47,6 +48,13 @@ namespace Game.Simulation.Core
         internal readonly List<int> DirtyFloors = new List<int>();
         internal bool TransportsDirty;
         internal int ClosingTransports;
+
+        /// <summary>A per-cell value layer for overlays (S2-01). Brought up to date with the current layout before it is returned.</summary>
+        public Game.Simulation.Fields.FieldLayer GetLayer(Game.Simulation.Fields.FieldLayerId id)
+        {
+            Fields.EnsureCurrent();
+            return Fields.Layer(id);
+        }
 
         /// <summary>Creates a new, empty tower.</summary>
         public TowerSim(BlueprintDatabase blueprints, SimSettings settings)
@@ -65,6 +73,7 @@ namespace Game.Simulation.Core
             FloorTransportDirty = new bool[Grid.FloorCount];
             Graph = new TransportGraph(this);
             Routes = new RouteCache(this);
+            Fields = new Game.Simulation.Fields.FieldSet(this);
 
             int daily = GameClock.TicksPerDay - Balance.DailyTickOfDay;
             Scheduler.Add(_commandSystem);
@@ -75,6 +84,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new TransportSystem());
             Scheduler.Add(new RoutingSystem(), Balance.RouteRefreshTicks);
             Scheduler.Add(new VisitSystem());
+            Scheduler.Add(new Game.Simulation.Fields.DesirabilitySystem(), GameClock.TicksPerHour);
             Scheduler.Add(new SatisfactionSystem(), Balance.SatisfactionCadenceTicks);
             Scheduler.Add(new OccupancySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new MoveInSystem(), GameClock.TicksPerHour);

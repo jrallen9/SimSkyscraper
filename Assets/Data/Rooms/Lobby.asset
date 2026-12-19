@@ -23,6 +23,15 @@ MonoBehaviour:
     OpenHour: 0
     CloseHour: 0
     MinWidth: 2
+    Emitters: []
+    Sensitivity:
+    - 0
+    - 0
+    - 0
+    - 0
+    HeightWeight: 0
+    AccessWeight: 0
+    QuietWeight: 0
     Doors: []
     PlacementRules: 1
     MinFloor: 0

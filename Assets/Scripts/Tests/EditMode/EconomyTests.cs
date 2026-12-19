@@ -170,7 +170,7 @@ namespace Game.Tests
             Assert.AreEqual(OccupancyState.Vacant, apartment.Occupancy);
             Assert.AreEqual(0, apartment.OccupantCount);
             Assert.AreEqual(FactorId.Trip, apartment.TopFactor);
-            Assert.AreEqual(2, apartment.LastBreakdown.Count);
+            Assert.AreEqual(3, apartment.LastBreakdown.Count, "Trip, rent and quiet.");
             FactorEntry trip = apartment.LastBreakdown.Find(e => e.Factor == FactorId.Trip);
             Assert.AreEqual(0f, trip.Value, 1e-6f);
             Assert.AreEqual(sim.Balance.SatWeightTrip, trip.Weight);
@@ -179,7 +179,7 @@ namespace Game.Tests
             Assert.AreEqual(FactorId.Trip, vacated.Reason);
             // The breakdown survives while the room stands empty.
             TestTower.Run(sim, 2 * GameClock.TicksPerDay);
-            if (apartment.Occupancy == OccupancyState.Vacant) Assert.AreEqual(2, apartment.LastBreakdown.Count);
+            if (apartment.Occupancy == OccupancyState.Vacant) Assert.AreEqual(3, apartment.LastBreakdown.Count, "Trip, rent and quiet.");
         }
 
         [Test]
