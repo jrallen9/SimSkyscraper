@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using Game.Presentation.Views;
+using Game.Simulation.Fields;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Game.Presentation.UI
+{
+    /// <summary>
+    /// The overlay selector (Off, Noise, Odour, Vibration, Crowd, Desirability) and its legend. The tint
+    /// itself is drawn by <see cref="FieldOverlayView"/> from the simulation's field layers; this part
+    /// only picks the layer and explains the colours.
+    /// </summary>
+    public sealed partial class Hud
+    {
+        private const int LegendSwatches = 9;
+        private VisualElement _legend;
+        private Label _legendTitle, _legendLow, _legendHigh;
+        private readonly List<VisualElement> _legendSwatches = new List<VisualElement>();
+        private readonly List<Button> _overlayButtons = new List<Button>();
+        // 0 is Off; 1 to 5 are the FieldLayerId values in order.
+        private int _overlayChoice;
+
+        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability" };
+
+        /// <summary>A small panel at the bottom left of the view, clear of the tool column, so the legend is never pushed off a short window.</summary>
+        private void BuildOverlay(VisualElement root)
+        {
+            var parent = new VisualElement();
+            parent.style.position = Position.Absolute;
+            parent.style.left = 250;
+            parent.style.bottom = 26;
+            parent.style.width = 400;
+            parent.style.backgroundColor = Panel;
+            parent.style.paddingLeft = parent.style.paddingRight = 6;
+            parent.style.paddingTop = parent.style.paddingBottom = 4;
+            root.Add(parent);
+            Label heading = Text(parent, "Overlay (tints the tower)");
+            heading.style.fontSize = 11;
+
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.flexWrap = Wrap.Wrap;
+            parent.Add(row);
+            _overlayButtons.Clear();
+            for (int i = 0; i < OverlayNames.Length; i++)
+            {
+                int choice = i;
+                Button button = NewButton(row, OverlayNames[i], () => SetOverlay(choice));
+                button.style.fontSize = 11;
+                button.style.paddingLeft = button.style.paddingRight = 4; button.style.marginRight = 3;
+                _overlayButtons.Add(button);
+            }
+
+            _legend = new VisualElement();
+            _legend.style.marginTop = 2;
+            parent.Add(_legend);
+            _legendTitle = Text(_legend, "");
+            _legendTitle.style.fontSize = 11;
+            _legendTitle.style.whiteSpace = WhiteSpace.Normal;
+            var swatches = new VisualElement();
+            swatches.style.flexDirection = FlexDirection.Row;
+            swatches.style.height = 10;
+            swatches.style.marginRight = 14;
+            _legend.Add(swatches);
+            _legendSwatches.Clear();
+            for (int i = 0; i < LegendSwatches; i++)
+            {
+                var swatch = new VisualElement();
+                swatch.style.flexGrow = 1;
+                swatches.Add(swatch);
+                _legendSwatches.Add(swatch);
+            }
+            var ends = new VisualElement();
+            ends.style.flexDirection = FlexDirection.Row;
+            ends.style.justifyContent = Justify.SpaceBetween;
+            ends.style.marginRight = 14;
+            _legend.Add(ends);
+            _legendLow = Text(ends, "");
+            _legendHigh = Text(ends, "");
+            _legendLow.style.fontSize = _legendHigh.style.fontSize = 11;
+            _legendLow.style.marginRight = _legendHigh.style.marginRight = 0;
+            SetOverlay(0);
+        }
+
+        /// <summary>Picks the overlay: 0 is Off, then Noise, Odour, Vibration, Crowd, Desirability.</summary>
+        public void SetOverlay(int choice)
+        {
+            _overlayChoice = Mathf.Clamp(choice, 0, OverlayNames.Length - 1);
+            bool on = _overlayChoice > 0;
+            for (int i = 0; i < _overlayButtons.Count; i++) _overlayButtons[i].style.backgroundColor = i == _overlayChoice ? Active : Idle;
+            if (View != null) View.ShowFieldOverlay(on, on ? (FieldLayerId)(_overlayChoice - 1) : FieldLayerId.Noise);
+            _legend.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!on) return;
+
+            bool desirability = (FieldLayerId)(_overlayChoice - 1) == FieldLayerId.Desirability;
+            for (int i = 0; i < _legendSwatches.Count; i++)
+            {
+                float t = i / (float)(LegendSwatches - 1);
+                _legendSwatches[i].style.backgroundColor = desirability ? (Color)FieldOverlayView.DesirabilityColour(t) : (Color)FieldOverlayView.NuisanceColour(t);
+            }
+            if (desirability)
+            {
+                _legendTitle.text = "Desirability of each room (only cells under a room)";
+                _legendLow.text = "low";
+                _legendHigh.text = "high";
+            }
+            else
+            {
+                _legendTitle.text = OverlayNames[_overlayChoice] + " over built floor";
+                _legendLow.text = "none";
+                _legendHigh.text = "worst";
+            }
+        }
+    }
+}

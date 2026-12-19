@@ -1,0 +1,76 @@
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+
+namespace Game.Presentation.UI
+{
+    /// <summary>
+    /// The room inspector's lines about the neighbourhood (Formulas.md 19 and 20): desirability with
+    /// the parts it is made from, the nuisance reaching the room, and the tenant tier with its
+    /// progress. All numbers are read from room state; nothing is hidden behind a formula the
+    /// player cannot see.
+    /// </summary>
+    public sealed partial class Hud
+    {
+        private static readonly string[] NuisanceNames = { "Noise", "Odour", "Vibration", "Crowd" };
+
+        private void DescribeSurroundings(TowerSim sim, RoomState room)
+        {
+            RoomDef def = room.Def;
+            float wH = def.HeightWeight, wA = def.AccessWeight, wQ = def.QuietWeight;
+            bool hasDesirability = wH + wA + wQ > 0f;
+
+            if (hasDesirability)
+            {
+                _text.Append("\nDesirability ").Append(Percent(room.Desirability)).Append("  (heading to ").Append(Percent(room.DesirabilityTarget)).Append(")\n");
+                AppendPart("Height", room.HeightScore, wH, wH + wA + wQ);
+                AppendPart("Access", room.AccessScore, wA, wH + wA + wQ);
+                AppendPart("Quiet", room.QuietScore, wQ, wH + wA + wQ);
+            }
+
+            // Nuisance: how much of each kind reaches the room, and the load that bothers this tenant.
+            bool bothered = false;
+            for (int k = 0; k < NuisanceKinds.Count; k++) if (def.Sensitivity[k] > 0f) bothered = true;
+            if (bothered || room.NuisanceLoad > 0f)
+            {
+                _text.Append(hasDesirability ? "" : "\n").Append("Nuisance load ").Append(Percent(room.NuisanceLoad)).Append('\n');
+                for (int k = 0; k < NuisanceKinds.Count; k++)
+                {
+                    float value = room.Nuisance[k];
+                    if (value <= 0.0005f && def.Sensitivity[k] <= 0f) continue;
+                    _text.Append("  ").Append(NuisanceNames[k]).Append(' ').Append(Percent(value));
+                    if (def.Sensitivity[k] > 0f) _text.Append("  (bothers them ").Append(def.Sensitivity[k].ToString("0.0#")).Append(')');
+                    else _text.Append("  (does not bother them)");
+                    _text.Append('\n');
+                }
+            }
+
+            // Tenant tier (Formulas.md 20): where it is, and how far along toward the next one.
+            int max = def.MaxTenantTier;
+            if (max > 1 && room.Occupancy != OccupancyState.Vacant)
+            {
+                BalanceDef balance = sim.Balance;
+                int tier = room.Tier;
+                _text.Append("\nTenant tier ").Append(tier).Append(" of ").Append(max).Append('\n');
+                int days = room.TierProgressDays;
+                if (room.Occupancy == OccupancyState.MovingOut) _text.Append("  Moving out: no tier change.\n");
+                else if (days > 0)
+                    _text.Append("  Rising: ").Append(days).Append(" of ").Append(balance.TierDwellDays).Append(" days toward tier ").Append(tier + 1).Append('\n');
+                else if (days < 0)
+                    _text.Append("  Slipping: ").Append(-days).Append(" of ").Append(balance.TierDwellDays).Append(" days toward tier ").Append(tier - 1).Append('\n');
+                else _text.Append("  Steady.\n");
+                if (tier < max)
+                    _text.Append("  Up to tier ").Append(tier + 1).Append(": desirability above ").Append(Percent(balance.TierUp(tier)))
+                         .Append(" and satisfaction above ").Append(Percent(balance.RecoverThreshold)).Append(" for ").Append(balance.TierDwellDays).Append(" days\n");
+                else _text.Append("  Highest tier for this room.\n");
+                if (tier > 1)
+                    _text.Append("  Down to tier ").Append(tier - 1).Append(": desirability below ").Append(Percent(balance.TierDown(tier))).Append(" for ").Append(balance.TierDwellDays).Append(" days\n");
+            }
+        }
+
+        private void AppendPart(string name, float score, float weight, float totalWeight)
+        {
+            if (weight <= 0f) return;
+            _text.Append("  ").Append(name).Append(' ').Append(Percent(score)).Append("  (weight ").Append(Percent(weight / totalWeight)).Append(")\n");
+        }
+    }
+}
