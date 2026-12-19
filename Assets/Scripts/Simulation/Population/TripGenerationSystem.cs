@@ -226,6 +226,12 @@ namespace Game.Simulation.Population
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Customer, Weight = balance.SatWeightCustomer, Value = customer });
                 }
 
+                // The weight grows with the load, so a quiet room is scored exactly as before and the
+                // factor fades in smoothly rather than switching on.
+                sim.Fields.EnsureCurrent();
+                if (room.NuisanceLoad > 0f)
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = balance.SatWeightQuiet * room.NuisanceLoad, Value = 1f - room.NuisanceLoad });
+
                 float sum = 0f, weights = 0f, worst = 0f;
                 FactorId top = FactorId.None;
                 for (int f = 0; f < room.LastBreakdown.Count; f++)

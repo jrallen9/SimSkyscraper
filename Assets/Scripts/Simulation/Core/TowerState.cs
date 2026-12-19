@@ -111,6 +111,15 @@ namespace Game.Simulation.Core
         public int VisitsYesterday;
         public bool HasVisitStats;
 
+        /// <summary>Derived, for the inspector: each nuisance kind averaged over the room's cells, 0 to 1 (Formulas.md 4). Refreshed whenever the layout changes.</summary>
+        [NonSerialized] public float[] Nuisance = new float[NuisanceKinds.Count];
+        /// <summary>Derived: sensitivity-weighted mean of <see cref="Nuisance"/>. 0 for a room nothing bothers.</summary>
+        [NonSerialized] public float NuisanceLoad;
+        /// <summary>Derived, for the inspector: the component scores and the target the desirability is approaching (Formulas.md 5). Set when the hourly update has run.</summary>
+        [NonSerialized] public float HeightScore;
+        [NonSerialized] public float AccessScore;
+        [NonSerialized] public float QuietScore = 1f;
+        [NonSerialized] public float DesirabilityTarget;
         [NonSerialized] public RoomDef Def;
         [NonSerialized] public CohortArchetypeDef Cohort;
         [NonSerialized] public int Width;

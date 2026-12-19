@@ -72,6 +72,7 @@ namespace Game.Simulation.Core
         Staff,
         Customer,
         Evicted,
+        Quiet,
     }
 
     public struct CommandAccepted { public int CommandId; }
