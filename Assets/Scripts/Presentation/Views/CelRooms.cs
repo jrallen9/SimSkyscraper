@@ -95,7 +95,7 @@ namespace Game.Presentation.Views
         /// same whatever interior they had. A let room with no interior (from a save made before
         /// there were any) shows the first one.
         /// </summary>
-        public static Mesh MeshFor(string blueprintId, int interior, CelState state, bool occupantsPresent, int width, float height)
+        public static Mesh MeshFor(string blueprintId, int interior, CelState state, bool occupantsPresent, int width, float height, bool mirrored = false)
         {
             Kind kind;
             TryKind(blueprintId, out kind);
@@ -104,11 +104,13 @@ namespace Game.Presentation.Views
             bool bare = state == CelState.Vacant || state == CelState.Unreachable;
             int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : kind == Kind.Lobby ? 1 : 6);
             bool lit = !bare && occupantsPresent;
-            int key = (((width * 4 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0);
+            int key = ((((width * 4 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
             Mesh mesh;
             if (Meshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
 
-            mesh = Build(kind, style, state, lit, width, height).ToMesh("Cel " + kind + " " + style + " " + state + (lit ? " lit " : " dim ") + width);
+            Builder built = Build(kind, style, state, lit, width, height);
+            if (mirrored) built.MirrorAcross(width * WorldSpace.CellSize);
+            mesh = built.ToMesh("Cel " + kind + " " + style + " " + state + (lit ? " lit " : " dim ") + width + (mirrored ? " flipped" : ""));
             Meshes[key] = mesh;
             return mesh;
         }
@@ -377,6 +379,13 @@ namespace Game.Presentation.Views
             public void Clear()
             {
                 _vertices.Clear(); _colours.Clear(); _triangles.Clear(); _layer = 0;
+            }
+
+            /// <summary>Flips the picture left to right about a room of the given width, keeping faces turned the right way.</summary>
+            public void MirrorAcross(float width)
+            {
+                for (int i = 0; i < _vertices.Count; i++) { Vector3 v = _vertices[i]; v.x = width - v.x; _vertices[i] = v; }
+                for (int i = 0; i + 2 < _triangles.Count; i += 3) { int t = _triangles[i + 1]; _triangles[i + 1] = _triangles[i + 2]; _triangles[i + 2] = t; }
             }
 
             public int VertexCount { get { return _vertices.Count; } }

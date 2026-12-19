@@ -260,7 +260,7 @@ namespace Game.Presentation.Views
                 return CelRooms.MeshFor(room.BlueprintId, 1, CelState.Occupied, hour >= 5 && hour < 23, room.Width, ClearHeight - 0.06f);
             }
             // One rule for the lights, kept by the simulation: who is in, who is awake, a shop's opening hours.
-            return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), _sim.IsLit(room), room.Width, ClearHeight - 0.06f);
+            return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), _sim.IsLit(room), room.Width, ClearHeight - 0.06f, room.Mirrored);
         }
 
         private void AddRoom(RoomState room)
@@ -288,9 +288,9 @@ namespace Game.Presentation.Views
             for (int i = 0; i < room.Def.Doors.Count; i++)
             {
                 int column, row, stepColumn, stepRow;
-                Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out column, out row, out stepColumn, out stepRow);
+                Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out column, out row, out stepColumn, out stepRow, room.Mirrored);
                 // A cel room draws its own door.
-                if (cel && column == CelRooms.DoorColumn) continue;
+                if (cel && column == (room.Mirrored ? room.Width - 1 - CelRooms.DoorColumn : CelRooms.DoorColumn)) continue;
                 Vector3 doorCentre, doorSize;
                 WorldSpace.DoorMarker(room.Column + column, room.Floor, WorldSpace.DoorZ, out doorCentre, out doorSize);
                 WorldSpace.NewBox("Door", root.transform, doorCentre, doorSize, DoorColour);

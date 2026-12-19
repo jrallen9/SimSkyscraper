@@ -221,6 +221,12 @@ namespace Game.Simulation.Core
             return BuildRules.Validate(this, command, out cost);
         }
 
+        /// <summary>True if a room placed by this command would be built flipped, so its door clears a shaft.</summary>
+        public bool WouldMirrorRoom(Command command)
+        {
+            return BuildRules.WouldMirror(this, command);
+        }
+
         public RejectReason Validate(Command command)
         {
             long cost;
