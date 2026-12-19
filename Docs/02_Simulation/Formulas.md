@@ -568,7 +568,7 @@ After the pass, same tower: one shaft with two cars fails about 760 trips a day 
 
 **Correction, same day (the elevator lesson).** The move-out figures above were measured before the trip factor was clamped at zero. With the clamp, satisfaction in the worst rooms settled near 0.37, just above the old `MoveOutThreshold` of 0.35, so an undersized elevator crowded its landings but no tenant ever warned or left. Fixed by `SatWeightTrip` 3 to 4, `MoveOutThreshold` 0.35 to 0.45 and `RecoverThreshold` 0.5 to 0.6. On the 20-floor scripted tower with one two-car shaft, seed 7: a landing overflows on day 1, the first tenant warns on day 9, the first moves out on day 20, and 29 of 120 have left by day 30, mostly from the upper half. With two four-car shafts nobody leaves. The test `AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors` holds this order.
 
-**Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 20, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
+**Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 30 since 19 December 2026, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
 
 **Visits.** A food or shop trip stays `VisitTicks = 30` at the destination, then returns. A destination admits at most `ThroughputPerTick` people per tick and holds at most `VisitorCapacity`.
 
@@ -638,9 +638,9 @@ Lights (`TowerSim.IsLit`, colour shading only for now):
 
 Opening hours only set the lights so far. A shop still serves anyone who arrives outside them; turning customers away at a closed shop is a later change. Spreading the rush over 2 hours also lowers the peak load on elevators a little; the elevator lesson test still passes.
 
-## 18. Elevator schedules (OD-18; steps 1 and 2 of FeatureSpec_ElevatorScheduling)
+## 18. Elevator schedules (OD-18; steps 1 to 3 of FeatureSpec_ElevatorScheduling)
 
-A car is on **Automatic** (the default, free, section 2's dispatch unchanged) or **scheduled**. A scheduled car has a waiting floor (or "stay where it stopped") and two plans of 24 hours, one for work days and one for rest days, each hour holding a traffic mode. Cars of one shaft in the same mode act as a group.
+A car is on **Automatic** (the default, free, section 2's dispatch unchanged) or **scheduled**. A scheduled car has a waiting floor (or "stay where it stopped") and two plans of 24 hours, one for work days and one for rest days, each hour holding a traffic mode and a dispatch type. Cars of one shaft in the same mode act as a group.
 
 ```
 entryFloor(shaft) = 0 if the shaft stops at the ground floor, otherwise its end nearest the ground
@@ -658,6 +658,14 @@ Where a scheduled car with no call goes:
   random:  car k of n on random parks at bottom + span * (2k + 1) / (2n)
   two-way, down-peak: its waiting floor, or stays put
   It answers calls it meets on the way.
+
+Dispatch type (how one car answers calls, set per car and hour; Automatic is selective collective):
+  selective collective: stops for every call in its direction of travel (the behaviour before step 3)
+  collective:   an empty car takes the call whose head has waited longest, however far; on the way it
+                stops only for calls made no later than the one it serves (ServedCallTick)
+  push-button:  an empty car takes the nearest call; loaded, it carries those riders to their floors and
+                passes everyone else; on the way to its call it passes too
+  Every type still answers every call: the overdue rule above and the queue timeout apply to all.
 
 Up-peak departure from the entry floor:
   a car that arrived empty holds its doors until riders >= UpPeakLoadShare * CarCapacity
@@ -678,6 +686,8 @@ Each shaft counts riders boarded per hour for today and yesterday in three group
 
 Measured on the large sample tower (35 floors, two shafts, about 2,400 people; person-ticks spent queueing for elevators on day 1): every car on up-peak from 06:00 to 10:59, random to 14:59 and down-peak to 21:59 gave 15,184 against 22,073 on Automatic in the morning, 7,427 against 9,609 at lunch and 28,266 against 31,751 in the evening. The wrong mode costs in proportion: down-peak all day gave 38,925 in the morning. In the Unity editor the same run gave 28,265 against 29,220 in the evening, so the evening gain is between 3 and 11 percent depending on the runtime; down-peak needs tuning before it earns its surcharge.
 
+Down-peak tuning, 19 December 2026. The 28,266 against 31,751 above mixes two effects: the morning mode also changes who is still in the tower by evening. Scheduling only 15:00 to 21:59 as down-peak, with everything else on Automatic, gave 26,478 against 31,751 on .NET (17 percent less). Six changes were tried and none beat the present rule (farthest call first, one car spared for side calls): zoning cars by band of floors (36,074), nearest down call first (32,041), weighting calls by people waiting (29,024), parking idle cars at the top (27,304), a dwell at the first pick-up (36,775) and sparing more cars for side calls (worse in both rushes). In the Unity editor runtime the same isolated run is slightly worse than Automatic (29,961 against 29,220), so down-peak alone in the evening is not a reliable gain yet and the test for it is Explicit. The combined hand schedule (above) still beats Automatic in both runtimes.
+
 ## 19. Milestone 2, first slice: nuisance and desirability as built (S2-01 to S2-03)
 
 Sections 4 and 5 as specified, with these decisions. Service and amenity scores (S2-05) and tenant tiers (S2-04) are not in yet, so the desirability target uses only height, access and quiet.
@@ -691,3 +701,31 @@ Sections 4 and 5 as specified, with these decisions. Service and amenity scores 
 **Satisfaction.** A room with a nonzero `NuisanceLoad` gets a Quiet factor, value `1 - NuisanceLoad`, weight `SatWeightQuiet * NuisanceLoad` (`SatWeightQuiet = 3`), shown in the inspector breakdown. Scaling the weight by the load means a quiet room is scored exactly as in milestone 1 and the factor fades in without a step. A first version with a fixed weight diluted the trip factor in every apartment, even quiet ones, and the undersized-elevator test stopped producing move-outs in the Unity runtime (CI) while still passing headless.
 
 **Sample numbers.** Food counter: noise 0.8 radius 8, odour 0.5 radius 5. Apartment sensitivities noise 1, odour/vibration/crowd 0.5; office noise 0.5, vibration 0.3. Apartments weight quiet 2, height 1, access 1; offices access 2, quiet 1, height 0.5; food counters access 2, quiet 0.5. All untuned. Not yet measured on the sample towers: how far desirability moves rent and move-in there.
+
+## 20. A taller tower (OD-18; step 4 of FeatureSpec_ElevatorScheduling)
+
+The plot is 96 columns by floors -10 to 130 (a save made when the top was 40 gains room above when it loads). A standard elevator spans 30 floors.
+
+```
+Height gate, on laying floor plate on floor f (PlaceFloor, and the plate under a new or extended shaft):
+  if SkyLobbyEveryFloors = 0 or f <= SkyLobbyEveryFloors: allowed (basements and the first block are free)
+  needed = SkyLobbyEveryFloors * floor((f - 1) / SkyLobbyEveryFloors)
+  refused with NeedsSkyLobby unless a sky lobby room stands on floor `needed`
+  (a lobby on 15 opens 16 to 30, one on 30 opens 31 to 45, and so on)
+
+Sky lobby: a Structure room, 16 wide (8 to 96), placeable only on floors that are multiples of
+  SkyLobbyEveryFloors above the ground. No tenant and no rent (BaseRent 0). Build cost 4,000,000,
+  fixed upkeep 60,000 a day, which is the price of every further block.
+  It cannot be demolished while any floor plate stands in the 15 floors above it.
+
+Served floors: an elevator can skip floors it passes. A skipped floor has no door, no queue and no
+  route through the shaft; the ends and the entry floor always stop. People waiting there re-plan;
+  riders already bound for it still land on it.
+```
+
+| Constant | Value | Unit |
+|---|---|---|
+| `SkyLobbyEveryFloors` | 15 | floors |
+
+Not yet built from the spec's step 4: the line across the plot showing where the buildable block ends, and a performance pass at 130 floors (routing and region work are per floor and cached per floor; the first measurement belongs on the development PC).
+

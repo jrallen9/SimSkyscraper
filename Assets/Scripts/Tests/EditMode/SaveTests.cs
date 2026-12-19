@@ -92,7 +92,7 @@ namespace Game.Tests
             TestTower.Run(sim, 100);
             TowerSim loaded; SaveHeader header; string error;
             Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(sim, "0.1.0", "Spire", "2026-12-14T00:00:00Z"), TestBlueprints.BuildRich(), out loaded, out header, out error), error);
-            Assert.AreEqual(4, header.SaveFormatVersion);
+            Assert.AreEqual(6, header.SaveFormatVersion);
             Assert.AreEqual("0.1.0", header.GameVersion);
             Assert.AreEqual("Spire", header.TowerName);
             Assert.AreEqual(sim.Blueprints.ContentHash, header.BlueprintHash);
@@ -116,22 +116,22 @@ namespace Game.Tests
         {
             TowerSim sim = Busy(5);
             string json = SaveCodec.Save(sim, "0.1.0", "", "");
-            Assert.IsTrue(json.Contains("\"SaveFormatVersion\": 4"));
+            Assert.IsTrue(json.Contains("\"SaveFormatVersion\": 6"));
             TowerSim loaded; SaveHeader header; string error;
 
-            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 4", "\"SaveFormatVersion\": 99"), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 6", "\"SaveFormatVersion\": 99"), TestBlueprints.BuildRich(), out loaded, out header, out error));
             Assert.IsNull(loaded);
             StringAssert.Contains("newer version", error);
             StringAssert.Contains("99", error);
 
-            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 4", "\"SaveFormatVersion\": 0"), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 6", "\"SaveFormatVersion\": 0"), TestBlueprints.BuildRich(), out loaded, out header, out error));
             StringAssert.Contains("cannot read", error);
 
             // Format 1 held the deep-floor tower with corridors; the side-on model cannot carry it over.
-            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 4", "\"SaveFormatVersion\": 1"), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 6", "\"SaveFormatVersion\": 1"), TestBlueprints.BuildRich(), out loaded, out header, out error));
             StringAssert.Contains("earlier tower layout", error);
 
-            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 4,", ""), TestBlueprints.BuildRich(), out loaded, out header, out error));
+            Assert.IsFalse(SaveCodec.TryLoad(json.Replace("\"SaveFormatVersion\": 6,", ""), TestBlueprints.BuildRich(), out loaded, out header, out error));
             StringAssert.Contains("no format version", error);
         }
 

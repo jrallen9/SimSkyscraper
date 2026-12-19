@@ -32,6 +32,7 @@ MonoBehaviour:
     HeightWeight: 1
     AccessWeight: 1
     QuietWeight: 2
+    IsSkyLobby: 0
     Doors:
     - Column: 1
       Row: 0

@@ -15,6 +15,8 @@ namespace Game.Simulation.Core
         SetCarSchedule = 8,
         SetCarPlan = 9,
         CopyCarSchedule = 10,
+        SetCarDispatch = 11,
+        SetServedFloor = 12,
     }
 
     /// <summary>
@@ -47,6 +49,7 @@ namespace Game.Simulation.Core
         public int FromHour;
         public int ToHour;
         public TrafficMode Mode;
+        public DispatchType Dispatch;
         public int SourceCarIndex;
 
         /// <summary>width is for rooms that can be stretched (a lobby); 0 builds the blueprint's own width.</summary>
@@ -103,6 +106,18 @@ namespace Game.Simulation.Core
         public static Command SetCarPlan(int transportId, int carIndex, bool restDay, int fromHour, int toHour, TrafficMode mode)
         {
             return new Command { Kind = CommandKind.SetCarPlan, TargetId = transportId, CarIndex = carIndex, RestDay = restDay, FromHour = fromHour, ToHour = toHour, Mode = mode };
+        }
+
+        /// <summary>Sets how one car answers calls for the hours fromHour to toHour inclusive. The car is taken off Automatic if it was on it.</summary>
+        public static Command SetCarDispatch(int transportId, int carIndex, bool restDay, int fromHour, int toHour, DispatchType dispatch)
+        {
+            return new Command { Kind = CommandKind.SetCarDispatch, TargetId = transportId, CarIndex = carIndex, RestDay = restDay, FromHour = fromHour, ToHour = toHour, Dispatch = dispatch };
+        }
+
+        /// <summary>Makes an elevator stop at a floor it passes (served true) or pass it without a door (served false). The ends and the entry floor always stop.</summary>
+        public static Command SetServedFloor(int transportId, int floor, bool served)
+        {
+            return new Command { Kind = CommandKind.SetServedFloor, TargetId = transportId, Floor = floor, Scheduled = served };
         }
 
         /// <summary>Copies one car's whole schedule (waiting floor and both plans) to another car of the same elevator.</summary>

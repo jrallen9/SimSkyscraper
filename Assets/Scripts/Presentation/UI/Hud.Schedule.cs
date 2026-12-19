@@ -29,6 +29,17 @@ namespace Game.Presentation.UI
         {
             new Color32(110, 134, 178, 255), new Color32(238, 138, 64, 255), new Color32(62, 172, 160, 255), new Color32(154, 114, 194, 255),
         };
+        private static readonly string[] DispatchNames = { "Selective", "Collective", "Push-button" };
+        private static readonly string[] DispatchHints =
+        {
+            "Stops for every call in its direction of travel, then reverses. What Automatic does.",
+            "Serves calls in the order they were made, the oldest first, however far away. Fewer detours, longer trips.",
+            "Takes one call, carries those riders, and takes the next only when empty. Passes everyone else. Direct rides, little capacity.",
+        };
+        private static readonly Color32[] DispatchColours =
+        {
+            new Color32(0, 0, 0, 0), new Color32(236, 236, 240, 255), new Color32(250, 214, 70, 255),
+        };
         private static readonly Color32 AutomaticCell = new Color32(52, 58, 72, 255);
         private static readonly Color32 FromEntryColour = new Color32(110, 200, 120, 255);
         private static readonly Color32 ToEntryColour = new Color32(235, 110, 150, 255);
@@ -38,6 +49,7 @@ namespace Game.Presentation.UI
         {
             public VisualElement Root;
             public VisualElement[] Cells = new VisualElement[24];
+            public VisualElement[] Tags = new VisualElement[24];
             public Label Name;
             public bool Rest;
             public int Car;
@@ -55,9 +67,14 @@ namespace Game.Presentation.UI
         }
 
         private VisualElement _schedule, _carList, _chartBox;
-        private Button _scheduleButton;
+        private Button _scheduleButton, _stopsButton;
+        private Label _stopsLabel;
         private Label _scheduleSummary, _scheduleSurcharge, _paintHint, _chartLegend;
         private readonly Button[] _modeButtons = new Button[4];
+        private readonly Button[] _dispatchButtons = new Button[3];
+        private DispatchType _paintDispatch = DispatchType.Collective;
+        /// <summary>The brush paints how cars answer calls rather than the traffic mode.</summary>
+        private bool _paintingDispatch;
         private readonly List<CarBlock> _blocks = new List<CarBlock>();
         private int _scheduleTransport, _blocksTransport = -1;
         private TrafficMode _paintMode = TrafficMode.UpPeak;
@@ -106,6 +123,17 @@ namespace Game.Presentation.UI
             _scheduleSurcharge.style.whiteSpace = WhiteSpace.Normal;
             _scheduleSurcharge.style.color = new Color(1f, 0.85f, 0.35f, 1f);
 
+            // Floors the shaft passes without a door: low-rise and high-rise banks can share a lobby.
+            var stops = new VisualElement();
+            stops.style.flexDirection = FlexDirection.Row;
+            stops.style.alignItems = Align.Center;
+            _stopsButton = NewButton(stops, "Choose stops", () => ToggleStopPick());
+            Compact(_stopsButton);
+            _stopsButton.tooltip = "Click a floor on the shaft to make the elevator skip it, or stop at it again. The ends and the entry floor always stop.";
+            _stopsLabel = Text(stops, "");
+            _stopsLabel.style.fontSize = 12;
+            _schedule.Add(stops);
+
             // The legend doubles as the brush: pick a mode, then click or drag across hours.
             var legend = new VisualElement();
             legend.style.flexDirection = FlexDirection.Row;
@@ -115,12 +143,23 @@ namespace Game.Presentation.UI
             for (int m = 0; m < 4; m++)
             {
                 int mode = m;
-                Button b = NewButton(legend, ModeNames[m], () => { _paintMode = (TrafficMode)mode; RefreshLegend(); });
+                Button b = NewButton(legend, ModeNames[m], () => { _paintMode = (TrafficMode)mode; _paintingDispatch = false; RefreshLegend(); });
                 Compact(b);
                 b.tooltip = ModeHints[m];
                 b.style.borderBottomWidth = 4;
                 b.style.borderBottomColor = (Color)ModeColours[m];
                 _modeButtons[m] = b;
+            }
+            Text(legend, "  Answer calls").style.fontSize = 12;
+            for (int d = 0; d < 3; d++)
+            {
+                int type = d;
+                Button b = NewButton(legend, DispatchNames[d], () => { _paintDispatch = (DispatchType)type; _paintingDispatch = true; RefreshLegend(); });
+                Compact(b);
+                b.tooltip = DispatchHints[d];
+                b.style.borderBottomWidth = 4;
+                b.style.borderBottomColor = d == 0 ? new Color(0.45f, 0.48f, 0.55f, 1f) : (Color)DispatchColours[d];
+                _dispatchButtons[d] = b;
             }
             _schedule.Add(legend);
             _paintHint = Text(_schedule, "Click or drag across the hours of a strip. A car that is painted leaves Automatic.");
@@ -234,8 +273,15 @@ namespace Game.Presentation.UI
                 cell.style.borderTopWidth = cell.style.borderBottomWidth = 1;
                 SetBorder(cell, new Color(0.08f, 0.09f, 0.12f, 1f));
                 cell.pickingMode = PickingMode.Ignore;
+                cell.style.justifyContent = Justify.FlexEnd;
+                // A bar along the bottom of the cell shows how the car answers calls that hour.
+                var tag = new VisualElement();
+                tag.style.height = 4;
+                tag.pickingMode = PickingMode.Ignore;
+                cell.Add(tag);
                 strip.Root.Add(cell);
                 strip.Cells[h] = cell;
+                strip.Tags[h] = tag;
             }
             strip.Root.RegisterCallback<PointerDownEvent>(e => { StripDown(strip, e.localPosition.x); strip.Root.CapturePointer(e.pointerId); e.StopPropagation(); });
             strip.Root.RegisterCallback<PointerMoveEvent>(e => { if (strip.DragFrom >= 0) StripMove(strip, e.localPosition.x); });
@@ -268,7 +314,11 @@ namespace Game.Presentation.UI
             int from = Mathf.Min(strip.DragFrom, strip.DragTo), to = Mathf.Max(strip.DragFrom, strip.DragTo);
             strip.DragFrom = strip.DragTo = -1;
             strip.Signature = int.MinValue;
-            if (_scheduleTransport != 0) Send(Command.SetCarPlan(_scheduleTransport, strip.Car, strip.Rest, from, to, _paintMode));
+            if (_scheduleTransport != 0)
+            {
+                if (_paintingDispatch) Send(Command.SetCarDispatch(_scheduleTransport, strip.Car, strip.Rest, from, to, _paintDispatch));
+                else Send(Command.SetCarPlan(_scheduleTransport, strip.Car, strip.Rest, from, to, _paintMode));
+            }
             DrawStrips();
         }
 
@@ -361,7 +411,7 @@ namespace Game.Presentation.UI
 
         private void CloseSchedule()
         {
-            if (_pickingCar >= 0) { _pickingCar = -1; Tool.CancelFloorPick(); }
+            if (_pickingCar != -1) { _pickingCar = -1; Tool.CancelFloorPick(); }
             if (_schedule != null) _schedule.style.display = DisplayStyle.None;
             _scheduleTransport = 0;
             _blocksTransport = -1;
@@ -410,11 +460,50 @@ namespace Game.Presentation.UI
             Flash("Click the floor car " + (car + 1) + " should wait at. Esc cancels.");
         }
 
+        private void ToggleStopPick()
+        {
+            if (_pickingCar == -2) { Tool.CancelFloorPick(); return; }
+            TransportState t = Runner.Sim.FindTransport(_scheduleTransport);
+            if (t == null) return;
+            _pickingCar = -2; _pickTransport = t.Id;
+            int id = t.Id;
+            _schedule.style.display = DisplayStyle.None;
+            Tool.BeginFloorPick(floor =>
+            {
+                _pickingCar = -1; _pickEndedFrame = Time.frameCount;
+                _schedule.style.display = DisplayStyle.Flex;
+                TransportState now = Runner.Sim.FindTransport(id);
+                if (now == null) return;
+                if (floor < now.BottomFloor || floor > now.TopFloor) Flash("That floor is not served by this elevator (floors " + now.BottomFloor + " to " + now.TopFloor + ").");
+                else
+                {
+                    bool serve = !now.Serves(floor);
+                    Command command = Command.SetServedFloor(id, floor, serve);
+                    RejectReason reason = Runner.Sim.Validate(command);
+                    if (reason != RejectReason.None) Flash("Floor " + floor + " always stops: it is an end of the shaft or its entry floor.");
+                    else { Runner.Enqueue(command); Flash(serve ? "The elevator stops at floor " + floor + " again." : "The elevator now skips floor " + floor + "."); }
+                }
+                RefreshInspector();
+            }, () =>
+            {
+                _pickingCar = -1; _pickEndedFrame = Time.frameCount;
+                _schedule.style.display = DisplayStyle.Flex;
+                Flash("Cancelled."); RefreshInspector();
+            });
+            Flash("Click a floor to skip it or stop at it again. Esc cancels.");
+        }
+
+        private static string SkippedText(TransportState t)
+        {
+            if (t.SkippedFloors.Count == 0) return "  Stops at every floor.";
+            return "  Skips floor" + (t.SkippedFloors.Count == 1 ? " " : "s ") + string.Join(", ", t.SkippedFloors);
+        }
+
         /// <summary>Escape closes the panel, unless it was just used to cancel a floor pick.</summary>
         private bool EscapeClosesSchedule()
         {
-            if (!ScheduleOpen && _pickingCar < 0) return false;
-            if (_pickingCar >= 0 || _pickEndedFrame == Time.frameCount) return false;
+            if (!ScheduleOpen && _pickingCar == -1) return false;
+            if (_pickingCar != -1 || _pickEndedFrame == Time.frameCount) return false;
             CloseSchedule();
             return true;
         }
@@ -425,7 +514,8 @@ namespace Game.Presentation.UI
 
         private void RefreshLegend()
         {
-            for (int m = 0; m < 4; m++) _modeButtons[m].style.backgroundColor = (int)_paintMode == m ? Active : Idle;
+            for (int m = 0; m < 4; m++) _modeButtons[m].style.backgroundColor = !_paintingDispatch && (int)_paintMode == m ? Active : Idle;
+            for (int d = 0; d < 3; d++) _dispatchButtons[d].style.backgroundColor = _paintingDispatch && (int)_paintDispatch == d ? Active : Idle;
         }
 
         private static string SurchargeText(TowerSim sim, TransportState t, out int off)
@@ -451,18 +541,21 @@ namespace Game.Presentation.UI
             int off;
             string surcharge = SurchargeText(sim, transport, out off);
             _scheduleSummary.text = "Cars on Automatic " + (transport.Cars.Count - off) + " of " + transport.Cars.Count + "\n" + (off > 0 ? surcharge : "No schedule surcharge");
-            if (ScheduleOpen && _pickingCar < 0) RefreshSchedulePanel(sim, transport, surcharge);
+            if (ScheduleOpen && _pickingCar == -1) RefreshSchedulePanel(sim, transport, surcharge);
         }
 
         private static string ModeNow(TowerSim sim, CarState car)
         {
-            return car.Scheduled ? ModeNames[(int)sim.CarMode(car)].ToLowerInvariant() + " now" : "Automatic";
+            if (!car.Scheduled) return "Automatic";
+            DispatchType dispatch = sim.CarDispatch(car);
+            return ModeNames[(int)sim.CarMode(car)].ToLowerInvariant() + (dispatch == DispatchType.SelectiveCollective ? "" : ", " + DispatchNames[(int)dispatch].ToLowerInvariant()) + " now";
         }
 
         private void RefreshSchedulePanel(TowerSim sim, TransportState t, string surcharge)
         {
             if (_blocksTransport != t.Id || _blocks.Count != t.Cars.Count) RebuildBlocks(t);
             _scheduleSurcharge.text = surcharge;
+            _stopsLabel.text = SkippedText(t);
             bool restToday = sim.CurrentDayType == DayType.RestDay;
             int hour = GameClock.Hour(sim.State.Clock.Tick);
             for (int i = 0; i < t.Cars.Count; i++)
@@ -505,9 +598,10 @@ namespace Game.Presentation.UI
         private void DrawStrip(Strip strip, CarState car, bool rest, int currentHour, bool isToday)
         {
             int[] plan = rest ? car.RestDayPlan : car.WorkDayPlan;
+            int[] dispatch = rest ? car.RestDayDispatch : car.WorkDayDispatch;
             int signature = car.Scheduled ? 1 : 0;
-            for (int h = 0; h < 24; h++) signature = signature * 5 + plan[h] + 1;
-            signature = signature * 31 + currentHour * 7 + (isToday ? 1 : 0) + strip.DragFrom * 101 + strip.DragTo * 1009 + (int)_paintMode * 3;
+            for (int h = 0; h < 24; h++) signature = signature * 5 + plan[h] + 1 + dispatch[h] * 17;
+            signature = signature * 31 + currentHour * 7 + (isToday ? 1 : 0) + strip.DragFrom * 101 + strip.DragTo * 1009 + (int)_paintMode * 3 + (_paintingDispatch ? 11 + (int)_paintDispatch : 0);
             if (signature == strip.Signature) return;
             strip.Signature = signature;
             strip.Name.text = (rest ? "Rest days" : "Work days") + (isToday ? "*" : "");
@@ -515,9 +609,12 @@ namespace Game.Presentation.UI
             int lo = strip.DragFrom < 0 ? -1 : Mathf.Min(strip.DragFrom, strip.DragTo), hi = strip.DragFrom < 0 ? -1 : Mathf.Max(strip.DragFrom, strip.DragTo);
             for (int h = 0; h < 24; h++)
             {
-                Color32 colour = h >= lo && h <= hi ? ModeColours[(int)_paintMode] : car.Scheduled ? ModeColours[plan[h]] : AutomaticCell;
+                bool brushed = h >= lo && h <= hi;
+                Color32 colour = brushed && !_paintingDispatch ? ModeColours[(int)_paintMode] : car.Scheduled ? ModeColours[plan[h]] : AutomaticCell;
                 VisualElement cell = strip.Cells[h];
                 cell.style.backgroundColor = (Color)colour;
+                int shown = brushed && _paintingDispatch ? (int)_paintDispatch : car.Scheduled || brushed ? dispatch[h] : 0;
+                strip.Tags[h].style.backgroundColor = (Color)DispatchColours[shown];
                 SetBorder(cell, h == currentHour ? Color.white : new Color(0.08f, 0.09f, 0.12f, 1f));
             }
         }

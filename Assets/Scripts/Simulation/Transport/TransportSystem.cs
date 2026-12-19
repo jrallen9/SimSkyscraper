@@ -255,18 +255,33 @@ namespace Game.Simulation.Transport
             return q.People > 0 && (q.ClaimCar < 0 || q.ClaimCar == carIndex);
         }
 
+        /// <summary>Collective keeps calls in the order they were made: on the way a car takes only a call made no later than the one it serves.</summary>
+        private static bool InOrder(TransportState t, CarState car, int floor, int direction, DispatchType dispatch)
+        {
+            if (dispatch != DispatchType.Collective) return true;
+            QueueState q = t.QueueAt(floor, direction);
+            return q.Entries.Count > 0 && q.Entries[0].EnqueuedTick <= car.ServedCallTick;
+        }
+
         /// <summary>Which queue the car would board at this floor right now; 0 for none.</summary>
         private static int BoardDirection(TowerSim sim, TransportState t, CarState car, int carIndex, int floor)
         {
             if (t.Closing) return 0;
+            DispatchType dispatch = sim.CarDispatch(car);
+            // Push-button: one call at a time. A loaded car passes everyone, and so does an empty one on its way to its call.
+            if (dispatch == DispatchType.PushButton)
+            {
+                if (car.RiderCount > 0) return 0;
+                if (car.HasTarget) return car.TargetFloor == floor ? car.TargetDirection : 0;
+            }
             int staying = RidersStaying(sim, car, floor);
             if (staying > 0)
-                return staying < t.Def.CarCapacity && Callable(t, floor, car.Direction, carIndex) ? car.Direction : 0;
+                return staying < t.Def.CarCapacity && Callable(t, floor, car.Direction, carIndex) && InOrder(t, car, floor, car.Direction, dispatch) ? car.Direction : 0;
             if (car.HasTarget)
             {
                 if (car.TargetFloor == floor) return car.TargetDirection;
                 int toward = car.TargetFloor > floor ? 1 : -1;
-                return Callable(t, floor, toward, carIndex) ? toward : 0;
+                return Callable(t, floor, toward, carIndex) && InOrder(t, car, floor, toward, dispatch) ? toward : 0;
             }
             if (car.Direction != 0 && Callable(t, floor, car.Direction, carIndex)) return car.Direction;
             if (Callable(t, floor, 1, carIndex)) return 1;
@@ -341,6 +356,7 @@ namespace Game.Simulation.Transport
             if (direction != 0 && !atEnd)
             {
                 QueueState q = t.QueueAt(floor, direction);
+                if (car.RiderCount == 0 && q.Entries.Count > 0) car.ServedCallTick = q.Entries[0].EnqueuedTick;
                 int space = t.Def.CarCapacity - car.RiderCount;
                 while (space > 0 && q.Entries.Count > 0)
                 {
@@ -399,6 +415,8 @@ namespace Game.Simulation.Transport
             {
                 QueueState best = null;
                 int bestDistance = int.MaxValue;
+                bool oldestFirst = sim.CarDispatch(car) == DispatchType.Collective;
+                long now = sim.State.Clock.Tick;
                 // Automatic and two-way: the nearest call. A peak mode favours its own calls and
                 // spares one car of its group for the others, unless a call is overdue.
                 TrafficMode mode = sim.CarMode(car);
@@ -410,6 +428,8 @@ namespace Game.Simulation.Transport
                     QueueState q = t.Queues[i];
                     if (q.People <= 0 || q.ClaimCar >= 0) continue;
                     int distance = Math.Abs(q.Floor - floor);
+                    // Collective: the oldest call comes first, however far away it is.
+                    if (oldestFirst && q.Entries.Count > 0) distance = -(int)Math.Min(now - q.Entries[0].EnqueuedTick, 50000L);
                     if (peak)
                     {
                         bool overdue = Overdue(sim, q);
@@ -428,6 +448,7 @@ namespace Game.Simulation.Transport
                     car.HasTarget = true;
                     car.TargetFloor = best.Floor;
                     car.TargetDirection = best.Direction;
+                    if (best.Entries.Count > 0) car.ServedCallTick = best.Entries[0].EnqueuedTick;
                 }
             }
             if (!car.HasTarget)

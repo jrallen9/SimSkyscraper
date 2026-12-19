@@ -17,7 +17,7 @@ namespace Game.Tests
             Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Lobby, -1, 0, 0)));
             Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceFloor(0, 1, 0, 4, 1)), "Floors are one room deep.");
             Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceFloor(0, 0, 0, 4, 2)));
-            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 0, 0, 99)));
+            Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 0, 0, 131)));
             Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 0, 0, 0, 1)), "Turned on its side a room would be four deep.");
         }
 
@@ -86,7 +86,7 @@ namespace Game.Tests
             }
             Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, 1)), "Already served.");
             Assert.AreEqual(RejectReason.OutOfBounds, sim.Validate(Command.ExtendTransport(shaft.Id, -11)));
-            Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, 19)), "More than the type can span.");
+            Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(shaft.Id, 29)), "More than the type can span.");
 
             // A room at each end is in reach once a lobby stands on the ground floor.
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, 27, 0, 0));

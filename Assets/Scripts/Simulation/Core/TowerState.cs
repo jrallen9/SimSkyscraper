@@ -164,6 +164,17 @@ namespace Game.Simulation.Core
         public bool Overflowing;
     }
 
+    /// <summary>How a scheduled car answers calls in an hour (OD-18). Selective collective is what Automatic does.</summary>
+    public enum DispatchType
+    {
+        /// <summary>Stops for every call in its direction of travel, then reverses.</summary>
+        SelectiveCollective = 0,
+        /// <summary>Serves calls in the order they were made: the oldest first, and on the way only calls made no later than the one it serves.</summary>
+        Collective = 1,
+        /// <summary>Takes one call, carries those riders, and takes the next only when empty. Passes everyone else.</summary>
+        PushButton = 2,
+    }
+
     /// <summary>What a scheduled car gives priority to in an hour (OD-18). Cars of one shaft in the same mode work as a group.</summary>
     public enum TrafficMode
     {
@@ -197,6 +208,12 @@ namespace Game.Simulation.Core
         public int[] WorkDayPlan = new int[24];
         /// <summary>The same for a rest day.</summary>
         public int[] RestDayPlan = new int[24];
+        /// <summary>A <see cref="DispatchType"/> for each hour of a work day. Only read while <see cref="Scheduled"/>.</summary>
+        public int[] WorkDayDispatch = new int[24];
+        /// <summary>The same for a rest day.</summary>
+        public int[] RestDayDispatch = new int[24];
+        /// <summary>Collective: when the call this car is serving was first made. Calls made later are not picked up on the way.</summary>
+        public long ServedCallTick;
         /// <summary>Up-peak: the tick until which this car holds its doors at the entry floor for more riders.</summary>
         public long DwellUntilTick;
     }
@@ -230,6 +247,11 @@ namespace Game.Simulation.Core
         public int[] RidersToEntryYesterday = new int[24];
         public int[] RidersBetweenYesterday = new int[24];
         public int StatsDay;
+        /// <summary>Elevators: floors the shaft passes without a door, so cars never stop there. Never the bottom, the top or the entry floor.</summary>
+        public List<int> SkippedFloors = new List<int>();
+
+        /// <summary>False for a floor the shaft passes without stopping.</summary>
+        public bool Serves(int floor) { return SkippedFloors.Count == 0 || !SkippedFloors.Contains(floor); }
 
         /// <summary>The floor a shaft's riders mostly arrive at: the ground floor if it stops there, otherwise the end nearest the ground.</summary>
         public int EntryFloor { get { return BottomFloor <= 0 && TopFloor >= 0 ? 0 : (BottomFloor > 0 ? BottomFloor : TopFloor); } }
