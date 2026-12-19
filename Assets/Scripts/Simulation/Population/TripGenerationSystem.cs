@@ -212,10 +212,11 @@ namespace Game.Simulation.Population
                     if (room.HasTripStats)
                         trip = (1f - SimMath.Smoothstep(room.Cohort.ComfortTripTicks, room.Cohort.MaxTripTicks, room.AvgTripTicks)) *
                                SimMath.Clamp01(1f - balance.TripFailWeight * room.FailedTripShare);
-                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Trip, Weight = balance.SatWeightTrip, Value = trip });
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Trip, Weight = balance.SatWeightTrip * balance.TierExpectationMult(room.Tier), Value = trip });
                 }
-                float fairRent = def.BaseRent * SimMath.Lerp(balance.FairRentFloor, balance.FairRentCeiling, room.Desirability);
-                float charged = def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category];
+                float tierRent = balance.TierRentMult(room.Tier);
+                float fairRent = def.BaseRent * tierRent * SimMath.Lerp(balance.FairRentFloor, balance.FairRentCeiling, room.Desirability);
+                float charged = def.BaseRent * tierRent * sim.State.Economy.RentSliders[(int)def.Category];
                 float rent = fairRent > 0f ? 1f - SimMath.Smoothstep(1f, balance.RentToleranceMax, charged / fairRent) : 1f;
                 room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Rent, Weight = balance.SatWeightRent, Value = rent });
                 if (def.Category == RoomCategory.Workplace && room.Cohort != null)
@@ -367,8 +368,32 @@ namespace Game.Simulation.Population
                         sim.Events.Raise(new RoomWarningCleared { RoomId = room.Id });
                     }
                     if (room.Grievance >= grace) BeginMoveOut(sim, room, room.TopFactor);
+                    else UpdateTier(sim, room);
                 }
             }
+        }
+
+        /// <summary>Daily tier step (Formulas.md 7.5): sustained high desirability and a content tenant move the room up, sustained low desirability down.</summary>
+        private static void UpdateTier(TowerSim sim, RoomState room)
+        {
+            BalanceDef balance = sim.Balance;
+            int max = room.Def.MaxTenantTier;
+            if (max <= 1) return;
+            int tier = room.Tier;
+            if (tier < max && room.Desirability > balance.TierUp(tier) && room.Satisfaction > balance.RecoverThreshold)
+                room.TierProgressDays++;
+            else if (tier > 1 && room.Desirability < balance.TierDown(tier))
+                room.TierProgressDays--;
+            else if (room.TierProgressDays > 0) room.TierProgressDays--;
+            else if (room.TierProgressDays < 0) room.TierProgressDays++;
+
+            int step = 0;
+            if (room.TierProgressDays >= balance.TierDwellDays) step = 1;
+            else if (room.TierProgressDays <= -balance.TierDwellDays) step = -1;
+            if (step == 0) return;
+            room.TierProgressDays = 0;
+            room.TierIndex += step;
+            sim.Events.Raise(new RoomTierChanged { RoomId = room.Id, OldTier = tier, NewTier = room.Tier });
         }
 
         /// <summary>New tenants start outside the tower and arrive through an entrance on their own schedule.</summary>
@@ -408,6 +433,8 @@ namespace Game.Simulation.Population
             room.Outside = room.OccupantCount;
             room.Present = 0;
             room.Satisfaction = sim.Balance.NewTenantSatisfaction;
+            room.TierIndex = 0;
+            room.TierProgressDays = 0;
             room.Grievance = 0f;
             room.WarningActive = false;
             room.HasTripStats = false;

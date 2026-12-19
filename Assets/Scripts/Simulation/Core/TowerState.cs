@@ -95,6 +95,10 @@ namespace Game.Simulation.Core
         public bool WarningActive;
         public float Satisfaction;
         public float Desirability;
+        /// <summary>Tenant tier less one, so a new or old save reads as tier 1 (Formulas.md 7.5).</summary>
+        public int TierIndex;
+        /// <summary>Days toward the next tier up (positive) or down (negative). The tier changes at the dwell.</summary>
+        public int TierProgressDays;
         /// <summary>Kept after a move-out so the player can see why.</summary>
         public List<FactorEntry> LastBreakdown = new List<FactorEntry>();
         public FactorId TopFactor;
@@ -131,6 +135,8 @@ namespace Game.Simulation.Core
         [NonSerialized] public int AccessRow;
         /// <summary>Entrances: people who may still pass this tick.</summary>
         [NonSerialized] public int ThroughputLeft;
+
+        public int Tier { get { return TierIndex + 1; } }
 
         public CellRect Rect { get { return new CellRect(Column, Row, Floor, Width, Depth); } }
 

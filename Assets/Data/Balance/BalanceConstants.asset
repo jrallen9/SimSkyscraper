@@ -103,6 +103,20 @@ MonoBehaviour:
     AccessBadTicks: 40
     DesirabilityTauDays: 3
     SatWeightQuiet: 3
+    TierUp_1: 0.6
+    TierUp_2: 0.8
+    TierDown_2: 0.45
+    TierDown_3: 0.65
+    TierDwellDays: 7
+    TierRentMult_1: 1
+    TierRentMult_2: 1.6
+    TierRentMult_3: 2.4
+    TierSpendMult_1: 1
+    TierSpendMult_2: 1.4
+    TierSpendMult_3: 2
+    TierExpectationMult_1: 1
+    TierExpectationMult_2: 1.3
+    TierExpectationMult_3: 1.7
     aR1: 1.2
     aW1: 1.2
     OutsideLabourWeight: 0.6

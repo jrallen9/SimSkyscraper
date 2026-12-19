@@ -102,6 +102,8 @@ namespace Game.Simulation.Core
     public struct DayChanged { public int Day; public DayType DayType; }
 
     public struct RoomOccupancyChanged { public int RoomId; public OccupancyState Old; public OccupancyState New; public FactorId Reason; }
+    /// <summary>A room's tenants moved up or down a tier (Formulas.md 7.5).</summary>
+    public struct RoomTierChanged { public int RoomId; public int OldTier; public int NewTier; }
     public struct RoomWarningRaised { public int RoomId; public FactorId TopFactor; }
     public struct RoomWarningCleared { public int RoomId; }
 

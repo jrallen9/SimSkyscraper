@@ -89,7 +89,7 @@ namespace Game.Tests
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
-                    Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f,
+                    Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
                 },
                 new RoomDef
                 {
@@ -97,7 +97,7 @@ namespace Game.Tests
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
-                    Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f,
+                    Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f, MaxTenantTier = 3,
                 },
                 new RoomDef
                 {
@@ -209,6 +209,10 @@ namespace Game.Tests
                 RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
                 FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
                 DesirabilityTauDays = 3f, SatWeightQuiet = 3f,
+                TierUp_1 = 0.6f, TierUp_2 = 0.8f, TierDown_2 = 0.45f, TierDown_3 = 0.65f, TierDwellDays = 7,
+                TierRentMult_1 = 1f, TierRentMult_2 = 1.6f, TierRentMult_3 = 2.4f,
+                TierSpendMult_1 = 1f, TierSpendMult_2 = 1.4f, TierSpendMult_3 = 2f,
+                TierExpectationMult_1 = 1f, TierExpectationMult_2 = 1.3f, TierExpectationMult_3 = 1.7f,
 
                 aR1 = 1.2f, aW1 = 1.2f, OutsideLabourWeight = 0.6f, CommuterShare = 0.5f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
