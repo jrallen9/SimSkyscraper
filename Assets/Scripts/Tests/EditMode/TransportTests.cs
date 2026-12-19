@@ -18,6 +18,7 @@ namespace Game.Tests
             foreach (CohortArchetypeDef c in cohorts) c.Schedules.Clear();
             BalanceDef balance = TestBlueprints.Balance();
             balance.StartingBalance = 100000000000L;
+            balance.SkyLobbyEveryFloors = 0;
             return new BlueprintDatabase(rooms, TestBlueprints.Transports(), cohorts, balance);
         }
 

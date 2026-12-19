@@ -25,6 +25,7 @@ MonoBehaviour:
     ScheduledUpkeepShareMax: 0.25
     UpPeakLoadShare: 0.8
     UpPeakDwellTicks: 4
+    SkyLobbyEveryFloors: 15
     ScheduleScatterTicks: 60
     SleepStartHour: 23
     SleepEndHour: 6

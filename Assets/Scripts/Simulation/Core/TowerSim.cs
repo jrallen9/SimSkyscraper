@@ -16,9 +16,12 @@ namespace Game.Simulation.Core
         public int MinFloor;
         public int MaxFloor;
 
+        /// <summary>The highest floor of a new tower: 130 (OD-18 spec step 4). Older saves are extended to it when loaded.</summary>
+        public const int DefaultMaxFloor = 130;
+
         public static SimSettings Default(ulong seed)
         {
-            return new SimSettings { Seed = seed, Columns = 96, Rows = 1, MinFloor = -10, MaxFloor = 40 };
+            return new SimSettings { Seed = seed, Columns = 96, Rows = 1, MinFloor = -10, MaxFloor = DefaultMaxFloor };
         }
     }
 
@@ -323,6 +326,12 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>The set of transports serving these floors changed.</summary>
+        /// <summary>The floor that needs a sky lobby before plate can be laid on this floor, or 0 if none does (spec step 4).</summary>
+        public int SkyLobbyNeededFor(int floor)
+        {
+            return BuildRules.BlockNeedingSkyLobby(this, floor);
+        }
+
         internal void MarkTransportDirty(TransportState t)
         {
             for (int f = t.BottomFloor; f <= t.TopFloor; f++)

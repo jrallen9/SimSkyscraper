@@ -45,6 +45,8 @@ namespace Game.Simulation.Core
         InvalidValue,
         /// <summary>Stairs or an elevator would stand in front of a room's door.</summary>
         BlocksDoor,
+        /// <summary>Floor plate above a block of floors that has no sky lobby on its top floor.</summary>
+        NeedsSkyLobby,
     }
 
     public enum TripFailReason
@@ -86,6 +88,8 @@ namespace Game.Simulation.Core
     /// <summary>A built transport was extended or got more cars. The fields are its new extent.</summary>
     /// <summary>A car was put on a schedule of its own, given another waiting floor, or put back on Automatic.</summary>
     public struct TransportScheduleChanged { public int TransportId; public int CarIndex; public bool Scheduled; public bool HasWaitingFloor; public int WaitingFloor; }
+    /// <summary>An elevator started or stopped serving a floor it passes.</summary>
+    public struct TransportServedFloorsChanged { public int TransportId; public int Floor; public bool Served; }
     public struct TransportChanged { public int TransportId; public int BottomFloor; public int TopFloor; public int CarCount; }
     /// <summary>The transport stopped taking passengers and will be removed once it is empty.</summary>
     public struct TransportClosing { public int TransportId; }

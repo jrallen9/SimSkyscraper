@@ -20,7 +20,7 @@ The first prototype used an isometric view over floors several rooms deep, with 
 - Support rule (owner ruling, 16 December 2026). Ground floor: plate can be laid anywhere on the plot. Basements: level -1 anywhere across the plot; a deeper level only under plate on the level above. Above ground a floor may step out past the floors below it: a cell must be within 4 cells of plate one level down, within 3 of plate two levels down, 2 of three down, 1 of four down, and must have plate directly under it five levels down. Only plate carries; rooms and shafts support nothing.
 - Demolition: one cell takes what is in front there, the shaft first and the room behind it on the next click. A wider rectangle takes every room and shaft in it. A rectangle that holds only bare plate removes the plate, unless plate that stays would then break the support rule, or people are standing on it.
 - Outer walls are not simulated. The view draws a wall at each end of a run of plate.
-- The plot has fixed bounds per save (proposed 96 columns, floors 0 to 40) and is stored as flat arrays indexed by cell.
+- The plot has fixed bounds per save (proposed 96 columns, floors -10 to 130 since 19 December 2026; the grid was 40 floors before the sky lobby rule) and is stored as flat arrays indexed by cell.
 - Edits mark the touched floors dirty. Regions are rebuilt only for dirty floors when the build command is applied.
 - Field layers (nuisance, desirability and others) are arrays over the same cell index so they can be drawn as overlays directly.
 

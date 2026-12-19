@@ -14,6 +14,8 @@ namespace Game.Simulation.Blueprints
         Commercial = 1,
         Workplace = 2,
         Entrance = 3,
+        /// <summary>A room that is part of the structure, with no tenant and no rent: the sky lobby.</summary>
+        Structure = 4,
     }
 
     [Flags]
@@ -85,6 +87,8 @@ namespace Game.Simulation.Blueprints
         public int OpenHour;
         public int CloseHour;
         public int MinWidth;
+        /// <summary>The sky lobby (spec step 4): placeable only on floors that are multiples of <see cref="BalanceDef.SkyLobbyEveryFloors"/>, and it opens the next block of floors above it.</summary>
+        public bool IsSkyLobby;
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;
         public int MinFloor;
@@ -184,6 +188,10 @@ namespace Game.Simulation.Blueprints
         public float UpPeakLoadShare;
         /// <summary>An up-peak car that is not yet that full holds its doors this long at the entry floor.</summary>
         public int UpPeakDwellTicks;
+
+        // Tower height (OD-18, spec step 4)
+        /// <summary>Floor plate above this many floors needs a sky lobby on the top floor of the block below. 0 turns the rule off.</summary>
+        public int SkyLobbyEveryFloors;
 
         // 17. Each tenant's own hours
         /// <summary>A tenant's day runs up to this many ticks earlier or later than the schedule curves say.</summary>

@@ -89,7 +89,7 @@ namespace Game.Simulation.Transport
                 int floors = t.TopFloor - t.BottomFloor + 1;
                 _nodeCount += floors * 2;
                 for (int f = t.BottomFloor; f <= t.TopFloor; f++)
-                    if (f != 0 || !shut) _byFloor[f - _grid.MinFloor].Add(index);
+                    if ((f != 0 || !shut) && t.Serves(f)) _byFloor[f - _grid.MinFloor].Add(index);
             }
             int states = _nodeCount * _levels;
             if (_cost.Length < states)
@@ -108,7 +108,7 @@ namespace Game.Simulation.Transport
         /// </summary>
         public static bool OpensAt(TowerSim sim, TransportState t, int floor)
         {
-            if (floor < t.BottomFloor || floor > t.TopFloor) return false;
+            if (floor < t.BottomFloor || floor > t.TopFloor || !t.Serves(floor)) return false;
             if (floor != 0 || t.Def.Kind != TransportKind.Elevator) return true;
             TowerGrid grid = sim.Grid;
             int index = grid.Index(t.Column, t.Row, 0);
@@ -275,7 +275,7 @@ namespace Game.Simulation.Transport
                     if (!stairs) usesWaits = true;
                     for (int f = t.BottomFloor; f <= t.TopFloor; f++)
                     {
-                        if (f == floor || (f == 0 && _groundShut[ti])) continue;
+                        if (f == floor || (f == 0 && _groundShut[ti]) || !t.Serves(f)) continue;
                         int after = flights;
                         if (stairs && limited)
                         {
