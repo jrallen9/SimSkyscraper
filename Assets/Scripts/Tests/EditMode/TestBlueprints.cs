@@ -19,6 +19,7 @@ namespace Game.Tests
         public const string SecurityPost = "room.security_post";
         public const string Clinic = "room.clinic";
         public const string MaintenanceBay = "room.maintenance_bay";
+        public const string Garden = "room.garden";
         public const string SkyLobby = "room.sky_lobby";
         public const string Stairs = "transport.stairs";
         public const string Elevator = "transport.elevator_standard";
@@ -88,6 +89,15 @@ namespace Game.Tests
                     Width = 16, Depth = 1, MinWidth = 8, MaxWidth = 96,
                     BuildCost = 4000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
                 },
+                // An amenity: a garden anyone in the tower may walk to for a while, mostly on rest days. No tenant, no rent.
+                new RoomDef
+                {
+                    Id = Garden, DisplayNameKey = "room.garden.name", Category = RoomCategory.Structure,
+                    Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 2000000, BaseUpkeep = 12000, UpkeepIsFixed = true,
+                    VisitorCapacity = 20, VisitPurpose = TripPurpose.ToLeisure,
+                    AmenityValue = 0.6f, AmenityRadius = 60f,
+                },
                 // Service facilities: no tenant, no rent, upkeep whether used or not (Formulas.md 6 and 21).
                 new RoomDef
                 {
@@ -117,7 +127,7 @@ namespace Game.Tests
                     BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
                     Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
-                    ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f,
+                    ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
                 },
                 new RoomDef
                 {
@@ -126,7 +136,7 @@ namespace Game.Tests
                     BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
                     Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f, MaxTenantTier = 3,
-                    ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f,
+                    ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f, AmenityWeight = 1f,
                 },
                 new RoomDef
                 {
@@ -189,6 +199,8 @@ namespace Game.Tests
                         Curve(TripPurpose.ToWork, DayType.RestDay, 10, 0.1f, 11, 0.1f),
                         Curve(TripPurpose.ToHome, DayType.RestDay, 14, 0.3f, 15, 0.4f, 16, 0.5f, 17, 0.5f, 18, 0.5f, 19, 0.5f, 20, 0.5f, 21, 0.5f, 22, 0.5f, 23, 0.5f),
                         Curve(TripPurpose.ToFood, DayType.RestDay, 12, 0.15f, 13, 0.1f, 18, 0.15f, 19, 0.1f),
+                        Curve(TripPurpose.ToLeisure, DayType.WorkDay, 18, 0.04f, 19, 0.04f),
+                        Curve(TripPurpose.ToLeisure, DayType.RestDay, 10, 0.08f, 11, 0.08f, 14, 0.1f, 15, 0.1f, 16, 0.08f),
                     },
                 },
                 new CohortArchetypeDef
@@ -200,6 +212,7 @@ namespace Game.Tests
                         Curve(TripPurpose.ToWork, DayType.WorkDay, 7, 0.3f, 8, 0.7f, 9, 0.8f, 10, 0.8f, 11, 0.5f),
                         Curve(TripPurpose.ToHome, DayType.WorkDay, 16, 0.2f, 17, 0.6f, 18, 0.8f, 19, 0.9f, 20, 0.9f, 21, 0.9f, 22, 0.9f, 23, 0.9f),
                         Curve(TripPurpose.ToFood, DayType.WorkDay, 12, 0.3f, 13, 0.2f),
+                        Curve(TripPurpose.ToLeisure, DayType.WorkDay, 13, 0.05f, 14, 0.05f),
                     },
                 },
             };
