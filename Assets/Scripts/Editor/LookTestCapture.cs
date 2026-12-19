@@ -26,9 +26,9 @@ namespace Game.Editor
         private const long RunTicks = 12L * 24 * 60;
         private const double TimeoutSeconds = 300;
 
-        private static readonly string[] Shots = { "OverlayNoise.png", "OverlayOdour.png", "OverlayDesirability.png", "OverlayInspector.png" };
-        // Overlay chosen for each shot: 1 Noise, 2 Odour, 5 Desirability.
-        private static readonly int[] Overlays = { 1, 2, 5, 5 };
+        private static readonly string[] Shots = { "OverlayNoise.png", "OverlayOdour.png", "OverlayDesirability.png", "OverlaySatisfaction.png", "OverlayInspector.png" };
+        // Overlay chosen for each shot: 1 Noise, 2 Odour, 5 Desirability, 6 Satisfaction.
+        private static readonly int[] Overlays = { 1, 2, 5, 6, 6 };
 
         [NoAutoStaticsCleanup] private static double _deadline;
         [NoAutoStaticsCleanup] private static int _stage;
@@ -110,7 +110,7 @@ namespace Game.Editor
 
             string path = Path.Combine(Folder, Shots[_stage]);
             _stageFrame++;
-            if (_stageFrame == 5 && _stage == 3) world.Tool.SelectRoom(PickRoom(world.Runner.Sim));
+            if (_stageFrame == 5 && _stage == Shots.Length - 1) world.Tool.SelectRoom(PickRoom(world.Runner.Sim));
             if (_stageFrame == 40) ScreenCapture.CaptureScreenshot(path);
             if (_stageFrame > 70 && File.Exists(path))
             {

@@ -191,5 +191,24 @@ namespace Game.Tests
             RoomState a = sim.State.Rooms[sim.State.Rooms.Count - 1], b = loaded.State.Rooms[loaded.State.Rooms.Count - 1];
             Assert.AreEqual(a.NuisanceLoad, b.NuisanceLoad, 1e-6f);
         }
+
+        [Test]
+        public void TheSatisfactionLayerShowsOccupiedRoomsOnlyAndIsFreshWithoutWaitingAnHour()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            TestTower.Do(sim, Command.PlaceRoom(Home, 2, 0, 0));
+            RoomState occupied = TestTower.LastRoom(sim);
+            TestTower.Do(sim, Command.PlaceRoom(Home, 8, 0, 0));
+            FieldLayer none = sim.GetLayer(FieldLayerId.Satisfaction);
+            Assert.IsFalse(none.IsValid(3, 0), "Nobody lives there yet.");
+            TestTower.Occupy(sim, occupied);
+            FieldLayer layer = sim.GetLayer(FieldLayerId.Satisfaction);
+            Assert.IsTrue(layer.IsValid(3, 0));
+            Assert.IsFalse(layer.IsValid(9, 0), "A vacant room has no satisfaction.");
+            Assert.AreEqual(occupied.Satisfaction, layer.At(3, 0), 1e-6f);
+            // Desirability is also current on a brand-new tower.
+            Assert.IsTrue(sim.GetLayer(FieldLayerId.Desirability).IsValid(3, 0));
+        }
     }
 }

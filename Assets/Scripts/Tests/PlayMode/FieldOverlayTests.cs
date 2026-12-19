@@ -58,6 +58,25 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void SatisfactionTintsOnlyOccupiedRooms()
+        {
+            TowerView view;
+            TowerSim sim = SmallTower(out view);
+            // Let tenants move in and a satisfaction pass run.
+            for (int i = 0; i < 3 * GameClock.TicksPerDay; i++) sim.Tick();
+            view.ShowFieldOverlay(true, FieldLayerId.Satisfaction);
+            FieldLayer layer = sim.GetLayer(FieldLayerId.Satisfaction);
+            int valid = 0;
+            for (int i = 0; i < layer.Valid.Length; i++) if (layer.Valid[i]) valid++;
+            Assert.Greater(valid, 0, "Some room is occupied.");
+            Assert.AreEqual(valid, view.Fields.LastTintedCells, "Satisfaction tints exactly the valid cells, so vacant rooms stay untinted.");
+            view.Fields.Refresh();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) view.Fields.Refresh();
+            Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - before, "Refresh must not allocate.");
+        }
+
+        [Test]
         public void RefillingTheTextureAllocatesNothing()
         {
             TowerView view;

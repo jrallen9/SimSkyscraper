@@ -12,6 +12,8 @@ namespace Game.Simulation.Fields
         Crowd = 3,
         /// <summary>Desirability of the room standing on each cell. Cells with no room are not valid.</summary>
         Desirability = 4,
+        /// <summary>Satisfaction of the tenants of the occupied room standing on each cell. Vacant rooms and empty cells are not valid.</summary>
+        Satisfaction = 5,
     }
 
     /// <summary>
