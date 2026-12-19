@@ -93,14 +93,31 @@ namespace Game.Simulation.Tower
                 for (int col = 0; col < w; col++)
                     if (!grid.Plate[grid.Index(c.Column + col, c.Row + r, c.Floor)]) return RejectReason.NoFloor;
             // Stairs and elevators already here stay in front of the room, but not in front of its door.
+            // If the usual door cell is covered, the room is built flipped when that clears the door.
+            if (DoorBlocked(sim, def, c, false) && DoorBlocked(sim, def, c, true)) return RejectReason.BlocksDoor;
+            cost = w != def.Width && def.Width > 0 ? def.BuildCost * w / def.Width : def.BuildCost;
+            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+        }
+
+        private static bool DoorBlocked(TowerSim sim, RoomDef def, Command c, bool mirrored)
+        {
             for (int i = 0; i < def.Doors.Count; i++)
             {
                 int dc, dr, sc, sr;
-                Footprint.Door(def, c.Rotation, def.Doors[i], out dc, out dr, out sc, out sr);
-                if (sim.TransportAt(c.Column + dc, c.Row + dr, c.Floor) != null) return RejectReason.BlocksDoor;
+                Footprint.Door(def, c.Rotation, def.Doors[i], out dc, out dr, out sc, out sr, mirrored);
+                // A stretched room (a lobby) has no doors, so def.Width is the footprint here.
+                if (sim.TransportAt(c.Column + dc, c.Row + dr, c.Floor) != null) return true;
             }
-            cost = w != def.Width && def.Width > 0 ? def.BuildCost * w / def.Width : def.BuildCost;
-            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+            return false;
+        }
+
+        /// <summary>True if the room this command would build has to be flipped so a shaft does not cover its door.</summary>
+        internal static bool WouldMirror(TowerSim sim, Command c)
+        {
+            RoomDef def;
+            if (c.Kind != CommandKind.PlaceRoom || !sim.Blueprints.TryGetRoom(c.BlueprintId, out def)) return false;
+            if (c.Rotation < 0 || c.Rotation > 3) return false;
+            return DoorBlocked(sim, def, c, false) && !DoorBlocked(sim, def, c, true);
         }
 
         private static void ApplyRoom(TowerSim sim, Command c, long cost)
@@ -115,6 +132,7 @@ namespace Game.Simulation.Tower
                 Row = c.Row,
                 Floor = c.Floor,
                 Rotation = c.Rotation,
+                Mirrored = WouldMirror(sim, c),
                 StretchWidth = c.Width > 0 && c.Width != def.Width && def.MaxWidth > 0 ? c.Width : 0,
                 BuiltOnDay = sim.CurrentDay,
                 Satisfaction = sim.Balance.NewTenantSatisfaction,
@@ -144,7 +162,7 @@ namespace Game.Simulation.Tower
             for (int i = 0; i < room.Def.Doors.Count; i++)
             {
                 int dc, dr, sc, sr;
-                Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out dc, out dr, out sc, out sr);
+                Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out dc, out dr, out sc, out sr, room.Mirrored);
                 if (room.Column + dc == column && room.Row + dr == row) return true;
             }
             return false;

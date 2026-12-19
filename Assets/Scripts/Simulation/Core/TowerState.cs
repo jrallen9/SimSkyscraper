@@ -65,6 +65,8 @@ namespace Game.Simulation.Core
         public int Row;
         public int Floor;
         public int Rotation;
+        /// <summary>Flipped left to right so its door clears a shaft standing in front of the usual door cell. Chosen when the room is built.</summary>
+        public bool Mirrored;
         /// <summary>Width in cells of a stretched room (a lobby); 0 means the blueprint's width.</summary>
         public int StretchWidth;
         /// <summary>The interior the current tenant brought: 1 to the blueprint's InteriorStyles, picked at move-in. 0 when the room has never been let or has no styles.</summary>
