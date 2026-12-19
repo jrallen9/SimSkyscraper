@@ -72,7 +72,7 @@ namespace Game.Simulation.Tower
             List<DoorDef> doors = room.Def.Doors;
             if (doors.Count == 0) return;
             int dc, dr, sc, sr;
-            Footprint.Door(room.Def, room.Rotation, doors[0], out dc, out dr, out sc, out sr);
+            Footprint.Door(room.Def, room.Rotation, doors[0], out dc, out dr, out sc, out sr, room.Mirrored);
             room.AccessColumn = room.Column + dc;
             room.AccessRow = room.Row + dr;
         }
