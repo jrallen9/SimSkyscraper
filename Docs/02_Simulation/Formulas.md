@@ -741,3 +741,21 @@ Section 7.5 as written, with the shipped starting numbers. `RoomDef.MaxTenantTie
 - `TierSpendMult` is stored but unused until shop sales and demand (S2-06).
 
 **First measurement (untuned).** After 30 days from the sample towers' fresh lets: small tower, 0 / 28 / 15 rooms at tier 1 / 2 / 3, mean desirability 0.75; large tower 297 / 54 / 5, mean 0.55. The small tower is close to the lobby and quiet, so almost everything climbs and its rent roughly doubles within a month. That is probably too fast; dwell, the climb thresholds or the rent multipliers need tuning with the owner's playtest, along with the height and access weights.
+
+## 21. Milestone 2: service coverage as built (S2-05)
+
+Section 6 as written. Three facility rooms exist: security post, clinic and maintenance bay (category Structure: no tenant, no rent, fixed upkeep). `RoomDef.ProvidesService`, `Service`, `ReachTicks` and `ServiceCapacity` describe a facility; `ServiceNeed[kind]` (units per day) and `ServiceWeight` describe a room that uses them. Recomputed hourly with desirability; derived, never saved.
+
+- Reach is `1 - Smoothstep(ReachSoftStart * ReachTicks, ReachTicks, routeCost(facility, room))` using the real route cost, so an elevator wait counts. `ReachSoftStart = 0.6`.
+- Each needing room goes to the facility with the highest reach (ties to the lowest room ID). A facility's load is the sum of the needs assigned to it; `Coverage = reach * min(1, Capacity / load)`. Two clinics that both fully reach a room do not share the load in this draft; the first takes it all and serves everyone proportionally worse. That is the known limit named in section 6.
+- `ServiceScore` is the need-weighted mean coverage over the kinds that count for the room, and enters desirability with `ServiceWeight`.
+- **Introduction rule (not in section 6):** a service kind with no facility anywhere in the tower is not counted against any room, so old towers are unchanged and a player is not marked down for something they cannot yet have. Once one clinic exists, every room that needs medical care is scored on its coverage, and rooms out of reach score zero for it. The inspector must show this; it does not yet.
+- Satisfaction does not yet have a service factor (section 7.1's `ServiceScore`); services affect tenants only through desirability, and so tier and rent, for now.
+
+| Kind | Reach (ticks) | Capacity (units/day) | Build | Upkeep/day |
+|---|---|---|---|---|
+| Security post | 70 | 30 | 1,500,000 | 20,000 |
+| Clinic | 90 | 24 | 3,000,000 | 40,000 |
+| Maintenance bay | 70 | 40 | 1,200,000 | 15,000 |
+
+Needs: apartment security 1, medical 1, maintenance 0.5 (weight 1.5); office security 1, maintenance 1 (weight 1); food counter security 0.5, maintenance 1 (weight 0.5). All untuned. The facilities have no art yet and draw as plain shells.

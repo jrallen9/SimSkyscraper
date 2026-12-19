@@ -16,6 +16,9 @@ namespace Game.Tests
         public const string Office = "room.office_small";
         public const string Apartment = "room.apartment_small";
         public const string FoodCounter = "room.food_counter";
+        public const string SecurityPost = "room.security_post";
+        public const string Clinic = "room.clinic";
+        public const string MaintenanceBay = "room.maintenance_bay";
         public const string SkyLobby = "room.sky_lobby";
         public const string Stairs = "transport.stairs";
         public const string Elevator = "transport.elevator_standard";
@@ -61,6 +64,8 @@ namespace Game.Tests
             return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
         }
 
+        private static float[] Needs(float security, float medical, float maintenance) { return new[] { security, medical, maintenance }; }
+
         private static float[] Sens(float noise, float odour, float vibration, float crowd) { return new[] { noise, odour, vibration, crowd }; }
 
         public static List<RoomDef> Rooms()
@@ -83,6 +88,28 @@ namespace Game.Tests
                     Width = 16, Depth = 1, MinWidth = 8, MaxWidth = 96,
                     BuildCost = 4000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
                 },
+                // Service facilities: no tenant, no rent, upkeep whether used or not (Formulas.md 6 and 21).
+                new RoomDef
+                {
+                    Id = SecurityPost, DisplayNameKey = "room.security_post.name", Category = RoomCategory.Structure,
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true,
+                    ProvidesService = true, Service = ServiceKind.Security, ReachTicks = 70f, ServiceCapacity = 30f,
+                },
+                new RoomDef
+                {
+                    Id = Clinic, DisplayNameKey = "room.clinic.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 3000000, BaseUpkeep = 40000, UpkeepIsFixed = true,
+                    ProvidesService = true, Service = ServiceKind.Medical, ReachTicks = 90f, ServiceCapacity = 24f,
+                },
+                new RoomDef
+                {
+                    Id = MaintenanceBay, DisplayNameKey = "room.maintenance_bay.name", Category = RoomCategory.Structure,
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1200000, BaseUpkeep = 15000, UpkeepIsFixed = true,
+                    ProvidesService = true, Service = ServiceKind.Maintenance, ReachTicks = 70f, ServiceCapacity = 40f,
+                },
                 new RoomDef
                 {
                     Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
@@ -90,6 +117,7 @@ namespace Game.Tests
                     BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
                     Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
+                    ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f,
                 },
                 new RoomDef
                 {
@@ -98,6 +126,7 @@ namespace Game.Tests
                     BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
                     Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f, MaxTenantTier = 3,
+                    ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f,
                 },
                 new RoomDef
                 {
@@ -111,6 +140,7 @@ namespace Game.Tests
                         new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.8f, Radius = 8f },
                         new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.5f, Radius = 5f },
                     },
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.5f,
                 },
             };
@@ -208,7 +238,7 @@ namespace Game.Tests
                 WarningShare = 0.3f, MoveInRatePerDay = 6f, MoveInDesirabilityFloor = 0.2f, NewTenantSatisfaction = 0.6f,
                 RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
                 FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
-                DesirabilityTauDays = 3f, SatWeightQuiet = 3f,
+                DesirabilityTauDays = 3f, SatWeightQuiet = 3f, ReachSoftStart = 0.6f,
                 TierUp_1 = 0.6f, TierUp_2 = 0.8f, TierDown_2 = 0.45f, TierDown_3 = 0.65f, TierDwellDays = 7,
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.6f, TierRentMult_3 = 2.4f,
                 TierSpendMult_1 = 1f, TierSpendMult_2 = 1.4f, TierSpendMult_3 = 2f,

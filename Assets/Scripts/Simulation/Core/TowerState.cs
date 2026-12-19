@@ -122,6 +122,11 @@ namespace Game.Simulation.Core
         /// <summary>Derived: sensitivity-weighted mean of <see cref="Nuisance"/>. 0 for a room nothing bothers.</summary>
         [NonSerialized] public float NuisanceLoad;
         /// <summary>Derived, for the inspector: the component scores and the target the desirability is approaching (Formulas.md 5). Set when the hourly update has run.</summary>
+        /// <summary>Derived: coverage of each service kind, 0 to 1, and whether that kind counts for this room (it needs it and some facility of that kind exists).</summary>
+        [NonSerialized] public float[] Coverage = new float[ServiceKinds.Count];
+        [NonSerialized] public bool[] CoverageCounts = new bool[ServiceKinds.Count];
+        [NonSerialized] public float ServiceScore;
+        [NonSerialized] public bool HasServiceScore;
         [NonSerialized] public float HeightScore;
         [NonSerialized] public float AccessScore;
         [NonSerialized] public float QuietScore = 1f;

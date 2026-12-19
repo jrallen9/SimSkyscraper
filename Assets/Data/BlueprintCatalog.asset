@@ -15,6 +15,9 @@ MonoBehaviour:
   Rooms:
   - {fileID: 11400000, guid: a0eccc22d2eed83715b6d49c4a10a338, type: 2}
   - {fileID: 11400000, guid: c30a8ad984166fbfaa93e9829cfc5a54, type: 2}
+  - {fileID: 11400000, guid: 47cffeb2f55f2aaba01a532e618998e3, type: 2}
+  - {fileID: 11400000, guid: 84964df39c329e3ffe00e03dcced746d, type: 2}
+  - {fileID: 11400000, guid: e7159efed09ff1068b5546de870350ec, type: 2}
   - {fileID: 11400000, guid: 3e5a3b829e6d3da92f1292e0babc2404, type: 2}
   - {fileID: 11400000, guid: 5e73e3c55a7283d5c147f17b315af779, type: 2}
   - {fileID: 11400000, guid: cfc2fad370dd44cdcc98efed6613d14c, type: 2}

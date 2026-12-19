@@ -17,6 +17,7 @@ namespace Game.Simulation.Fields
         private readonly TowerSim _sim;
         private readonly FieldLayer[] _layers;
         private long _signature = long.MinValue;
+        public readonly ServiceCoverage Services = new ServiceCoverage();
         private readonly List<RoomState> _emitters = new List<RoomState>();
 
         public FieldSet(TowerSim sim)
@@ -161,6 +162,7 @@ namespace Game.Simulation.Fields
         public void Run(TowerSim sim)
         {
             sim.Fields.EnsureCurrent();
+            sim.Fields.Services.Compute(sim);
             BalanceDef balance = sim.Balance;
             float dtDays = (float)GameClock.TicksPerHour / GameClock.TicksPerDay;
             List<RoomState> rooms = sim.State.Rooms;
@@ -170,13 +172,14 @@ namespace Game.Simulation.Fields
                 RoomDef def = room.Def;
                 if (def.Category == RoomCategory.Entrance) continue;
                 float wH = def.HeightWeight, wA = def.AccessWeight, wQ = def.QuietWeight;
-                float total = wH + wA + wQ;
+                float wS = room.HasServiceScore ? def.ServiceWeight : 0f;
+                float total = wH + wA + wQ + wS;
                 if (total <= 0f) { room.DesirabilityTarget = room.Desirability; continue; }
 
                 room.HeightScore = room.Floor <= 0 ? 0f : SimMath.Smoothstep(0f, balance.HeightFullFloor, room.Floor);
                 room.AccessScore = AccessOf(sim, room);
                 room.QuietScore = 1f - room.NuisanceLoad;
-                float target = (wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore) / total;
+                float target = (wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore + wS * room.ServiceScore) / total;
                 room.DesirabilityTarget = SimMath.Clamp01(target);
                 room.Desirability = SimMath.Clamp01(SimMath.Approach(room.Desirability, room.DesirabilityTarget, balance.DesirabilityTauDays, dtDays));
             }
