@@ -23,6 +23,15 @@ MonoBehaviour:
     OpenHour: 0
     CloseHour: 0
     MinWidth: 0
+    Emitters: []
+    Sensitivity:
+    - 1
+    - 0.5
+    - 0.5
+    - 0.5
+    HeightWeight: 1
+    AccessWeight: 1
+    QuietWeight: 2
     IsSkyLobby: 0
     Doors:
     - Column: 1

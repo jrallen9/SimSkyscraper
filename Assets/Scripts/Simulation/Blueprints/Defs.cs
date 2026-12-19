@@ -71,6 +71,29 @@ namespace Game.Simulation.Blueprints
         public Facing Facing;
     }
 
+    /// <summary>Kinds of nuisance a room can emit and be bothered by (Formulas.md 4).</summary>
+    public enum NuisanceKind
+    {
+        Noise = 0,
+        Odour = 1,
+        Vibration = 2,
+        Crowd = 3,
+    }
+
+    /// <summary>One nuisance a room gives off. Strength is the value at the emitter; it falls to zero at Radius.</summary>
+    [Serializable]
+    public sealed class EmitterDef
+    {
+        public NuisanceKind Kind;
+        public float Strength;
+        public float Radius;
+    }
+
+    public static class NuisanceKinds
+    {
+        public const int Count = 4;
+    }
+
     [Serializable]
     public sealed class RoomDef
     {
@@ -87,6 +110,14 @@ namespace Game.Simulation.Blueprints
         public int OpenHour;
         public int CloseHour;
         public int MinWidth;
+        /// <summary>Nuisance this room gives off (Formulas.md 4). Empty: none.</summary>
+        public List<EmitterDef> Emitters = new List<EmitterDef>();
+        /// <summary>How much each <see cref="NuisanceKind"/> bothers this room's tenants, indexed by kind. All zero: nothing bothers them.</summary>
+        public float[] Sensitivity = new float[NuisanceKinds.Count];
+        /// <summary>Weights of the desirability components (Formulas.md 5). All zero: the room keeps the default desirability.</summary>
+        public float HeightWeight;
+        public float AccessWeight;
+        public float QuietWeight;
         /// <summary>The sky lobby (spec step 4): placeable only on floors that are multiples of <see cref="BalanceDef.SkyLobbyEveryFloors"/>, and it opens the next block of floors above it.</summary>
         public bool IsSkyLobby;
         public List<DoorDef> Doors = new List<DoorDef>();
@@ -258,6 +289,30 @@ namespace Game.Simulation.Blueprints
         public int RelistDays;
         public float RelistRateFactor;
         public float DefaultDesirability;
+
+        // 4 and 5. Nuisance and desirability
+        /// <summary>Each floor of difference counts this many columns in nuisance distance.</summary>
+        public float FloorDistanceWeight_Noise;
+        public float FloorDistanceWeight_Odour;
+        public float FloorDistanceWeight_Vibration;
+        public float FloorDistanceWeight_Crowd;
+
+        public float FloorDistanceWeight(int kind)
+        {
+            switch ((NuisanceKind)kind)
+            {
+                case NuisanceKind.Noise: return FloorDistanceWeight_Noise;
+                case NuisanceKind.Odour: return FloorDistanceWeight_Odour;
+                case NuisanceKind.Vibration: return FloorDistanceWeight_Vibration;
+                default: return FloorDistanceWeight_Crowd;
+            }
+        }
+        public float HeightFullFloor;
+        public float AccessGoodTicks;
+        public float AccessBadTicks;
+        public float DesirabilityTauDays;
+        /// <summary>Weight of the quiet factor in satisfaction, for rooms that are sensitive to anything.</summary>
+        public float SatWeightQuiet;
 
         // 8. Demand (reduced)
         public float aR1;

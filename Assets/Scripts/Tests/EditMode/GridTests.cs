@@ -147,6 +147,25 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ARoomFlipsItsDoorToClearAShaftAndRefusesWhenBothDoorCellsAreCovered()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            TestTower.Do(sim, TestTower.UpperFloor(1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 13, 0, 0, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 12, 0, 1));
+            RoomState office = sim.State.Rooms[sim.State.Rooms.Count - 1];
+            Assert.IsTrue(office.Mirrored);
+            Assert.AreEqual(14, office.AccessColumn, "The flipped door is the cell from the far end.");
+            // A shaft cannot now be put over the flipped door, but can go over the cell the door left.
+            Assert.AreEqual(RejectReason.BlocksDoor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 14, 0, 1, 2)));
+
+            // Doors at 13 and 14 both covered: no way to fit it.
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 14, 0, 0, 0));
+            Assert.AreEqual(RejectReason.BlocksDoor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 12, 0, 0)));
+        }
+
+        [Test]
         public void StairsAndElevatorsStandInFrontOfRoomsButNotInFrontOfADoor()
         {
             TowerSim sim = TestTower.NewSim();
@@ -164,8 +183,11 @@ namespace Game.Tests
 
             // A room can go in behind a shaft that is already built, unless its door would be behind it.
             TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 13, 0, 0, 1));
-            Assert.AreEqual(RejectReason.BlocksDoor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 12, 0, 0)));
+            // Office at 12 to 15 has its door at 13, under the shaft; flipped, the door is at 14 and clear.
+            Assert.IsTrue(sim.WouldMirrorRoom(Command.PlaceRoom(TestBlueprints.Office, 12, 0, 0)));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 12, 0, 0)));
             Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 10, 0, 0)));
+            Assert.IsFalse(sim.WouldMirrorRoom(Command.PlaceRoom(TestBlueprints.Office, 10, 0, 0)));
 
             // One cell takes what is in front first, the room second. A wider drag takes both.
             int rooms = sim.State.Rooms.Count;

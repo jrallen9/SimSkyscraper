@@ -23,6 +23,21 @@ MonoBehaviour:
     OpenHour: 10
     CloseHour: 22
     MinWidth: 0
+    Emitters:
+    - Kind: 0
+      Strength: 0.8
+      Radius: 8
+    - Kind: 1
+      Strength: 0.5
+      Radius: 5
+    Sensitivity:
+    - 0
+    - 0
+    - 0
+    - 0
+    HeightWeight: 0
+    AccessWeight: 2
+    QuietWeight: 0.5
     IsSkyLobby: 0
     Doors:
     - Column: 1

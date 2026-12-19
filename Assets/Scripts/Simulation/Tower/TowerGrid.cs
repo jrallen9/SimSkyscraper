@@ -217,7 +217,7 @@ namespace Game.Simulation.Tower
         }
 
         /// <summary>The door's cell relative to the rotated footprint origin, and the offset to the cell it opens onto.</summary>
-        public static void Door(RoomDef def, int rotation, DoorDef door, out int column, out int row, out int stepColumn, out int stepRow)
+        public static void Door(RoomDef def, int rotation, DoorDef door, out int column, out int row, out int stepColumn, out int stepRow, bool mirrored = false)
         {
             int x = door.Column, z = door.Row, w = def.Width, d = def.Depth;
             int facing = (int)door.Facing;
@@ -228,6 +228,8 @@ namespace Game.Simulation.Tower
                 int t = w; w = d; d = t;
                 facing = (facing + 1) & 3;
             }
+            // A mirrored room is flipped left to right, so its door sits the same distance from the other end.
+            if (mirrored) { x = w - 1 - x; if (facing == (int)Facing.East) facing = (int)Facing.West; else if (facing == (int)Facing.West) facing = (int)Facing.East; }
             column = x; row = z;
             stepColumn = facing == (int)Facing.East ? 1 : (facing == (int)Facing.West ? -1 : 0);
             stepRow = facing == (int)Facing.North ? 1 : (facing == (int)Facing.South ? -1 : 0);

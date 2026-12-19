@@ -204,7 +204,7 @@ namespace Game.Presentation.Controllers
                     Command command = Command.PlaceRoom(BlueprintId, start, row, floor, 0, stretch ? width : 0);
                     string label = DisplayName(def.Id) + (stretch ? ", " + width + " tiles wide" + (_dragging ? "" : " (drag sideways to set the width)") : "");
                     bool valid = Preview(sim, command, start, floor, width, 1, WorldSpace.FloorHeight * 0.85f, label, false);
-                    if (valid || !_quiet) ShowDoors(def, start, floor);
+                    if (valid || !_quiet) ShowDoors(def, start, floor, sim.WouldMirrorRoom(command));
                     if (stretch)
                     {
                         if (_dragging && (released || !mouse.leftButton.isPressed))
@@ -430,13 +430,13 @@ namespace Game.Presentation.Controllers
         }
 
         /// <summary>Marks each door of the room being placed, on the front of the preview: where its people will step onto the floor.</summary>
-        private void ShowDoors(RoomDef def, int column, int floor)
+        private void ShowDoors(RoomDef def, int column, int floor, bool mirrored)
         {
             int used = 0;
             for (int i = 0; i < def.Doors.Count; i++)
             {
                 int doorColumn, doorRow, stepColumn, stepRow;
-                Footprint.Door(def, 0, def.Doors[i], out doorColumn, out doorRow, out stepColumn, out stepRow);
+                Footprint.Door(def, 0, def.Doors[i], out doorColumn, out doorRow, out stepColumn, out stepRow, mirrored);
                 Vector3 centre, size;
                 WorldSpace.DoorMarker(column + doorColumn, floor, WorldSpace.OverlayZ - 0.2f, out centre, out size);
                 GameObject door = DoorMark(used++);
