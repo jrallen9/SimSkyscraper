@@ -729,7 +729,7 @@ Served floors: an elevator can skip floors it passes. A skipped floor has no doo
 
 Not yet built from the spec's step 4: the line across the plot showing where the buildable block ends, and a performance pass at 130 floors (routing and region work are per floor and cached per floor; the first measurement belongs on the development PC).
 
-## 20. Research unlocks: destination control and the express elevator (OD-18; step 5)
+## 21. Research unlocks: destination control and the express elevator (OD-18; step 5)
 
 Both are held for the research milestones (M4), which do not exist yet. `TowerState.Unlocked` lists the unlocks granted; the `Unlock` command adds one, and **Game > Debug > Unlock Research Items** issues it for both while the World scene plays. Until then `PlaceTransport` of the express elevator and `SetCarDispatch` to destination control are refused with `Locked` ("held for a research milestone").
 
