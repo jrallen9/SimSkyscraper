@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace Game.Presentation.UI
 {
     /// <summary>
-    /// The overlay selector (Off, Noise, Odour, Vibration, Crowd, Desirability) and its legend. The tint
+    /// The overlay selector (Off, Noise, Odour, Vibration, Crowd, Desirability, Satisfaction) and its legend. The tint
     /// itself is drawn by <see cref="FieldOverlayView"/> from the simulation's field layers; this part
     /// only picks the layer and explains the colours.
     /// </summary>
@@ -18,10 +18,10 @@ namespace Game.Presentation.UI
         private Label _legendTitle, _legendLow, _legendHigh;
         private readonly List<VisualElement> _legendSwatches = new List<VisualElement>();
         private readonly List<Button> _overlayButtons = new List<Button>();
-        // 0 is Off; 1 to 5 are the FieldLayerId values in order.
+        // 0 is Off; 1 to 6 are the FieldLayerId values in order.
         private int _overlayChoice;
 
-        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability" };
+        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction" };
 
         /// <summary>A small panel at the bottom left of the view, clear of the tool column, so the legend is never pushed off a short window.</summary>
         private void BuildOverlay(VisualElement root)
@@ -83,7 +83,7 @@ namespace Game.Presentation.UI
             SetOverlay(0);
         }
 
-        /// <summary>Picks the overlay: 0 is Off, then Noise, Odour, Vibration, Crowd, Desirability.</summary>
+        /// <summary>Picks the overlay: 0 is Off, then Noise, Odour, Vibration, Crowd, Desirability, Satisfaction.</summary>
         public void SetOverlay(int choice)
         {
             _overlayChoice = Mathf.Clamp(choice, 0, OverlayNames.Length - 1);
@@ -93,17 +93,26 @@ namespace Game.Presentation.UI
             _legend.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
 
-            bool desirability = (FieldLayerId)(_overlayChoice - 1) == FieldLayerId.Desirability;
+            var layer = (FieldLayerId)(_overlayChoice - 1);
+            bool desirability = layer == FieldLayerId.Desirability;
+            bool satisfaction = layer == FieldLayerId.Satisfaction;
+            bool redToGreen = desirability || satisfaction;
             for (int i = 0; i < _legendSwatches.Count; i++)
             {
                 float t = i / (float)(LegendSwatches - 1);
-                _legendSwatches[i].style.backgroundColor = desirability ? (Color)FieldOverlayView.DesirabilityColour(t) : (Color)FieldOverlayView.NuisanceColour(t);
+                _legendSwatches[i].style.backgroundColor = redToGreen ? (Color)FieldOverlayView.DesirabilityColour(t) : (Color)FieldOverlayView.NuisanceColour(t);
             }
             if (desirability)
             {
                 _legendTitle.text = "Desirability of each room (only cells under a room)";
                 _legendLow.text = "low";
                 _legendHigh.text = "high";
+            }
+            else if (satisfaction)
+            {
+                _legendTitle.text = "Tenant satisfaction of each occupied room (vacant rooms untinted). Tenants start warning below 0.45";
+                _legendLow.text = "unhappy";
+                _legendHigh.text = "content";
             }
             else
             {

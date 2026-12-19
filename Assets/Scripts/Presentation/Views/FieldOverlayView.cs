@@ -8,7 +8,7 @@ namespace Game.Presentation.Views
     /// <summary>
     /// Map mode (CLAUDE.md "map modes first"): tints the tower from one simulation field layer. One
     /// texel per cell column and floor, drawn as a single quad in front of the rooms. Nuisance
-    /// layers run green (0) to red (1) over every built cell; desirability runs red (low) to green
+    /// layers run green (0) to red (1) over every built cell; desirability and satisfaction run red (low) to green
     /// (high) where a room stands and shows nothing elsewhere. Reads the layer and never writes it.
     /// The texture is refilled in place on a slow timer, or at once when the layout changes, so it
     /// allocates nothing after the first build. Pure picture: deleting it loses nothing.
@@ -127,7 +127,7 @@ namespace Game.Presentation.Views
                 _built[(floor - _firstFloor) * _columns + column] = true;
             }
 
-            bool desirability = _layer == FieldLayerId.Desirability;
+            bool desirability = _layer == FieldLayerId.Desirability || _layer == FieldLayerId.Satisfaction; // both: red low to green high, valid cells only
             int tinted = 0;
             for (int i = 0; i < _pixels.Length; i++)
             {
