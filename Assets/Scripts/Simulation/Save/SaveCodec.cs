@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 4;
+        public const int CurrentFormatVersion = 5;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -116,9 +116,12 @@ namespace Game.Simulation.Save
                             { error = "The save has a damaged elevator record."; return false; }
                             foreach (CarState car in t.Cars)
                             {
-                                if (car == null || car.WorkDayPlan.Length != 24 || car.RestDayPlan.Length != 24) { error = "The save has a damaged elevator schedule."; return false; }
+                                if (car == null || car.WorkDayPlan.Length != 24 || car.RestDayPlan.Length != 24 || car.WorkDayDispatch.Length != 24 || car.RestDayDispatch.Length != 24) { error = "The save has a damaged elevator schedule."; return false; }
                                 for (int h = 0; h < 24; h++)
                                     if (car.WorkDayPlan[h] < 0 || car.WorkDayPlan[h] > (int)TrafficMode.Random || car.RestDayPlan[h] < 0 || car.RestDayPlan[h] > (int)TrafficMode.Random)
+                                    { error = "The save has a damaged elevator schedule."; return false; }
+                                for (int h = 0; h < 24; h++)
+                                    if (car.WorkDayDispatch[h] < 0 || car.WorkDayDispatch[h] > (int)DispatchType.PushButton || car.RestDayDispatch[h] < 0 || car.RestDayDispatch[h] > (int)DispatchType.PushButton)
                                     { error = "The save has a damaged elevator schedule."; return false; }
                             }
                         }
@@ -142,8 +145,8 @@ namespace Game.Simulation.Save
         /// The migration chain: one step per format version, each upgrading the parsed JSON to the
         /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
         /// has one row per floor and no corridors, so those towers cannot be carried over.
-        /// Formats 2 and 3 to 4 (elevator schedules, then hourly plans and the surcharge ledger
-        /// line) need no rewriting: the fields an older save predates keep their defaults, which put
+        /// Formats 2 to 4 to 5 (elevator schedules, hourly plans and the surcharge ledger
+        /// line, then dispatch types) need no rewriting: the fields an older save predates keep their defaults, which put
         /// every car on Automatic with a two-way plan, and the ledger gets its new line on loading.
         /// </summary>
         private static bool Migrate(JsonNode root, int fromVersion)

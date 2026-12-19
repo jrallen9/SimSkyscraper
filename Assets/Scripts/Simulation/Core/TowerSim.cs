@@ -351,6 +351,14 @@ namespace Game.Simulation.Core
             return (TrafficMode)plan[GameClock.Hour(State.Clock.Tick)];
         }
 
+        /// <summary>How a car answers calls this hour: selective collective on Automatic, otherwise what its plan for today says.</summary>
+        public DispatchType CarDispatch(CarState car)
+        {
+            if (!car.Scheduled) return DispatchType.SelectiveCollective;
+            int[] plan = CurrentDayType == DayType.RestDay ? car.RestDayDispatch : car.WorkDayDispatch;
+            return (DispatchType)plan[GameClock.Hour(State.Clock.Tick)];
+        }
+
         /// <summary>A shaft's daily upkeep before any surcharge (Formulas.md section 10).</summary>
         public long ShaftUpkeep(TransportState t)
         {

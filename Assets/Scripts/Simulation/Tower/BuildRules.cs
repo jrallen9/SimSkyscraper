@@ -30,6 +30,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.AddTransportCars: return ValidateAddCars(sim, c, out cost);
                 case CommandKind.SetCarSchedule: return ValidateCarSchedule(sim, c);
                 case CommandKind.SetCarPlan: return ValidateCarPlan(sim, c);
+                case CommandKind.SetCarDispatch: return ValidateCarDispatch(sim, c);
                 case CommandKind.CopyCarSchedule: return ValidateCopySchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
@@ -51,6 +52,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.AddTransportCars: ApplyAddCars(sim, c, cost); break;
                 case CommandKind.SetCarSchedule: ApplyCarSchedule(sim, c); break;
                 case CommandKind.SetCarPlan: ApplyCarPlan(sim, c); break;
+                case CommandKind.SetCarDispatch: ApplyCarDispatch(sim, c); break;
                 case CommandKind.CopyCarSchedule: ApplyCopySchedule(sim, c); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();
@@ -450,6 +452,26 @@ namespace Game.Simulation.Tower
             sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = true, HasWaitingFloor = car.HasWaitingFloor, WaitingFloor = car.WaitingFloor });
         }
 
+        private static RejectReason ValidateCarDispatch(TowerSim sim, Command c)
+        {
+            TransportState t;
+            if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing || t.Def.Kind != TransportKind.Elevator) return RejectReason.UnknownTarget;
+            if (c.CarIndex < 0 || c.CarIndex >= t.Cars.Count) return RejectReason.InvalidValue;
+            if (c.FromHour < 0 || c.ToHour > 23 || c.FromHour > c.ToHour) return RejectReason.InvalidValue;
+            if (c.Dispatch < DispatchType.SelectiveCollective || c.Dispatch > DispatchType.PushButton) return RejectReason.InvalidValue;
+            return RejectReason.None;
+        }
+
+        private static void ApplyCarDispatch(TowerSim sim, Command c)
+        {
+            TransportState t = sim.TransportsById[c.TargetId];
+            CarState car = t.Cars[c.CarIndex];
+            car.Scheduled = true;
+            int[] plan = c.RestDay ? car.RestDayDispatch : car.WorkDayDispatch;
+            for (int h = c.FromHour; h <= c.ToHour; h++) plan[h] = (int)c.Dispatch;
+            sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = true, HasWaitingFloor = car.HasWaitingFloor, WaitingFloor = car.WaitingFloor });
+        }
+
         private static RejectReason ValidateCopySchedule(TowerSim sim, Command c)
         {
             TransportState t;
@@ -467,6 +489,8 @@ namespace Game.Simulation.Tower
             to.WaitingFloor = from.WaitingFloor;
             Array.Copy(from.WorkDayPlan, to.WorkDayPlan, 24);
             Array.Copy(from.RestDayPlan, to.RestDayPlan, 24);
+            Array.Copy(from.WorkDayDispatch, to.WorkDayDispatch, 24);
+            Array.Copy(from.RestDayDispatch, to.RestDayDispatch, 24);
             sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = to.Scheduled, HasWaitingFloor = to.HasWaitingFloor, WaitingFloor = to.WaitingFloor });
         }
 

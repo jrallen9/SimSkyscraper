@@ -225,7 +225,7 @@ namespace Game.Tests
             TowerSim loaded; SaveHeader header; string error;
             string json = SaveCodec.Save(sim, "0.1.0", "t", "t");
             Assert.IsTrue(SaveCodec.TryLoad(json, sim.Blueprints, out loaded, out header, out error), error);
-            Assert.AreEqual(4, header.SaveFormatVersion);
+            Assert.AreEqual(5, header.SaveFormatVersion);
             Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
             Assert.AreEqual((int)TrafficMode.DownPeak, loaded.State.Transports[loaded.State.Transports.Count - 1].Cars[1].RestDayPlan[4]);
         }
