@@ -132,8 +132,34 @@ namespace Game.Simulation.Fields
             }
         }
 
-        /// <summary>Repaints the desirability layer from the rooms' current values.</summary>
-        public void PaintDesirability()
+        /// <summary>Repaints the room-based layers (desirability, satisfaction) from the rooms' current values.</summary>
+        public void PaintRoomLayers()
+        {
+            PaintDesirability();
+            PaintSatisfaction();
+        }
+
+        private void PaintSatisfaction()
+        {
+            FieldLayer layer = _layers[(int)FieldLayerId.Satisfaction];
+            Array.Clear(layer.Values, 0, layer.Values.Length);
+            Array.Clear(layer.Valid, 0, layer.Valid.Length);
+            List<RoomState> rooms = _sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Occupancy != OccupancyState.Occupied || room.Def.BaseRent <= 0) continue;
+                for (int c = 0; c < room.Width; c++)
+                {
+                    if (!layer.InBounds(room.Column + c, room.Floor)) continue;
+                    int idx = layer.Index(room.Column + c, room.Floor);
+                    layer.Values[idx] = room.Satisfaction;
+                    layer.Valid[idx] = true;
+                }
+            }
+        }
+
+        private void PaintDesirability()
         {
             FieldLayer layer = _layers[(int)FieldLayerId.Desirability];
             Array.Clear(layer.Values, 0, layer.Values.Length);
@@ -183,7 +209,7 @@ namespace Game.Simulation.Fields
                 room.DesirabilityTarget = SimMath.Clamp01(target);
                 room.Desirability = SimMath.Clamp01(SimMath.Approach(room.Desirability, room.DesirabilityTarget, balance.DesirabilityTauDays, dtDays));
             }
-            sim.Fields.PaintDesirability();
+            sim.Fields.PaintRoomLayers();
         }
 
         private static float AccessOf(TowerSim sim, RoomState room)

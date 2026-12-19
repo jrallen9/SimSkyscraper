@@ -56,6 +56,8 @@ namespace Game.Simulation.Core
         public Game.Simulation.Fields.FieldLayer GetLayer(Game.Simulation.Fields.FieldLayerId id)
         {
             Fields.EnsureCurrent();
+            // Room-based layers follow room values that change every hour, so repaint when asked.
+            if (id == Game.Simulation.Fields.FieldLayerId.Desirability || id == Game.Simulation.Fields.FieldLayerId.Satisfaction) Fields.PaintRoomLayers();
             return Fields.Layer(id);
         }
 
