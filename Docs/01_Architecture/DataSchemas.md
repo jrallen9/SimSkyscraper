@@ -140,7 +140,7 @@ Top-level JSON object. Derived data (floor regions, graph, routes, overlay cache
 ```json
 {
   "Header": {
-    "SaveFormatVersion": 6,
+    "SaveFormatVersion": 7,
     "GameVersion": "0.1.0",
     "BlueprintHash": "…",
     "SavedAtUtc": "…",
@@ -221,7 +221,7 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 
 ## 3. Versioning
 
-- `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`. The one exception so far: format 1 (deep floors with corridor cells, sprint 1 prototype) is refused with a clear message instead of migrated, because the side-on model of format 2 (ADR003) has no place for depth or corridors. Format 3 (17 December 2026) adds elevator schedules per car; a format 2 save loads unchanged with every car on Automatic, and the milestone 1 reference save is its fixture. Format 4 (same day) adds each car's hourly plans, the riders-per-hour counts on a shaft and the `ScheduleSurcharge` ledger line; formats 2 and 3 load unchanged, with two-way plans and the new ledger line at zero. Format 5 (19 December 2026) adds each car's hourly dispatch types; older saves load unchanged with every hour selective collective. Format 6 (same day) raises the grid to 130 floors (an older save is extended on loading), adds an elevator's `SkippedFloors`, the `IsSkyLobby` room flag, the `Structure` room category and `SkyLobbyEveryFloors` in the balance constants.
+- `SaveFormatVersion` increases by one on any change to save structure or meaning. Each increase ships with a migration function and a fixture save in `SaveFixtures/`. The one exception so far: format 1 (deep floors with corridor cells, sprint 1 prototype) is refused with a clear message instead of migrated, because the side-on model of format 2 (ADR003) has no place for depth or corridors. Format 3 (17 December 2026) adds elevator schedules per car; a format 2 save loads unchanged with every car on Automatic, and the milestone 1 reference save is its fixture. Format 4 (same day) adds each car's hourly plans, the riders-per-hour counts on a shaft and the `ScheduleSurcharge` ledger line; formats 2 and 3 load unchanged, with two-way plans and the new ledger line at zero. Format 5 (19 December 2026) adds each car's hourly dispatch types; older saves load unchanged with every hour selective collective. Format 6 (same day) raises the grid to 130 floors (an older save is extended on loading), adds an elevator's `SkippedFloors`, the `IsSkyLobby` room flag, the `Structure` room category and `SkyLobbyEveryFloors` in the balance constants. Format 7 (same day) adds the unlock list (`Unlocked`) and dispatch type 3 (destination control); `TransportDef` gains `StopEvery`, `ExtraStops` and `UnlockId`.
 - `GameVersion` is the build's semantic version.
 - `BlueprintHash` is a hash of all baked definitions. A mismatch on load is allowed (balance changes are normal) and is logged; it is included in crash reports.
 

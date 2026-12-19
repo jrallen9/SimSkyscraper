@@ -90,7 +90,7 @@ namespace Game.Tests
             TestTower.Run(sim, 50);
             string json = SaveCodec.Save(sim, "0.1.0", "t", "t");
             // The same tower as a save made before the grid grew: 40 floors.
-            json = json.Replace("\"MaxFloor\": 130", "\"MaxFloor\": 40").Replace("\"SaveFormatVersion\": 6", "\"SaveFormatVersion\": 5");
+            json = json.Replace("\"MaxFloor\": 130", "\"MaxFloor\": 40").Replace("\"SaveFormatVersion\": 7", "\"SaveFormatVersion\": 5");
             TowerSim loaded; SaveHeader header; string error;
             Assert.IsTrue(SaveCodec.TryLoad(json, sim.Blueprints, out loaded, out header, out error), error);
             Assert.AreEqual(130, loaded.Grid.MaxFloor);

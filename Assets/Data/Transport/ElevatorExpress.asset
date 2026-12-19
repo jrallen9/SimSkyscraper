@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b96ef64878543f61bfcb0960ba48e3b9, type: 3}
+  m_Name: ElevatorExpress
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: transport.elevator_express
+    DisplayNameKey: transport.elevator_express.name
+    Kind: 1
+    Width: 1
+    MaxFloorsSpanned: 100
+    MinFloorsSpanned: 0
+    MaxCars: 4
+    CarCapacity: 50
+    FloorsPerTick: 4
+    StopTicks: 0.75
+    FlowPerTick: 0
+    TicksPerFloor: 0
+    ComfortFloors: 1
+    BuildCostBase: 6000000
+    BuildCostPerFloor: 900000
+    BuildCostPerCar: 3000000
+    UpkeepBase: 60000
+    UpkeepPerFloor: 6000
+    UpkeepPerCar: 30000
+    StopEvery: 30
+    ExtraStops:
+    - 100
+    UnlockId: unlock.express_elevator

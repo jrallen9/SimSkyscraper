@@ -47,6 +47,8 @@ namespace Game.Simulation.Core
         BlocksDoor,
         /// <summary>Floor plate above a block of floors that has no sky lobby on its top floor.</summary>
         NeedsSkyLobby,
+        /// <summary>The building or setting is held for a research milestone that has not been reached.</summary>
+        Locked,
     }
 
     public enum TripFailReason
