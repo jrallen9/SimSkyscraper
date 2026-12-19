@@ -502,6 +502,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.UnknownTarget: return "it is no longer there";
                 case RejectReason.BlocksDoor: return "a room's door would be behind it";
                 case RejectReason.InvalidValue: return "it cannot be that size";
+                case RejectReason.Locked: return "held for a research milestone";
                 case RejectReason.NeedsSkyLobby: return "needs a sky lobby on the top floor of the block below";
                 default: return reason.ToString();
             }

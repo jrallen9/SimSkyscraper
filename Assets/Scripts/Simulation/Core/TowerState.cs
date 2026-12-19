@@ -30,6 +30,8 @@ namespace Game.Simulation.Core
         public EconomyState Economy = new EconomyState();
         public DemandState Demand = new DemandState();
         public List<Command> PendingCommands = new List<Command>();
+        /// <summary>Unlocks granted so far (see <see cref="Unlocks"/>).</summary>
+        public List<string> Unlocked = new List<string>();
     }
 
     public sealed class ClockState
@@ -187,6 +189,13 @@ namespace Game.Simulation.Core
         public bool Overflowing;
     }
 
+    /// <summary>Ids of the unlocks the research milestones (M4) will grant. Until that system exists a debug command grants them.</summary>
+    public static class Unlocks
+    {
+        public const string DestinationControl = "unlock.destination_control";
+        public const string ExpressElevator = "unlock.express_elevator";
+    }
+
     /// <summary>How a scheduled car answers calls in an hour (OD-18). Selective collective is what Automatic does.</summary>
     public enum DispatchType
     {
@@ -196,6 +205,8 @@ namespace Game.Simulation.Core
         Collective = 1,
         /// <summary>Takes one call, carries those riders, and takes the next only when empty. Passes everyone else.</summary>
         PushButton = 2,
+        /// <summary>Riders give their floor at a kiosk and the group puts riders for the same or neighbouring floors in one car. Needs the destination control unlock.</summary>
+        Destination = 3,
     }
 
     /// <summary>What a scheduled car gives priority to in an hour (OD-18). Cars of one shaft in the same mode work as a group.</summary>
@@ -274,7 +285,12 @@ namespace Game.Simulation.Core
         public List<int> SkippedFloors = new List<int>();
 
         /// <summary>False for a floor the shaft passes without stopping.</summary>
-        public bool Serves(int floor) { return SkippedFloors.Count == 0 || !SkippedFloors.Contains(floor); }
+        public bool Serves(int floor)
+        {
+            if (Def != null && Def.StopEvery > 0 && floor != BottomFloor && floor != TopFloor && floor != EntryFloor)
+                return floor % Def.StopEvery == 0 || Def.ExtraStops.Contains(floor);
+            return SkippedFloors.Count == 0 || !SkippedFloors.Contains(floor);
+        }
 
         /// <summary>The floor a shaft's riders mostly arrive at: the ground floor if it stops there, otherwise the end nearest the ground.</summary>
         public int EntryFloor { get { return BottomFloor <= 0 && TopFloor >= 0 ? 0 : (BottomFloor > 0 ? BottomFloor : TopFloor); } }

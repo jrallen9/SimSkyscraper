@@ -23,6 +23,7 @@ namespace Game.Tests
         public const string SkyLobby = "room.sky_lobby";
         public const string Stairs = "transport.stairs";
         public const string Elevator = "transport.elevator_standard";
+        public const string ExpressElevator = "transport.elevator_express";
         public const string Resident = "cohort.resident";
         public const string OfficeWorker = "cohort.office_worker";
 
@@ -172,6 +173,16 @@ namespace Game.Tests
                     Width = 1, MaxFloorsSpanned = 30, MaxCars = 5, CarCapacity = 20, FloorsPerTick = 2f, StopTicks = 0.5f,
                     BuildCostBase = 2000000, BuildCostPerFloor = 300000, BuildCostPerCar = 1000000,
                     UpkeepBase = 20000, UpkeepPerFloor = 2000, UpkeepPerCar = 10000,
+                },
+                new TransportDef
+                {
+                    // The trunk of a tall tower: stops at the ground, every 30th floor and floor 100. Held for research (M4);
+                    // about three times the price of a standard shaft, a maintenance debt trap if built early.
+                    Id = ExpressElevator, DisplayNameKey = "transport.elevator_express.name", Kind = TransportKind.Elevator,
+                    Width = 1, MaxFloorsSpanned = 100, MaxCars = 4, CarCapacity = 50, FloorsPerTick = 4f, StopTicks = 0.75f,
+                    StopEvery = 30, ExtraStops = new List<int> { 100 }, UnlockId = Game.Simulation.Core.Unlocks.ExpressElevator,
+                    BuildCostBase = 6000000, BuildCostPerFloor = 900000, BuildCostPerCar = 3000000,
+                    UpkeepBase = 60000, UpkeepPerFloor = 6000, UpkeepPerCar = 30000,
                 },
             };
         }
