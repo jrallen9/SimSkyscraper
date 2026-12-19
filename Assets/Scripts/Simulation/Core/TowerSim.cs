@@ -326,6 +326,11 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>The set of transports serving these floors changed.</summary>
+        public bool IsUnlocked(string unlockId)
+        {
+            return string.IsNullOrEmpty(unlockId) || State.Unlocked.Contains(unlockId);
+        }
+
         /// <summary>The floor that needs a sky lobby before plate can be laid on this floor, or 0 if none does (spec step 4).</summary>
         public int SkyLobbyNeededFor(int floor)
         {

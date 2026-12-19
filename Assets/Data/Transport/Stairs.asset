@@ -32,3 +32,6 @@ MonoBehaviour:
     UpkeepBase: 2000
     UpkeepPerFloor: 500
     UpkeepPerCar: 0
+    StopEvery: 0
+    ExtraStops: []
+    UnlockId: 

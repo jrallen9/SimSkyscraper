@@ -137,6 +137,11 @@ namespace Game.Simulation.Blueprints
         public long UpkeepBase;
         public long UpkeepPerFloor;
         public long UpkeepPerCar;
+        /// <summary>Elevators: when above 0 the shaft stops only at its ends, its entry floor, every multiple of this and the floors in <see cref="ExtraStops"/> (the express elevator). The player cannot change these stops.</summary>
+        public int StopEvery;
+        public List<int> ExtraStops = new List<int>();
+        /// <summary>Empty when available from the start; otherwise the unlock (research) that opens it. The simulation refuses to build it until then.</summary>
+        public string UnlockId = "";
     }
 
     [Serializable]

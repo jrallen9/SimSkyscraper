@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 6;
+        public const int CurrentFormatVersion = 7;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -121,7 +121,7 @@ namespace Game.Simulation.Save
                                     if (car.WorkDayPlan[h] < 0 || car.WorkDayPlan[h] > (int)TrafficMode.Random || car.RestDayPlan[h] < 0 || car.RestDayPlan[h] > (int)TrafficMode.Random)
                                     { error = "The save has a damaged elevator schedule."; return false; }
                                 for (int h = 0; h < 24; h++)
-                                    if (car.WorkDayDispatch[h] < 0 || car.WorkDayDispatch[h] > (int)DispatchType.PushButton || car.RestDayDispatch[h] < 0 || car.RestDayDispatch[h] > (int)DispatchType.PushButton)
+                                    if (car.WorkDayDispatch[h] < 0 || car.WorkDayDispatch[h] > (int)DispatchType.Destination || car.RestDayDispatch[h] < 0 || car.RestDayDispatch[h] > (int)DispatchType.Destination)
                                     { error = "The save has a damaged elevator schedule."; return false; }
                             }
                         }
@@ -149,7 +149,7 @@ namespace Game.Simulation.Save
         /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
         /// has one row per floor and no corridors, so those towers cannot be carried over.
         /// Format 6 (19 December 2026) raises the grid to 130 floors and adds an elevator's skipped floors;
-        /// older saves are extended on loading. Formats 2 to 4 to 5 (elevator schedules, hourly plans and the surcharge ledger
+        /// older saves are extended on loading. Format 7 adds the unlock list and destination control. Formats 2 to 4 to 5 (elevator schedules, hourly plans and the surcharge ledger
         /// line, then dispatch types) need no rewriting: the fields an older save predates keep their defaults, which put
         /// every car on Automatic with a two-way plan, and the ledger gets its new line on loading.
         /// </summary>
