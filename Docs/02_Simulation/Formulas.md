@@ -638,9 +638,9 @@ Lights (`TowerSim.IsLit`, colour shading only for now):
 
 Opening hours only set the lights so far. A shop still serves anyone who arrives outside them; turning customers away at a closed shop is a later change. Spreading the rush over 2 hours also lowers the peak load on elevators a little; the elevator lesson test still passes.
 
-## 18. Elevator schedules (OD-18; steps 1 and 2 of FeatureSpec_ElevatorScheduling)
+## 18. Elevator schedules (OD-18; steps 1 to 3 of FeatureSpec_ElevatorScheduling)
 
-A car is on **Automatic** (the default, free, section 2's dispatch unchanged) or **scheduled**. A scheduled car has a waiting floor (or "stay where it stopped") and two plans of 24 hours, one for work days and one for rest days, each hour holding a traffic mode. Cars of one shaft in the same mode act as a group.
+A car is on **Automatic** (the default, free, section 2's dispatch unchanged) or **scheduled**. A scheduled car has a waiting floor (or "stay where it stopped") and two plans of 24 hours, one for work days and one for rest days, each hour holding a traffic mode and a dispatch type. Cars of one shaft in the same mode act as a group.
 
 ```
 entryFloor(shaft) = 0 if the shaft stops at the ground floor, otherwise its end nearest the ground
@@ -658,6 +658,14 @@ Where a scheduled car with no call goes:
   random:  car k of n on random parks at bottom + span * (2k + 1) / (2n)
   two-way, down-peak: its waiting floor, or stays put
   It answers calls it meets on the way.
+
+Dispatch type (how one car answers calls, set per car and hour; Automatic is selective collective):
+  selective collective: stops for every call in its direction of travel (the behaviour before step 3)
+  collective:   an empty car takes the call whose head has waited longest, however far; on the way it
+                stops only for calls made no later than the one it serves (ServedCallTick)
+  push-button:  an empty car takes the nearest call; loaded, it carries those riders to their floors and
+                passes everyone else; on the way to its call it passes too
+  Every type still answers every call: the overdue rule above and the queue timeout apply to all.
 
 Up-peak departure from the entry floor:
   a car that arrived empty holds its doors until riders >= UpPeakLoadShare * CarCapacity
@@ -677,3 +685,5 @@ Surcharge, its own ledger line, billed with the daily upkeep:
 Each shaft counts riders boarded per hour for today and yesterday in three groups: leaving the entry floor, going to it, and between other floors. This is shown to the player and drives nothing.
 
 Measured on the large sample tower (35 floors, two shafts, about 2,400 people; person-ticks spent queueing for elevators on day 1): every car on up-peak from 06:00 to 10:59, random to 14:59 and down-peak to 21:59 gave 15,184 against 22,073 on Automatic in the morning, 7,427 against 9,609 at lunch and 28,266 against 31,751 in the evening. The wrong mode costs in proportion: down-peak all day gave 38,925 in the morning. In the Unity editor the same run gave 28,265 against 29,220 in the evening, so the evening gain is between 3 and 11 percent depending on the runtime; down-peak needs tuning before it earns its surcharge.
+
+Down-peak tuning, 19 December 2026. The 28,266 against 31,751 above mixes two effects: the morning mode also changes who is still in the tower by evening. Scheduling only 15:00 to 21:59 as down-peak, with everything else on Automatic, gave 26,478 against 31,751 on .NET (17 percent less). Six changes were tried and none beat the present rule (farthest call first, one car spared for side calls): zoning cars by band of floors (36,074), nearest down call first (32,041), weighting calls by people waiting (29,024), parking idle cars at the top (27,304), a dwell at the first pick-up (36,775) and sparing more cars for side calls (worse in both rushes). The Unity runtime gives a smaller gain; the test asserts only its direction.
