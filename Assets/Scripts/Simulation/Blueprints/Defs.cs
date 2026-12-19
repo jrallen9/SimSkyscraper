@@ -361,7 +361,16 @@ namespace Game.Simulation.Blueprints
 
         // 8. Demand (reduced)
         public float aR1;
+        public float aR2;
+        public float aR3;
         public float aW1;
+        public float aW2;
+        public float aW3;
+        public float aC1;
+        public float aC2;
+        public float aC3;
+        /// <summary>What each person living or working in the tower spends in its shops per day, before the tier multiplier.</summary>
+        public float SpendingPerOccupantPerDay;
         public float OutsideLabourWeight;
         public float CommuterShare;
         public float OutsidePullBase_R;

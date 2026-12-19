@@ -2,7 +2,7 @@
 
 Every choice that `CLAUDE.md` leaves open, ambiguous or self-contradictory, plus design choices that came out of translating its city-builder principles to a tower. Each entry has options, a recommendation and the reason. The other planning docs proceed on the recommended option and point back here with the entry ID, so nothing is decided silently.
 
-Nothing here is decided until the owner says so. Entries the owner has ruled on carry a **Decided** line under the heading; the options and reasoning are kept as the record. Decided so far: OD-01, OD-02, OD-03, OD-05, OD-07. When an entry is decided, record the decision in the entry, update the docs that cite it, and write or update an ADR if it is technical.
+Nothing here is decided until the owner says so. Entries the owner has ruled on carry a **Decided** line under the heading; the options and reasoning are kept as the record. Decided so far: OD-01, OD-02, OD-03, OD-05, OD-07, OD-13. When an entry is decided, record the decision in the entry, update the docs that cite it, and write or update an ADR if it is technical.
 
 Entries are numbered for reference, not ranked. The suggested order to decide them is at the end.
 
@@ -283,6 +283,8 @@ Note: these options were written for a one-room-deep tower. With the OD-07 decis
 ---
 
 ## OD-13. Demand loop: translating RCI
+
+**Decided (owner, 19 December 2026): option A, R/C/W open at the entrances.** Built as milestone 2 task S2-06 ([Formulas.md](../02_Simulation/Formulas.md) sections 8 and 22).
 
 **Issue.** CLAUDE.md's loop is Residential, Commercial, Industrial, closed: factories need workers, shops need factory goods. A tower has little industry, and it is not closed: people and goods come in from outside.
 
