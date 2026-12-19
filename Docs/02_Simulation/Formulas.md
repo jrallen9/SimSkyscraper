@@ -568,7 +568,7 @@ After the pass, same tower: one shaft with two cars fails about 760 trips a day 
 
 **Correction, same day (the elevator lesson).** The move-out figures above were measured before the trip factor was clamped at zero. With the clamp, satisfaction in the worst rooms settled near 0.37, just above the old `MoveOutThreshold` of 0.35, so an undersized elevator crowded its landings but no tenant ever warned or left. Fixed by `SatWeightTrip` 3 to 4, `MoveOutThreshold` 0.35 to 0.45 and `RecoverThreshold` 0.5 to 0.6. On the 20-floor scripted tower with one two-car shaft, seed 7: a landing overflows on day 1, the first tenant warns on day 9, the first moves out on day 20, and 29 of 120 have left by day 30, mostly from the upper half. With two four-car shafts nobody leaves. The test `AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors` holds this order.
 
-**Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 20, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
+**Changing a built transport (owner request, 15 December 2026).** `ExtendTransport` raises the top of an elevator or stairs over floors that have plate, up to `MaxFloorsSpanned` (standard elevator 30 since 19 December 2026, stairs 4), for `BuildCostPerFloor` a floor. `AddTransportCars` adds cars up to `MaxCars` (standard elevator 5) for `BuildCostPerCar` each; new cars start at the bottom floor. Neither closes the transport. Shortening a shaft and removing cars are not built.
 
 **Visits.** A food or shop trip stays `VisitTicks = 30` at the destination, then returns. A destination admits at most `ThroughputPerTick` people per tick and holds at most `VisitorCapacity`.
 
@@ -701,3 +701,31 @@ Sections 4 and 5 as specified, with these decisions. Service and amenity scores 
 **Satisfaction.** A room with a nonzero `NuisanceLoad` gets a Quiet factor, value `1 - NuisanceLoad`, weight `SatWeightQuiet * NuisanceLoad` (`SatWeightQuiet = 3`), shown in the inspector breakdown. Scaling the weight by the load means a quiet room is scored exactly as in milestone 1 and the factor fades in without a step. A first version with a fixed weight diluted the trip factor in every apartment, even quiet ones, and the undersized-elevator test stopped producing move-outs in the Unity runtime (CI) while still passing headless.
 
 **Sample numbers.** Food counter: noise 0.8 radius 8, odour 0.5 radius 5. Apartment sensitivities noise 1, odour/vibration/crowd 0.5; office noise 0.5, vibration 0.3. Apartments weight quiet 2, height 1, access 1; offices access 2, quiet 1, height 0.5; food counters access 2, quiet 0.5. All untuned. Not yet measured on the sample towers: how far desirability moves rent and move-in there.
+
+## 20. A taller tower (OD-18; step 4 of FeatureSpec_ElevatorScheduling)
+
+The plot is 96 columns by floors -10 to 130 (a save made when the top was 40 gains room above when it loads). A standard elevator spans 30 floors.
+
+```
+Height gate, on laying floor plate on floor f (PlaceFloor, and the plate under a new or extended shaft):
+  if SkyLobbyEveryFloors = 0 or f <= SkyLobbyEveryFloors: allowed (basements and the first block are free)
+  needed = SkyLobbyEveryFloors * floor((f - 1) / SkyLobbyEveryFloors)
+  refused with NeedsSkyLobby unless a sky lobby room stands on floor `needed`
+  (a lobby on 15 opens 16 to 30, one on 30 opens 31 to 45, and so on)
+
+Sky lobby: a Structure room, 16 wide (8 to 96), placeable only on floors that are multiples of
+  SkyLobbyEveryFloors above the ground. No tenant and no rent (BaseRent 0). Build cost 4,000,000,
+  fixed upkeep 60,000 a day, which is the price of every further block.
+  It cannot be demolished while any floor plate stands in the 15 floors above it.
+
+Served floors: an elevator can skip floors it passes. A skipped floor has no door, no queue and no
+  route through the shaft; the ends and the entry floor always stop. People waiting there re-plan;
+  riders already bound for it still land on it.
+```
+
+| Constant | Value | Unit |
+|---|---|---|
+| `SkyLobbyEveryFloors` | 15 | floors |
+
+Not yet built from the spec's step 4: the line across the plot showing where the buildable block ends, and a performance pass at 130 floors (routing and region work are per floor and cached per floor; the first measurement belongs on the development PC).
+

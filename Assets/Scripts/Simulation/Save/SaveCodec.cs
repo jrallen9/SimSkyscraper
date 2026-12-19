@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 5;
+        public const int CurrentFormatVersion = 6;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -126,6 +126,9 @@ namespace Game.Simulation.Save
                             }
                         }
                 }
+                // Format 6 raised the tallest floor from 40 to 130; an older tower keeps what it built and gains room above.
+                if (state != null && state.Grid != null && state.Grid.MaxFloor < SimSettings.DefaultMaxFloor && state.Grid.MaxFloor >= 0)
+                    state.Grid.MaxFloor = SimSettings.DefaultMaxFloor;
                 return TowerSim.TryFromState(blueprints, state, out sim, out error);
             }
             catch (SaveFormatException e)
@@ -145,7 +148,8 @@ namespace Game.Simulation.Save
         /// The migration chain: one step per format version, each upgrading the parsed JSON to the
         /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
         /// has one row per floor and no corridors, so those towers cannot be carried over.
-        /// Formats 2 to 4 to 5 (elevator schedules, hourly plans and the surcharge ledger
+        /// Format 6 (19 December 2026) raises the grid to 130 floors and adds an elevator's skipped floors;
+        /// older saves are extended on loading. Formats 2 to 4 to 5 (elevator schedules, hourly plans and the surcharge ledger
         /// line, then dispatch types) need no rewriting: the fields an older save predates keep their defaults, which put
         /// every car on Automatic with a two-way plan, and the ledger gets its new line on loading.
         /// </summary>

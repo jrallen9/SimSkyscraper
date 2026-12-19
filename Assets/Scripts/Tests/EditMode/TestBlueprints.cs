@@ -16,6 +16,7 @@ namespace Game.Tests
         public const string Office = "room.office_small";
         public const string Apartment = "room.apartment_small";
         public const string FoodCounter = "room.food_counter";
+        public const string SkyLobby = "room.sky_lobby";
         public const string Stairs = "transport.stairs";
         public const string Elevator = "transport.elevator_standard";
         public const string Resident = "cohort.resident";
@@ -28,6 +29,15 @@ namespace Game.Tests
 
         /// <summary>The same set with enough money that tests can build freely.</summary>
         public static BlueprintDatabase BuildRich()
+        {
+            BalanceDef balance = Balance();
+            balance.StartingBalance = 100000000000L;
+            balance.SkyLobbyEveryFloors = 0; // most tests build tall towers without sky lobbies
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance);
+        }
+
+        /// <summary>The rich set with the height gate on, as shipped.</summary>
+        public static BlueprintDatabase BuildGated()
         {
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
@@ -44,6 +54,7 @@ namespace Game.Tests
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
             balance.WalkCellsPerTick = 8f;
+            balance.SkyLobbyEveryFloors = 0;
             List<TransportDef> transports = Transports();
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
@@ -64,6 +75,13 @@ namespace Game.Tests
                     Width = 8, Depth = 1, MinWidth = 2, MaxWidth = 96, PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 500000, BaseUpkeep = 5000, UpkeepIsFixed = true,
                     ThroughputPerTick = 20, CatchmentWorkers = 60,
+                },
+                new RoomDef
+                {
+                    // Opens the next block of floors; no tenant, no rent, a high fixed upkeep (a maintenance debt trap if built early).
+                    Id = SkyLobby, DisplayNameKey = "room.sky_lobby.name", Category = RoomCategory.Structure, IsSkyLobby = true,
+                    Width = 16, Depth = 1, MinWidth = 8, MaxWidth = 96,
+                    BuildCost = 4000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
                 },
                 new RoomDef
                 {
@@ -111,7 +129,7 @@ namespace Game.Tests
                 new TransportDef
                 {
                     Id = Elevator, DisplayNameKey = "transport.elevator_standard.name", Kind = TransportKind.Elevator,
-                    Width = 1, MaxFloorsSpanned = 20, MaxCars = 5, CarCapacity = 20, FloorsPerTick = 2f, StopTicks = 0.5f,
+                    Width = 1, MaxFloorsSpanned = 30, MaxCars = 5, CarCapacity = 20, FloorsPerTick = 2f, StopTicks = 0.5f,
                     BuildCostBase = 2000000, BuildCostPerFloor = 300000, BuildCostPerCar = 1000000,
                     UpkeepBase = 20000, UpkeepPerFloor = 2000, UpkeepPerCar = 10000,
                 },
@@ -175,7 +193,7 @@ namespace Game.Tests
                 WalkCellsPerTick = 2f, BoardTicksPerPerson = 0.05f, StopsPerRiderFactor = 0.5f,
                 WaitEmaTau = 30f, WaitStaleTicks = 20, GiveUpFactor = 2.5f, QueueOverflowPeople = 60,
 
-                ScheduledCarUpkeepShare = 0.05f, ScheduledUpkeepShareMax = 0.25f, UpPeakLoadShare = 0.8f, UpPeakDwellTicks = 4,
+                SkyLobbyEveryFloors = 15, ScheduledCarUpkeepShare = 0.05f, ScheduledUpkeepShareMax = 0.25f, UpPeakLoadShare = 0.8f, UpPeakDwellTicks = 4,
                 MaxStairFlights = 3, ScheduleScatterTicks = 60, SleepStartHour = 23, SleepEndHour = 6,
                 VisitorBasePerDay = 12f, VisitorsPerResidentWorkDay = 0.05f, VisitorsPerResidentRestDay = 0.25f,
                 VisitorsPerWorkerWorkDay = 0.06f, VisitorsPerWorkerRestDay = 0.01f,

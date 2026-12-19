@@ -247,6 +247,11 @@ namespace Game.Simulation.Core
         public int[] RidersToEntryYesterday = new int[24];
         public int[] RidersBetweenYesterday = new int[24];
         public int StatsDay;
+        /// <summary>Elevators: floors the shaft passes without a door, so cars never stop there. Never the bottom, the top or the entry floor.</summary>
+        public List<int> SkippedFloors = new List<int>();
+
+        /// <summary>False for a floor the shaft passes without stopping.</summary>
+        public bool Serves(int floor) { return SkippedFloors.Count == 0 || !SkippedFloors.Contains(floor); }
 
         /// <summary>The floor a shaft's riders mostly arrive at: the ground floor if it stops there, otherwise the end nearest the ground.</summary>
         public int EntryFloor { get { return BottomFloor <= 0 && TopFloor >= 0 ? 0 : (BottomFloor > 0 ? BottomFloor : TopFloor); } }

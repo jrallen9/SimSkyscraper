@@ -31,6 +31,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarSchedule: return ValidateCarSchedule(sim, c);
                 case CommandKind.SetCarPlan: return ValidateCarPlan(sim, c);
                 case CommandKind.SetCarDispatch: return ValidateCarDispatch(sim, c);
+                case CommandKind.SetServedFloor: return ValidateServedFloor(sim, c);
                 case CommandKind.CopyCarSchedule: return ValidateCopySchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
@@ -53,6 +54,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarSchedule: ApplyCarSchedule(sim, c); break;
                 case CommandKind.SetCarPlan: ApplyCarPlan(sim, c); break;
                 case CommandKind.SetCarDispatch: ApplyCarDispatch(sim, c); break;
+                case CommandKind.SetServedFloor: ApplyServedFloor(sim, c); break;
                 case CommandKind.CopyCarSchedule: ApplyCopySchedule(sim, c); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();
@@ -86,6 +88,7 @@ namespace Game.Simulation.Tower
             if (!grid.InBounds(c.Column, c.Row, c.Floor) || !grid.InBounds(c.Column + w - 1, c.Row + d - 1, c.Floor)) return RejectReason.OutOfBounds;
             if ((def.PlacementRules & PlacementRules.GroundOnly) != 0 && c.Floor != 0) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.BelowGroundOnly) != 0 && c.Floor >= 0) return RejectReason.WrongFloor;
+            if (def.IsSkyLobby && (sim.Balance.SkyLobbyEveryFloors <= 0 || c.Floor <= 0 || c.Floor % sim.Balance.SkyLobbyEveryFloors != 0)) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MinFloor) != 0 && c.Floor < def.MinFloor) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MaxFloor) != 0 && c.Floor > def.MaxFloor) return RejectReason.WrongFloor;
             for (int r = 0; r < d; r++)
@@ -210,6 +213,7 @@ namespace Game.Simulation.Tower
                 }
             if (added == 0) return RejectReason.CellsOccupied;
             if (unsupported) return RejectReason.Unsupported;
+            if (BlockNeedingSkyLobby(sim, c.Floor) > 0) return RejectReason.NeedsSkyLobby;
             cost = added * sim.Balance.FloorBuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
@@ -297,6 +301,39 @@ namespace Game.Simulation.Tower
             }
         }
 
+        /// <summary>
+        /// The height gate: floor plate above <see cref="BalanceDef.SkyLobbyEveryFloors"/> floors needs a
+        /// sky lobby on the top floor of the block below (one on floor 15 opens 16 to 30, one on 30 opens
+        /// 31 to 45). Returns the floor that needs one and has none, or 0. Basements are not gated.
+        /// </summary>
+        public static int BlockNeedingSkyLobby(TowerSim sim, int floor)
+        {
+            int every = sim.Balance.SkyLobbyEveryFloors;
+            if (every <= 0 || floor <= every) return 0;
+            int needed = every * ((floor - 1) / every);
+            return HasSkyLobby(sim, needed) ? 0 : needed;
+        }
+
+        public static bool HasSkyLobby(TowerSim sim, int floor)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++) if (rooms[i].Floor == floor && rooms[i].Def.IsSkyLobby) return true;
+            return false;
+        }
+
+        /// <summary>The first floor plate in a planned list that sits above an unopened block, or 0.</summary>
+        private static int GatedPlate(TowerSim sim, List<int> plate)
+        {
+            for (int i = 0; i < plate.Count; i++)
+            {
+                int column, row, floor;
+                sim.Grid.Decompose(plate[i], out column, out row, out floor);
+                int needed = BlockNeedingSkyLobby(sim, floor);
+                if (needed > 0) return needed;
+            }
+            return 0;
+        }
+
         private static RejectReason ValidateTransport(TowerSim sim, Command c, out long cost)
         {
             cost = 0;
@@ -312,6 +349,7 @@ namespace Game.Simulation.Tower
             List<int> plate = sim.PlatePlan;
             RejectReason shaft = CheckShaft(sim, def, null, c.Column, c.Row, bottom, top, plate);
             if (shaft != RejectReason.None) return shaft;
+            if (GatedPlate(sim, plate) > 0) return RejectReason.NeedsSkyLobby;
             cost = def.BuildCostBase + def.BuildCostPerFloor * (top - bottom + 1) + def.BuildCostPerCar * cars + plate.Count * sim.Balance.FloorBuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
@@ -380,6 +418,7 @@ namespace Game.Simulation.Tower
             List<int> plate = sim.PlatePlan;
             RejectReason shaft = CheckShaft(sim, def, t, t.Column, t.Row, lo, hi, plate);
             if (shaft != RejectReason.None) return shaft;
+            if (GatedPlate(sim, plate) > 0) return RejectReason.NeedsSkyLobby;
             cost = def.BuildCostPerFloor * (hi - lo + 1) + plate.Count * sim.Balance.FloorBuildCost;
             return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
         }
@@ -468,6 +507,62 @@ namespace Game.Simulation.Tower
             int[] plan = c.RestDay ? car.RestDayPlan : car.WorkDayPlan;
             for (int h = c.FromHour; h <= c.ToHour; h++) plan[h] = (int)c.Mode;
             sim.Events.Raise(new TransportScheduleChanged { TransportId = t.Id, CarIndex = c.CarIndex, Scheduled = true, HasWaitingFloor = car.HasWaitingFloor, WaitingFloor = car.WaitingFloor });
+        }
+
+        private static bool SkyBlockHasPlate(TowerSim sim, int lobbyFloor)
+        {
+            int every = sim.Balance.SkyLobbyEveryFloors;
+            TowerGrid grid = sim.Grid;
+            for (int f = lobbyFloor + 1; f <= lobbyFloor + every && f <= grid.MaxFloor; f++)
+            {
+                int start = grid.Index(0, 0, f);
+                for (int i = 0; i < grid.CellsPerFloor; i++) if (grid.Plate[start + i]) return true;
+            }
+            return false;
+        }
+
+        private static RejectReason ValidateServedFloor(TowerSim sim, Command c)
+        {
+            TransportState t;
+            if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing || t.Def.Kind != TransportKind.Elevator) return RejectReason.UnknownTarget;
+            // The ends and the entry floor always stop.
+            if (c.Floor <= t.BottomFloor || c.Floor >= t.TopFloor || c.Floor == t.EntryFloor) return RejectReason.InvalidValue;
+            return RejectReason.None;
+        }
+
+        private static void ApplyServedFloor(TowerSim sim, Command c)
+        {
+            TransportState t = sim.TransportsById[c.TargetId];
+            bool served = c.Scheduled;
+            if (t.Serves(c.Floor) == served) return;
+            if (served) t.SkippedFloors.Remove(c.Floor);
+            else
+            {
+                t.SkippedFloors.Add(c.Floor);
+                t.SkippedFloors.Sort();
+                // People waiting for this stop re-plan, as when a transport closes; riders bound for it land on it as planned.
+                for (int dir = -1; dir <= 1; dir += 2)
+                {
+                    QueueState q = t.QueueAt(c.Floor, dir);
+                    for (int e = 0; e < q.Entries.Count; e++)
+                    {
+                        BatchState b = sim.BatchesById[q.Entries[e].BatchId];
+                        b.Phase = BatchPhase.Walking;
+                        b.NeedsReplan = true;
+                    }
+                    q.Entries.Clear();
+                    q.People = 0;
+                    q.ClaimCar = -1;
+                    q.Overflowing = false;
+                }
+                for (int i = 0; i < t.Cars.Count; i++)
+                    if (t.Cars[i].HasTarget && t.Cars[i].TargetFloor == c.Floor) t.Cars[i].HasTarget = false;
+                // A car waiting at a skipped floor falls back to staying where it stopped.
+                for (int i = 0; i < t.Cars.Count; i++)
+                    if (t.Cars[i].HasWaitingFloor && t.Cars[i].WaitingFloor == c.Floor) t.Cars[i].HasWaitingFloor = false;
+            }
+            sim.MarkTransportDirty(t);
+            sim.Events.Raise(new TransportServedFloorsChanged { TransportId = t.Id, Floor = c.Floor, Served = served });
         }
 
         private static RejectReason ValidateCarDispatch(TowerSim sim, Command c)
@@ -574,6 +669,9 @@ namespace Game.Simulation.Tower
 
             // Support: no floor that stays may be left hanging past what the rule allows.
             if (targets.FloorCells.Count > 0 && RemovingPlateBreaksSupport(grid, targets)) return RejectReason.WouldRemoveSupport;
+            // A sky lobby that built floors above depend on stays, like any support.
+            foreach (RoomState room in targets.Rooms)
+                if (room.Def.IsSkyLobby && SkyBlockHasPlate(sim, room.Floor)) return RejectReason.WouldRemoveSupport;
 
             // Nobody may be standing on floor that disappears at once.
             foreach (BatchState b in sim.State.Batches)
