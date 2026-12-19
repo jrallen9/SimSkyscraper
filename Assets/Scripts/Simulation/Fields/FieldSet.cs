@@ -189,6 +189,7 @@ namespace Game.Simulation.Fields
         {
             sim.Fields.EnsureCurrent();
             sim.Fields.Services.Compute(sim);
+            AmenityScores.Compute(sim);
             BalanceDef balance = sim.Balance;
             float dtDays = (float)GameClock.TicksPerHour / GameClock.TicksPerDay;
             List<RoomState> rooms = sim.State.Rooms;
@@ -199,13 +200,14 @@ namespace Game.Simulation.Fields
                 if (def.Category == RoomCategory.Entrance) continue;
                 float wH = def.HeightWeight, wA = def.AccessWeight, wQ = def.QuietWeight;
                 float wS = room.HasServiceScore ? def.ServiceWeight : 0f;
-                float total = wH + wA + wQ + wS;
+                float wM = room.HasAmenityScore ? def.AmenityWeight : 0f;
+                float total = wH + wA + wQ + wS + wM;
                 if (total <= 0f) { room.DesirabilityTarget = room.Desirability; continue; }
 
                 room.HeightScore = room.Floor <= 0 ? 0f : SimMath.Smoothstep(0f, balance.HeightFullFloor, room.Floor);
                 room.AccessScore = AccessOf(sim, room);
                 room.QuietScore = 1f - room.NuisanceLoad;
-                float target = (wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore + wS * room.ServiceScore) / total;
+                float target = (wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore + wS * room.ServiceScore + wM * room.AmenityScore) / total;
                 room.DesirabilityTarget = SimMath.Clamp01(target);
                 room.Desirability = SimMath.Clamp01(SimMath.Approach(room.Desirability, room.DesirabilityTarget, balance.DesirabilityTauDays, dtDays));
             }

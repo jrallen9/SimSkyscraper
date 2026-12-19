@@ -71,7 +71,7 @@ namespace Game.Simulation.Population
         /// <summary>Starts a trip for count people. Returns how many could not start yet because the entrance is at its throughput limit.</summary>
         private static int Emit(TowerSim sim, RoomState room, TripPurpose purpose, int count)
         {
-            if (purpose == TripPurpose.ToFood)
+            if (purpose == TripPurpose.ToFood || purpose == TripPurpose.ToLeisure)
             {
                 RouteEntry route;
                 RoomState shop = ChooseVisitRoom(sim, room, purpose, out route);
@@ -125,7 +125,7 @@ namespace Game.Simulation.Population
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState r = rooms[i];
-                if (r.Def.VisitorCapacity <= 0 || (!anyPurpose && r.Def.VisitPurpose != purpose) || r.Occupancy != OccupancyState.Occupied || !r.Reachable) continue;
+                if (!r.TakesVisitors || (!anyPurpose && r.Def.VisitPurpose != purpose) || (anyPurpose && r.Def.VisitPurpose == TripPurpose.ToLeisure) || !r.Reachable) continue;
                 RouteEntry route = sim.Routes.Get(from, r);
                 if (!route.Found) continue;
                 float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity);

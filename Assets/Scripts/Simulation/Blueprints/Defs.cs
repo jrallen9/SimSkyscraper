@@ -60,6 +60,8 @@ namespace Game.Simulation.Blueprints
         Return = 3,
         /// <summary>Leaving the tower for good after a move-out.</summary>
         MoveOut = 4,
+        /// <summary>Going to an amenity room for a while: a garden, a lounge. Mostly on rest days.</summary>
+        ToLeisure = 5,
     }
 
     /// <summary>A door on the footprint edge: the cell it is in (unrotated, relative to the origin) and the side it opens to.</summary>
@@ -139,6 +141,11 @@ namespace Game.Simulation.Blueprints
         public float[] ServiceNeed = new float[ServiceKinds.Count];
         /// <summary>Weight of service coverage in desirability (Formulas.md 5). Ignored while no service the room needs has a facility.</summary>
         public float ServiceWeight;
+        /// <summary>An amenity: how much this room adds to the amenity score of rooms near it, and over how many ticks of route cost the effect fades to nothing (Formulas.md 5). Value 0: not an amenity.</summary>
+        public float AmenityValue;
+        public float AmenityRadius;
+        /// <summary>Weight of the amenity score in desirability. Ignored while the tower has no amenity room.</summary>
+        public float AmenityWeight;
         public float HeightWeight;
         public float AccessWeight;
         public float QuietWeight;
