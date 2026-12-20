@@ -126,6 +126,8 @@ namespace Game.Simulation.Core
         [NonSerialized] public float[] Coverage = new float[ServiceKinds.Count];
         [NonSerialized] public bool[] CoverageCounts = new bool[ServiceKinds.Count];
         [NonSerialized] public float ServiceScore;
+        [NonSerialized] public float AmenityScore;
+        [NonSerialized] public bool HasAmenityScore;
         [NonSerialized] public bool HasServiceScore;
         [NonSerialized] public float HeightScore;
         [NonSerialized] public float AccessScore;
@@ -142,6 +144,9 @@ namespace Game.Simulation.Core
         [NonSerialized] public int ThroughputLeft;
 
         public int Tier { get { return TierIndex + 1; } }
+
+        /// <summary>True while this room can take visitors: an occupied shop, or an amenity such as a garden, which never has a tenant.</summary>
+        public bool TakesVisitors { get { return Def.VisitorCapacity > 0 && (Occupancy == OccupancyState.Occupied || Def.Category == RoomCategory.Structure); } }
 
         public CellRect Rect { get { return new CellRect(Column, Row, Floor, Width, Depth); } }
 

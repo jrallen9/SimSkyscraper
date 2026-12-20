@@ -179,6 +179,60 @@ MonoBehaviour:
       - 0
       - 0
       - 0
+    - Purpose: 5
+      DayType: 0
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.04
+      - 0.04
+      - 0
+      - 0
+      - 0
+      - 0
+    - Purpose: 5
+      DayType: 1
+      HourlyRate:
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0.08
+      - 0.08
+      - 0
+      - 0
+      - 0.1
+      - 0.1
+      - 0.08
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
+      - 0
     ComfortTripTicks: 30
     MaxTripTicks: 75
     PatienceTicks: 15

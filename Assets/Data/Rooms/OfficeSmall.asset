@@ -39,6 +39,9 @@ MonoBehaviour:
     - 0
     - 1
     ServiceWeight: 1
+    AmenityValue: 0
+    AmenityRadius: 0
+    AmenityWeight: 0.3
     HeightWeight: 0.5
     AccessWeight: 2
     QuietWeight: 1

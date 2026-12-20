@@ -92,4 +92,41 @@ namespace Game.Simulation.Fields
             return 1f - SimMath.Smoothstep(sim.Balance.ReachSoftStart * reachTicks, reachTicks, route.Cost);
         }
     }
+
+    /// <summary>
+    /// Amenity score of Formulas.md 5: SoftCap of the sum over amenity rooms of their value times how
+    /// near they are by route cost. Like services, it counts only once the tower has an amenity room.
+    /// </summary>
+    internal static class AmenityScores
+    {
+        public static void Compute(TowerSim sim)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            bool any = false;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                rooms[i].AmenityScore = 0f;
+                rooms[i].HasAmenityScore = false;
+                if (rooms[i].Def.AmenityValue > 0f) any = true;
+            }
+            if (!any) return;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Def.AmenityWeight <= 0f) continue;
+                float sum = 0f;
+                for (int a = 0; a < rooms.Count; a++)
+                {
+                    RoomState amenity = rooms[a];
+                    float value = amenity.Def.AmenityValue;
+                    if (value <= 0f || amenity.Id == room.Id || !amenity.HasAccess || !room.HasAccess || amenity.Def.AmenityRadius <= 0f) continue;
+                    RouteEntry route = sim.Routes.Get(amenity, room);
+                    if (!route.Found) continue;
+                    sum += value * Math.Max(0f, 1f - route.Cost / amenity.Def.AmenityRadius);
+                }
+                room.AmenityScore = SimMath.SoftCap(sum);
+                room.HasAmenityScore = true;
+            }
+        }
+    }
 }

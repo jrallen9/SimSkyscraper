@@ -772,3 +772,13 @@ Section 8 as written, run daily, with these differences from the text.
 - `DemandState.Terms[category]` keeps `Balance`, `Satisfaction`, `RentPressure`, `OutsidePull` and `Raw` (their sum) from the last daily run, for the player to read and for tests. It is derived and not saved. Nothing in the HUD shows it yet.
 
 The first measurement on the sample towers shows nothing, because they start fully let: the large one sits at residential 0.8, commercial 0.7, workplace -0.5 after 60 days, the small one at 0.85, 0.65 and -0.14. Workplace demand is negative in both because the outside catchment already fills more jobs than exist, so the next office will not fill itself until jobs outgrow labour; that is by design in the formula, and whether it feels right is for a playtest.
+
+## 23. Milestone 2: amenities and leisure trips as built (S2-07)
+
+**Amenity rooms.** A room with `AmenityValue > 0` is an amenity. The first is the garden (Structure category: no tenant, no rent, fixed upkeep 12,000 a day, build 2,000,000, 6 cells wide, room for 20 visitors). A room's amenity score is `SoftCap(sum over amenities of AmenityValue * max(0, 1 - routeCost(amenity, room) / AmenityRadius))`, using the real route cost, so an amenity behind a slow elevator counts for less. It enters desirability with the room's `AmenityWeight` (apartments 1, offices 0.3, shops 0). Like services, it is counted only once the tower has an amenity room (section 21's introduction rule).
+
+**Leisure trips.** New trip purpose `ToLeisure`. A cohort's schedule may carry `ToLeisure` curves; each emitted trip goes to the best reachable visit room whose `VisitPurpose` is `ToLeisure`, by the same destination rule as food (section 1), and returns after `VisitTicks`. With no such room nothing is emitted and nothing fails. Shipped curves: residents 0.04 an hour at 18:00 and 19:00 on work days, and on rest days 0.08 at 10:00 and 11:00, 0.1 at 14:00 and 15:00, 0.08 at 16:00; office workers 0.05 at 13:00 and 14:00 on work days.
+
+**Visit rooms without a tenant.** `RoomState.TakesVisitors` is true for an occupied room with visitor capacity, or for a Structure room with visitor capacity (an amenity is always open). Outside visitors (section 16) are sent to shops only: a room whose `VisitPurpose` is `ToLeisure` is skipped for them, so the garden serves the people who live and work in the tower.
+
+Not in this slice: more amenity types, amenity upkeep scaling with use, spending in amenities, and a lit/dark look for the garden (a tenantless room is drawn dark; it has no art yet). Numbers are untuned.
