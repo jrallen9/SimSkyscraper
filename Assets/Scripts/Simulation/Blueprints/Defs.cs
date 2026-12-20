@@ -342,6 +342,16 @@ namespace Game.Simulation.Blueprints
         /// <summary>Coverage falls off from this share of a facility's reach to its full reach (Formulas.md 6).</summary>
         public float ReachSoftStart;
 
+        // 10. Wear (rooms; elevator wear is a later step)
+        public float WearPerDay;
+        public float WearUsageFactor;
+        public float MaintenanceRepairPerDay;
+        public float WearUpkeepFactor;
+        /// <summary>Above this wear a room's quiet score starts to drop (Formulas.md 10).</summary>
+        public float WearNuisanceStart;
+        /// <summary>The most wear takes off a room's quiet score.</summary>
+        public float WearQuietPenalty;
+
         // 7.5 Tenant tiers. Sets are indexed by tier, 1 to 3; TierUp is read at the current tier (to reach the next) and TierDown at the current tier (to fall to the one below).
         public float TierUp_1;
         public float TierUp_2;

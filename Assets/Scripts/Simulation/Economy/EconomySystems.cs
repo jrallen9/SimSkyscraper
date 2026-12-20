@@ -113,20 +113,32 @@ namespace Game.Simulation.Economy
     {
         public string Name { get { return "Economy"; } }
 
+        /// <summary>Formulas.md 10: wear grows with age and use and is repaired by maintenance coverage.</summary>
+        private static void UpdateWear(BalanceDef balance, RoomState room, bool occupied)
+        {
+            if (room.Def.Category == RoomCategory.Entrance) return;
+            float usage = occupied ? 1f : 0f;
+            float repair = balance.MaintenanceRepairPerDay * room.Coverage[(int)ServiceKind.Maintenance];
+            room.Wear = SimMath.Clamp01(room.Wear + balance.WearPerDay * (1f + balance.WearUsageFactor * usage) - repair);
+        }
+
         public void Run(TowerSim sim)
         {
             BalanceDef balance = sim.Balance;
             EconomyState economy = sim.State.Economy;
             long rent = 0, upkeep = 0, transportUpkeep = 0, surcharge = 0;
             List<RoomState> rooms = sim.State.Rooms;
+            // Maintenance coverage is derived hourly; recompute so a loaded tower wears exactly as one that never stopped.
+            sim.Fields.Services.Compute(sim);
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
                 RoomDef def = room.Def;
                 bool occupied = room.Occupancy == OccupancyState.Occupied;
+                UpdateWear(balance, room, occupied);
                 if (occupied) rent += SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category]);
                 float usage = def.UpkeepIsFixed ? 1f : SimMath.Lerp(balance.VacantUpkeepShare, 1f, occupied ? 1f : 0f);
-                upkeep += SimMath.RoundMoney((double)room.Scaled(def.BaseUpkeep) * usage);
+                upkeep += SimMath.RoundMoney((double)room.Scaled(def.BaseUpkeep) * usage * (1.0 + balance.WearUpkeepFactor * room.Wear));
             }
             List<TransportState> transports = sim.State.Transports;
             for (int i = 0; i < transports.Count; i++)

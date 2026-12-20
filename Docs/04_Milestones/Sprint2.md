@@ -1,6 +1,6 @@
 # Sprint 2 (Milestone 2, Living Tower), proposed order
 
-Status: S2-01 to S2-03 built on the simulation side (19 December 2026, Formulas section 19), S2-04 built (Formulas section 20), S2-05 built in the simulation (section 21), S2-06 built (section 22), S2-07 built (section 23); overlay drawing and the inspector panel still need a Unity check. The rest is a proposal. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status: S2-01 to S2-03 built on the simulation side (19 December 2026, Formulas section 19), S2-04 built (Formulas section 20), S2-05 built in the simulation (section 21), S2-06 built (section 22), S2-07 built (section 23), S2-08 wear built (section 24); ledger charts still to do; overlay drawing and the inspector panel still need a Unity check. The rest is a proposal. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate track and is not part of this sprint.
 

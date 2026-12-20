@@ -137,7 +137,7 @@ namespace Game.Tests
             Assert.AreEqual(3, back.TierProgressDays);
             Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
 
-            string old = json.Replace("\"SaveFormatVersion\": 7", "\"SaveFormatVersion\": 6")
+            string old = json.Replace("\"SaveFormatVersion\": 8", "\"SaveFormatVersion\": 6")
                              .Replace("\"TierIndex\": 2", "\"Gone1\": 0").Replace("\"TierProgressDays\": 3", "\"Gone2\": 0");
             Assert.IsTrue(SaveCodec.TryLoad(old, sim.Blueprints, out loaded, out header, out error), error);
             Assert.AreEqual(1, loaded.State.Rooms[loaded.State.Rooms.Count - 1].Tier);
