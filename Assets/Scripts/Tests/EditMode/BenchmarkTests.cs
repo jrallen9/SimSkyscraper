@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Text;
+using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using Game.Simulation.Tower;
 using NUnit.Framework;
@@ -70,6 +71,58 @@ namespace Game.Tests
             TestTower.Run(plain, GameClock.TicksPerDay);
             TestTower.Run(timed, GameClock.TicksPerDay);
             Assert.AreEqual(plain.ComputeStateHash(), timed.ComputeStateHash());
+        }
+
+        [Test]
+        public void ChoosingWhereToEatSkipsSearchesButPicksWhatAFullSearchWould()
+        {
+            TowerSim sim = SampleTowers.Build(SampleTower.Large, TestBlueprints.Build(), 3);
+            // Into the lunch hour, so the counters hold different numbers of visitors.
+            while (GameClock.Hour(sim.State.Clock.Tick) != 13) sim.Tick();
+            TestTower.Run(sim, 20);
+            int busy = 0;
+            foreach (RoomState r in sim.State.Rooms) if (r.Visitors > 0) busy++;
+            Assert.Greater(busy, 3, "Some counters are in use.");
+
+            float scale = sim.Balance.ShopTripScale;
+            int compared = 0;
+            foreach (RoomState from in sim.State.Rooms)
+            {
+                if (from.Def.BaseRent <= 0 || from.Def.VisitorCapacity > 0) continue;
+                // The plain rule: every candidate searched, in room order, the first of the best wins.
+                RoomState expected = null;
+                float expectedAttract = 0f;
+                foreach (RoomState r in sim.State.Rooms)
+                {
+                    if (!r.TakesVisitors || r.Def.VisitPurpose != TripPurpose.ToFood || !r.Reachable) continue;
+                    Game.Simulation.Transport.RouteEntry route = sim.Routes.Get(from, r);
+                    if (!route.Found) continue;
+                    float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity);
+                    float attract = free / (1f + route.Cost / scale);
+                    if (attract > expectedAttract) { expectedAttract = attract; expected = r; }
+                }
+                Game.Simulation.Transport.RouteEntry chosenRoute;
+                float chosenAttract;
+                RoomState chosen = Game.Simulation.Population.TripGenerationSystem.ChooseVisitRoom(sim, from, TripPurpose.ToFood, false, out chosenRoute, out chosenAttract);
+                Assert.AreSame(expected, chosen, "From room " + from.Id + " on floor " + from.Floor);
+                Assert.AreEqual(expectedAttract, chosenAttract);
+                compared++;
+            }
+            Assert.Greater(compared, 300);
+
+            // And it does skip: fresh routes for one room, counted.
+            sim.Routes.WaitVersion++;
+            RoomState top = null;
+            int counters = 0;
+            foreach (RoomState r in sim.State.Rooms)
+            {
+                if (r.Floor == SampleTowers.LargeTopFloor && r.Def.BaseRent > 0 && top == null) top = r;
+                if (r.TakesVisitors && r.Def.VisitPurpose == TripPurpose.ToFood) counters++;
+            }
+            int before = sim.RouteComputations;
+            Game.Simulation.Transport.RouteEntry unused; float unusedAttract;
+            Game.Simulation.Population.TripGenerationSystem.ChooseVisitRoom(sim, top, TripPurpose.ToFood, false, out unused, out unusedAttract);
+            Assert.Less(sim.RouteComputations - before, counters, "Fewer searches than there are counters.");
         }
 
         [Test, Explicit("A measurement, not a check: about a minute, and the numbers depend on the machine.")]

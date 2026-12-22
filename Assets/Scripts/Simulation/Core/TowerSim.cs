@@ -42,6 +42,7 @@ namespace Game.Simulation.Core
         internal readonly RouteCache Routes;
         /// <summary>Routes priced without queue waits: how far apart two rooms are. Used by the access score.</summary>
         internal readonly RouteCache FreeFlowRoutes;
+        internal readonly Game.Simulation.Population.VisitChoiceScratch VisitChoice = new Game.Simulation.Population.VisitChoiceScratch();
         internal readonly Game.Simulation.Fields.FieldSet Fields;
         internal readonly Dictionary<int, RoomState> RoomsById = new Dictionary<int, RoomState>();
         internal readonly Dictionary<int, TransportState> TransportsById = new Dictionary<int, TransportState>();

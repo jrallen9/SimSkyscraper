@@ -41,25 +41,26 @@ How to repeat: `dotnet test Tools/Headless/Game.Tests -c Release --filter "Fully
 | Tower | Rooms let | People | Mean tick | Worst tick | Ticks over 16 ms, per day of 1,440 |
 |---|---|---|---|---|---|
 | Large test tower (35 floors), at the start of the day's work | 362 | 2,364 | 0.75 ms | 43 ms | 17 |
-| Large test tower, after the two changes below | 362 | 2,364 | 0.55 ms | 13 ms | 0 |
+| Large test tower, after the three changes below | 362 | 2,364 | 0.5 ms | 13 ms | 0 |
 | Benchmark tower (61 floors, full plot width), at the start | 1,579 | 9,933 | 21 ms | 740 ms | 340 to 410 |
-| Benchmark tower, after the two changes below | 1,579 | 9,933 | 14 ms | 260 ms | 270 to 420 |
+| Benchmark tower, after the three changes below | 1,579 | 9,933 | 12 ms | 270 ms | 330 to 420 |
 
-The benchmark tower is about a third of the OD-08 room count and half its people, and after the changes it is still three to four times over the mean budget. Where two days of it went at the start, and go now:
+The benchmark tower is about a third of the OD-08 room count and half its people, and after the changes it is still three times over the mean budget, with long single ticks at rush hours. Where two days of it went at the start, and go now:
 
 | System | At the start | Now | What it is doing |
 |---|---|---|---|
-| Trip generation | about 50 percent (30 s) | about 73 percent (30 s) | Looking up a route from each room to each food counter when choosing where to eat, and to the lobby for every commute |
-| Desirability | about 35 percent (21 s) | about 1 percent (0.5 s) | The access score: one route from each room to the lobby |
-| Transport (cars and queues) | about 15 percent (9 s) | about 23 percent (9 s) | Moving 30 cars and their queues |
+| Trip generation | about 50 percent (30 s) | about 64 percent (23 s) | Looking up a route from each room to each food counter when choosing where to eat, and to the lobby for every commute |
+| Desirability | about 35 percent (21 s) | about 2 percent (0.6 s) | The access score: one route from each room to the lobby |
+| Transport (cars and queues) | about 15 percent (9 s) | about 32 percent (11 s) | Moving 30 cars and their queues |
 | Everything else | under 2 percent | under 3 percent | |
 
 **Cause.** Routes are found one room pair at a time and kept in a cache, but the whole cache of elevator routes is thrown away whenever any elevator queue's rounded waiting time changes, which with six busy shafts is nearly every refresh (15 ticks). So most lookups are a fresh search, and the number of pairs grows with rooms times shops: 1,000 to 3,000 searches an hour through the day and 5,000 to 13,000 an hour at lunch. The cost per search also grows with the tower (about 0.04 ms in the large tower, 0.27 ms in the benchmark).
 
-**Done in this slice, two changes.**
+**Done in this slice, three changes.**
 
 1. The desirability update used to step every room on the same tick each hour: a 40 ms hitch every game hour in the large tower and 700 ms in the benchmark. Rooms now take their step on the tick of the hour matching their id, so the work is spread over 60 ticks.
 2. The access score now prices distance without queue waits (Formulas section 19), so its routes are found once and kept until the tower is rebuilt. That removed desirability's third of the time.
+3. Choosing where to eat tries the nearest counters first and skips the route search for a counter that could not win even in its best case (a route cannot cost less than walking the columns between the doors plus riding the floors between them on the fastest transport). The choice is identical to searching every counter: state hashes are equal on six towers, and a test compares it with the plain rule for every room of the large tower. It removed about 37 percent of all route searches in the large and benchmark towers.
 
 **Tried and dropped.** Keeping a cached route for as long as the particular queue waits its search read are unchanged, instead of dropping everything on any change. It gave the same simulation to the last bit (state hashes equal on six towers) but saved only 3 to 5 percent of the searches, because a search reads dozens of queues and one of them has nearly always moved.
 

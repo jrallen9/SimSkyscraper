@@ -115,24 +115,101 @@ namespace Game.Simulation.Population
             return ChooseVisitRoom(sim, from, purpose, false, out bestRoute, out attract);
         }
 
-        /// <summary>anyPurpose: every kind of visit room counts, as it does for outside visitors.</summary>
+        /// <summary>
+        /// anyPurpose: every kind of visit room counts, as it does for outside visitors.
+        /// The choice is the room with the highest attraction, the earliest in the room list among equals.
+        /// A route search is the costly part, so candidates are tried nearest first and one is skipped without
+        /// a search when even its best case cannot win: a route can never cost less than walking the columns
+        /// between the two doors plus riding the floors between them on the fastest transport there is.
+        /// The result is the same as searching every candidate.
+        /// </summary>
         internal static RoomState ChooseVisitRoom(TowerSim sim, RoomState from, TripPurpose purpose, bool anyPurpose, out RouteEntry bestRoute, out float bestAttract)
         {
             bestRoute = null;
-            RoomState best = null;
             bestAttract = 0f;
+            VisitChoiceScratch scratch = sim.VisitChoice;
             List<RoomState> rooms = sim.State.Rooms;
+            float scale = sim.Balance.ShopTripScale;
+            float walk = sim.Balance.WalkCellsPerTick;
+            float perFloor = scratch.FastestTicksPerFloor(sim);
+            int count = 0;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState r = rooms[i];
                 if (!r.TakesVisitors || (!anyPurpose && r.Def.VisitPurpose != purpose) || (anyPurpose && r.Def.VisitPurpose == TripPurpose.ToLeisure) || !r.Reachable) continue;
+                float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity);
+                if (free <= 0f) continue; // a full room attracts nobody
+                // Kept a little under the true floor of the cost so rounding inside the search cannot lift it above a real route.
+                float least = 0.99f * (Math.Abs(from.AccessColumn - r.AccessColumn) / walk + Math.Abs(from.Floor - r.Floor) * perFloor);
+                scratch.Add(count++, i, free, free / (1f + least / scale));
+            }
+
+            int bestIndex = -1;
+            for (int done = 0; done < count; done++)
+            {
+                // The untried candidate with the highest ceiling, the earliest among equals.
+                int pick = -1;
+                for (int k = 0; k < count; k++)
+                {
+                    if (scratch.Tried[k]) continue;
+                    if (pick < 0 || scratch.Ceiling[k] > scratch.Ceiling[pick]) pick = k;
+                }
+                float ceiling = scratch.Ceiling[pick];
+                if (ceiling < bestAttract) break; // nothing left can beat the best
+                scratch.Tried[pick] = true;
+                int index = scratch.Index[pick];
+                if (ceiling == bestAttract && index > bestIndex) continue; // at most a tie, and a later room loses ties
+                RoomState r = rooms[index];
                 RouteEntry route = sim.Routes.Get(from, r);
                 if (!route.Found) continue;
-                float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity);
-                float attract = free / (1f + route.Cost / sim.Balance.ShopTripScale);
-                if (attract > bestAttract) { bestAttract = attract; best = r; bestRoute = route; }
+                float attract = scratch.Free[pick] / (1f + route.Cost / scale);
+                if (attract > bestAttract || (attract == bestAttract && attract > 0f && index < bestIndex))
+                {
+                    bestAttract = attract;
+                    bestIndex = index;
+                    bestRoute = route;
+                }
             }
-            return best;
+            return bestIndex < 0 ? null : rooms[bestIndex];
+        }
+    }
+
+    /// <summary>Reused lists for <see cref="TripGenerationSystem.ChooseVisitRoom(TowerSim, RoomState, TripPurpose, bool, out RouteEntry, out float)"/>, so choosing allocates nothing.</summary>
+    internal sealed class VisitChoiceScratch
+    {
+        public int[] Index = new int[32];
+        public float[] Free = new float[32];
+        public float[] Ceiling = new float[32];
+        public bool[] Tried = new bool[32];
+
+        public void Add(int slot, int roomIndex, float free, float ceiling)
+        {
+            if (slot >= Index.Length)
+            {
+                int size = Index.Length * 2;
+                Array.Resize(ref Index, size);
+                Array.Resize(ref Free, size);
+                Array.Resize(ref Ceiling, size);
+                Array.Resize(ref Tried, size);
+            }
+            Index[slot] = roomIndex;
+            Free[slot] = free;
+            Ceiling[slot] = ceiling;
+            Tried[slot] = false;
+        }
+
+        /// <summary>The least any transport in the game takes to cover one floor, in ticks, with no wait and no stop.</summary>
+        public float FastestTicksPerFloor(TowerSim sim)
+        {
+            float best = float.PositiveInfinity;
+            IReadOnlyList<TransportDef> defs = sim.Blueprints.Transports;
+            for (int i = 0; i < defs.Count; i++)
+            {
+                TransportDef def = defs[i];
+                float ticks = def.Kind == TransportKind.Stairs ? def.TicksPerFloor : (def.FloorsPerTick > 0f ? 1f / def.FloorsPerTick : float.PositiveInfinity);
+                if (ticks < best) best = ticks;
+            }
+            return float.IsPositiveInfinity(best) || best < 0f ? 0f : best;
         }
     }
 
