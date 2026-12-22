@@ -145,6 +145,7 @@ namespace Game.Simulation.Tower
             };
             sim.BindRoom(room, def);
             sim.State.Rooms.Add(room);
+            sim.RoomSetVersion++;
             sim.RoomsById.Add(room.Id, room);
             if (def.Category == RoomCategory.Entrance) sim.Entrances.Add(room);
             CellKind kind = CellKind.Room;
@@ -186,9 +187,11 @@ namespace Game.Simulation.Tower
                 for (int col = 0; col < room.Width; col++)
                     sim.Grid.Set(sim.Grid.Index(room.Column + col, room.Row + r, room.Floor), CellKind.Empty, 0);
             sim.State.Rooms.Remove(room);
+            sim.RoomSetVersion++;
             sim.RoomsById.Remove(room.Id);
             sim.Entrances.Remove(room);
             sim.Routes.PurgeRoom(room.Id);
+            sim.FreeFlowRoutes.PurgeRoom(room.Id);
             sim.MarkFloorDirty(room.Floor);
             if (room.Def.Category == RoomCategory.Entrance) MarkEntranceChanged(sim, room.Floor);
             sim.Events.Raise(new RoomRemoved { RoomId = room.Id, BlueprintId = room.BlueprintId, Rect = room.Rect });

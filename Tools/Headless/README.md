@@ -7,7 +7,7 @@ These projects compile the simulation with the plain .NET 8 SDK, without the Uni
 | `UnityStubs` | Empty stand-ins for the few `UnityEngine` types the simulation and the architecture test name (`ScriptableObject`, `MonoBehaviour` and so on). |
 | `Game.Simulation` | Compiles `Assets/Scripts/Simulation` as C# 9 against the stubs, with warnings as errors. |
 | `Game.Tests` | Compiles `Assets/Scripts/Tests/EditMode` and runs it with NUnit. The same files run in the Unity Test Runner. |
-| `AssetGen` | Writes the blueprint assets under `Assets/Data` from the in-code milestone 1 set in `TestBlueprints.cs`. A stopgap until the CSV importer exists (ADR005). |
+| `AssetGen` | The CSV importer. Reads the number tables in `Assets/Data/Csv` (rooms, transports, cohorts, balance), applies them to the blueprint set in `TestBlueprints.cs` (which still says which rooms exist and holds doors, emitters and schedule curves), validates the result, then writes the blueprint assets under `Assets/Data` and `Docs/02_Simulation/EntityCatalog.md`. Edit a CSV cell, run the tool, commit. It stops without writing if a cell is wrong or a value is negative. The EditMode tests still run on the in-code numbers, so move a lasting change into `TestBlueprints.cs` as well. |
 
 Run from the repository root:
 

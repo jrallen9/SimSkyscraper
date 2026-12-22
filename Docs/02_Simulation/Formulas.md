@@ -314,10 +314,10 @@ tier -= 1 when TierProgressDays <= -TierDwellDays     (then reset)
 | `NewTenantSatisfaction` | 0.6 | |
 | `RelistDays` | 5 | days |
 | `RelistRateFactor` | 0.3 | |
-| `TierUp[1..]` | 0.6, 0.8 | |
-| `TierDown[2..]` | 0.45, 0.65 | |
-| `TierDwellDays` | 7 | days |
-| `TierRentMult[1..3]` | 1.0, 1.6, 2.4 | |
+| `TierUp[1..]` | 0.7, 0.85 | |
+| `TierDown[2..]` | 0.55, 0.7 | |
+| `TierDwellDays` | 10 | days |
+| `TierRentMult[1..3]` | 1.0, 1.4, 2.0 | |
 | `TierSpendMult[1..3]` | 1.0, 1.4, 2.0 | |
 | `TierExpectationMult[1..3]` | 1.0, 1.3, 1.7 | |
 
@@ -437,11 +437,11 @@ With `StructuralExponent > 1`, each added floor costs more to carry than the las
 | Constant | Start |
 |---|---|
 | `VacantUpkeepShare` | 0.4 |
-| `WearUpkeepFactor` | 1.0 |
-| `WearPerDay` | 0.002 |
+| `WearUpkeepFactor` | 2.0 |
+| `WearPerDay` | 0.003 |
 | `WearUsageFactor` | 1.0 |
-| `MaintenanceRepairPerDay` | 0.006 |
-| `WearNuisanceStart` | 0.6 |
+| `MaintenanceRepairPerDay` | 0.009 |
+| `WearNuisanceStart` | 0.4 |
 | `WearSpeedLoss` | 0.3 |
 | `StructuralBase` | tune against rent per cell |
 | `StructuralHeightScale` | 60 floors |
@@ -702,6 +702,12 @@ Sections 4 and 5 as specified, with these decisions. Service and amenity scores 
 
 **Sample numbers.** Food counter: noise 0.8 radius 8, odour 0.5 radius 5. Apartment sensitivities noise 1, odour/vibration/crowd 0.5; office noise 0.5, vibration 0.3. Apartments weight quiet 2, height 1, access 1; offices access 2, quiet 1, height 0.5; food counters access 2, quiet 0.5. All untuned. Not yet measured on the sample towers: how far desirability moves rent and move-in there.
 
+**Access is distance, not traffic (22 December 2026).** The access score now prices the route from the room to the nearest entrance with every elevator wait taken as zero: walking, riding and changing only. It answers "how far is this room from the lobby" and changes only when the tower is rebuilt. Queues still reach the tenant, through the trip factor of satisfaction (section 6), so congestion is counted once instead of twice. The reason for the change was cost: with live waits every room needed a fresh route search every hour, which was a third of the simulation time in the benchmark tower (Sprint2, S2-12). `AccessGoodTicks` and `AccessBadTicks` are unchanged at 5 and 40. Effect on the sample towers after 30 days: the small tower is unchanged within a room; the large tower's mean desirability goes from 0.55 to 0.65.
+
+**A facility never lowers a room (22 December 2026). PROVISIONAL, pending the owner's ruling.** The service and amenity scores join the weighted mean only where they raise it: `target = max(own, own+service, own+amenity, own+service+amenity)`, each a weighted mean over the terms named, where `own` is height, access and quiet (`DesirabilitySystem.Blend`). Before this, both always joined once the first facility of the kind existed, and on the small test tower a garden, security post and clinic took the tiers from 15/25/6 to 23/23/0, because the new scores (amenity 0.27, service 0.86) sat below what many rooms already scored. With the rule the same tower measures 4/36/6 and mean desirability 0.80 against 0.77 bare, held for 180 days. What it gives up: poor cover from a facility that exists no longer counts against a room; a room is simply not helped. Alternatives not taken: an additive bonus on top of the mean, or scoring an absent kind as a neutral 0.5. The change is one commit and reverts cleanly.
+
+**When rooms are stepped (22 December 2026).** Each room is still stepped once an hour with an hour's `dt`, but on the tick of the hour equal to `roomId mod 60`, so the route lookups behind the access score do not all land on one tick. Service and amenity scores are worked out for the whole tower at minute 0 and are saved with the room, so a tower loaded mid-hour steps its remaining rooms with the same scores.
+
 ## 20. A taller tower (OD-18; step 4 of FeatureSpec_ElevatorScheduling)
 
 The plot is 96 columns by floors -10 to 130 (a save made when the top was 40 gains room above when it loads). A standard elevator spans 30 floors.
@@ -734,13 +740,15 @@ Not yet built from the spec's step 4: the line across the plot showing where the
 
 Section 7.5 as written, with the shipped starting numbers. `RoomDef.MaxTenantTier` says how far a room can climb (apartments and offices 3, food counters 1: shop tiers wait for spending and demand). The tier and its progress are saved per room (save format 7); an older save reads every room as tier 1.
 
-- Daily, for an occupied room under its maximum: desirability above `TierUp[tier]` with satisfaction above `RecoverThreshold` adds a day of progress; desirability below `TierDown[tier]` (tier 2 and up) takes one off; anything else moves progress one day toward zero. At plus or minus `TierDwellDays = 7` the tier changes and progress resets. A `RoomTierChanged` event is raised.
+- Daily, for an occupied room under its maximum: desirability above `TierUp[tier]` with satisfaction above `RecoverThreshold` adds a day of progress; desirability below `TierDown[tier]` (tier 2 and up) takes one off; anything else moves progress one day toward zero. At plus or minus `TierDwellDays` (10 since the first tuning pass) the tier changes and progress resets. A `RoomTierChanged` event is raised.
 - A new tenant starts at tier 1. A room that is moving out is not stepped.
 - Rent: `BaseRent * TierRentMult[tier] * slider` is both what is charged and, with the same multiplier, what is fair, so a higher tier raises income without by itself upsetting the tenant.
 - Expectation: the trip factor's weight is multiplied by `TierExpectationMult[tier]` (1, 1.3, 1.7), so a higher tier minds a bad commute more. Service and goods factors will take the same multiplier when they exist.
 - `TierSpendMult` is stored but unused until shop sales and demand (S2-06).
 
 **First measurement (untuned).** After 30 days from the sample towers' fresh lets: small tower, 0 / 28 / 15 rooms at tier 1 / 2 / 3, mean desirability 0.75; large tower 297 / 54 / 5, mean 0.55. The small tower is close to the lobby and quiet, so almost everything climbs and its rent roughly doubles within a month. That is probably too fast; dwell, the climb thresholds or the rent multipliers need tuning with the owner's playtest, along with the height and access weights.
+
+**First tuning pass (22 December 2026).** Climb thresholds 0.6 / 0.8 became 0.7 / 0.85, fall thresholds 0.45 / 0.65 became 0.55 / 0.7, the dwell went from 7 to 10 days and the rent multipliers from 1.6 / 2.4 to 1.4 / 2.0. Measured after 30 days with no services or amenities built, and with access as distance (section 19): small tower 15 / 25 / 6 rooms at tier 1 / 2 / 3 (before the pass: 3 / 28 / 15), large tower 289 / 67 / 6 (before: 300 / 57 / 5; the large tower's upper floors gained from the access change what the higher thresholds took away). The intent is that a bare tower sits mostly at tier 1 and 2, and tier 3 needs gardens and services; that second half has not been measured yet.
 
 ## 21. Milestone 2: service coverage as built (S2-05)
 
@@ -793,8 +801,10 @@ Wear  = Clamp01(Wear)
 upkeep_r = BaseUpkeep * usage_r * (1 + WearUpkeepFactor * Wear_r)
 ```
 
-`occupied` is 1 for an occupied room, 0 otherwise (a vacant room still ages). Maintenance coverage is the room's coverage of the maintenance service (section 21), recomputed at settlement so a loaded tower and one that never stopped agree. With no maintenance bay in reach nothing repairs. Above `WearNuisanceStart` the room's quiet score loses up to `WearQuietPenalty` (0.3): `Quiet = 1 - NuisanceLoad - WearQuietPenalty * Smoothstep(WearNuisanceStart, 1, Wear)`. Entrances do not wear. Constants: `WearPerDay 0.002`, `WearUsageFactor 1`, `MaintenanceRepairPerDay 0.006`, `WearUpkeepFactor 1`, `WearNuisanceStart 0.6`, `WearQuietPenalty 0.3`.
+`occupied` is 1 for an occupied room, 0 otherwise (a vacant room still ages). Maintenance coverage is the room's coverage of the maintenance service (section 21), recomputed at settlement so a loaded tower and one that never stopped agree. With no maintenance bay in reach nothing repairs. Above `WearNuisanceStart` the room's quiet score loses up to `WearQuietPenalty`: `Quiet = 1 - NuisanceLoad - WearQuietPenalty * Smoothstep(WearNuisanceStart, 1, Wear)`. Entrances do not wear. Constants since the first tuning pass (22 December 2026): `WearPerDay 0.003`, `WearUsageFactor 1`, `MaintenanceRepairPerDay 0.009`, `WearUpkeepFactor 2`, `WearNuisanceStart 0.4`, `WearQuietPenalty 0.5` (before: 0.002, 1, 0.006, 1, 0.6, 0.3).
 
 Not built: elevator wear (it would touch the elevator code the scheduling work is changing), a visible wear overlay, and a repair action.
 
 **First measurement (small sample tower, no maintenance bay).** Mean wear 0.12, 0.23, 0.35, 0.47 and 0.59 at days 30, 60, 90, 120 and 150; the daily balance gain moves from about 3.1 million at day 60 to 2.9 million at day 150, a drop of about 7 percent. The tower stays strongly profitable, so wear alone does not yet supply the anti-snowball pressure the design asks for; the structural and charter sinks and the scale of rents need the same tuning pass.
+
+**After the first tuning pass (small sample tower, no maintenance bay, new tier numbers too).** Mean wear 0.18, 0.36, 0.54, 0.72 and 1.0 at days 30, 60, 90, 120 and 180. The daily balance gain goes 1.96 million at day 30, 1.73 at day 60, 1.51 at day 90, 1.28 at day 120 and 0.82 at day 180, and mean desirability slides from 0.77 to 0.58, which starts to pull tenants down a tier (24 / 16 / 6 at day 180 against 15 / 25 / 6 at day 30). So an unmaintained tower loses about 60 percent of its daily gain over half a year, gradually, and stays in profit. A maintenance bay at full coverage repairs 0.009 a day against 0.006 of wear on an occupied room, so it holds a covered room at zero. Not measured: a tower with a bay, and whether the bay's 15,000 a day upkeep is the right price for that.

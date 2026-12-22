@@ -32,6 +32,8 @@ namespace Game.Simulation.Fields
 
         public FieldLayer Layer(FieldLayerId id) { return _layers[(int)id]; }
 
+        private int _seenRoomSet = -1;
+
         private long Signature()
         {
             // Changes whenever a room that emits or is bothered by nuisance appears, goes or moves.
@@ -58,6 +60,9 @@ namespace Game.Simulation.Fields
         /// <summary>Rebuilds the nuisance fields and each room's load if the layout changed since the last call.</summary>
         public void EnsureCurrent()
         {
+            // Rooms never move or change width once placed, so an unchanged room set means an unchanged signature.
+            if (_seenRoomSet == _sim.RoomSetVersion) return;
+            _seenRoomSet = _sim.RoomSetVersion;
             long sig = Signature();
             if (sig == _signature) return;
             _signature = sig;
@@ -180,22 +185,33 @@ namespace Game.Simulation.Fields
         }
     }
 
-    /// <summary>Hourly: desirability moves toward the target made from height, access and quiet (Formulas.md 5).</summary>
+    /// <summary>
+    /// Desirability moves toward the target made from height, access, quiet, services and amenities (Formulas.md 5 and 19).
+    /// Every room is stepped once an hour, but not all on the same tick: a room's turn is the tick of the hour that
+    /// matches its id, so the route lookups behind the access score are spread across the hour instead of landing
+    /// on one tick. Service and amenity scores are worked out for the whole tower at the top of the hour and saved,
+    /// so a tower loaded mid-hour steps its remaining rooms with the same scores as one that never stopped.
+    /// </summary>
     internal sealed class DesirabilitySystem : ISimSystem
     {
         public string Name { get { return "Desirability"; } }
 
         public void Run(TowerSim sim)
         {
+            int slot = (int)(sim.State.Clock.Tick % GameClock.TicksPerHour);
+            if (slot == 0)
+            {
+                sim.Fields.Services.Compute(sim);
+                AmenityScores.Compute(sim);
+            }
             sim.Fields.EnsureCurrent();
-            sim.Fields.Services.Compute(sim);
-            AmenityScores.Compute(sim);
             BalanceDef balance = sim.Balance;
             float dtDays = (float)GameClock.TicksPerHour / GameClock.TicksPerDay;
             List<RoomState> rooms = sim.State.Rooms;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
+                if (room.Id % GameClock.TicksPerHour != slot) continue;
                 RoomDef def = room.Def;
                 if (def.Category == RoomCategory.Entrance) continue;
                 float wH = def.HeightWeight, wA = def.AccessWeight, wQ = def.QuietWeight;
@@ -207,11 +223,37 @@ namespace Game.Simulation.Fields
                 room.HeightScore = room.Floor <= 0 ? 0f : SimMath.Smoothstep(0f, balance.HeightFullFloor, room.Floor);
                 room.AccessScore = AccessOf(sim, room);
                 room.QuietScore = SimMath.Clamp01(1f - room.NuisanceLoad - balance.WearQuietPenalty * SimMath.Smoothstep(balance.WearNuisanceStart, 1f, room.Wear));
-                float target = (wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore + wS * room.ServiceScore + wM * room.AmenityScore) / total;
+                float target = Blend(wH + wA + wQ, wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore,
+                                     wS, room.ServiceScore, wM, room.AmenityScore);
                 room.DesirabilityTarget = SimMath.Clamp01(target);
                 room.Desirability = SimMath.Clamp01(SimMath.Approach(room.Desirability, room.DesirabilityTarget, balance.DesirabilityTauDays, dtDays));
             }
-            sim.Fields.PaintRoomLayers();
+        }
+
+        /// <summary>
+        /// The weighted mean of the room's own scores, with the service and amenity scores joining only where they raise it.
+        /// So a facility can lift a room it reaches and can never lower it. PROVISIONAL, pending the owner's ruling (Formulas section 19).
+        /// </summary>
+        internal static float Blend(float baseWeight, float baseSum, float wS, float service, float wM, float amenity)
+        {
+            bool countService, countAmenity;
+            return Blend(baseWeight, baseSum, wS, service, wM, amenity, out countService, out countAmenity);
+        }
+
+        /// <summary>As above, also saying which of the two were counted, so the inspector can show it.</summary>
+        internal static float Blend(float baseWeight, float baseSum, float wS, float service, float wM, float amenity, out bool countService, out bool countAmenity)
+        {
+            countService = false; countAmenity = false;
+            float best = baseWeight > 0f ? baseSum / baseWeight : 0f;
+            bool any = baseWeight > 0f;
+            if (wS > 0f) { float v = (baseSum + wS * service) / (baseWeight + wS); if (!any || v > best) { best = v; countService = true; any = true; } }
+            if (wM > 0f)
+            {
+                float v = (baseSum + wM * amenity) / (baseWeight + wM);
+                if (!any || v > best) { best = v; countService = false; countAmenity = true; any = true; }
+            }
+            if (wS > 0f && wM > 0f) { float v = (baseSum + wS * service + wM * amenity) / (baseWeight + wS + wM); if (v > best) { best = v; countService = true; countAmenity = true; } }
+            return best;
         }
 
         private static float AccessOf(TowerSim sim, RoomState room)
@@ -220,11 +262,44 @@ namespace Game.Simulation.Fields
             float best = float.MaxValue;
             for (int e = 0; e < sim.Entrances.Count; e++)
             {
-                RouteEntry route = sim.Routes.Get(room, sim.Entrances[e]);
+                RouteEntry route = sim.FreeFlowRoutes.Get(room, sim.Entrances[e]);
                 if (route.Found && route.Cost < best) best = route.Cost;
             }
             if (best == float.MaxValue) return 0f;
             return 1f - SimMath.Smoothstep(sim.Balance.AccessGoodTicks, sim.Balance.AccessBadTicks, best);
+        }
+    }
+
+    /// <summary>
+    /// What a room's desirability target is made of, for the inspector: each part's score, its share of the weight,
+    /// and whether the service and amenity scores are counted (they join only where they raise the result).
+    /// Worked out from the room's saved scores with the same code the simulation uses.
+    /// </summary>
+    public struct DesirabilityParts
+    {
+        public float HeightWeight, AccessWeight, QuietWeight, ServiceWeight, AmenityWeight;
+        /// <summary>The room is scored for services (a facility of a kind it needs exists) or for amenities (one exists).</summary>
+        public bool HasService, HasAmenity;
+        public bool ServiceCounted, AmenityCounted;
+        /// <summary>Sum of the weights that are counted.</summary>
+        public float TotalWeight;
+        public float Target;
+
+        public static DesirabilityParts Of(RoomState room)
+        {
+            RoomDef def = room.Def;
+            var p = new DesirabilityParts
+            {
+                HeightWeight = def.HeightWeight, AccessWeight = def.AccessWeight, QuietWeight = def.QuietWeight,
+                HasService = room.HasServiceScore && def.ServiceWeight > 0f, HasAmenity = room.HasAmenityScore && def.AmenityWeight > 0f,
+            };
+            p.ServiceWeight = p.HasService ? def.ServiceWeight : 0f;
+            p.AmenityWeight = p.HasAmenity ? def.AmenityWeight : 0f;
+            float own = p.HeightWeight + p.AccessWeight + p.QuietWeight;
+            p.Target = DesirabilitySystem.Blend(own, p.HeightWeight * room.HeightScore + p.AccessWeight * room.AccessScore + p.QuietWeight * room.QuietScore,
+                p.ServiceWeight, room.ServiceScore, p.AmenityWeight, room.AmenityScore, out p.ServiceCounted, out p.AmenityCounted);
+            p.TotalWeight = own + (p.ServiceCounted ? p.ServiceWeight : 0f) + (p.AmenityCounted ? p.AmenityWeight : 0f);
+            return p;
         }
     }
 }

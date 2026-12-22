@@ -22,6 +22,19 @@ namespace Game.Tests
 
         [TestCase(SampleTower.Small)]
         [TestCase(SampleTower.Large)]
+        public void TheTowerBuildsWithTheShippedNumbersIncludingTheHeightGate(SampleTower kind)
+        {
+            // The game loads these from its menu with the real balance, where floors above 15 need a sky lobby.
+            TowerSim sim = SampleTowers.Build(kind, TestBlueprints.Build(), 3);
+            Assert.Greater(sim.Balance.SkyLobbyEveryFloors, 0);
+            Assert.AreEqual(kind == SampleTower.Small ? SampleTowers.SmallTopFloor : SampleTowers.LargeTopFloor, sim.Grid.TopBuiltFloor);
+            foreach (RoomState r in sim.State.Rooms) Assert.IsTrue(r.Reachable, "Room " + r.Id + " on floor " + r.Floor + " is cut off.");
+            TestTower.Run(sim, GameClock.TicksPerDay);
+            Assert.AreEqual(1, sim.CurrentDay);
+        }
+
+        [TestCase(SampleTower.Small)]
+        [TestCase(SampleTower.Large)]
         public void EveryRoomIsInReachAndLetOnTheFirstMorning(SampleTower kind)
         {
             TowerSim sim = Build(kind);

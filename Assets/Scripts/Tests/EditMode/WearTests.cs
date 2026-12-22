@@ -49,8 +49,9 @@ namespace Game.Tests
             home.Wear = 1f;
             Days(sim, 1);
             long worn = settled[settled.Count - 1].Expense;
-            // Other costs are unchanged, so the difference is the room's own upkeep again (factor 1.0).
-            Assert.AreEqual(home.Def.BaseUpkeep, worn - fresh, home.Def.BaseUpkeep * 0.1);
+            // Other costs are unchanged, so the difference is the room's own upkeep times the wear factor.
+            double extra = home.Def.BaseUpkeep * (double)sim.Balance.WearUpkeepFactor;
+            Assert.AreEqual(extra, worn - fresh, extra * 0.1);
         }
 
         [Test]
@@ -96,7 +97,7 @@ namespace Game.Tests
             Assert.IsTrue(SaveCodec.TryLoad(json, sim.Blueprints, out loaded, out header, out error), error);
             Assert.AreEqual(0.37f, loaded.State.Rooms[loaded.State.Rooms.Count - 1].Wear, 1e-6f);
             Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
-            string old = json.Replace("\"SaveFormatVersion\": 8", "\"SaveFormatVersion\": 7").Replace("\"Wear\": 0.37", "\"Gone\": 0");
+            string old = json.Replace("\"SaveFormatVersion\": " + SaveCodec.CurrentFormatVersion, "\"SaveFormatVersion\": 7").Replace("\"Wear\": 0.37", "\"Gone\": 0");
             Assert.IsTrue(SaveCodec.TryLoad(old, sim.Blueprints, out loaded, out header, out error), error);
             Assert.AreEqual(0f, loaded.State.Rooms[loaded.State.Rooms.Count - 1].Wear);
         }

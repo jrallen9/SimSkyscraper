@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using NUnit.Framework;
@@ -110,19 +111,75 @@ namespace Game.Tests
             }
             Assert.Greater(sim.RouteCost(low.Id, lobby.Id), 0f);
             Assert.Greater(sim.RouteCost(high.Id, lobby.Id), 0f);
+            // Counted around each lookup: other systems look routes up on their own ticks.
             int computed = sim.RouteComputations;
             sim.RouteCost(low.Id, lobby.Id);
             Assert.AreEqual(computed, sim.RouteComputations, "A second lookup is served from the cache.");
 
             TestTower.Do(sim, Command.Demolish(19, 0, 10)); // a vacant apartment on the top floor
+            computed = sim.RouteComputations;
             sim.RouteCost(low.Id, lobby.Id);
             Assert.AreEqual(computed, sim.RouteComputations, "An edit on floor 10 must not invalidate a route on floors 0 to 4.");
             sim.RouteCost(high.Id, lobby.Id);
             Assert.AreEqual(computed + 1, sim.RouteComputations, "The route from floor 10 is recomputed.");
 
             TestTower.Do(sim, Command.PlaceFloor(TestTower.GroundWidth, 0, 0, 1, 1));
+            computed = sim.RouteComputations;
             sim.RouteCost(low.Id, lobby.Id);
-            Assert.AreEqual(computed + 2, sim.RouteComputations, "An edit on a floor the route uses does invalidate it.");
+            Assert.AreEqual(computed + 1, sim.RouteComputations, "An edit on a floor the route uses does invalidate it.");
+        }
+
+        [Test]
+        public void ASearchCarriedOnForAnotherDestinationGivesTheRouteAFreshSearchWould()
+        {
+            // The graph keeps the search from a starting cell and carries it on for later destinations.
+            // Every answer must match a search started from nothing: cost, legs, and the floor sets the cache relies on.
+            TowerSim sim = Game.Simulation.Tower.SampleTowers.Build(Game.Simulation.Tower.SampleTower.Large, TestBlueprints.Build(), 3);
+            while (GameClock.Hour(sim.State.Clock.Tick) != 9) sim.Tick(); // rush hour: queues have real waits
+            var rooms = new System.Collections.Generic.List<RoomState>();
+            foreach (RoomState r in sim.State.Rooms) if (r.HasAccess) rooms.Add(r);
+            var sources = new System.Collections.Generic.List<RoomState> { Lobby(sim), rooms[rooms.Count - 1], rooms[rooms.Count / 2], rooms[7] };
+            int floors = sim.Grid.FloorCount;
+            var legsA = new System.Collections.Generic.List<RouteLeg>(); var legsB = new System.Collections.Generic.List<RouteLeg>();
+            bool[] walkA = new bool[floors], landA = new bool[floors], walkB = new bool[floors], landB = new bool[floors];
+            int compared = 0, found = 0;
+            foreach (RoomState from in sources)
+            {
+                // Far ones first, then near, then far again, so later lookups replay and earlier ones extend.
+                for (int pass = 0; pass < 2; pass++)
+                    for (int k = 0; k < rooms.Count; k++)
+                    {
+                        RoomState to = rooms[(k * 37 + pass * 11) % rooms.Count];
+                        float costA, costB; bool waitsA, waitsB;
+                        bool okA = sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor, legsA, out costA, walkA, landA, out waitsA);
+                        sim.Graph.ForgetSearches();
+                        bool okB = sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor, legsB, out costB, walkB, landB, out waitsB);
+                        sim.Graph.ForgetSearches();
+                        // Put the carried-on search back the way a run of lookups would have left it.
+                        if (k % 5 != 0)
+                            sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor, legsB, out costB, walkB, landB, out waitsB);
+                        string where = "From room " + from.Id + " to room " + to.Id;
+                        Assert.AreEqual(okB, okA, where);
+                        Assert.AreEqual(costB, costA, where);
+                        Assert.AreEqual(waitsB, waitsA, where);
+                        Assert.AreEqual(legsB.Count, legsA.Count, where);
+                        for (int i = 0; i < legsA.Count; i++)
+                        {
+                            Assert.AreEqual(legsB[i].Kind, legsA[i].Kind, where);
+                            Assert.AreEqual(legsB[i].TransportId, legsA[i].TransportId, where);
+                            Assert.AreEqual(legsB[i].FromFloor, legsA[i].FromFloor, where);
+                            Assert.AreEqual(legsB[i].ToFloor, legsA[i].ToFloor, where);
+                            Assert.AreEqual(legsB[i].ToColumn, legsA[i].ToColumn, where);
+                            Assert.AreEqual(legsB[i].Ticks, legsA[i].Ticks, where);
+                        }
+                        CollectionAssert.AreEqual(walkB, walkA, where);
+                        CollectionAssert.AreEqual(landB, landA, where);
+                        compared++;
+                        if (okA) found++;
+                    }
+            }
+            Assert.Greater(compared, 2000);
+            Assert.Greater(found, 2000);
         }
     }
 }

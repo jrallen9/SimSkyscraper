@@ -97,6 +97,7 @@ namespace Game.Presentation.UI
             Text(_sampleMenu, "Replace the tower with a ready-made one:").style.fontSize = 11;
             NewButton(_sampleMenu, "Small test tower (6 floors)", () => LoadSample(SampleTower.Small));
             NewButton(_sampleMenu, "Large test tower (35 floors)", () => LoadSample(SampleTower.Large));
+            NewButton(_sampleMenu, "Benchmark tower (61 floors)", () => LoadSample(SampleTower.Benchmark));
             root.Add(_sampleMenu);
 
             BuildBudget(root);

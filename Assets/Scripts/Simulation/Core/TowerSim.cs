@@ -40,6 +40,9 @@ namespace Game.Simulation.Core
 
         internal readonly TransportGraph Graph;
         internal readonly RouteCache Routes;
+        /// <summary>Routes priced without queue waits: how far apart two rooms are. Used by the access score.</summary>
+        internal readonly RouteCache FreeFlowRoutes;
+        internal readonly Game.Simulation.Population.VisitChoiceScratch VisitChoice = new Game.Simulation.Population.VisitChoiceScratch();
         internal readonly Game.Simulation.Fields.FieldSet Fields;
         internal readonly Dictionary<int, RoomState> RoomsById = new Dictionary<int, RoomState>();
         internal readonly Dictionary<int, TransportState> TransportsById = new Dictionary<int, TransportState>();
@@ -50,6 +53,8 @@ namespace Game.Simulation.Core
         internal readonly bool[] FloorTransportDirty;
         internal readonly List<int> DirtyFloors = new List<int>();
         internal bool TransportsDirty;
+        /// <summary>Goes up whenever a room is added to or removed from the tower, so derived data can tell cheaply that nothing changed.</summary>
+        internal int RoomSetVersion;
         internal int ClosingTransports;
 
         /// <summary>A per-cell value layer for overlays (S2-01). Brought up to date with the current layout before it is returned.</summary>
@@ -78,6 +83,7 @@ namespace Game.Simulation.Core
             FloorTransportDirty = new bool[Grid.FloorCount];
             Graph = new TransportGraph(this);
             Routes = new RouteCache(this);
+            FreeFlowRoutes = new RouteCache(this, true);
             Fields = new Game.Simulation.Fields.FieldSet(this);
 
             int daily = GameClock.TicksPerDay - Balance.DailyTickOfDay;
@@ -89,7 +95,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new TransportSystem());
             Scheduler.Add(new RoutingSystem(), Balance.RouteRefreshTicks);
             Scheduler.Add(new VisitSystem());
-            Scheduler.Add(new Game.Simulation.Fields.DesirabilitySystem(), GameClock.TicksPerHour);
+            Scheduler.Add(new Game.Simulation.Fields.DesirabilitySystem());
             Scheduler.Add(new SatisfactionSystem(), Balance.SatisfactionCadenceTicks);
             Scheduler.Add(new OccupancySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new MoveInSystem(), GameClock.TicksPerHour);

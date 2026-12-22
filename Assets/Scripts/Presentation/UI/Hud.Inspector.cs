@@ -1,5 +1,6 @@
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
+using Game.Simulation.Fields;
 
 namespace Game.Presentation.UI
 {
@@ -12,6 +13,7 @@ namespace Game.Presentation.UI
     public sealed partial class Hud
     {
         private static readonly string[] NuisanceNames = { "Noise", "Odour", "Vibration", "Crowd" };
+        private static readonly string[] ServiceNames = { "Security", "Medical", "Maintenance" };
 
         private void DescribeSurroundings(TowerSim sim, RoomState room)
         {
@@ -21,10 +23,33 @@ namespace Game.Presentation.UI
 
             if (hasDesirability)
             {
+                DesirabilityParts parts = DesirabilityParts.Of(room);
                 _text.Append("\nDesirability ").Append(Percent(room.Desirability)).Append("  (heading to ").Append(Percent(room.DesirabilityTarget)).Append(")\n");
-                AppendPart("Height", room.HeightScore, wH, wH + wA + wQ);
-                AppendPart("Access", room.AccessScore, wA, wH + wA + wQ);
-                AppendPart("Quiet", room.QuietScore, wQ, wH + wA + wQ);
+                AppendPart("Height", room.HeightScore, wH, parts.TotalWeight);
+                AppendPart("Access", room.AccessScore, wA, parts.TotalWeight);
+                AppendPart("Quiet", room.QuietScore, wQ, parts.TotalWeight);
+                // A facility only ever helps: its score is counted where it raises the result, and left out where it would lower it.
+                if (parts.HasService) AppendFacilityPart("Services", room.ServiceScore, parts.ServiceWeight, parts.TotalWeight, parts.ServiceCounted);
+                if (parts.HasAmenity) AppendFacilityPart("Amenities", room.AmenityScore, parts.AmenityWeight, parts.TotalWeight, parts.AmenityCounted);
+            }
+
+            // Service cover, kind by kind, for the kinds this tenant needs and the tower has.
+            if (room.HasServiceScore)
+            {
+                for (int k = 0; k < ServiceKinds.Count; k++)
+                {
+                    if (def.ServiceNeed[k] <= 0f || !room.CoverageCounts[k]) continue;
+                    _text.Append("  ").Append(ServiceNames[k]).Append(" cover ").Append(Percent(room.Coverage[k])).Append('\n');
+                }
+            }
+
+            // Wear (Formulas.md 24): what it is, and what it costs.
+            if (room.Wear > 0.0005f)
+            {
+                BalanceDef b = sim.Balance;
+                _text.Append("Wear ").Append(Percent(room.Wear)).Append("  (upkeep +").Append(Percent(b.WearUpkeepFactor * room.Wear)).Append(')');
+                if (room.Wear > b.WearNuisanceStart) _text.Append("  It is lowering the quiet score.");
+                _text.Append('\n');
             }
 
             // Nuisance: how much of each kind reaches the room, and the load that bothers this tenant.
@@ -65,6 +90,13 @@ namespace Game.Presentation.UI
                 if (tier > 1)
                     _text.Append("  Down to tier ").Append(tier - 1).Append(": desirability below ").Append(Percent(balance.TierDown(tier))).Append(" for ").Append(balance.TierDwellDays).Append(" days\n");
             }
+        }
+
+        private void AppendFacilityPart(string name, float score, float weight, float totalWeight, bool counted)
+        {
+            _text.Append("  ").Append(name).Append(' ').Append(Percent(score));
+            if (counted) _text.Append("  (weight ").Append(Percent(weight / totalWeight)).Append(")\n");
+            else _text.Append("  (not counted: it would lower the result)\n");
         }
 
         private void AppendPart(string name, float score, float weight, float totalWeight)

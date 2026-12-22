@@ -411,7 +411,22 @@ namespace Game.Tests
             Assert.Greater(warnings, 0, "Tenants warn before they leave.");
             Assert.Greater(tripWarnings * 2, warnings, "Most warnings name getting around as the cause.");
             Assert.Greater(moveOuts, 0, "Some tenants leave in the end.");
-            Assert.Greater(upperMoveOuts * 2, moveOuts, "Mostly from the upper half of the tower.");
+            // One tower loses only a handful of tenants in 30 days, so where they leave from is counted over several towers.
+            int allMoveOuts = moveOuts, allUpper = upperMoveOuts;
+            foreach (ulong seed in new ulong[] { 9, 10, 11 })
+            {
+                TowerSim other = new TowerSim(TestBlueprints.BuildRich(), SimSettings.Default(seed));
+                TestTower.BuildScripted(other, 19, 2);
+                other.Events.Subscribe<RoomOccupancyChanged>(e =>
+                {
+                    if (e.New != OccupancyState.MovingOut || e.Reason == FactorId.Evicted) return;
+                    allMoveOuts++;
+                    if (other.FindRoom(e.RoomId).Floor >= 10) allUpper++;
+                });
+                TestTower.Run(other, 30 * GameClock.TicksPerDay);
+            }
+            Assert.GreaterOrEqual(allMoveOuts, 6, "Enough move-outs across the towers to judge where they come from.");
+            Assert.Greater(allUpper * 2, allMoveOuts, "Mostly from the upper half of the tower.");
             Assert.LessOrEqual(firstOverflowDay, firstWarningDay, "Crowding comes first.");
             Assert.Less(firstWarningDay, firstMoveOutDay, "The warning comes before the move-out.");
             Assert.GreaterOrEqual(firstMoveOutDay - firstWarningDay, 2, "The player gets days, not hours, to react.");

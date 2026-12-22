@@ -31,15 +31,13 @@ namespace Game.Simulation.Transport
         private bool _anyStairs;
         private bool _limitHit;
 
-        // Search scratch, reused between searches.
-        private float[] _cost = new float[0];
-        private int[] _prev = new int[0];
-        private int[] _stamp = new int[0];
-        private bool[] _closed = new bool[0];
-        private int _search;
-        private float[] _heapCost = new float[64];
-        private int[] _heapNode = new int[64];
-        private int _heapCount;
+        // Searches in progress, one per starting cell and kind of search, kept so that the next
+        // destination from the same start carries on where the last one stopped (see Search).
+        private const int ContextCount = 128;
+        private readonly SearchContext[] _contexts = new SearchContext[ContextCount];
+        private int _states;
+        private int _graphVersion;
+        private long _useClock;
         private readonly List<RouteLeg> _reverse = new List<RouteLeg>();
 
         public readonly HashSet<int> ConnectedRegions = new HashSet<int>();
@@ -63,6 +61,7 @@ namespace Game.Simulation.Transport
             Dictionary<int, int[]> fields = _fields[floor - _grid.MinFloor];
             foreach (var pair in fields) _fieldPool.Push(pair.Value);
             fields.Clear();
+            _graphVersion++; // searches in progress hold distance fields of this floor
         }
 
         /// <summary>Rebuilds the node table from the transports that are open. Cheap: there are few transports.</summary>
@@ -91,14 +90,8 @@ namespace Game.Simulation.Transport
                 for (int f = t.BottomFloor; f <= t.TopFloor; f++)
                     if ((f != 0 || !shut) && t.Serves(f)) _byFloor[f - _grid.MinFloor].Add(index);
             }
-            int states = _nodeCount * _levels;
-            if (_cost.Length < states)
-            {
-                _cost = new float[states];
-                _prev = new int[states];
-                _stamp = new int[states];
-                _closed = new bool[states];
-            }
+            _states = _nodeCount * _levels;
+            _graphVersion++;
         }
 
         /// <summary>
@@ -177,7 +170,8 @@ namespace Game.Simulation.Transport
                 float ratio = (float)n / def.ComfortFloors;
                 return n * def.TicksPerFloor * (1f + ratio * ratio);
             }
-            int wait = t.QueueAt(fromFloor, toFloor > fromFloor ? 1 : -1).RoutingWait;
+            // A free-flow search prices the ride alone: how far apart two places are, whatever the queues are doing.
+            int wait = _freeFlow ? 0 : t.QueueAt(fromFloor, toFloor > fromFloor ? 1 : -1).RoutingWait;
             float expectedStops = 1f + _sim.Balance.ExpectedStopsPerFloor * (n - 1);
             return wait + n / def.FloorsPerTick + def.StopTicks * expectedStops;
         }
@@ -197,6 +191,16 @@ namespace Game.Simulation.Transport
         /// many flights in all; otherwise, so that nobody is stranded in a tower without elevators,
         /// the cheapest route of any kind. A limit of 0 turns the preference off.
         /// </summary>
+        public bool FindFreeFlow(int sc, int sr, int sf, int tc, int tr, int tf, List<RouteLeg> legs, out float cost, bool[] walkFloors, bool[] landFloors)
+        {
+            bool usesWaits;
+            _freeFlow = true;
+            try { return Find(sc, sr, sf, tc, tr, tf, legs, out cost, walkFloors, landFloors, out usesWaits); }
+            finally { _freeFlow = false; }
+        }
+
+        private bool _freeFlow;
+
         public bool Find(int sc, int sr, int sf, int tc, int tr, int tf, List<RouteLeg> legs, out float cost, bool[] walkFloors, bool[] landFloors, out bool usesWaits)
         {
             legs.Clear();
@@ -225,16 +229,22 @@ namespace Game.Simulation.Transport
         /// </summary>
         private bool Search(bool stairsOnly, bool limited, int sc, int sr, int sf, int tc, int tr, int tf, List<RouteLeg> legs, out float cost, bool[] walkFloors, bool[] landFloors, out bool usesWaits)
         {
+            // A search expands states in an order that does not depend on the destination; the destination
+            // only decides where it stops and which landing it picks. So the search from one starting cell is
+            // kept, with the list of states it has expanded so far. A new destination first replays that list,
+            // doing only its own bookkeeping, and carries the search further only if it needs to. The route,
+            // the cost and the floor sets come out exactly as they would from a search run for it alone.
             legs.Clear();
             cost = 0f;
             usesWaits = false;
             _limitHit = false;
             int minFloor = _grid.MinFloor;
-            int levels = _levels, maxFlights = _levels - 1;
+            int levels = _levels;
             float penalty = _sim.Balance.TransferPenalty;
             int columns = _grid.Columns;
             int targetLocal = tr * columns + tc;
-            int[] sourceField = DistanceField(sc, sr, sf);
+            SearchContext ctx = ContextFor(stairsOnly, limited, sc, sr, sf);
+            int[] sourceField = ctx.SourceField;
 
             // Costs inside the search carry one transfer penalty per ride; one is taken off at the end.
             float best = float.PositiveInfinity;
@@ -246,75 +256,52 @@ namespace Game.Simulation.Transport
                 direct = true;
             }
 
-            _search++;
-            _heapCount = 0;
-            List<int> here = _byFloor[sf - minFloor];
-            for (int i = 0; i < here.Count; i++)
+            // The kept search is read through its index: only the landings on the destination's floor can improve
+            // the route, and everything else a destination needs (which floors were touched, whether a queue was
+            // priced) depends only on how far along the list it got. That point is the first entry that costs
+            // at least as much as the best route found by then, exactly where reading entry by entry would stop.
+            int tfIndex = tf - minFloor;
+            int nextLanding = ctx.HeadByFloor[tfIndex];
+            int done = 0; // entries before this have been accounted for
+            int cutoff;
+            while (true)
             {
-                TransportState t = _transports[here[i]];
-                if (stairsOnly && t.Def.Kind != TransportKind.Stairs) continue;
-                int d = sourceField[t.Row * columns + t.Column];
-                if (d >= 0) Relax(BoardNode(here[i], sf) * levels, WalkCost(d) + penalty, -1);
-            }
-
-            while (_heapCount > 0)
-            {
-                float nodeCost = _heapCost[0];
-                int state = _heapNode[0];
-                HeapPop();
-                if (_closed[state]) continue;
-                if (nodeCost >= best) break;
-                _closed[state] = true;
-                int node = state / levels, flights = state % levels;
-                int ti, floor; bool landing;
-                Describe(node, out ti, out floor, out landing);
-                TransportState t = _transports[ti];
-                if (!landing)
+                int count = ctx.Log.Count;
+                int cut = ctx.FirstAtLeast(best, done, count);
+                if (nextLanding >= 0 && nextLanding < cut)
                 {
-                    bool stairs = t.Def.Kind == TransportKind.Stairs;
-                    if (!stairs) usesWaits = true;
-                    for (int f = t.BottomFloor; f <= t.TopFloor; f++)
-                    {
-                        if (f == floor || (f == 0 && _groundShut[ti]) || !t.Serves(f)) continue;
-                        int after = flights;
-                        if (stairs && limited)
-                        {
-                            after += Math.Abs(f - floor);
-                            if (after > maxFlights) { _limitHit = true; continue; }
-                        }
-                        Relax(LandNode(ti, f) * levels + after, nodeCost + RideCost(t, floor, f), state);
-                    }
+                    Expansion e = ctx.Log[nextLanding];
+                    done = nextLanding + 1;
+                    nextLanding = ctx.NextOnFloor[nextLanding];
+                    TransportState landed = _transports[e.Transport];
+                    int[] field = DistanceField(landed.Column, landed.Row, e.Floor);
+                    if (field[targetLocal] < 0) continue;
+                    float total = e.Cost + WalkCost(field[targetLocal]);
+                    if (total < best) { best = total; bestLand = e.State; direct = false; }
+                    continue;
                 }
-                else
+                if (cut < count) { cutoff = cut; break; }
+                // The list is used up and still cheaper than the best route: carry the search on by one state.
+                while (ctx.HeapCount > 0 && ctx.Closed[ctx.HeapNode[0]]) ctx.HeapPop();
+                if (ctx.HeapCount == 0 || ctx.HeapCost[0] >= best) { cutoff = count; break; }
+                Expand(ctx);
+                done = count;
+                if (nextLanding < 0 && ctx.TailByFloor[tfIndex] == count) nextLanding = count;
+            }
+            if (ctx.FirstBoard < cutoff) usesWaits = true;
+            if (ctx.FirstLimit < cutoff) _limitHit = true;
+            if (walkFloors != null)
+            {
+                int[] firstLand = ctx.FirstLand, firstWalk = ctx.FirstWalk;
+                for (int f = 0; f < firstLand.Length; f++)
                 {
-                    List<int> others = _byFloor[floor - minFloor];
-                    if (walkFloors != null)
-                    {
-                        landFloors[floor - minFloor] = true;
-                        // With no other transport here and the target elsewhere, this landing has no walking edge to use.
-                        if (others.Count > 1 || floor == tf) walkFloors[floor - minFloor] = true;
-                    }
-                    int[] field = DistanceField(t.Column, t.Row, floor);
-                    if (floor == tf && field[targetLocal] >= 0)
-                    {
-                        float total = nodeCost + WalkCost(field[targetLocal]);
-                        if (total < best) { best = total; bestLand = state; direct = false; }
-                    }
-                    bool fromStairs = t.Def.Kind == TransportKind.Stairs;
-                    for (int i = 0; i < others.Count; i++)
-                    {
-                        if (others[i] == ti) continue;
-                        TransportState o = _transports[others[i]];
-                        bool toStairs = o.Def.Kind == TransportKind.Stairs;
-                        if (stairsOnly && !toStairs) continue;
-                        int d = field[o.Row * columns + o.Column];
-                        if (d < 0) continue;
-                        // Flights that meet on one landing are a stairwell: carrying on up is not a change of transport.
-                        float change = fromStairs && toStairs && d == 0 ? 0f : penalty;
-                        Relax(BoardNode(others[i], floor) * levels + flights, nodeCost + WalkCost(d) + change, state);
-                    }
+                    if (firstLand[f] >= cutoff) continue;
+                    landFloors[f] = true;
+                    // With no other transport here and the target elsewhere, this landing has no walking edge to use.
+                    if (firstWalk[f] < cutoff || f == tfIndex) walkFloors[f] = true;
                 }
             }
+            int[] prev = ctx.Prev;
 
             if (float.IsPositiveInfinity(best)) return false;
             cost = best - penalty;
@@ -339,7 +326,7 @@ namespace Game.Simulation.Transport
                 int ti, floor; bool landing;
                 Describe(at / levels, out ti, out floor, out landing);
                 TransportState t = _transports[ti];
-                int from = _prev[at];
+                int from = prev[at];
                 if (landing)
                 {
                     int fti, fromFloor; bool unused;
@@ -365,18 +352,239 @@ namespace Game.Simulation.Transport
             return true;
         }
 
-        private void Relax(int node, float cost, int prev)
+        /// <summary>Drops every search in progress, so the next lookup starts from nothing. For tests that compare the two.</summary>
+        internal void ForgetSearches() { _graphVersion++; }
+
+        /// <summary>Takes the cheapest open state of a search, closes it, prices its edges, and records it.</summary>
+        private Expansion Expand(SearchContext ctx)
         {
-            if (_stamp[node] != _search)
+            float nodeCost = ctx.HeapCost[0];
+            int state = ctx.HeapNode[0];
+            ctx.HeapPop();
+            ctx.Closed[state] = true;
+            int levels = _levels, maxFlights = _levels - 1;
+            float penalty = _sim.Balance.TransferPenalty;
+            int columns = _grid.Columns;
+            int node = state / levels, flights = state % levels;
+            int ti, floor; bool landing;
+            Describe(node, out ti, out floor, out landing);
+            TransportState t = _transports[ti];
+            var e = new Expansion { State = state, Cost = nodeCost, Transport = ti, Floor = floor };
+            if (!landing)
             {
-                _stamp[node] = _search;
-                _closed[node] = false;
-                _cost[node] = float.PositiveInfinity;
+                bool stairs = t.Def.Kind == TransportKind.Stairs;
+                if (!stairs)
+                {
+                    e.Flags |= Expansion.ElevatorBoard;
+                    if (!ctx.FreeFlow)
+                        ctx.Waits.Add(new WaitRead { Transport = t, Floor = floor, Up = t.QueueAt(floor, 1).RoutingWait, Down = t.QueueAt(floor, -1).RoutingWait });
+                }
+                bool wasFreeFlow = _freeFlow;
+                _freeFlow = ctx.FreeFlow;
+                for (int f = t.BottomFloor; f <= t.TopFloor; f++)
+                {
+                    if (f == floor || (f == 0 && _groundShut[ti]) || !t.Serves(f)) continue;
+                    int after = flights;
+                    if (stairs && ctx.Limited)
+                    {
+                        after += Math.Abs(f - floor);
+                        if (after > maxFlights) { e.Flags |= Expansion.LimitHit; continue; }
+                    }
+                    ctx.Relax(LandNode(ti, f) * levels + after, nodeCost + RideCost(t, floor, f), state);
+                }
+                _freeFlow = wasFreeFlow;
             }
-            if (_closed[node] || cost >= _cost[node]) return;
-            _cost[node] = cost;
-            _prev[node] = prev;
-            HeapPush(cost, node);
+            else
+            {
+                e.Flags |= Expansion.Landing;
+                List<int> others = _byFloor[floor - _grid.MinFloor];
+                if (others.Count > 1) e.Flags |= Expansion.OthersHere;
+                int[] field = DistanceField(t.Column, t.Row, floor);
+                bool fromStairs = t.Def.Kind == TransportKind.Stairs;
+                for (int i = 0; i < others.Count; i++)
+                {
+                    if (others[i] == ti) continue;
+                    TransportState o = _transports[others[i]];
+                    bool toStairs = o.Def.Kind == TransportKind.Stairs;
+                    if (ctx.StairsOnly && !toStairs) continue;
+                    int d = field[o.Row * columns + o.Column];
+                    if (d < 0) continue;
+                    // Flights that meet on one landing are a stairwell: carrying on up is not a change of transport.
+                    float change = fromStairs && toStairs && d == 0 ? 0f : penalty;
+                    ctx.Relax(BoardNode(others[i], floor) * levels + flights, nodeCost + WalkCost(d) + change, state);
+                }
+            }
+            ctx.Append(e, floor - _grid.MinFloor);
+            return e;
+        }
+
+        /// <summary>
+        /// The search in progress from this starting cell, or a fresh one. One is reused only while nothing it
+        /// has read has changed: the layout (any rebuild drops them all) and the queue waits it priced.
+        /// </summary>
+        private SearchContext ContextFor(bool stairsOnly, bool limited, int sc, int sr, int sf)
+        {
+            int waitVersion = _sim.Routes != null ? _sim.Routes.WaitVersion : 0;
+            SearchContext free = null;
+            for (int i = 0; i < ContextCount; i++)
+            {
+                SearchContext c = _contexts[i];
+                if (c == null) c = _contexts[i] = new SearchContext();
+                bool live = c.InUse && c.GraphVersion == _graphVersion;
+                if (live && c.Column == sc && c.Row == sr && c.Floor == sf &&
+                    c.StairsOnly == stairsOnly && c.Limited == limited && c.FreeFlow == _freeFlow)
+                {
+                    bool holds = true;
+                    if (c.WaitVersion != waitVersion)
+                        for (int w = 0; w < c.Waits.Count; w++)
+                            if (!c.Waits[w].StillHolds()) { holds = false; break; }
+                    if (holds)
+                    {
+                        c.WaitVersion = waitVersion;
+                        c.LastUsed = ++_useClock;
+                        return c;
+                    }
+                    free = c; // a wait it priced has moved: start it again in the same slot
+                    break;
+                }
+                // Otherwise remember the best slot to take over: a dead one, else the one used longest ago.
+                if (!live) c.LastUsed = 0;
+                if (free == null || c.LastUsed < free.LastUsed) free = c;
+            }
+
+            free.Begin(_states, _grid.FloorCount, _graphVersion, waitVersion, sc, sr, sf, stairsOnly, limited, _freeFlow);
+            free.LastUsed = ++_useClock;
+            free.SourceField = DistanceField(sc, sr, sf);
+            float penalty = _sim.Balance.TransferPenalty;
+            int columns = _grid.Columns;
+            List<int> here = _byFloor[sf - _grid.MinFloor];
+            for (int i = 0; i < here.Count; i++)
+            {
+                TransportState t = _transports[here[i]];
+                if (stairsOnly && t.Def.Kind != TransportKind.Stairs) continue;
+                int d = free.SourceField[t.Row * columns + t.Column];
+                if (d >= 0) free.Relax(BoardNode(here[i], sf) * _levels, WalkCost(d) + penalty, -1);
+            }
+            return free;
+        }
+    }
+
+    /// <summary>One state a route search expanded, with what a destination needs to know about it.</summary>
+    internal struct Expansion
+    {
+        public const int Landing = 1, ElevatorBoard = 2, LimitHit = 4, OthersHere = 8;
+        public int State;
+        public float Cost;
+        public int Transport;
+        public int Floor;
+        public int Flags;
+    }
+
+    /// <summary>An elevator boarding point a route search priced, with the queue waits it saw there.</summary>
+    internal struct WaitRead
+    {
+        public TransportState Transport;
+        public int Floor;
+        public int Up;
+        public int Down;
+
+        public bool StillHolds()
+        {
+            TransportState t = Transport;
+            if (Floor < t.BottomFloor || Floor > t.TopFloor) return false;
+            int index = (Floor - t.BottomFloor) * 2;
+            if (index + 1 >= t.Queues.Count) return false;
+            return t.Queues[index].RoutingWait == Down && t.Queues[index + 1].RoutingWait == Up;
+        }
+    }
+
+    /// <summary>A route search from one starting cell, kept so later destinations can carry it on.</summary>
+    internal sealed class SearchContext
+    {
+        public bool InUse;
+        public int GraphVersion, WaitVersion;
+        public int Column, Row, Floor;
+        public bool StairsOnly, Limited, FreeFlow;
+        public long LastUsed;
+        public int[] SourceField;
+        public float[] Cost = new float[0];
+        public int[] Prev = new int[0];
+        public bool[] Closed = new bool[0];
+        public float[] HeapCost = new float[64];
+        public int[] HeapNode = new int[64];
+        public int HeapCount;
+        public readonly List<Expansion> Log = new List<Expansion>();
+        public readonly List<WaitRead> Waits = new List<WaitRead>();
+        // An index over the log, so a destination does not have to read it entry by entry.
+        /// <summary>For a landing in the log, the next landing on the same floor, or -1. Same length as the log.</summary>
+        public readonly List<int> NextOnFloor = new List<int>();
+        /// <summary>By floor: the first and the latest landing in the log, or -1.</summary>
+        public int[] HeadByFloor = new int[0], TailByFloor = new int[0];
+        /// <summary>By floor: where the first landing is, and the first landing that has another transport to walk to. int.MaxValue if none.</summary>
+        public int[] FirstLand = new int[0], FirstWalk = new int[0];
+        /// <summary>Where the first elevator boarding is, and the first state stopped by the flight limit.</summary>
+        public int FirstBoard, FirstLimit;
+
+        public void Append(Expansion e, int floorIndex)
+        {
+            int at = Log.Count;
+            Log.Add(e);
+            NextOnFloor.Add(-1);
+            if ((e.Flags & Expansion.ElevatorBoard) != 0 && FirstBoard == int.MaxValue) FirstBoard = at;
+            if ((e.Flags & Expansion.LimitHit) != 0 && FirstLimit == int.MaxValue) FirstLimit = at;
+            if ((e.Flags & Expansion.Landing) == 0) return;
+            if (HeadByFloor[floorIndex] < 0) { HeadByFloor[floorIndex] = at; FirstLand[floorIndex] = at; }
+            else NextOnFloor[TailByFloor[floorIndex]] = at;
+            TailByFloor[floorIndex] = at;
+            if ((e.Flags & Expansion.OthersHere) != 0 && FirstWalk[floorIndex] == int.MaxValue) FirstWalk[floorIndex] = at;
+        }
+
+        /// <summary>The first log entry in [from, to) that costs at least this much, or to. Costs never fall along the log.</summary>
+        public int FirstAtLeast(float cost, int from, int to)
+        {
+            int lo = from, hi = to;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) >> 1;
+                if (Log[mid].Cost >= cost) hi = mid; else lo = mid + 1;
+            }
+            return lo;
+        }
+
+        public void Begin(int states, int floors, int graphVersion, int waitVersion, int column, int row, int floor, bool stairsOnly, bool limited, bool freeFlow)
+        {
+            if (Cost.Length < states)
+            {
+                Cost = new float[states];
+                Prev = new int[states];
+                Closed = new bool[states];
+            }
+            for (int i = 0; i < states; i++) Cost[i] = float.PositiveInfinity;
+            Array.Clear(Closed, 0, states);
+            HeapCount = 0;
+            Log.Clear();
+            Waits.Clear();
+            NextOnFloor.Clear();
+            if (HeadByFloor.Length != floors)
+            {
+                HeadByFloor = new int[floors]; TailByFloor = new int[floors];
+                FirstLand = new int[floors]; FirstWalk = new int[floors];
+            }
+            for (int i = 0; i < floors; i++) { HeadByFloor[i] = -1; TailByFloor[i] = -1; FirstLand[i] = int.MaxValue; FirstWalk[i] = int.MaxValue; }
+            FirstBoard = int.MaxValue; FirstLimit = int.MaxValue;
+            InUse = true;
+            GraphVersion = graphVersion;
+            WaitVersion = waitVersion;
+            Column = column; Row = row; Floor = floor;
+            StairsOnly = stairsOnly; Limited = limited; FreeFlow = freeFlow;
+        }
+
+        public void Relax(int state, float cost, int prev)
+        {
+            if (Closed[state] || cost >= Cost[state]) return;
+            Cost[state] = cost;
+            Prev[state] = prev;
+            HeapPush(cost, state);
         }
 
         private static bool Less(float costA, int nodeA, float costB, int nodeB)
@@ -386,43 +594,43 @@ namespace Game.Simulation.Transport
 
         private void HeapPush(float cost, int node)
         {
-            if (_heapCount == _heapCost.Length)
+            if (HeapCount == HeapCost.Length)
             {
-                Array.Resize(ref _heapCost, _heapCount * 2);
-                Array.Resize(ref _heapNode, _heapCount * 2);
+                Array.Resize(ref HeapCost, HeapCount * 2);
+                Array.Resize(ref HeapNode, HeapCount * 2);
             }
-            int i = _heapCount++;
+            int i = HeapCount++;
             while (i > 0)
             {
                 int parent = (i - 1) / 2;
-                if (!Less(cost, node, _heapCost[parent], _heapNode[parent])) break;
-                _heapCost[i] = _heapCost[parent];
-                _heapNode[i] = _heapNode[parent];
+                if (!Less(cost, node, HeapCost[parent], HeapNode[parent])) break;
+                HeapCost[i] = HeapCost[parent];
+                HeapNode[i] = HeapNode[parent];
                 i = parent;
             }
-            _heapCost[i] = cost;
-            _heapNode[i] = node;
+            HeapCost[i] = cost;
+            HeapNode[i] = node;
         }
 
-        private void HeapPop()
+        public void HeapPop()
         {
-            _heapCount--;
-            if (_heapCount == 0) return;
-            float cost = _heapCost[_heapCount];
-            int node = _heapNode[_heapCount];
+            HeapCount--;
+            if (HeapCount == 0) return;
+            float cost = HeapCost[HeapCount];
+            int node = HeapNode[HeapCount];
             int i = 0;
             while (true)
             {
                 int child = i * 2 + 1;
-                if (child >= _heapCount) break;
-                if (child + 1 < _heapCount && Less(_heapCost[child + 1], _heapNode[child + 1], _heapCost[child], _heapNode[child])) child++;
-                if (!Less(_heapCost[child], _heapNode[child], cost, node)) break;
-                _heapCost[i] = _heapCost[child];
-                _heapNode[i] = _heapNode[child];
+                if (child >= HeapCount) break;
+                if (child + 1 < HeapCount && Less(HeapCost[child + 1], HeapNode[child + 1], HeapCost[child], HeapNode[child])) child++;
+                if (!Less(HeapCost[child], HeapNode[child], cost, node)) break;
+                HeapCost[i] = HeapCost[child];
+                HeapNode[i] = HeapNode[child];
                 i = child;
             }
-            _heapCost[i] = cost;
-            _heapNode[i] = node;
+            HeapCost[i] = cost;
+            HeapNode[i] = node;
         }
     }
 
@@ -455,7 +663,10 @@ namespace Game.Simulation.Transport
         /// <summary>Bumped whenever any elevator's routing wait snapshot changes.</summary>
         public int WaitVersion;
 
-        public RouteCache(TowerSim sim) { _sim = sim; }
+        private readonly bool _freeFlow;
+
+        /// <summary>freeFlow: routes priced without queue waits. They change only when the tower is rebuilt, never with traffic.</summary>
+        public RouteCache(TowerSim sim, bool freeFlow = false) { _sim = sim; _freeFlow = freeFlow; }
 
         public RouteEntry Get(RoomState from, RoomState to)
         {
@@ -483,8 +694,15 @@ namespace Game.Simulation.Transport
                 entry.UsesWaits = false;
                 return entry;
             }
-            entry.Found = _sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
-                entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors, out entry.UsesWaits);
+            if (_freeFlow)
+            {
+                entry.Found = _sim.Graph.FindFreeFlow(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
+                    entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors);
+                entry.UsesWaits = false;
+            }
+            else
+                entry.Found = _sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
+                    entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors, out entry.UsesWaits);
             entry.WalkFloors[to.Floor - _sim.Grid.MinFloor] = true;
             return entry;
         }

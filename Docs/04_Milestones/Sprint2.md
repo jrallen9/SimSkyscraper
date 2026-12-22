@@ -1,6 +1,6 @@
 # Sprint 2 (Milestone 2, Living Tower), proposed order
 
-Status: S2-01 to S2-03 built on the simulation side (19 December 2026, Formulas section 19), S2-04 built (Formulas section 20), S2-05 built in the simulation (section 21), S2-06 built (section 22), S2-07 built (section 23), S2-08 wear built (section 24); ledger charts still to do; overlay drawing and the inspector panel still need a Unity check. The rest is a proposal. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status: S2-01 to S2-03 built on the simulation side (19 December 2026, Formulas section 19), S2-04 built (Formulas section 20), S2-05 built in the simulation (section 21), S2-06 built (section 22), S2-07 built (section 23), S2-08 wear built (section 24); ledger charts still to do; S2-09 CSV tables, validator and generated EntityCatalog built (no baked Blueprints.json, no in-editor import menu yet); S2-10 migration chain built with a reference save per format (2, 3, 4, 6, 7, 8) in `Assets/Scripts/Tests/ReferenceSaves`; first tuning pass on tiers and wear (22 December 2026, Formulas sections 20 and 24); S2-12 benchmark tower, per-system timer and first measurements built (see the end of this file), TestingGuide and EdgeCases written; no debug console yet (it needs the editor); overlay drawing and the inspector panel still need a Unity check. The rest is a proposal. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate track and is not part of this sprint.
 
@@ -31,3 +31,76 @@ Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate 
 ## Suggested first slice
 
 S2-01 to S2-03: the overlay framework, one noisy room, and desirability visible in the inspector. It is the smallest step the owner can see and judge in a playtest, and it does not touch the elevator code.
+
+## S2-12: first measurements against the OD-08 budgets (22 December 2026)
+
+OD-08 proposes, for a tower of about 5,000 rooms and 20,000 people on the minimum-spec machine: a mean simulation tick under 4 ms, no tick over 16 ms, nothing allocated per tick. These are the first measurements. They were taken headless on .NET 8 (Release) on a 2.3 GHz cloud server core, not in the Unity player and not on a minimum-spec machine, so they show the shape of the problem, not a pass or fail.
+
+How to repeat: `dotnet test Tools/Headless/Game.Tests -c Release --filter "FullyQualifiedName~MeasureTheBenchmarkTower" --logger "console;verbosity=detailed"`, or run `BenchmarkTests.MeasureTheBenchmarkTower` by name in the Unity Test Runner. In the game the tower is under Test towers, "Benchmark tower (61 floors)". `sim.Scheduler.Profiling = true` turns the per-system timer on.
+
+| Tower | Rooms let | People | Mean tick | Worst tick | Ticks over 16 ms, per day of 1,440 |
+|---|---|---|---|---|---|
+| Large test tower (35 floors), at the start of the day's work | 362 | 2,364 | 0.75 ms | 43 ms | 17 |
+| Large test tower, after the three changes below | 362 | 2,364 | 0.5 ms | 13 ms | 0 |
+| Benchmark tower (61 floors, full plot width), at the start | 1,579 | 9,933 | 21 ms | 740 ms | 340 to 410 |
+| Benchmark tower, after the three changes below | 1,579 | 9,933 | 12 ms | 270 ms | 330 to 420 |
+
+The benchmark tower is about a third of the OD-08 room count and half its people, and after the changes it is still three times over the mean budget, with long single ticks at rush hours. Where two days of it went at the start, and go now:
+
+| System | At the start | Now | What it is doing |
+|---|---|---|---|
+| Trip generation | about 50 percent (30 s) | about 64 percent (23 s) | Looking up a route from each room to each food counter when choosing where to eat, and to the lobby for every commute |
+| Desirability | about 35 percent (21 s) | about 2 percent (0.6 s) | The access score: one route from each room to the lobby |
+| Transport (cars and queues) | about 15 percent (9 s) | about 32 percent (11 s) | Moving 30 cars and their queues |
+| Everything else | under 2 percent | under 3 percent | |
+
+**Cause.** Routes are found one room pair at a time and kept in a cache, but the whole cache of elevator routes is thrown away whenever any elevator queue's rounded waiting time changes, which with six busy shafts is nearly every refresh (15 ticks). So most lookups are a fresh search, and the number of pairs grows with rooms times shops: 1,000 to 3,000 searches an hour through the day and 5,000 to 13,000 an hour at lunch. The cost per search also grows with the tower (about 0.04 ms in the large tower, 0.27 ms in the benchmark).
+
+**Done in this slice, three changes.**
+
+1. The desirability update used to step every room on the same tick each hour: a 40 ms hitch every game hour in the large tower and 700 ms in the benchmark. Rooms now take their step on the tick of the hour matching their id, so the work is spread over 60 ticks.
+2. The access score now prices distance without queue waits (Formulas section 19), so its routes are found once and kept until the tower is rebuilt. That removed desirability's third of the time.
+3. Choosing where to eat tries the nearest counters first and skips the route search for a counter that could not win even in its best case (a route cannot cost less than walking the columns between the doors plus riding the floors between them on the fastest transport). The choice is identical to searching every counter: state hashes are equal on six towers, and a test compares it with the plain rule for every room of the large tower. It removed about 37 percent of all route searches in the large and benchmark towers.
+
+**Tried and dropped.** Keeping a cached route for as long as the particular queue waits its search read are unchanged, instead of dropping everything on any change. It gave the same simulation to the last bit (state hashes equal on six towers) but saved only 3 to 5 percent of the searches, because a search reads dozens of queues and one of them has nearly always moved.
+
+**Routing: one search per starting cell.** `TransportGraph` now keeps the search it ran from a starting cell, with the ordered list of states it closed. A later lookup from the same cell replays that list up to its own cut-off and carries the search on only if it has to. A kept search is dropped when the graph changes, and when a queue wait it actually read has changed. The answers are the same as a fresh search: `RoutingTests.ASearchCarriedOnForAnotherDestinationGivesTheRouteAFreshSearchWould` compares more than 2,000 pairs at rush hour, and the state hashes of six towers are unchanged.
+
+| Tower | Mean tick before | Mean tick after | Worst tick before | Worst tick after | Ticks over 16 ms in two days |
+|---|---|---|---|---|---|
+| Large (35 floors) | 0.5 ms | 0.2 to 0.3 ms | 13 ms | 1.5 to 10 ms | 0 |
+| Benchmark (61 floors) | 12 ms | 1.0 to 1.2 ms | 270 ms | 9 to 11 ms | 0 |
+
+Against the OD-08 proposal (4 ms mean, 16 ms worst) the benchmark tower now meets the mean. The worst tick is on the first day, while the route cache is still filling; on later days the worst seen is 10 to 12 ms. About 180 ticks a day still take over 4 ms, nearly all in the morning, lunch and evening rushes.
+
+**Satisfaction: a check inside the loop.** The hourly satisfaction pass asked the nuisance fields whether the layout had changed once per room, and each check walked every room, so the pass cost 11 ms on the benchmark tower every hour. The check now runs once, and returns at once unless a room was added or removed (`TowerSim.RoomSetVersion`). Satisfaction went from 549 ms to 3 ms over two days. Same state hashes, including a tower edited mid-run.
+
+**Memory in a running tower (measured, not changed).** An idle tower allocates nothing, as before. A busy one does:
+
+| Tower | Allocated per game day, after the first days | Per tick |
+|---|---|---|
+| Small | about 0.3 MB | about 200 bytes |
+| Large | 2 to 3.5 MB | 1.5 to 2.5 KB |
+| Benchmark | 3.5 to 7 MB | 2.5 to 5 KB |
+
+Nearly all of it is the trip generator creating a new batch object, with its own list of legs, for every group that sets out; the rest is new route cache entries, which taper off over the first week. At 1x a game day is 12 minutes, so this is small, and at 32x it is about 5 MB every 20 seconds on the benchmark tower. It could be removed by reusing batch objects, which was not done: a reused object that keeps one stale field would break determinism, and the cost today does not justify the risk. Worth revisiting if the Unity profiler shows collection pauses.
+
+**Not done.** Letting a wait move by more than a tick before routes are repriced. It changes how quickly people react to queues, so it needs the owner's go-ahead, and after the change above it may not be needed.
+
+**A tower at the full plot height (measured once, not kept as a sample tower).** The benchmark layout carried up to 130 floors: 3,364 rented rooms, 21,192 occupants, 15 elevator shafts of 5 cars in five 30-floor stages, one stairwell. Everything is reachable, but with four changes of elevator to the top it is badly under-served (mean satisfaction 0.38 after three days), so it is a hard case for routing rather than a healthy tower.
+
+| Day | Mean tick | Worst tick | Ticks over 4 ms | Ticks over 16 ms |
+|---|---|---|---|---|
+| Work day | 6.5 ms | 67 ms | 562 | 158 |
+| Work day | 4.9 ms | 48 ms | 470 | 138 |
+| Rest day | 1.2 ms | 19 ms | 137 | 5 |
+
+So at full height the OD-08 proposal (4 ms mean, 16 ms worst) is not met on work days. These timings are from a shared machine and vary by a third from run to run; the counts below do not.
+
+Where the time goes, counted on one work day: 57,700 route searches, from about 5,000 different starting rooms per wait update, so most searches do reuse a kept one. The cost is in two places. A kept search has to be started again whenever a queue wait it read has moved, which happened 8,800 times that day at about 1,300 states each (11 million states expanded). And each destination read the kept list entry by entry, 196 million entries in the day. (An earlier version of this note blamed the evening rush, every room heading for the lobby. A count showed that was wrong: there are eight times more distinct destinations than starting rooms.)
+
+**Done for the second cost: an index over the kept search.** A destination now looks only at the landings on its own floor and finds where it would have stopped reading by a binary search; the floors touched and whether a queue was priced are read from first-seen positions. The kept searches were also raised from 16 to 128, which stops the transport system's replanning from pushing out the trip generator's. Both give the same simulation to the last bit (same six state hashes, and the 130-floor tower's). On the benchmark tower the mean tick went from 1.5 ms to 1.0 to 1.2 ms, the worst from 12 to 19 ms down to 9 to 11 ms, and ticks over 4 ms from about 180 a day to about 80. On the 130-floor tower the transport system's time roughly halved; the total is within the run-to-run noise of this machine and should be measured again on a quiet one.
+
+**Not done for the first cost.** Starting a search again after a wait moves is what keeps a cached route equal to a fresh one. Doing less of it means either carrying a search on past a changed wait, or repricing waits less often. Both change results, so they need the owner's go-ahead.
+
+Not measured: the Unity player and drawing cost.

@@ -210,5 +210,29 @@ namespace Game.Tests
             // Desirability is also current on a brand-new tower.
             Assert.IsTrue(sim.GetLayer(FieldLayerId.Desirability).IsValid(3, 0));
         }
+
+        [Test]
+        public void TheAccessScoreMeasuresDistanceAndIgnoresQueues()
+        {
+            TowerSim sim = Game.Simulation.Tower.SampleTowers.Build(Game.Simulation.Tower.SampleTower.Small, TestBlueprints.Build(), 7);
+            TestTower.Run(sim, GameClock.TicksPerHour);
+            RoomState top = null, lobby = null;
+            foreach (RoomState r in sim.State.Rooms)
+            {
+                if (r.Def.Category == RoomCategory.Entrance) lobby = r;
+                if (r.Floor == Game.Simulation.Tower.SampleTowers.SmallTopFloor && top == null) top = r;
+            }
+            float access = top.AccessScore;
+            float cost = sim.RouteCost(top.Id, lobby.Id);
+            Assert.Greater(access, 0f);
+
+            // A long queue at every elevator landing: routes get dearer, the room is no further away.
+            foreach (TransportState t in sim.State.Transports)
+                foreach (QueueState q in t.Queues) { q.WaitEma = 60f; q.RoutingWait = 60; }
+            sim.Routes.WaitVersion++;
+            Assert.Greater(sim.RouteCost(top.Id, lobby.Id), cost + 5f, "People do price the queue when they travel.");
+            TestTower.Run(sim, GameClock.TicksPerHour);
+            Assert.AreEqual(access, top.AccessScore);
+        }
     }
 }

@@ -122,7 +122,7 @@ namespace Game.Tests
             TestTower.Run(sim, 1); // saved mid-journey
             TowerSim loaded; SaveHeader header; string error;
             Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(sim, "0.1.0", "t", "t"), sim.Blueprints, out loaded, out header, out error), error);
-            Assert.AreEqual(8, header.SaveFormatVersion);
+            Assert.AreEqual(SaveCodec.CurrentFormatVersion, header.SaveFormatVersion);
             CarState car = loaded.State.Transports[loaded.State.Transports.Count - 1].Cars[1];
             Assert.IsTrue(car.Scheduled && car.HasWaitingFloor);
             Assert.AreEqual(4, car.WaitingFloor);

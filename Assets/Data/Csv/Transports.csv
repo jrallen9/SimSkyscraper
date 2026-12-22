@@ -1,0 +1,3 @@
+Id,DisplayNameKey,Kind,Width,MaxFloorsSpanned,MinFloorsSpanned,MaxCars,CarCapacity,FloorsPerTick,StopTicks,FlowPerTick,TicksPerFloor,ComfortFloors,BuildCostBase,BuildCostPerFloor,BuildCostPerCar,UpkeepBase,UpkeepPerFloor,UpkeepPerCar
+transport.stairs,transport.stairs.name,Stairs,1,1,1,0,0,0,0,6,2,2,300000,100000,0,2000,500,0
+transport.elevator_standard,transport.elevator_standard.name,Elevator,1,30,0,5,20,2,0.5,0,0,1,2000000,300000,1000000,20000,2000,10000
