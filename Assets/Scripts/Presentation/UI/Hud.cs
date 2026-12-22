@@ -61,6 +61,8 @@ namespace Game.Presentation.UI
             _balance = Text(top, "Balance");
             _clock = Text(top, "Day");
             _demand = Text(top, "");
+            _demand.tooltip = "Click to see why demand is what it is";
+            _demand.RegisterCallback<ClickEvent>(e => ToggleDemand());
             for (int i = 0; i < _speeds.Length; i++)
             {
                 int speed = _speeds[i];
@@ -101,6 +103,7 @@ namespace Game.Presentation.UI
             root.Add(_sampleMenu);
 
             BuildBudget(root);
+            BuildDemandPanel(root);
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;
@@ -273,6 +276,7 @@ namespace Game.Presentation.UI
             if (keys != null)
             {
                 if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
+                if (keys.escapeKey.wasPressedThisFrame && DemandPanelOpen) ToggleDemand();
                 if (keys.escapeKey.wasPressedThisFrame) EscapeClosesSchedule();
                 if (keys.spaceKey.wasPressedThisFrame) Runner.SetSpeed(Runner.Speed == 0 ? 1 : 0);
                 if (keys.digit1Key.wasPressedThisFrame) Runner.SetSpeed(1);
@@ -332,6 +336,7 @@ namespace Game.Presentation.UI
             TowerSim sim = Runner.Sim;
             if (sim == null || _balance == null) return;
             if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
+            if (DemandPanelOpen) RefreshDemand(sim);
             long tick = sim.State.Clock.Tick;
             _balance.text = "Balance " + sim.State.Economy.Balance.ToString("N0");
             _clock.text = "Day " + (GameClock.Day(tick) + 1) + "  " + GameClock.Hour(tick).ToString("00") + ":" + GameClock.Minute(tick).ToString("00") +
