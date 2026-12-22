@@ -236,11 +236,23 @@ namespace Game.Simulation.Fields
         /// </summary>
         internal static float Blend(float baseWeight, float baseSum, float wS, float service, float wM, float amenity)
         {
+            bool countService, countAmenity;
+            return Blend(baseWeight, baseSum, wS, service, wM, amenity, out countService, out countAmenity);
+        }
+
+        /// <summary>As above, also saying which of the two were counted, so the inspector can show it.</summary>
+        internal static float Blend(float baseWeight, float baseSum, float wS, float service, float wM, float amenity, out bool countService, out bool countAmenity)
+        {
+            countService = false; countAmenity = false;
             float best = baseWeight > 0f ? baseSum / baseWeight : 0f;
             bool any = baseWeight > 0f;
-            if (wS > 0f) { float v = (baseSum + wS * service) / (baseWeight + wS); if (!any || v > best) best = v; }
-            if (wM > 0f) { float v = (baseSum + wM * amenity) / (baseWeight + wM); if (!any || v > best) best = v; }
-            if (wS > 0f && wM > 0f) { float v = (baseSum + wS * service + wM * amenity) / (baseWeight + wS + wM); if (v > best) best = v; }
+            if (wS > 0f) { float v = (baseSum + wS * service) / (baseWeight + wS); if (!any || v > best) { best = v; countService = true; any = true; } }
+            if (wM > 0f)
+            {
+                float v = (baseSum + wM * amenity) / (baseWeight + wM);
+                if (!any || v > best) { best = v; countService = false; countAmenity = true; any = true; }
+            }
+            if (wS > 0f && wM > 0f) { float v = (baseSum + wS * service + wM * amenity) / (baseWeight + wS + wM); if (v > best) { best = v; countService = true; countAmenity = true; } }
             return best;
         }
 
@@ -255,6 +267,39 @@ namespace Game.Simulation.Fields
             }
             if (best == float.MaxValue) return 0f;
             return 1f - SimMath.Smoothstep(sim.Balance.AccessGoodTicks, sim.Balance.AccessBadTicks, best);
+        }
+    }
+
+    /// <summary>
+    /// What a room's desirability target is made of, for the inspector: each part's score, its share of the weight,
+    /// and whether the service and amenity scores are counted (they join only where they raise the result).
+    /// Worked out from the room's saved scores with the same code the simulation uses.
+    /// </summary>
+    public struct DesirabilityParts
+    {
+        public float HeightWeight, AccessWeight, QuietWeight, ServiceWeight, AmenityWeight;
+        /// <summary>The room is scored for services (a facility of a kind it needs exists) or for amenities (one exists).</summary>
+        public bool HasService, HasAmenity;
+        public bool ServiceCounted, AmenityCounted;
+        /// <summary>Sum of the weights that are counted.</summary>
+        public float TotalWeight;
+        public float Target;
+
+        public static DesirabilityParts Of(RoomState room)
+        {
+            RoomDef def = room.Def;
+            var p = new DesirabilityParts
+            {
+                HeightWeight = def.HeightWeight, AccessWeight = def.AccessWeight, QuietWeight = def.QuietWeight,
+                HasService = room.HasServiceScore && def.ServiceWeight > 0f, HasAmenity = room.HasAmenityScore && def.AmenityWeight > 0f,
+            };
+            p.ServiceWeight = p.HasService ? def.ServiceWeight : 0f;
+            p.AmenityWeight = p.HasAmenity ? def.AmenityWeight : 0f;
+            float own = p.HeightWeight + p.AccessWeight + p.QuietWeight;
+            p.Target = DesirabilitySystem.Blend(own, p.HeightWeight * room.HeightScore + p.AccessWeight * room.AccessScore + p.QuietWeight * room.QuietScore,
+                p.ServiceWeight, room.ServiceScore, p.AmenityWeight, room.AmenityScore, out p.ServiceCounted, out p.AmenityCounted);
+            p.TotalWeight = own + (p.ServiceCounted ? p.ServiceWeight : 0f) + (p.AmenityCounted ? p.AmenityWeight : 0f);
+            return p;
         }
     }
 }

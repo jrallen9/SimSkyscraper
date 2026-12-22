@@ -63,8 +63,8 @@ What the simulation does when things go wrong or run out, as built on 22 Decembe
 ## Gaps: where the game does not yet meet its own rule
 
 - **Bankruptcy has no floor and no recovery path.** Debt can grow without limit and nothing ends the game or offers a way out (a loan, a bail-out, a forced sale). OD-11 (progression and win or lose) is not decided.
-- **Wear is invisible.** The inspector does not show a room's wear and there is no overlay for it, so a falling tier from wear cannot yet be traced by the player. This breaks the "no black box" rule.
-- **Service cover and the demand terms are not on screen either**, for the same reason.
+- **Wear, service cover and the facility scores are in the inspector as text only.** A room's inspector now lists its wear with the upkeep it adds, the cover it gets from each service it needs, and the service and amenity scores with whether each is counted toward desirability. The lines were written without the editor and have been compiled by CI but not seen on screen. There is still no overlay for wear or cover.
+- **The demand terms are not on screen.**
 - **No utilities.** Power and water do not exist yet, so the "zero power" case has no behaviour to describe.
 - **Elevators do not wear.**
 - **A service has no direct effect on satisfaction**, only on desirability.

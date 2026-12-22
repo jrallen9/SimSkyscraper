@@ -50,6 +50,40 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheInspectorBreakdownGivesTheTargetTheSimulationUsesAndSaysWhatWasCounted()
+        {
+            TowerSim sim = Game.Simulation.Tower.SampleTowers.Build(Game.Simulation.Tower.SampleTower.Small, TestBlueprints.Build(), 7);
+            TestTower.Do(sim, Command.PlaceFloor(30, 0, 0, 30, 1));
+            int column = 30;
+            foreach (string id in new[] { TestBlueprints.Garden, TestBlueprints.SecurityPost, TestBlueprints.Clinic })
+            {
+                TestTower.Do(sim, Command.PlaceRoom(id, column, 0, 0));
+                column += 8;
+            }
+            TestTower.Run(sim, 2 * GameClock.TicksPerHour);
+            int counted = 0, leftOut = 0, scored = 0;
+            foreach (RoomState room in sim.State.Rooms)
+            {
+                RoomDef d = room.Def;
+                if (d.Category == RoomCategory.Entrance || d.HeightWeight + d.AccessWeight + d.QuietWeight <= 0f) continue;
+                var parts = Game.Simulation.Fields.DesirabilityParts.Of(room);
+                Assert.AreEqual(room.DesirabilityTarget, parts.Target, 1e-5f, "Room " + room.Id);
+                float own = (d.HeightWeight * room.HeightScore + d.AccessWeight * room.AccessScore + d.QuietWeight * room.QuietScore) / (d.HeightWeight + d.AccessWeight + d.QuietWeight);
+                Assert.GreaterOrEqual(parts.Target, own - 1e-6f, "A facility never lowers room " + room.Id);
+                float sum = d.HeightWeight * room.HeightScore + d.AccessWeight * room.AccessScore + d.QuietWeight * room.QuietScore;
+                if (parts.ServiceCounted) sum += parts.ServiceWeight * room.ServiceScore;
+                if (parts.AmenityCounted) sum += parts.AmenityWeight * room.AmenityScore;
+                Assert.AreEqual(parts.Target, sum / parts.TotalWeight, 1e-5f, "The counted parts add up for room " + room.Id);
+                if (parts.HasService || parts.HasAmenity) scored++;
+                if (parts.ServiceCounted || parts.AmenityCounted) counted++;
+                if ((parts.HasService && !parts.ServiceCounted) || (parts.HasAmenity && !parts.AmenityCounted)) leftOut++;
+            }
+            Assert.Greater(scored, 20);
+            Assert.Greater(counted, 0, "Some rooms are lifted by a facility.");
+            Assert.Greater(leftOut, 0, "And some have a score left out because it would lower them.");
+        }
+
+        [Test]
         public void AFacilityNeverLowersARoomItReachesAndLiftsOneItScoresAbove()
         {
             // Own scores average 0.8. A service at 0.5 and a garden at 0.3 are both below it: neither counts.
