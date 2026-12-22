@@ -1,6 +1,7 @@
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using Game.Simulation.Fields;
+using Game.Simulation.Population;
 
 namespace Game.Presentation.UI
 {
@@ -20,6 +21,18 @@ namespace Game.Presentation.UI
             RoomDef def = room.Def;
             float wH = def.HeightWeight, wA = def.AccessWeight, wQ = def.QuietWeight;
             bool hasDesirability = wH + wA + wQ > 0f;
+
+            // A room a tenant gave up: say plainly why nobody is taking it, and what would change that.
+            if (TenantProspect.Abandoned(room))
+            {
+                BalanceDef b0 = sim.Balance;
+                float prospect = TenantProspect.Satisfaction(sim, room);
+                float let = TenantProspect.LetFactor(sim, room);
+                _text.Append("\nThe last tenant left unhappy. A new one would expect satisfaction of ").Append(Percent(prospect)).Append(" here today.\n");
+                if (let <= 0f) _text.Append("  Nobody will take it until that is above ").Append(Percent(b0.MoveOutThreshold)).Append(". Fix what drove the last tenant out.\n");
+                else if (let < 1f) _text.Append("  It lets slowly (").Append(Percent(let)).Append(" of the usual chance) until that reaches ").Append(Percent(b0.RecoverThreshold)).Append(".\n");
+                else _text.Append("  The problem looks fixed: it lets as any other room.\n");
+            }
 
             if (hasDesirability)
             {

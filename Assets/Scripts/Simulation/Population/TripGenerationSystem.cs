@@ -375,7 +375,7 @@ namespace Game.Simulation.Population
                 RoomState room = rooms[i];
                 float chance = ChancePerHour(sim, room, day);
                 if (chance <= 0f) continue;
-                if (SimRandom.NextFloat(ref sim.State.Rng.State) < chance) OccupancySystem.MoveIn(sim, room);
+                if (SimRandom.NextFloat(ref sim.State.Rng.State) < chance) OccupancySystem.MoveIn(sim, room, EntryTier(sim, room));
             }
         }
 
@@ -388,7 +388,22 @@ namespace Game.Simulation.Population
             float perDay = balance.MoveInRatePerDay * Math.Max(0f, DemandFor(sim.State.Demand, def.Category)) *
                            SimMath.Lerp(balance.MoveInDesirabilityFloor, 1f, room.Desirability);
             if (room.VacatedOnDay >= 0 && day - room.VacatedOnDay < balance.RelistDays) perDay *= balance.RelistRateFactor;
+            perDay *= TenantProspect.LetFactor(sim, room);
             return SimMath.Clamp01(perDay / GameClock.HoursPerDay);
+        }
+
+        /// <summary>
+        /// The tier of the tenant who takes this room. The room's desirability sets the highest tier it can attract,
+        /// by the same thresholds a sitting tenant rises on; of the prospects for a tier only a share are of that tier,
+        /// and the rest are of the one below. A room that can only attract tier 1 draws no random number.
+        /// </summary>
+        internal static int EntryTier(TowerSim sim, RoomState room)
+        {
+            BalanceDef balance = sim.Balance;
+            int max = room.Def.MaxTenantTier, tier = 1;
+            while (tier < max && room.Desirability > balance.TierUp(tier)) tier++;
+            while (tier > 1 && SimRandom.NextFloat(ref sim.State.Rng.State) >= balance.TierEntryShare(tier)) tier--;
+            return tier;
         }
 
         private static float DemandFor(DemandState demand, RoomCategory category)
@@ -400,6 +415,59 @@ namespace Game.Simulation.Population
                 case RoomCategory.Workplace: return demand.Workplace;
                 default: return 0f;
             }
+        }
+    }
+
+    /// <summary>
+    /// How a room that a tenant gave up looks to the next one. A tenant who left unhappy leaves the room marked:
+    /// nobody takes it while the things that can be judged from outside are still bad, and it lets again as they are put right.
+    /// What can be judged without a tenant: the trip to the nearest entrance as it is now, queues included; the rent
+    /// against the fair rent; and the nuisance reaching the room. Staff and customers cannot be judged and are left out.
+    /// </summary>
+    public static class TenantProspect
+    {
+        /// <summary>The last tenant left because they were unhappy (not evicted, and not a room that has never been let).</summary>
+        public static bool Abandoned(RoomState room)
+        {
+            return room.Occupancy == OccupancyState.Vacant && room.VacatedOnDay >= 0 && room.TopFactor != FactorId.None && room.TopFactor != FactorId.Evicted;
+        }
+
+        /// <summary>The satisfaction a new tier 1 tenant could expect here today, 0 to 1, by the weights of Formulas.md 6.</summary>
+        public static float Satisfaction(TowerSim sim, RoomState room)
+        {
+            BalanceDef balance = sim.Balance;
+            RoomDef def = room.Def;
+            float sum = 0f, weights = 0f;
+            if (room.Cohort != null)
+            {
+                RouteEntry route;
+                float trip = 0f;
+                if (Trips.BestEntrance(sim, room, true, out route) != null)
+                    trip = 1f - SimMath.Smoothstep(room.Cohort.ComfortTripTicks, room.Cohort.MaxTripTicks, route.Cost);
+                float w = balance.SatWeightTrip * balance.TierExpectationMult(1);
+                sum += w * trip; weights += w;
+            }
+            float fairRent = def.BaseRent * SimMath.Lerp(balance.FairRentFloor, balance.FairRentCeiling, room.Desirability);
+            float charged = def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category];
+            float rent = fairRent > 0f ? 1f - SimMath.Smoothstep(1f, balance.RentToleranceMax, charged / fairRent) : 1f;
+            sum += balance.SatWeightRent * rent; weights += balance.SatWeightRent;
+            sim.Fields.EnsureCurrent();
+            if (room.NuisanceLoad > 0f)
+            {
+                float w = balance.SatWeightQuiet * room.NuisanceLoad;
+                sum += w * (1f - room.NuisanceLoad); weights += w;
+            }
+            return weights > 0f ? SimMath.Clamp01(sum / weights) : 1f;
+        }
+
+        /// <summary>
+        /// What the room's chance of letting is multiplied by: 1 for a room nobody gave up; for an abandoned one, 0 while
+        /// the prospect is at or below the level tenants leave at, rising smoothly to 1 at the level they are content at.
+        /// </summary>
+        public static float LetFactor(TowerSim sim, RoomState room)
+        {
+            if (!Abandoned(room)) return 1f;
+            return SimMath.Smoothstep(sim.Balance.MoveOutThreshold, sim.Balance.RecoverThreshold, Satisfaction(sim, room));
         }
     }
 
@@ -500,7 +568,9 @@ namespace Game.Simulation.Population
             return (int)(x % (ulong)(2 * scatter + 1)) - scatter;
         }
 
-        internal static void MoveIn(TowerSim sim, RoomState room)
+        internal static void MoveIn(TowerSim sim, RoomState room) { MoveIn(sim, room, 1); }
+
+        internal static void MoveIn(TowerSim sim, RoomState room, int tier)
         {
             room.MoveInProgress = 0f;
             room.Occupancy = OccupancyState.Occupied;
@@ -510,7 +580,7 @@ namespace Game.Simulation.Population
             room.Outside = room.OccupantCount;
             room.Present = 0;
             room.Satisfaction = sim.Balance.NewTenantSatisfaction;
-            room.TierIndex = 0;
+            room.TierIndex = tier - 1;
             room.TierProgressDays = 0;
             room.Grievance = 0f;
             room.WarningActive = false;

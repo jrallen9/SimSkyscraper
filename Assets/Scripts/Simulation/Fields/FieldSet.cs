@@ -232,7 +232,7 @@ namespace Game.Simulation.Fields
 
         /// <summary>
         /// The weighted mean of the room's own scores, with the service and amenity scores joining only where they raise it.
-        /// So a facility can lift a room it reaches and can never lower it. PROVISIONAL, pending the owner's ruling (Formulas section 19).
+        /// So a facility can lift a room it reaches and can never lower it. Agreed by the owner on 22 December 2026 (Formulas section 19).
         /// </summary>
         internal static float Blend(float baseWeight, float baseSum, float wS, float service, float wM, float amenity)
         {

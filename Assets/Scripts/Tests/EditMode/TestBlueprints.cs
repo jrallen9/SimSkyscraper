@@ -257,6 +257,7 @@ namespace Game.Tests
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.4f, TierRentMult_3 = 2f,
                 TierSpendMult_1 = 1f, TierSpendMult_2 = 1.4f, TierSpendMult_3 = 2f,
                 TierExpectationMult_1 = 1f, TierExpectationMult_2 = 1.3f, TierExpectationMult_3 = 1.7f,
+                TierEntryShare_2 = 0.5f, TierEntryShare_3 = 0.4f,
 
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, OutsideLabourWeight = 0.6f, CommuterShare = 0.5f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,

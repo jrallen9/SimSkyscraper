@@ -367,6 +367,9 @@ namespace Game.Simulation.Blueprints
         public float TierExpectationMult_1;
         public float TierExpectationMult_2;
         public float TierExpectationMult_3;
+        /// <summary>Of the prospects who could take a room good enough for this tier, the share who are of this tier; the rest are of the tier below.</summary>
+        public float TierEntryShare_2;
+        public float TierEntryShare_3;
 
         /// <summary>Desirability above which a room of this tier (1 to 3) starts earning a step up. Above the top tier: never.</summary>
         public float TierUp(int tier) { return tier == 1 ? TierUp_1 : tier == 2 ? TierUp_2 : float.MaxValue; }
@@ -374,6 +377,7 @@ namespace Game.Simulation.Blueprints
         public float TierDown(int tier) { return tier == 2 ? TierDown_2 : tier == 3 ? TierDown_3 : float.MinValue; }
         public float TierRentMult(int tier) { return tier <= 1 ? TierRentMult_1 : tier == 2 ? TierRentMult_2 : TierRentMult_3; }
         public float TierSpendMult(int tier) { return tier <= 1 ? TierSpendMult_1 : tier == 2 ? TierSpendMult_2 : TierSpendMult_3; }
+        public float TierEntryShare(int tier) { return tier <= 1 ? 1f : tier == 2 ? TierEntryShare_2 : TierEntryShare_3; }
         public float TierExpectationMult(int tier) { return tier <= 1 ? TierExpectationMult_1 : tier == 2 ? TierExpectationMult_2 : TierExpectationMult_3; }
 
         // 8. Demand (reduced)
