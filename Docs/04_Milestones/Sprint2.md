@@ -69,10 +69,22 @@ The benchmark tower is about a third of the OD-08 room count and half its people
 | Tower | Mean tick before | Mean tick after | Worst tick before | Worst tick after | Ticks over 16 ms in two days |
 |---|---|---|---|---|---|
 | Large (35 floors) | 0.5 ms | 0.2 to 0.3 ms | 13 ms | 1.5 to 10 ms | 0 |
-| Benchmark (61 floors) | 12 ms | 1.6 ms | 270 ms | 17 to 18 ms | 1 |
+| Benchmark (61 floors) | 12 ms | 1.5 ms | 270 ms | 12 to 19 ms | 0 or 1 |
 
-Against the OD-08 proposal (4 ms mean, 16 ms worst) the benchmark tower now meets the mean and misses the worst tick by a little, on one tick in two days. About 190 ticks in two days still take over 4 ms.
+Against the OD-08 proposal (4 ms mean, 16 ms worst) the benchmark tower now meets the mean. The worst tick is on the first day, while the route cache is still filling; on later days the worst seen is 10 to 12 ms. About 180 ticks a day still take over 4 ms, nearly all in the morning, lunch and evening rushes.
+
+**Satisfaction: a check inside the loop.** The hourly satisfaction pass asked the nuisance fields whether the layout had changed once per room, and each check walked every room, so the pass cost 11 ms on the benchmark tower every hour. The check now runs once, and returns at once unless a room was added or removed (`TowerSim.RoomSetVersion`). Satisfaction went from 549 ms to 3 ms over two days. Same state hashes, including a tower edited mid-run.
+
+**Memory in a running tower (measured, not changed).** An idle tower allocates nothing, as before. A busy one does:
+
+| Tower | Allocated per game day, after the first days | Per tick |
+|---|---|---|
+| Small | about 0.3 MB | about 200 bytes |
+| Large | 2 to 3.5 MB | 1.5 to 2.5 KB |
+| Benchmark | 3.5 to 7 MB | 2.5 to 5 KB |
+
+Nearly all of it is the trip generator creating a new batch object, with its own list of legs, for every group that sets out; the rest is new route cache entries, which taper off over the first week. At 1x a game day is 12 minutes, so this is small, and at 32x it is about 5 MB every 20 seconds on the benchmark tower. It could be removed by reusing batch objects, which was not done: a reused object that keeps one stale field would break determinism, and the cost today does not justify the risk. Worth revisiting if the Unity profiler shows collection pauses.
 
 **Not done.** Letting a wait move by more than a tick before routes are repriced. It changes how quickly people react to queues, so it needs the owner's go-ahead, and after the change above it may not be needed.
 
-Not measured: memory per tick in steady state (the 10,000-empty-tick test covers an idle tower only), the Unity player, drawing cost, and a tower at the full OD-08 size.
+Not measured: the Unity player, drawing cost, and a tower at the full OD-08 size.
