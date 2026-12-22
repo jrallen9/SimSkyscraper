@@ -189,6 +189,7 @@ namespace Game.Simulation.Tower
             sim.RoomsById.Remove(room.Id);
             sim.Entrances.Remove(room);
             sim.Routes.PurgeRoom(room.Id);
+            sim.FreeFlowRoutes.PurgeRoom(room.Id);
             sim.MarkFloorDirty(room.Floor);
             if (room.Def.Category == RoomCategory.Entrance) MarkEntranceChanged(sim, room.Floor);
             sim.Events.Raise(new RoomRemoved { RoomId = room.Id, BlueprintId = room.BlueprintId, Rect = room.Rect });

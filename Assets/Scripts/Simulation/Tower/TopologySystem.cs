@@ -47,6 +47,7 @@ namespace Game.Simulation.Tower
             {
                 UpdateReachability(sim);
                 sim.Routes.InvalidateFloors(sim.FloorDirty, sim.FloorTransportDirty);
+                sim.FreeFlowRoutes.InvalidateFloors(sim.FloorDirty, sim.FloorTransportDirty);
                 FlagBatches(sim);
             }
 

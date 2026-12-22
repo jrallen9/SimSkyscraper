@@ -177,7 +177,8 @@ namespace Game.Simulation.Transport
                 float ratio = (float)n / def.ComfortFloors;
                 return n * def.TicksPerFloor * (1f + ratio * ratio);
             }
-            int wait = t.QueueAt(fromFloor, toFloor > fromFloor ? 1 : -1).RoutingWait;
+            // A free-flow search prices the ride alone: how far apart two places are, whatever the queues are doing.
+            int wait = _freeFlow ? 0 : t.QueueAt(fromFloor, toFloor > fromFloor ? 1 : -1).RoutingWait;
             float expectedStops = 1f + _sim.Balance.ExpectedStopsPerFloor * (n - 1);
             return wait + n / def.FloorsPerTick + def.StopTicks * expectedStops;
         }
@@ -197,6 +198,16 @@ namespace Game.Simulation.Transport
         /// many flights in all; otherwise, so that nobody is stranded in a tower without elevators,
         /// the cheapest route of any kind. A limit of 0 turns the preference off.
         /// </summary>
+        public bool FindFreeFlow(int sc, int sr, int sf, int tc, int tr, int tf, List<RouteLeg> legs, out float cost, bool[] walkFloors, bool[] landFloors)
+        {
+            bool usesWaits;
+            _freeFlow = true;
+            try { return Find(sc, sr, sf, tc, tr, tf, legs, out cost, walkFloors, landFloors, out usesWaits); }
+            finally { _freeFlow = false; }
+        }
+
+        private bool _freeFlow;
+
         public bool Find(int sc, int sr, int sf, int tc, int tr, int tf, List<RouteLeg> legs, out float cost, bool[] walkFloors, bool[] landFloors, out bool usesWaits)
         {
             legs.Clear();
@@ -455,7 +466,10 @@ namespace Game.Simulation.Transport
         /// <summary>Bumped whenever any elevator's routing wait snapshot changes.</summary>
         public int WaitVersion;
 
-        public RouteCache(TowerSim sim) { _sim = sim; }
+        private readonly bool _freeFlow;
+
+        /// <summary>freeFlow: routes priced without queue waits. They change only when the tower is rebuilt, never with traffic.</summary>
+        public RouteCache(TowerSim sim, bool freeFlow = false) { _sim = sim; _freeFlow = freeFlow; }
 
         public RouteEntry Get(RoomState from, RoomState to)
         {
@@ -483,8 +497,15 @@ namespace Game.Simulation.Transport
                 entry.UsesWaits = false;
                 return entry;
             }
-            entry.Found = _sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
-                entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors, out entry.UsesWaits);
+            if (_freeFlow)
+            {
+                entry.Found = _sim.Graph.FindFreeFlow(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
+                    entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors);
+                entry.UsesWaits = false;
+            }
+            else
+                entry.Found = _sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
+                    entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors, out entry.UsesWaits);
             entry.WalkFloors[to.Floor - _sim.Grid.MinFloor] = true;
             return entry;
         }

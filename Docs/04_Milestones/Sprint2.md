@@ -40,22 +40,29 @@ How to repeat: `dotnet test Tools/Headless/Game.Tests -c Release --filter "Fully
 
 | Tower | Rooms let | People | Mean tick | Worst tick | Ticks over 16 ms, per day of 1,440 |
 |---|---|---|---|---|---|
-| Large test tower (35 floors) | 362 | 2,364 | 0.75 ms | 9 ms | 0 |
-| Benchmark tower (61 floors, full plot width) | 1,579 | 9,933 | 21 ms | 270 ms | about 600 to 750 |
+| Large test tower (35 floors), at the start of the day's work | 362 | 2,364 | 0.75 ms | 43 ms | 17 |
+| Large test tower, after the two changes below | 362 | 2,364 | 0.55 ms | 13 ms | 0 |
+| Benchmark tower (61 floors, full plot width), at the start | 1,579 | 9,933 | 21 ms | 740 ms | 340 to 410 |
+| Benchmark tower, after the two changes below | 1,579 | 9,933 | 14 ms | 260 ms | 270 to 420 |
 
-The benchmark tower is about a third of the OD-08 room count and half its people, and it is already five times over the mean budget. Where two days of it go:
+The benchmark tower is about a third of the OD-08 room count and half its people, and after the changes it is still three to four times over the mean budget. Where two days of it went at the start, and go now:
 
-| System | Share of the time | What it is doing |
-|---|---|---|
-| Trip generation | about 50 percent | Looking up a route from each room to each food counter when choosing where to eat, and to the lobby for every commute |
-| Desirability | about 35 percent | One route from each room to the lobby, every hour, for the access score |
-| Transport (cars and queues) | about 15 percent | Moving 30 cars and their queues |
-| Everything else | under 2 percent | |
+| System | At the start | Now | What it is doing |
+|---|---|---|---|
+| Trip generation | about 50 percent (30 s) | about 73 percent (30 s) | Looking up a route from each room to each food counter when choosing where to eat, and to the lobby for every commute |
+| Desirability | about 35 percent (21 s) | about 1 percent (0.5 s) | The access score: one route from each room to the lobby |
+| Transport (cars and queues) | about 15 percent (9 s) | about 23 percent (9 s) | Moving 30 cars and their queues |
+| Everything else | under 2 percent | under 3 percent | |
 
-**Cause.** Routes are found one room pair at a time and kept in a cache, but the whole cache of elevator routes is thrown away whenever any elevator queue's rounded waiting time changes, which with six busy shafts is every refresh (15 ticks). So nearly every lookup is a fresh search, and the number of pairs grows with rooms times shops. The cost per search also grows with the tower (about 0.04 ms in the large tower, 0.27 ms in the benchmark).
+**Cause.** Routes are found one room pair at a time and kept in a cache, but the whole cache of elevator routes is thrown away whenever any elevator queue's rounded waiting time changes, which with six busy shafts is nearly every refresh (15 ticks). So most lookups are a fresh search, and the number of pairs grows with rooms times shops: 1,000 to 3,000 searches an hour through the day and 5,000 to 13,000 an hour at lunch. The cost per search also grows with the tower (about 0.04 ms in the large tower, 0.27 ms in the benchmark).
 
-**Done in this slice.** The desirability update used to step every room on the same tick each hour: a 40 ms hitch every game hour in the large tower and 700 ms in the benchmark. Rooms now take their step on the tick of the hour matching their id, so the same work is spread over 60 ticks (large tower worst tick 43 ms before, 9 ms after). The total work is unchanged.
+**Done in this slice, two changes.**
 
-**Not done: the routing itself.** The fix that the numbers point to is to search once from each origin (or once per floor and shaft) and reuse the result for every destination, and to invalidate only the routes that priced the queue that changed. That changes `TransportGraph`, which the elevator work also changes, and it must keep the rule that a cached route equals a fresh one. It needs its own task.
+1. The desirability update used to step every room on the same tick each hour: a 40 ms hitch every game hour in the large tower and 700 ms in the benchmark. Rooms now take their step on the tick of the hour matching their id, so the work is spread over 60 ticks.
+2. The access score now prices distance without queue waits (Formulas section 19), so its routes are found once and kept until the tower is rebuilt. That removed desirability's third of the time.
+
+**Tried and dropped.** Keeping a cached route for as long as the particular queue waits its search read are unchanged, instead of dropping everything on any change. It gave the same simulation to the last bit (state hashes equal on six towers) but saved only 3 to 5 percent of the searches, because a search reads dozens of queues and one of them has nearly always moved.
+
+**Not done: the routing itself.** What the numbers point to is searching once from each origin and reusing the result for every destination (one search for all a room's candidate shops, one for everybody coming in from the lobby), and perhaps letting a wait move by more than a tick before routes are repriced. That changes `TransportGraph`, which the elevator work also changes, and the first part must keep the rule that a cached route equals a fresh one. It needs its own task and the owner's go-ahead on the second part, because it changes how quickly people react to queues.
 
 Not measured: memory per tick in steady state (the 10,000-empty-tick test covers an idle tower only), the Unity player, drawing cost, and a tower at the full OD-08 size.

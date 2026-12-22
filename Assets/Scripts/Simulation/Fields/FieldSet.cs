@@ -230,7 +230,7 @@ namespace Game.Simulation.Fields
             float best = float.MaxValue;
             for (int e = 0; e < sim.Entrances.Count; e++)
             {
-                RouteEntry route = sim.Routes.Get(room, sim.Entrances[e]);
+                RouteEntry route = sim.FreeFlowRoutes.Get(room, sim.Entrances[e]);
                 if (route.Found && route.Cost < best) best = route.Cost;
             }
             if (best == float.MaxValue) return 0f;

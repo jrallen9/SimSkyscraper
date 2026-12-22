@@ -40,6 +40,8 @@ namespace Game.Simulation.Core
 
         internal readonly TransportGraph Graph;
         internal readonly RouteCache Routes;
+        /// <summary>Routes priced without queue waits: how far apart two rooms are. Used by the access score.</summary>
+        internal readonly RouteCache FreeFlowRoutes;
         internal readonly Game.Simulation.Fields.FieldSet Fields;
         internal readonly Dictionary<int, RoomState> RoomsById = new Dictionary<int, RoomState>();
         internal readonly Dictionary<int, TransportState> TransportsById = new Dictionary<int, TransportState>();
@@ -78,6 +80,7 @@ namespace Game.Simulation.Core
             FloorTransportDirty = new bool[Grid.FloorCount];
             Graph = new TransportGraph(this);
             Routes = new RouteCache(this);
+            FreeFlowRoutes = new RouteCache(this, true);
             Fields = new Game.Simulation.Fields.FieldSet(this);
 
             int daily = GameClock.TicksPerDay - Balance.DailyTickOfDay;
