@@ -218,10 +218,25 @@ namespace Game.Simulation.Fields
                 room.HeightScore = room.Floor <= 0 ? 0f : SimMath.Smoothstep(0f, balance.HeightFullFloor, room.Floor);
                 room.AccessScore = AccessOf(sim, room);
                 room.QuietScore = SimMath.Clamp01(1f - room.NuisanceLoad - balance.WearQuietPenalty * SimMath.Smoothstep(balance.WearNuisanceStart, 1f, room.Wear));
-                float target = (wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore + wS * room.ServiceScore + wM * room.AmenityScore) / total;
+                float target = Blend(wH + wA + wQ, wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore,
+                                     wS, room.ServiceScore, wM, room.AmenityScore);
                 room.DesirabilityTarget = SimMath.Clamp01(target);
                 room.Desirability = SimMath.Clamp01(SimMath.Approach(room.Desirability, room.DesirabilityTarget, balance.DesirabilityTauDays, dtDays));
             }
+        }
+
+        /// <summary>
+        /// The weighted mean of the room's own scores, with the service and amenity scores joining only where they raise it.
+        /// So a facility can lift a room it reaches and can never lower it. PROVISIONAL, pending the owner's ruling (Formulas section 19).
+        /// </summary>
+        internal static float Blend(float baseWeight, float baseSum, float wS, float service, float wM, float amenity)
+        {
+            float best = baseWeight > 0f ? baseSum / baseWeight : 0f;
+            bool any = baseWeight > 0f;
+            if (wS > 0f) { float v = (baseSum + wS * service) / (baseWeight + wS); if (!any || v > best) best = v; }
+            if (wM > 0f) { float v = (baseSum + wM * amenity) / (baseWeight + wM); if (!any || v > best) best = v; }
+            if (wS > 0f && wM > 0f) { float v = (baseSum + wS * service + wM * amenity) / (baseWeight + wS + wM); if (v > best) best = v; }
+            return best;
         }
 
         private static float AccessOf(TowerSim sim, RoomState room)

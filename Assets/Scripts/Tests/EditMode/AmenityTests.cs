@@ -42,9 +42,33 @@ namespace Game.Tests
             Assert.Greater(near.AmenityScore, far.AmenityScore);
             Assert.Greater(near.AmenityScore, 0.2f);
             RoomDef d = near.Def;
-            float expected = (d.HeightWeight * near.HeightScore + d.AccessWeight * near.AccessScore + d.QuietWeight * near.QuietScore +
-                              d.AmenityWeight * near.AmenityScore) / (d.HeightWeight + d.AccessWeight + d.QuietWeight + d.AmenityWeight);
-            Assert.AreEqual(expected, near.DesirabilityTarget, 1e-5f);
+            float own = d.HeightWeight * near.HeightScore + d.AccessWeight * near.AccessScore + d.QuietWeight * near.QuietScore;
+            float ownWeight = d.HeightWeight + d.AccessWeight + d.QuietWeight;
+            float with = (own + d.AmenityWeight * near.AmenityScore) / (ownWeight + d.AmenityWeight);
+            // The garden joins the mean only where it raises it.
+            Assert.AreEqual(System.Math.Max(with, own / ownWeight), near.DesirabilityTarget, 1e-5f);
+        }
+
+        [Test]
+        public void AFacilityNeverLowersARoomItReachesAndLiftsOneItScoresAbove()
+        {
+            // Own scores average 0.8. A service at 0.5 and a garden at 0.3 are both below it: neither counts.
+            Assert.AreEqual(0.8f, Game.Simulation.Fields.DesirabilitySystem.Blend(3f, 2.4f, 1f, 0.5f, 1f, 0.3f), 1e-6f);
+            // A service at 1 lifts it; the weak garden still stays out.
+            Assert.AreEqual(3.4f / 4f, Game.Simulation.Fields.DesirabilitySystem.Blend(3f, 2.4f, 1f, 1f, 1f, 0.3f), 1e-6f);
+            // Both above: both count.
+            Assert.AreEqual(4.3f / 5f, Game.Simulation.Fields.DesirabilitySystem.Blend(3f, 2.4f, 1f, 1f, 1f, 0.9f), 1e-6f);
+            // Never below the room's own mean, and never falling as a facility's score rises.
+            float last = 0f;
+            for (int i = 0; i <= 20; i++)
+            {
+                float v = Game.Simulation.Fields.DesirabilitySystem.Blend(3f, 2.4f, 1.5f, i / 20f, 1f, 0.6f);
+                Assert.GreaterOrEqual(v, 0.8f);
+                Assert.GreaterOrEqual(v, last);
+                last = v;
+            }
+            // A room with no weights of its own takes the facility scores as they are.
+            Assert.AreEqual(0.4f, Game.Simulation.Fields.DesirabilitySystem.Blend(0f, 0f, 1f, 0.4f, 0f, 0f), 1e-6f);
         }
 
         [Test]
