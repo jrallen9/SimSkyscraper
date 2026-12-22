@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 7;
+        public const int CurrentFormatVersion = 8;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -148,6 +148,7 @@ namespace Game.Simulation.Save
         /// The migration chain: one step per format version, each upgrading the parsed JSON to the
         /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
         /// has one row per floor and no corridors, so those towers cannot be carried over.
+        /// Format 8 (20 December 2026) adds each room's wear; older saves read as unworn.
         /// Format 7 (19 December 2026) adds each room's tenant tier and its progress; older saves read as tier 1.
         /// Format 6 (19 December 2026) raises the grid to 130 floors and adds an elevator's skipped floors;
         /// older saves are extended on loading. Formats 2 to 4 to 5 (elevator schedules, hourly plans and the surcharge ledger

@@ -96,6 +96,8 @@ namespace Game.Simulation.Core
         public float Satisfaction;
         public float Desirability;
         /// <summary>Tenant tier less one, so a new or old save reads as tier 1 (Formulas.md 7.5).</summary>
+        /// <summary>0 as built, 1 worn out. Raises upkeep, and above WearNuisanceStart lowers the quiet score; maintenance coverage repairs it (Formulas.md 10).</summary>
+        public float Wear;
         public int TierIndex;
         /// <summary>Days toward the next tier up (positive) or down (negative). The tier changes at the dwell.</summary>
         public int TierProgressDays;

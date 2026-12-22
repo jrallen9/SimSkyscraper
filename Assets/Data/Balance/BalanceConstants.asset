@@ -104,6 +104,12 @@ MonoBehaviour:
     DesirabilityTauDays: 3
     SatWeightQuiet: 3
     ReachSoftStart: 0.6
+    WearPerDay: 0.002
+    WearUsageFactor: 1
+    MaintenanceRepairPerDay: 0.006
+    WearUpkeepFactor: 1
+    WearNuisanceStart: 0.6
+    WearQuietPenalty: 0.3
     TierUp_1: 0.6
     TierUp_2: 0.8
     TierDown_2: 0.45

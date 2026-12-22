@@ -206,7 +206,7 @@ namespace Game.Simulation.Fields
 
                 room.HeightScore = room.Floor <= 0 ? 0f : SimMath.Smoothstep(0f, balance.HeightFullFloor, room.Floor);
                 room.AccessScore = AccessOf(sim, room);
-                room.QuietScore = 1f - room.NuisanceLoad;
+                room.QuietScore = SimMath.Clamp01(1f - room.NuisanceLoad - balance.WearQuietPenalty * SimMath.Smoothstep(balance.WearNuisanceStart, 1f, room.Wear));
                 float target = (wH * room.HeightScore + wA * room.AccessScore + wQ * room.QuietScore + wS * room.ServiceScore + wM * room.AmenityScore) / total;
                 room.DesirabilityTarget = SimMath.Clamp01(target);
                 room.Desirability = SimMath.Clamp01(SimMath.Approach(room.Desirability, room.DesirabilityTarget, balance.DesirabilityTauDays, dtDays));

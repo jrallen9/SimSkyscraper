@@ -782,3 +782,19 @@ The first measurement on the sample towers shows nothing, because they start ful
 **Visit rooms without a tenant.** `RoomState.TakesVisitors` is true for an occupied room with visitor capacity, or for a Structure room with visitor capacity (an amenity is always open). Outside visitors (section 16) are sent to shops only: a room whose `VisitPurpose` is `ToLeisure` is skipped for them, so the garden serves the people who live and work in the tower.
 
 Not in this slice: more amenity types, amenity upkeep scaling with use, spending in amenities, and a lit/dark look for the garden (a tenantless room is drawn dark; it has no art yet). Numbers are untuned.
+
+## 24. Milestone 2: room wear as built (S2-08)
+
+Section 10's wear, for rooms. Each room has `Wear` from 0 (as built) to 1 (worn out), saved (save format 8; an older save reads as unworn). Daily, before upkeep is charged:
+
+```
+Wear += WearPerDay * (1 + WearUsageFactor * occupied) - MaintenanceRepairPerDay * MaintenanceCoverage
+Wear  = Clamp01(Wear)
+upkeep_r = BaseUpkeep * usage_r * (1 + WearUpkeepFactor * Wear_r)
+```
+
+`occupied` is 1 for an occupied room, 0 otherwise (a vacant room still ages). Maintenance coverage is the room's coverage of the maintenance service (section 21), recomputed at settlement so a loaded tower and one that never stopped agree. With no maintenance bay in reach nothing repairs. Above `WearNuisanceStart` the room's quiet score loses up to `WearQuietPenalty` (0.3): `Quiet = 1 - NuisanceLoad - WearQuietPenalty * Smoothstep(WearNuisanceStart, 1, Wear)`. Entrances do not wear. Constants: `WearPerDay 0.002`, `WearUsageFactor 1`, `MaintenanceRepairPerDay 0.006`, `WearUpkeepFactor 1`, `WearNuisanceStart 0.6`, `WearQuietPenalty 0.3`.
+
+Not built: elevator wear (it would touch the elevator code the scheduling work is changing), a visible wear overlay, and a repair action.
+
+**First measurement (small sample tower, no maintenance bay).** Mean wear 0.12, 0.23, 0.35, 0.47 and 0.59 at days 30, 60, 90, 120 and 150; the daily balance gain moves from about 3.1 million at day 60 to 2.9 million at day 150, a drop of about 7 percent. The tower stays strongly profitable, so wear alone does not yet supply the anti-snowball pressure the design asks for; the structural and charter sinks and the scale of rents need the same tuning pass.
