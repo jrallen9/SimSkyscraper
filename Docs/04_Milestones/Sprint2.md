@@ -69,7 +69,7 @@ The benchmark tower is about a third of the OD-08 room count and half its people
 | Tower | Mean tick before | Mean tick after | Worst tick before | Worst tick after | Ticks over 16 ms in two days |
 |---|---|---|---|---|---|
 | Large (35 floors) | 0.5 ms | 0.2 to 0.3 ms | 13 ms | 1.5 to 10 ms | 0 |
-| Benchmark (61 floors) | 12 ms | 1.5 ms | 270 ms | 12 to 19 ms | 0 or 1 |
+| Benchmark (61 floors) | 12 ms | 1.0 to 1.2 ms | 270 ms | 9 to 11 ms | 0 |
 
 Against the OD-08 proposal (4 ms mean, 16 ms worst) the benchmark tower now meets the mean. The worst tick is on the first day, while the route cache is still filling; on later days the worst seen is 10 to 12 ms. About 180 ticks a day still take over 4 ms, nearly all in the morning, lunch and evening rushes.
 
@@ -95,6 +95,12 @@ Nearly all of it is the trip generator creating a new batch object, with its own
 | Work day | 4.9 ms | 48 ms | 470 | 138 |
 | Rest day | 1.2 ms | 19 ms | 137 | 5 |
 
-So at full height the OD-08 proposal (4 ms mean, 16 ms worst) is not met on work days. Trip generation is 60 percent of the time and transport 25 percent. The cause is the one the benchmark tower no longer shows: reusing a search helps when many trips start from one place (the lobby in the morning, a room choosing among shops), but in the evening every room is its own starting place heading for the same lobby, and each needs its own search whenever a queue wait it read has moved. The next step would be to search once from the shared destination and reuse that for every room heading there. It is not done: walking is the same in both directions but queue waits are not, so it needs care to give the same routes, and the tie-breaks would differ, so it would not be identical to the last bit.
+So at full height the OD-08 proposal (4 ms mean, 16 ms worst) is not met on work days. These timings are from a shared machine and vary by a third from run to run; the counts below do not.
+
+Where the time goes, counted on one work day: 57,700 route searches, from about 5,000 different starting rooms per wait update, so most searches do reuse a kept one. The cost is in two places. A kept search has to be started again whenever a queue wait it read has moved, which happened 8,800 times that day at about 1,300 states each (11 million states expanded). And each destination read the kept list entry by entry, 196 million entries in the day. (An earlier version of this note blamed the evening rush, every room heading for the lobby. A count showed that was wrong: there are eight times more distinct destinations than starting rooms.)
+
+**Done for the second cost: an index over the kept search.** A destination now looks only at the landings on its own floor and finds where it would have stopped reading by a binary search; the floors touched and whether a queue was priced are read from first-seen positions. The kept searches were also raised from 16 to 128, which stops the transport system's replanning from pushing out the trip generator's. Both give the same simulation to the last bit (same six state hashes, and the 130-floor tower's). On the benchmark tower the mean tick went from 1.5 ms to 1.0 to 1.2 ms, the worst from 12 to 19 ms down to 9 to 11 ms, and ticks over 4 ms from about 180 a day to about 80. On the 130-floor tower the transport system's time roughly halved; the total is within the run-to-run noise of this machine and should be measured again on a quiet one.
+
+**Not done for the first cost.** Starting a search again after a wait moves is what keeps a cached route equal to a fresh one. Doing less of it means either carrying a search on past a changed wait, or repricing waits less often. Both change results, so they need the owner's go-ahead.
 
 Not measured: the Unity player and drawing cost.
