@@ -40,7 +40,7 @@ namespace Game.Presentation.UI
             _demandPanel.style.top = 56;
             _demandPanel.style.left = 250;
             _demandPanel.style.width = 520;
-            _demandPanel.style.backgroundColor = Panel;
+            _demandPanel.style.backgroundColor = Window;
             _demandPanel.style.paddingLeft = _demandPanel.style.paddingRight = 12;
             _demandPanel.style.paddingTop = _demandPanel.style.paddingBottom = 8;
             _demandPanel.style.display = DisplayStyle.None;

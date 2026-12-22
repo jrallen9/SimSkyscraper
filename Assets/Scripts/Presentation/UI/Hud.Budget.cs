@@ -50,7 +50,7 @@ namespace Game.Presentation.UI
             _budget.style.position = Position.Absolute;
             _budget.style.top = 56;
             _budget.style.left = 250;
-            _budget.style.backgroundColor = Panel;
+            _budget.style.backgroundColor = Window;
             _budget.style.paddingLeft = _budget.style.paddingRight = 12;
             _budget.style.paddingTop = _budget.style.paddingBottom = 8;
             _budget.style.display = DisplayStyle.None;

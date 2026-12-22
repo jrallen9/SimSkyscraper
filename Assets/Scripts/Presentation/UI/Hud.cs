@@ -44,6 +44,8 @@ namespace Game.Presentation.UI
         private string _lastStatus = "";
 
         private static readonly Color Panel = new Color(0.08f, 0.09f, 0.12f, 0.88f);
+        /// <summary>Windows the player reads (budget, demand, debug): solid, so the tower does not show through the text and charts.</summary>
+        private static readonly Color Window = new Color(0.09f, 0.10f, 0.13f, 1f);
         private static readonly Color Active = new Color(0.25f, 0.45f, 0.75f, 1f);
         private static readonly Color Idle = new Color(0.2f, 0.22f, 0.27f, 1f);
 

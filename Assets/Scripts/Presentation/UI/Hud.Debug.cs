@@ -32,7 +32,7 @@ namespace Game.Presentation.UI
             _debugPanel.style.top = 56;
             _debugPanel.style.right = 316;
             _debugPanel.style.width = 480;
-            _debugPanel.style.backgroundColor = new Color(0.1f, 0.06f, 0.12f, 0.92f);
+            _debugPanel.style.backgroundColor = new Color(0.1f, 0.06f, 0.12f, 1f);
             _debugPanel.style.paddingLeft = _debugPanel.style.paddingRight = 10;
             _debugPanel.style.paddingTop = _debugPanel.style.paddingBottom = 8;
             _debugPanel.style.display = DisplayStyle.None;
