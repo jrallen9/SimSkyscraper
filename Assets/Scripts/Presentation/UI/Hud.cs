@@ -104,6 +104,7 @@ namespace Game.Presentation.UI
 
             BuildBudget(root);
             BuildDemandPanel(root);
+            BuildDebugPanel(root);
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;
@@ -277,6 +278,7 @@ namespace Game.Presentation.UI
             {
                 if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
                 if (keys.escapeKey.wasPressedThisFrame && DemandPanelOpen) ToggleDemand();
+                UpdateDebugKeys(keys);
                 if (keys.escapeKey.wasPressedThisFrame) EscapeClosesSchedule();
                 if (keys.spaceKey.wasPressedThisFrame) Runner.SetSpeed(Runner.Speed == 0 ? 1 : 0);
                 if (keys.digit1Key.wasPressedThisFrame) Runner.SetSpeed(1);
@@ -337,6 +339,7 @@ namespace Game.Presentation.UI
             if (sim == null || _balance == null) return;
             if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
             if (DemandPanelOpen) RefreshDemand(sim);
+            if (DebugOpen) RefreshDebug(sim);
             long tick = sim.State.Clock.Tick;
             _balance.text = "Balance " + sim.State.Economy.Balance.ToString("N0");
             _clock.text = "Day " + (GameClock.Day(tick) + 1) + "  " + GameClock.Hour(tick).ToString("00") + ":" + GameClock.Minute(tick).ToString("00") +
