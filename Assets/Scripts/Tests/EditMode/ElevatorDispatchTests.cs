@@ -153,6 +153,125 @@ namespace Game.Tests
             }
         }
 
+
+        // ---- Step 5: destination control, held behind an unlock ----
+
+        [Test]
+        public void DestinationControlIsRefusedUntilItIsUnlockedAndThenAcceptedAndSaved()
+        {
+            TowerSim sim = TestTower.NewSim(4);
+            TestTower.BuildGround(sim);
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, 0, 0, 10, 2));
+            TransportState shaft = Elevator(sim);
+            Assert.AreEqual(RejectReason.Locked, sim.Validate(Command.SetCarDispatch(shaft.Id, 0, false, 7, 9, DispatchType.Destination)));
+            TestTower.Do(sim, Command.Unlock(Unlocks.DestinationControl));
+            Assert.IsTrue(sim.IsUnlocked(Unlocks.DestinationControl));
+            TestTower.Do(sim, Command.SetCarDispatch(shaft.Id, 0, false, 7, 9, DispatchType.Destination));
+            TowerSim loaded; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(sim, "0.1.0", "t", "t"), sim.Blueprints, out loaded, out header, out error), error);
+            Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
+            Assert.IsTrue(loaded.IsUnlocked(Unlocks.DestinationControl));
+            Assert.AreEqual((int)DispatchType.Destination, Elevator(loaded).Cars[0].WorkDayDispatch[8]);
+        }
+
+        /// <summary>Five groups of eight wait at the lobby for floors 3, 9, 8, 4 and 5 in that order. Returns how many ticks the first full car takes to empty.</summary>
+        private static int TicksOfTheFirstTrip(DispatchType type)
+        {
+            BalanceDef balance = TestBlueprints.Balance();
+            balance.StartingBalance = 100000000000L;
+            balance.SkyLobbyEveryFloors = 0;
+            var rooms = TestBlueprints.Rooms();
+            foreach (RoomDef r in rooms) if (r.Id == TestBlueprints.Office) r.OccupantCapacity = 100000;
+            var cohorts = TestBlueprints.Cohorts();
+            foreach (CohortArchetypeDef c in cohorts) c.Schedules.Clear();
+            TowerSim sim = TestTower.NewSim(1, new BlueprintDatabase(rooms, TestBlueprints.Transports(), cohorts, balance));
+            TestTower.BuildGround(sim);
+            for (int f = 1; f <= 10; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, TestTower.ElevatorColumn, 1));
+            var offices = new List<RoomState>();
+            for (int f = 0; f <= 10; f++)
+            {
+                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, 0, f));
+                offices.Add(TestTower.LastRoom(sim));
+            }
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, 0, 0, 10, 1));
+            foreach (RoomState office in offices) TestTower.Occupy(sim, office);
+            TestTower.Do(sim, Command.Unlock(Unlocks.DestinationControl));
+            TransportState shaft = Elevator(sim);
+            TestTower.Do(sim, Command.SetCarDispatch(shaft.Id, 0, false, 0, 23, type));
+            TestTower.Run(sim, 10);
+            CarState car = shaft.Cars[0];
+            car.StopTicksLeft = 400f;
+            RoomState lobby = sim.State.Rooms[0];
+            foreach (int floor in new[] { 3, 9, 8, 4, 5 })
+            {
+                RoomState office = offices[floor];
+                RouteEntry route = sim.Routes.Get(lobby, office);
+                Assert.IsTrue(route.Found);
+                office.Outside -= 8;
+                Trips.Spawn(sim, office, lobby, office, TripPurpose.ToWork, 8, route.Legs);
+            }
+            TestTower.Run(sim, 6);
+            Assert.AreEqual(40, shaft.QueueAt(0, 1).People, "Everyone is waiting.");
+            car.StopTicksLeft = 1f;
+            TestTower.Run(sim, 2);
+            Assert.AreEqual(20, car.RiderCount, "A full car left.");
+            int ticks = 0;
+            while (car.RiderCount > 0 && ticks < 1000) { sim.Tick(); ticks++; }
+            Assert.AreEqual(0, car.RiderCount);
+            return ticks;
+        }
+
+        [Test]
+        public void DestinationControlGroupsNeighbouringFloorsSoTheFirstTripIsShorterThanCollective()
+        {
+            // Collective carries the first 20 in line: floors 3, 9 and part of 8. Destination control takes floors 3, 4 and 5.
+            int collective = TicksOfTheFirstTrip(DispatchType.Collective), grouped = TicksOfTheFirstTrip(DispatchType.Destination);
+            Assert.Less(grouped, collective, "Grouped " + grouped + " ticks against " + collective + ".");
+        }
+
+        [Test]
+        public void TheExpressElevatorIsHeldForResearchAndStopsOnlyAtItsFixedFloors()
+        {
+            TowerSim sim = TestTower.NewSim(5);
+            TestTower.BuildGround(sim);
+            for (int f = 1; f <= 100; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, TestTower.ElevatorColumn + 1, 1));
+            Assert.AreEqual(RejectReason.Locked, sim.Validate(Command.PlaceTransport(TestBlueprints.ExpressElevator, TestTower.ElevatorColumn, 0, 0, 100, 1)));
+            TestTower.Do(sim, Command.Unlock(Unlocks.ExpressElevator));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.ExpressElevator, TestTower.ElevatorColumn, 0, 0, 100, 2));
+            TransportState express = Elevator(sim);
+            foreach (int stop in new[] { 0, 30, 60, 90, 100 }) Assert.IsTrue(express.Serves(stop), "Stops at " + stop);
+            foreach (int pass in new[] { 1, 29, 31, 45, 99 }) Assert.IsFalse(express.Serves(pass), "Passes " + pass);
+            Assert.AreEqual(RejectReason.InvalidValue, sim.Validate(Command.SetServedFloor(express.Id, 45, true)), "The stops are fixed.");
+            Assert.AreEqual(RejectReason.InvalidSpan, sim.Validate(Command.ExtendTransport(express.Id, 101)), "It spans 100 floors.");
+        }
+
+
+        [Test]
+        public void PeopleRideTheExpressToItsStopsAndNothingReachesAFloorBetween()
+        {
+            TowerSim sim = TestTower.NewSim(5);
+            TestTower.BuildGround(sim);
+            for (int f = 1; f <= 60; f++) TestTower.Do(sim, Command.PlaceFloor(0, 0, f, TestTower.ElevatorColumn + 1, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, 0, 45));
+            RoomState between = TestTower.LastRoom(sim);
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, 16, 0, 60));
+            RoomState top = TestTower.LastRoom(sim);
+            TestTower.Do(sim, Command.Unlock(Unlocks.ExpressElevator));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.ExpressElevator, TestTower.ElevatorColumn, 0, 0, 60, 2));
+            TestTower.Occupy(sim, between);
+            TestTower.Occupy(sim, top);
+            RoomState lobby = sim.State.Rooms[0];
+            Assert.IsTrue(sim.Routes.Get(lobby, top).Found, "Floor 60 is a stop.");
+            Assert.IsFalse(sim.Routes.Get(lobby, between).Found, "Floor 45 is passed.");
+            TestTower.Run(sim, GameClock.TicksPerDay * 2);
+            string problem;
+            Assert.IsTrue(sim.CheckPeopleConservation(out problem), problem);
+            TransportState express = Elevator(sim);
+            int carried = 0;
+            for (int h = 0; h < 24; h++) carried += express.RidersFromEntryYesterday[h] + express.RidersToEntryYesterday[h] + express.RidersBetweenYesterday[h];
+            Assert.Greater(carried, 0, "People rode it.");
+        }
+
         [Test]
         public void DispatchPlansSurviveASave()
         {

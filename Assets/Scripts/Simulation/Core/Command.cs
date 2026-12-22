@@ -17,6 +17,7 @@ namespace Game.Simulation.Core
         CopyCarSchedule = 10,
         SetCarDispatch = 11,
         SetServedFloor = 12,
+        Unlock = 13,
     }
 
     /// <summary>
@@ -118,6 +119,12 @@ namespace Game.Simulation.Core
         public static Command SetServedFloor(int transportId, int floor, bool served)
         {
             return new Command { Kind = CommandKind.SetServedFloor, TargetId = transportId, Floor = floor, Scheduled = served };
+        }
+
+        /// <summary>Grants an unlock (<see cref="Unlocks"/>). The research milestones will issue it; until then a debug menu does.</summary>
+        public static Command Unlock(string unlockId)
+        {
+            return new Command { Kind = CommandKind.Unlock, BlueprintId = unlockId };
         }
 
         /// <summary>Copies one car's whole schedule (waiting floor and both plans) to another car of the same elevator.</summary>

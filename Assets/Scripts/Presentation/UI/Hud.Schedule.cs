@@ -29,16 +29,17 @@ namespace Game.Presentation.UI
         {
             new Color32(110, 134, 178, 255), new Color32(238, 138, 64, 255), new Color32(62, 172, 160, 255), new Color32(154, 114, 194, 255),
         };
-        private static readonly string[] DispatchNames = { "Selective", "Collective", "Push-button" };
+        private static readonly string[] DispatchNames = { "Selective", "Collective", "Push-button", "Destination" };
         private static readonly string[] DispatchHints =
         {
             "Stops for every call in its direction of travel, then reverses. What Automatic does.",
             "Serves calls in the order they were made, the oldest first, however far away. Fewer detours, longer trips.",
             "Takes one call, carries those riders, and takes the next only when empty. Passes everyone else. Direct rides, little capacity.",
+            "Riders give their floor at the landing and the group puts riders for the same or neighbouring floors in one car. Best capacity at peaks. Held for research.",
         };
         private static readonly Color32[] DispatchColours =
         {
-            new Color32(0, 0, 0, 0), new Color32(236, 236, 240, 255), new Color32(250, 214, 70, 255),
+            new Color32(0, 0, 0, 0), new Color32(236, 236, 240, 255), new Color32(250, 214, 70, 255), new Color32(120, 220, 255, 255),
         };
         private static readonly Color32 AutomaticCell = new Color32(52, 58, 72, 255);
         private static readonly Color32 FromEntryColour = new Color32(110, 200, 120, 255);
@@ -71,7 +72,7 @@ namespace Game.Presentation.UI
         private Label _stopsLabel;
         private Label _scheduleSummary, _scheduleSurcharge, _paintHint, _chartLegend;
         private readonly Button[] _modeButtons = new Button[4];
-        private readonly Button[] _dispatchButtons = new Button[3];
+        private readonly Button[] _dispatchButtons = new Button[4];
         private DispatchType _paintDispatch = DispatchType.Collective;
         /// <summary>The brush paints how cars answer calls rather than the traffic mode.</summary>
         private bool _paintingDispatch;
@@ -151,7 +152,7 @@ namespace Game.Presentation.UI
                 _modeButtons[m] = b;
             }
             Text(legend, "  Answer calls").style.fontSize = 12;
-            for (int d = 0; d < 3; d++)
+            for (int d = 0; d < 4; d++)
             {
                 int type = d;
                 Button b = NewButton(legend, DispatchNames[d], () => { _paintDispatch = (DispatchType)type; _paintingDispatch = true; RefreshLegend(); });
@@ -515,7 +516,7 @@ namespace Game.Presentation.UI
         private void RefreshLegend()
         {
             for (int m = 0; m < 4; m++) _modeButtons[m].style.backgroundColor = !_paintingDispatch && (int)_paintMode == m ? Active : Idle;
-            for (int d = 0; d < 3; d++) _dispatchButtons[d].style.backgroundColor = _paintingDispatch && (int)_paintDispatch == d ? Active : Idle;
+            for (int d = 0; d < 4; d++) _dispatchButtons[d].style.backgroundColor = _paintingDispatch && (int)_paintDispatch == d ? Active : Idle;
         }
 
         private static string SurchargeText(TowerSim sim, TransportState t, out int off)
