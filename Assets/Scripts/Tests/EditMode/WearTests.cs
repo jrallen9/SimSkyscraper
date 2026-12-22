@@ -97,7 +97,7 @@ namespace Game.Tests
             Assert.IsTrue(SaveCodec.TryLoad(json, sim.Blueprints, out loaded, out header, out error), error);
             Assert.AreEqual(0.37f, loaded.State.Rooms[loaded.State.Rooms.Count - 1].Wear, 1e-6f);
             Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
-            string old = json.Replace("\"SaveFormatVersion\": 8", "\"SaveFormatVersion\": 7").Replace("\"Wear\": 0.37", "\"Gone\": 0");
+            string old = json.Replace("\"SaveFormatVersion\": " + SaveCodec.CurrentFormatVersion, "\"SaveFormatVersion\": 7").Replace("\"Wear\": 0.37", "\"Gone\": 0");
             Assert.IsTrue(SaveCodec.TryLoad(old, sim.Blueprints, out loaded, out header, out error), error);
             Assert.AreEqual(0f, loaded.State.Rooms[loaded.State.Rooms.Count - 1].Wear);
         }

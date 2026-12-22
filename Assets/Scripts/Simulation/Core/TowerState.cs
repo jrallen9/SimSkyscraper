@@ -127,10 +127,15 @@ namespace Game.Simulation.Core
         /// <summary>Derived: coverage of each service kind, 0 to 1, and whether that kind counts for this room (it needs it and some facility of that kind exists).</summary>
         [NonSerialized] public float[] Coverage = new float[ServiceKinds.Count];
         [NonSerialized] public bool[] CoverageCounts = new bool[ServiceKinds.Count];
-        [NonSerialized] public float ServiceScore;
-        [NonSerialized] public float AmenityScore;
-        [NonSerialized] public bool HasAmenityScore;
-        [NonSerialized] public bool HasServiceScore;
+        /// <summary>
+        /// The room's service and amenity scores as of the top of the hour, and whether each counts (Formulas.md 21, 23).
+        /// Saved (format 9): rooms take their desirability step at different ticks of the hour, and a tower loaded
+        /// mid-hour must step the rest with the same scores.
+        /// </summary>
+        public float ServiceScore;
+        public float AmenityScore;
+        public bool HasAmenityScore;
+        public bool HasServiceScore;
         [NonSerialized] public float HeightScore;
         [NonSerialized] public float AccessScore;
         [NonSerialized] public float QuietScore = 1f;

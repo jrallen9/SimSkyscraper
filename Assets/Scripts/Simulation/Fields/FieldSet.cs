@@ -180,22 +180,33 @@ namespace Game.Simulation.Fields
         }
     }
 
-    /// <summary>Hourly: desirability moves toward the target made from height, access and quiet (Formulas.md 5).</summary>
+    /// <summary>
+    /// Desirability moves toward the target made from height, access, quiet, services and amenities (Formulas.md 5 and 19).
+    /// Every room is stepped once an hour, but not all on the same tick: a room's turn is the tick of the hour that
+    /// matches its id, so the route lookups behind the access score are spread across the hour instead of landing
+    /// on one tick. Service and amenity scores are worked out for the whole tower at the top of the hour and saved,
+    /// so a tower loaded mid-hour steps its remaining rooms with the same scores as one that never stopped.
+    /// </summary>
     internal sealed class DesirabilitySystem : ISimSystem
     {
         public string Name { get { return "Desirability"; } }
 
         public void Run(TowerSim sim)
         {
+            int slot = (int)(sim.State.Clock.Tick % GameClock.TicksPerHour);
+            if (slot == 0)
+            {
+                sim.Fields.Services.Compute(sim);
+                AmenityScores.Compute(sim);
+            }
             sim.Fields.EnsureCurrent();
-            sim.Fields.Services.Compute(sim);
-            AmenityScores.Compute(sim);
             BalanceDef balance = sim.Balance;
             float dtDays = (float)GameClock.TicksPerHour / GameClock.TicksPerDay;
             List<RoomState> rooms = sim.State.Rooms;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
+                if (room.Id % GameClock.TicksPerHour != slot) continue;
                 RoomDef def = room.Def;
                 if (def.Category == RoomCategory.Entrance) continue;
                 float wH = def.HeightWeight, wA = def.AccessWeight, wQ = def.QuietWeight;
@@ -211,7 +222,6 @@ namespace Game.Simulation.Fields
                 room.DesirabilityTarget = SimMath.Clamp01(target);
                 room.Desirability = SimMath.Clamp01(SimMath.Approach(room.Desirability, room.DesirabilityTarget, balance.DesirabilityTauDays, dtDays));
             }
-            sim.Fields.PaintRoomLayers();
         }
 
         private static float AccessOf(TowerSim sim, RoomState room)

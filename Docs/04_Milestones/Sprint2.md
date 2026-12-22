@@ -1,6 +1,6 @@
 # Sprint 2 (Milestone 2, Living Tower), proposed order
 
-Status: S2-01 to S2-03 built on the simulation side (19 December 2026, Formulas section 19), S2-04 built (Formulas section 20), S2-05 built in the simulation (section 21), S2-06 built (section 22), S2-07 built (section 23), S2-08 wear built (section 24); ledger charts still to do; S2-09 CSV tables, validator and generated EntityCatalog built (no baked Blueprints.json, no in-editor import menu yet); S2-10 migration chain built with a reference save per format (2, 3, 4, 6, 7, 8) in `Assets/Scripts/Tests/ReferenceSaves`; first tuning pass on tiers and wear (22 December 2026, Formulas sections 20 and 24); overlay drawing and the inspector panel still need a Unity check. The rest is a proposal. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status: S2-01 to S2-03 built on the simulation side (19 December 2026, Formulas section 19), S2-04 built (Formulas section 20), S2-05 built in the simulation (section 21), S2-06 built (section 22), S2-07 built (section 23), S2-08 wear built (section 24); ledger charts still to do; S2-09 CSV tables, validator and generated EntityCatalog built (no baked Blueprints.json, no in-editor import menu yet); S2-10 migration chain built with a reference save per format (2, 3, 4, 6, 7, 8) in `Assets/Scripts/Tests/ReferenceSaves`; first tuning pass on tiers and wear (22 December 2026, Formulas sections 20 and 24); S2-12 benchmark tower, per-system timer and first measurements built (see the end of this file; no debug console, TestingGuide or EdgeCases yet); overlay drawing and the inspector panel still need a Unity check. The rest is a proposal. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate track and is not part of this sprint.
 
@@ -31,3 +31,31 @@ Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate 
 ## Suggested first slice
 
 S2-01 to S2-03: the overlay framework, one noisy room, and desirability visible in the inspector. It is the smallest step the owner can see and judge in a playtest, and it does not touch the elevator code.
+
+## S2-12: first measurements against the OD-08 budgets (22 December 2026)
+
+OD-08 proposes, for a tower of about 5,000 rooms and 20,000 people on the minimum-spec machine: a mean simulation tick under 4 ms, no tick over 16 ms, nothing allocated per tick. These are the first measurements. They were taken headless on .NET 8 (Release) on a 2.3 GHz cloud server core, not in the Unity player and not on a minimum-spec machine, so they show the shape of the problem, not a pass or fail.
+
+How to repeat: `dotnet test Tools/Headless/Game.Tests -c Release --filter "FullyQualifiedName~MeasureTheBenchmarkTower" --logger "console;verbosity=detailed"`, or run `BenchmarkTests.MeasureTheBenchmarkTower` by name in the Unity Test Runner. In the game the tower is under Test towers, "Benchmark tower (61 floors)". `sim.Scheduler.Profiling = true` turns the per-system timer on.
+
+| Tower | Rooms let | People | Mean tick | Worst tick | Ticks over 16 ms, per day of 1,440 |
+|---|---|---|---|---|---|
+| Large test tower (35 floors) | 362 | 2,364 | 0.75 ms | 9 ms | 0 |
+| Benchmark tower (61 floors, full plot width) | 1,579 | 9,933 | 21 ms | 270 ms | about 600 to 750 |
+
+The benchmark tower is about a third of the OD-08 room count and half its people, and it is already five times over the mean budget. Where two days of it go:
+
+| System | Share of the time | What it is doing |
+|---|---|---|
+| Trip generation | about 50 percent | Looking up a route from each room to each food counter when choosing where to eat, and to the lobby for every commute |
+| Desirability | about 35 percent | One route from each room to the lobby, every hour, for the access score |
+| Transport (cars and queues) | about 15 percent | Moving 30 cars and their queues |
+| Everything else | under 2 percent | |
+
+**Cause.** Routes are found one room pair at a time and kept in a cache, but the whole cache of elevator routes is thrown away whenever any elevator queue's rounded waiting time changes, which with six busy shafts is every refresh (15 ticks). So nearly every lookup is a fresh search, and the number of pairs grows with rooms times shops. The cost per search also grows with the tower (about 0.04 ms in the large tower, 0.27 ms in the benchmark).
+
+**Done in this slice.** The desirability update used to step every room on the same tick each hour: a 40 ms hitch every game hour in the large tower and 700 ms in the benchmark. Rooms now take their step on the tick of the hour matching their id, so the same work is spread over 60 ticks (large tower worst tick 43 ms before, 9 ms after). The total work is unchanged.
+
+**Not done: the routing itself.** The fix that the numbers point to is to search once from each origin (or once per floor and shaft) and reuse the result for every destination, and to invalidate only the routes that priced the queue that changed. That changes `TransportGraph`, which the elevator work also changes, and it must keep the rule that a cached route equals a fresh one. It needs its own task.
+
+Not measured: memory per tick in steady state (the 10,000-empty-tick test covers an idle tower only), the Unity player, drawing cost, and a tower at the full OD-08 size.

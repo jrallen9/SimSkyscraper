@@ -702,6 +702,8 @@ Sections 4 and 5 as specified, with these decisions. Service and amenity scores 
 
 **Sample numbers.** Food counter: noise 0.8 radius 8, odour 0.5 radius 5. Apartment sensitivities noise 1, odour/vibration/crowd 0.5; office noise 0.5, vibration 0.3. Apartments weight quiet 2, height 1, access 1; offices access 2, quiet 1, height 0.5; food counters access 2, quiet 0.5. All untuned. Not yet measured on the sample towers: how far desirability moves rent and move-in there.
 
+**When rooms are stepped (22 December 2026).** Each room is still stepped once an hour with an hour's `dt`, but on the tick of the hour equal to `roomId mod 60`, so the route lookups behind the access score do not all land on one tick. Service and amenity scores are worked out for the whole tower at minute 0 and are saved with the room, so a tower loaded mid-hour steps its remaining rooms with the same scores.
+
 ## 20. A taller tower (OD-18; step 4 of FeatureSpec_ElevatorScheduling)
 
 The plot is 96 columns by floors -10 to 130 (a save made when the top was 40 gains room above when it loads). A standard elevator spans 30 floors.

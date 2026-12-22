@@ -110,19 +110,22 @@ namespace Game.Tests
             }
             Assert.Greater(sim.RouteCost(low.Id, lobby.Id), 0f);
             Assert.Greater(sim.RouteCost(high.Id, lobby.Id), 0f);
+            // Counted around each lookup: other systems look routes up on their own ticks.
             int computed = sim.RouteComputations;
             sim.RouteCost(low.Id, lobby.Id);
             Assert.AreEqual(computed, sim.RouteComputations, "A second lookup is served from the cache.");
 
             TestTower.Do(sim, Command.Demolish(19, 0, 10)); // a vacant apartment on the top floor
+            computed = sim.RouteComputations;
             sim.RouteCost(low.Id, lobby.Id);
             Assert.AreEqual(computed, sim.RouteComputations, "An edit on floor 10 must not invalidate a route on floors 0 to 4.");
             sim.RouteCost(high.Id, lobby.Id);
             Assert.AreEqual(computed + 1, sim.RouteComputations, "The route from floor 10 is recomputed.");
 
             TestTower.Do(sim, Command.PlaceFloor(TestTower.GroundWidth, 0, 0, 1, 1));
+            computed = sim.RouteComputations;
             sim.RouteCost(low.Id, lobby.Id);
-            Assert.AreEqual(computed + 2, sim.RouteComputations, "An edit on a floor the route uses does invalidate it.");
+            Assert.AreEqual(computed + 1, sim.RouteComputations, "An edit on a floor the route uses does invalidate it.");
         }
     }
 }

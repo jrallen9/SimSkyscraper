@@ -1,6 +1,7 @@
 using System.IO;
 using Game.Simulation.Core;
 using Game.Simulation.Save;
+using Game.Simulation.Tower;
 using NUnit.Framework;
 
 namespace Game.Tests
@@ -35,6 +36,7 @@ namespace Game.Tests
         [TestCase(6)]
         [TestCase(7)]
         [TestCase(8)]
+        [TestCase(9)]
         public void AnOlderSaveLoadsAndKeepsRunning(int format)
         {
             SaveHeader header;
@@ -83,11 +85,45 @@ namespace Game.Tests
             {
                 Assert.AreEqual(1, room.Tier, "Tiers arrived in format 7.");
                 Assert.AreEqual(0f, room.Wear, "Wear arrived in format 8.");
+                Assert.IsFalse(room.HasServiceScore || room.HasAmenityScore, "Saved scores arrived in format 9.");
             }
             foreach (TransportState t in sim.State.Transports)
                 foreach (CarState car in t.Cars)
                     for (int h = 0; h < 24; h++)
                         Assert.AreEqual((int)DispatchType.SelectiveCollective, car.WorkDayDispatch[h], "Dispatch types arrived in format 5.");
+        }
+
+        [Test]
+        public void ATowerWithServicesAndAGardenSavedMidHourContinuesExactly()
+        {
+            // Rooms take their desirability step on different ticks of the hour, using scores from the top of the hour.
+            TowerSim straight = WithServices();
+            TowerSim first = WithServices();
+            int ticks = 2 * GameClock.TicksPerDay + 9 * GameClock.TicksPerHour + 37;
+            TestTower.Run(straight, ticks);
+            TestTower.Run(first, ticks);
+            bool scored = false;
+            foreach (RoomState room in first.State.Rooms) if (room.HasServiceScore && room.HasAmenityScore) scored = true;
+            Assert.IsTrue(scored, "The stage has rooms that count services and the garden.");
+
+            TowerSim loaded; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(first, "0.1.0", "t", ""), first.Blueprints, out loaded, out header, out error), error);
+            Assert.AreEqual(first.ComputeStateHash(), loaded.ComputeStateHash());
+            TestTower.Run(straight, GameClock.TicksPerDay);
+            TestTower.Run(loaded, GameClock.TicksPerDay);
+            Assert.AreEqual(straight.ComputeStateHash(), loaded.ComputeStateHash());
+            Assert.AreEqual(SaveCodec.Save(straight, "0.1.0", "t", ""), SaveCodec.Save(loaded, "0.1.0", "t", ""));
+        }
+
+        private static TowerSim WithServices()
+        {
+            TowerSim sim = SampleTowers.Build(SampleTower.Small, TestBlueprints.BuildRich(), 7);
+            TestTower.Do(sim, Command.PlaceFloor(30, 0, 0, 16, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Garden, 30, 0, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.SecurityPost, 36, 0, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Clinic, 39, 0, 0));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.MaintenanceBay, 43, 0, 0));
+            return sim;
         }
 
         [Test]
