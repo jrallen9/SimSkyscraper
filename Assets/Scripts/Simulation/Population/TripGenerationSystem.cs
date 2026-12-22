@@ -275,6 +275,7 @@ namespace Game.Simulation.Population
             BalanceDef balance = sim.Balance;
             float dtDays = (float)balance.SatisfactionCadenceTicks / GameClock.TicksPerDay;
             List<RoomState> rooms = sim.State.Rooms;
+            sim.Fields.EnsureCurrent();
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
@@ -306,7 +307,6 @@ namespace Game.Simulation.Population
 
                 // The weight grows with the load, so a quiet room is scored exactly as before and the
                 // factor fades in smoothly rather than switching on.
-                sim.Fields.EnsureCurrent();
                 if (room.NuisanceLoad > 0f)
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = balance.SatWeightQuiet * room.NuisanceLoad, Value = 1f - room.NuisanceLoad });
 

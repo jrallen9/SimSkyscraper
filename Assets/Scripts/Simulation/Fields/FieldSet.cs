@@ -32,6 +32,8 @@ namespace Game.Simulation.Fields
 
         public FieldLayer Layer(FieldLayerId id) { return _layers[(int)id]; }
 
+        private int _seenRoomSet = -1;
+
         private long Signature()
         {
             // Changes whenever a room that emits or is bothered by nuisance appears, goes or moves.
@@ -58,6 +60,9 @@ namespace Game.Simulation.Fields
         /// <summary>Rebuilds the nuisance fields and each room's load if the layout changed since the last call.</summary>
         public void EnsureCurrent()
         {
+            // Rooms never move or change width once placed, so an unchanged room set means an unchanged signature.
+            if (_seenRoomSet == _sim.RoomSetVersion) return;
+            _seenRoomSet = _sim.RoomSetVersion;
             long sig = Signature();
             if (sig == _signature) return;
             _signature = sig;

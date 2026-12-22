@@ -53,6 +53,8 @@ namespace Game.Simulation.Core
         internal readonly bool[] FloorTransportDirty;
         internal readonly List<int> DirtyFloors = new List<int>();
         internal bool TransportsDirty;
+        /// <summary>Goes up whenever a room is added to or removed from the tower, so derived data can tell cheaply that nothing changed.</summary>
+        internal int RoomSetVersion;
         internal int ClosingTransports;
 
         /// <summary>A per-cell value layer for overlays (S2-01). Brought up to date with the current layout before it is returned.</summary>
