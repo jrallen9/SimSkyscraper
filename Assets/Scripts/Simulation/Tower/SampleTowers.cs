@@ -25,6 +25,8 @@ namespace Game.Simulation.Tower
         public const string FoodCounter = "room.food_counter";
         public const string Stairs = "transport.stairs";
         public const string Elevator = "transport.elevator_standard";
+        public const string SkyLobby = "room.sky_lobby";
+        private const int SkyLobbyWidth = 8;
 
         /// <summary>Top floor of the small tower: six levels, the ground floor included.</summary>
         public const int SmallTopFloor = 5;
@@ -89,24 +91,30 @@ namespace Game.Simulation.Tower
             Do(sim, Command.PlaceRoom(Lobby, 0, 0, 0, 0, 12));
             Row(sim, FoodCounter, 12, 4, 0);
             Row(sim, Office, 24, 4, 0);
+            // Where the height gate is on, the top floor of each block gives its last apartments up for the sky lobby that opens the next block.
+            int every = sim.Balance.SkyLobbyEveryFloors;
             for (int f = 1; f <= LargeTopFloor; f++)
             {
                 Do(sim, Command.PlaceFloor(0, 0, f, width, 1));
+                bool skyLobby = every > 0 && f % every == 0 && f < LargeTopFloor;
                 if (f == LargeUpperBottom || f == LargeLowerTop)
                 {
                     Row(sim, FoodCounter, 4, 4, f);
                     Row(sim, Office, 16, 4, f);
-                    Row(sim, Apartment, 32, 3, f);
+                    if (skyLobby) Do(sim, Command.PlaceRoom(SkyLobby, 32, 0, f, 0, SkyLobbyWidth));
+                    else Row(sim, Apartment, 32, 3, f);
                 }
                 else if (f < LargeUpperBottom)
                 {
                     Row(sim, Office, 4, 7, f);
-                    Row(sim, Apartment, 32, 3, f);
+                    if (skyLobby) Do(sim, Command.PlaceRoom(SkyLobby, 32, 0, f, 0, SkyLobbyWidth));
+                    else Row(sim, Apartment, 32, 3, f);
                 }
                 else
                 {
                     Row(sim, Office, 4, 2, f);
-                    Row(sim, Apartment, 12, 9, f);
+                    Row(sim, Apartment, 12, skyLobby ? 6 : 9, f);
+                    if (skyLobby) Do(sim, Command.PlaceRoom(SkyLobby, 30, 0, f, 0, SkyLobbyWidth));
                 }
             }
             Do(sim, Command.PlaceTransport(Elevator, 0, 0, 0, LargeLowerTop, 5));

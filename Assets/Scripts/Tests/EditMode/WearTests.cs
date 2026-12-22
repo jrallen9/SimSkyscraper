@@ -49,8 +49,9 @@ namespace Game.Tests
             home.Wear = 1f;
             Days(sim, 1);
             long worn = settled[settled.Count - 1].Expense;
-            // Other costs are unchanged, so the difference is the room's own upkeep again (factor 1.0).
-            Assert.AreEqual(home.Def.BaseUpkeep, worn - fresh, home.Def.BaseUpkeep * 0.1);
+            // Other costs are unchanged, so the difference is the room's own upkeep times the wear factor.
+            double extra = home.Def.BaseUpkeep * (double)sim.Balance.WearUpkeepFactor;
+            Assert.AreEqual(extra, worn - fresh, extra * 0.1);
         }
 
         [Test]

@@ -34,16 +34,17 @@ namespace Game.Tests
             RoomState home;
             TowerSim sim = Stage(out home);
             var changes = TestTower.Record<RoomTierChanged>(sim);
-            home.Desirability = 0.7f;
-            Days(sim, 5);
-            Assert.AreEqual(1, home.Tier, "Not yet: the dwell is seven days.");
-            Days(sim, 5);
+            BalanceDef balance = sim.Balance;
+            home.Desirability = balance.TierUp_1 + 0.05f;
+            Days(sim, balance.TierDwellDays - 2);
+            Assert.AreEqual(1, home.Tier, "Not yet: the dwell is not over.");
+            Days(sim, 4);
             Assert.AreEqual(2, home.Tier);
             Assert.AreEqual(1, changes.Count);
             Assert.AreEqual(1, changes[0].OldTier);
             Assert.AreEqual(2, changes[0].NewTier);
             Days(sim, 20);
-            Assert.AreEqual(2, home.Tier, "0.7 is under the threshold for tier 3.");
+            Assert.AreEqual(2, home.Tier, "Still under the threshold for tier 3.");
         }
 
         [Test]
@@ -51,12 +52,13 @@ namespace Game.Tests
         {
             RoomState home;
             TowerSim sim = Stage(out home);
-            home.Desirability = 0.5f;
+            home.Desirability = sim.Balance.TierUp_1 - 0.1f;
+            Assert.Greater(home.Desirability, sim.Balance.TierDown_2);
             Days(sim, 30);
-            Assert.AreEqual(1, home.Tier, "Under the tier 1 threshold of 0.6.");
+            Assert.AreEqual(1, home.Tier, "Under the climb threshold.");
             home.TierIndex = 1;
             Days(sim, 30);
-            Assert.AreEqual(2, home.Tier, "Over the tier 2 fall threshold of 0.45 and under the climb threshold.");
+            Assert.AreEqual(2, home.Tier, "Over the tier 2 fall threshold and under the climb threshold.");
         }
 
         [Test]
@@ -65,13 +67,14 @@ namespace Game.Tests
             RoomState home;
             TowerSim sim = Stage(out home);
             home.TierIndex = 1;
-            home.Desirability = 0.4f;
-            Days(sim, 5);
+            home.Desirability = sim.Balance.TierDown_2 - 0.1f;
+            Days(sim, sim.Balance.TierDwellDays - 2);
             Assert.AreEqual(2, home.Tier);
-            Days(sim, 5);
+            Days(sim, 4);
             Assert.AreEqual(1, home.Tier);
-            // At 0.55 it neither climbs back (needs 0.6) nor falls any further: no flipping.
-            home.Desirability = 0.55f;
+            // Just above the fall threshold it neither climbs back (that needs the higher climb threshold) nor falls further: no flipping.
+            home.Desirability = sim.Balance.TierDown_2 + 0.05f;
+            Assert.Less(home.Desirability, sim.Balance.TierUp_1);
             Days(sim, 30);
             Assert.AreEqual(1, home.Tier);
         }
@@ -81,10 +84,10 @@ namespace Game.Tests
         {
             RoomState home;
             TowerSim sim = Stage(out home);
-            home.Desirability = 0.7f;
+            home.Desirability = sim.Balance.TierUp_1 + 0.05f;
             Days(sim, 4);
             Assert.Greater(home.TierProgressDays, 0);
-            home.Desirability = 0.5f;
+            home.Desirability = sim.Balance.TierUp_1 - 0.1f;
             Days(sim, 6);
             Assert.AreEqual(0, home.TierProgressDays);
             Assert.AreEqual(1, home.Tier);
@@ -114,7 +117,7 @@ namespace Game.Tests
             Assert.AreEqual(30000, baseRent, "One apartment at the shipped rent.");
             home.TierIndex = 1;
             Days(sim, 2);
-            Assert.AreEqual(baseRent * 1.6, settled[settled.Count - 1].Income, 1.0);
+            Assert.AreEqual(baseRent * (double)sim.Balance.TierRentMult_2, settled[settled.Count - 1].Income, 1.0);
 
             home.Occupancy = OccupancyState.Vacant;
             TestTower.Occupy(sim, home);
