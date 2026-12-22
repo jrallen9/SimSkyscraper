@@ -1,5 +1,7 @@
 using System;
+using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
+using Game.Simulation.Population;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -61,7 +63,7 @@ namespace Game.Presentation.UI
                 _demandText[c] = Text(_demandPanel, "");
                 _demandText[c].style.whiteSpace = WhiteSpace.Normal;
                 _demandText[c].style.fontSize = 12;
-                _demandText[c].style.marginTop = 6;
+                _demandText[c].style.marginTop = 10;
             }
         }
 
@@ -101,19 +103,30 @@ namespace Game.Presentation.UI
             }
         }
 
+        private static readonly RoomCategory[] DemandCategories = { RoomCategory.Residential, RoomCategory.Commercial, RoomCategory.Workplace };
+
         /// <summary>
-        /// Demand by tenant tier, below the category's total. Empty for now.
-        /// TODO: fill in from Game.Simulation.Population.TierDemand.For(sim, category, tier) once it is on main
-        /// (PR 44). For tiers 2 and 3 it returns MarketShare, HeldShare, Unmet and EntryShare; add one line per
-        /// tier here, in plain words, appending to _text. <paramref name="category"/> is 0 homes, 1 shops, 2 offices.
+        /// Demand by tenant tier under a category's total (Formulas.md 20): for tiers 2 and 3, what share of
+        /// the market is of that tier or better, what share the tower holds, whether that leaves demand unmet,
+        /// and so what share of prospects for a good room are of that tier today.
         /// </summary>
         private void AppendTierRows(TowerSim sim, int category)
         {
+            for (int tier = 2; tier <= 3; tier++)
+            {
+                TierDemand d = TierDemand.For(sim, DemandCategories[category], tier);
+                _text.Append("\n  Tier ").Append(tier).Append(" or better: the market is ").Append(Percent(d.MarketShare)).Append(", you hold ")
+                     .Append(Percent(d.HeldShare)).Append(". ")
+                     .Append(d.Unmet > 0.05f ? "Unmet, so more prospects are this tier"
+                           : d.Unmet < -0.05f ? "Over-supplied, so fewer prospects are this tier"
+                           : "Matches the market")
+                     .Append(" (").Append(Signed(d.Unmet)).Append("); ").Append(Percent(d.EntryShare)).Append(" of prospects for a good room are tier ").Append(tier).Append('.');
+            }
         }
 
         private void TermLine(string name, float value, string up, string down, string zero)
         {
-            _text.Append("  ").Append(name).Append("  ").Append(Signed(value)).Append("  ")
+            _text.Append("  ").Append(name).Append(": ").Append(Signed(value)).Append(", ")
                  .Append(value > 0.005f ? up : value < -0.005f ? down : zero).Append('\n');
         }
 
