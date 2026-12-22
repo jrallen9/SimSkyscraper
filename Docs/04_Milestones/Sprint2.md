@@ -64,6 +64,15 @@ The benchmark tower is about a third of the OD-08 room count and half its people
 
 **Tried and dropped.** Keeping a cached route for as long as the particular queue waits its search read are unchanged, instead of dropping everything on any change. It gave the same simulation to the last bit (state hashes equal on six towers) but saved only 3 to 5 percent of the searches, because a search reads dozens of queues and one of them has nearly always moved.
 
-**Not done: the routing itself.** What the numbers point to is searching once from each origin and reusing the result for every destination (one search for all a room's candidate shops, one for everybody coming in from the lobby), and perhaps letting a wait move by more than a tick before routes are repriced. That changes `TransportGraph`, which the elevator work also changes, and the first part must keep the rule that a cached route equals a fresh one. It needs its own task and the owner's go-ahead on the second part, because it changes how quickly people react to queues.
+**Routing: one search per starting cell.** `TransportGraph` now keeps the search it ran from a starting cell, with the ordered list of states it closed. A later lookup from the same cell replays that list up to its own cut-off and carries the search on only if it has to. A kept search is dropped when the graph changes, and when a queue wait it actually read has changed. The answers are the same as a fresh search: `RoutingTests.ASearchCarriedOnForAnotherDestinationGivesTheRouteAFreshSearchWould` compares more than 2,000 pairs at rush hour, and the state hashes of six towers are unchanged.
+
+| Tower | Mean tick before | Mean tick after | Worst tick before | Worst tick after | Ticks over 16 ms in two days |
+|---|---|---|---|---|---|
+| Large (35 floors) | 0.5 ms | 0.2 to 0.3 ms | 13 ms | 1.5 to 10 ms | 0 |
+| Benchmark (61 floors) | 12 ms | 1.6 ms | 270 ms | 17 to 18 ms | 1 |
+
+Against the OD-08 proposal (4 ms mean, 16 ms worst) the benchmark tower now meets the mean and misses the worst tick by a little, on one tick in two days. About 190 ticks in two days still take over 4 ms.
+
+**Not done.** Letting a wait move by more than a tick before routes are repriced. It changes how quickly people react to queues, so it needs the owner's go-ahead, and after the change above it may not be needed.
 
 Not measured: memory per tick in steady state (the 10,000-empty-tick test covers an idle tower only), the Unity player, drawing cost, and a tower at the full OD-08 size.
