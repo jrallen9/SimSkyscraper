@@ -136,11 +136,45 @@ namespace Game.Tests
             int[] seen = new int[4];
             for (int i = 0; i < 2000; i++) seen[MoveInSystem.EntryTier(mixed, home)]++;
             Assert.Greater(seen[1], 100); Assert.Greater(seen[2], 100); Assert.Greater(seen[3], 100);
-            Assert.AreEqual(mixed.Balance.TierEntryShare_3, seen[3] / 2000f, 0.05f);
+            Assert.AreEqual(TierDemand.For(mixed, RoomCategory.Residential, 3).EntryShare, seen[3] / 2000f, 0.05f);
 
             OccupancySystem.MoveIn(mixed, home, 3);
             Assert.AreEqual(3, home.Tier);
             Assert.AreEqual(0, home.TierProgressDays);
+        }
+
+        [Test]
+        public void DemandForATierFallsAsTheTowerFillsWithThatTier()
+        {
+            TowerSim sim = Game.Simulation.Tower.SampleTowers.Build(Game.Simulation.Tower.SampleTower.Small, TestBlueprints.Build(), 7);
+            BalanceDef b = sim.Balance;
+            var homes = new System.Collections.Generic.List<RoomState>();
+            foreach (RoomState r in sim.State.Rooms) if (r.Def.Category == RoomCategory.Residential && r.Occupancy == OccupancyState.Occupied) homes.Add(r);
+            Assert.Greater(homes.Count, 10);
+
+            TierDemand none = TierDemand.For(sim, RoomCategory.Residential, 2);
+            Assert.AreEqual(b.TierEntryShare_2, none.MarketShare, 1e-6f);
+            Assert.AreEqual(0f, none.HeldShare);
+            Assert.AreEqual(1f, none.Unmet, "The tower holds no tier 2 tenants: demand for them is wholly unmet.");
+            Assert.AreEqual(b.TierEntryShare_2 * (1f + b.TierDemandGain), none.EntryShare, 1e-6f);
+            Assert.AreEqual(b.TierEntryShare_2 * b.TierEntryShare_3, TierDemand.For(sim, RoomCategory.Residential, 3).MarketShare, 1e-6f, "Tier 3 is a share of tier 2.");
+            Assert.AreEqual(1f, TierDemand.For(sim, RoomCategory.Residential, 1).EntryShare, "Anyone will take a tier 1 room.");
+
+            float last = float.MaxValue;
+            for (int i = 0; i < homes.Count; i++)
+            {
+                homes[i].TierIndex = 1;
+                TierDemand d = TierDemand.For(sim, RoomCategory.Residential, 2);
+                Assert.LessOrEqual(d.EntryShare, last, "Each tier 2 tenant gained leaves less demand for the next.");
+                Assert.GreaterOrEqual(d.Unmet, -1f);
+                last = d.EntryShare;
+            }
+            TierDemand full = TierDemand.For(sim, RoomCategory.Residential, 2);
+            Assert.AreEqual(1f, full.HeldShare);
+            Assert.AreEqual(-1f, full.Unmet, "Twice the market's share and more: demand is as low as it goes.");
+            Assert.AreEqual(b.TierEntryShare_2 * (1f - b.TierDemandGain), full.EntryShare, 1e-6f);
+            Assert.Greater(full.EntryShare, 0f, "It thins out; it does not stop dead.");
+            Assert.AreEqual(1f, TierDemand.For(sim, RoomCategory.Workplace, 2).Unmet, "Offices are counted on their own.");
         }
     }
 }

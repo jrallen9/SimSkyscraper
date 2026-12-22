@@ -754,7 +754,18 @@ Section 7.5 as written, with the shipped starting numbers. `RoomDef.MaxTenantTie
 
 - *Leaving.* Unchanged: a tenant of any tier leaves when grievance outlasts the grace period (section 6), and a higher tier expects more of the trip (`TierExpectationMult`), so it leaves sooner.
 - *An abandoned room.* A vacant room whose last tenant left unhappy (not evicted) is abandoned. Its chance of letting is multiplied by `Smoothstep(MoveOutThreshold, RecoverThreshold, prospect)`, where `prospect` is the satisfaction a new tier 1 tenant could expect there today, from what can be judged with nobody living there: the trip to the nearest entrance as routed now, queue waits included, scored as the trip factor; the rent factor; and the quiet factor. Same weights as section 6. Staff and customers cannot be judged in an empty room and are left out. So at or below 0.45 nobody takes the room, however long it stands and whatever demand is, and it lets normally again from 0.6. A room that has never been let, or whose tenant was evicted, is not affected. The existing re-listing delay (`RelistDays`, `RelistRateFactor`) still applies on top. The inspector says which state the room is in and the number it has to reach.
-- *Moving in at a tier.* The tenant who takes a room comes in at the highest tier the room can attract: the same thresholds a sitting tenant rises on (`TierUp_1 = 0.7`, `TierUp_2 = 0.85` on desirability), without the dwell. Of the prospects for a tier only a share are of that tier, `TierEntryShare_2 = 0.5` and `TierEntryShare_3 = 0.4`; the rest are of the tier below. So a room at desirability 0.9 gets a tier 3 tenant 40 percent of the time, tier 2 30 percent, tier 1 30 percent, and the tenant can still rise or fall afterwards as before. The shares are the first, simple form of demand by tier: they are constants, not yet driven by the demand loop of section 22. They are my numbers, untuned.
+- *Moving in at a tier.* The tenant who takes a room comes in at the highest tier the room can attract: the same thresholds a sitting tenant rises on (`TierUp_1 = 0.7`, `TierUp_2 = 0.85` on desirability), without the dwell. Of the prospects for a tier only a share are of that tier, and the rest are of the tier below; the tenant can still rise or fall afterwards as before.
+- *Demand by tier.* That share follows demand for the tier, worked out per category (homes, offices, shops each on their own) from the rooms as they stand, so nothing new is saved:
+
+```
+MarketShare_2 = TierEntryShare_2 = 0.5                  share of the market's tenants who are tier 2 or better
+MarketShare_3 = TierEntryShare_2 * TierEntryShare_3 = 0.2   (TierEntryShare_3 = 0.4)
+HeldShare_t   = tenants in the tower of tier t or better / all tenants in the category
+Unmet_t       = clamp((MarketShare_t - HeldShare_t) / MarketShare_t, -1, 1)
+EntryShare_t  = clamp01(TierEntryShare_t * (1 + TierDemandGain * Unmet_t)),  TierDemandGain = 0.5
+```
+
+  A tower with no tier 2 tenants has `Unmet = 1`, so three quarters of the prospects for a good enough room are tier 2 (0.5 * 1.5). As tier 2 tenants move in the share falls through 0.5, where the tower matches the market, to 0.25 once it holds twice the market's share. It thins out and never stops dead. The overall chance that anyone moves in is still the category demand of section 22; this decides only who comes. The three numbers are mine and untuned.
 - Not changed by this: the sample towers start full at tier 1 and lose no tenants, so their measured tiers and income are the same as before.
 
 ## 21. Milestone 2: service coverage as built (S2-05)

@@ -168,6 +168,7 @@ The formulas that use them are in `Formulas.md`.
 | TierExpectationMult_3 | 1.7 |
 | TierEntryShare_2 | 0.5 |
 | TierEntryShare_3 | 0.4 |
+| TierDemandGain | 0.5 |
 | aR1 | 1.2 |
 | aR2 | 0.8 |
 | aR3 | 1 |

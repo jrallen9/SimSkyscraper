@@ -66,6 +66,7 @@ namespace Game.Simulation.Blueprints
                 if (balance.RentSliderMin > balance.RentSliderMax) errors.Add("Balance: RentSliderMin is above RentSliderMax.");
                 if (balance.FairRentFloor > balance.FairRentCeiling) errors.Add("Balance: FairRentFloor is above FairRentCeiling.");
                 if (balance.TierEntryShare_2 > 1f || balance.TierEntryShare_3 > 1f) errors.Add("Balance: a tier entry share is a share of prospects and cannot be above 1.");
+                if (balance.TierDemandGain > 1f) errors.Add("Balance: TierDemandGain above 1 would make a tier's share negative when demand is sated.");
                 if (balance.TierDown_2 >= balance.TierUp_1 || balance.TierDown_3 >= balance.TierUp_2) errors.Add("Balance: a tier's down threshold must sit below the up threshold beneath it (hysteresis).");
             }
             return errors;

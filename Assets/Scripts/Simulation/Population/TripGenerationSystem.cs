@@ -394,7 +394,8 @@ namespace Game.Simulation.Population
 
         /// <summary>
         /// The tier of the tenant who takes this room. The room's desirability sets the highest tier it can attract,
-        /// by the same thresholds a sitting tenant rises on; of the prospects for a tier only a share are of that tier,
+        /// by the same thresholds a sitting tenant rises on; of the prospects for a tier only a share are of that tier
+        /// (<see cref="TierDemand"/>: more when the tower holds fewer such tenants than the market has, fewer when it holds more),
         /// and the rest are of the one below. A room that can only attract tier 1 draws no random number.
         /// </summary>
         internal static int EntryTier(TowerSim sim, RoomState room)
@@ -402,7 +403,7 @@ namespace Game.Simulation.Population
             BalanceDef balance = sim.Balance;
             int max = room.Def.MaxTenantTier, tier = 1;
             while (tier < max && room.Desirability > balance.TierUp(tier)) tier++;
-            while (tier > 1 && SimRandom.NextFloat(ref sim.State.Rng.State) >= balance.TierEntryShare(tier)) tier--;
+            while (tier > 1 && SimRandom.NextFloat(ref sim.State.Rng.State) >= TierDemand.For(sim, room.Def.Category, tier).EntryShare) tier--;
             return tier;
         }
 
@@ -468,6 +469,45 @@ namespace Game.Simulation.Population
         {
             if (!Abandoned(room)) return 1f;
             return SimMath.Smoothstep(sim.Balance.MoveOutThreshold, sim.Balance.RecoverThreshold, Satisfaction(sim, room));
+        }
+    }
+
+    /// <summary>
+    /// Demand for one tenant tier in one category (Formulas.md 20). The market has a fixed mix of tenants: the share
+    /// who are of tier 2 or better, and of those the share who are tier 3. The tower holds its own mix. Where it holds
+    /// fewer of a tier than the market's mix, demand for that tier is unmet and more of the prospects for a good room
+    /// are of that tier; where it holds more, fewer are. Worked out from the rooms as they stand, so nothing is saved.
+    /// </summary>
+    public struct TierDemand
+    {
+        /// <summary>Share of the market's tenants in this category who are of this tier or better.</summary>
+        public float MarketShare;
+        /// <summary>Share of the tower's tenants in this category who are of this tier or better.</summary>
+        public float HeldShare;
+        /// <summary>-1 (the tower holds twice the market's share or more) through 0 (it matches) to 1 (it holds none).</summary>
+        public float Unmet;
+        /// <summary>Of the prospects for a room good enough for this tier, the share who are of this tier today.</summary>
+        public float EntryShare;
+
+        public static TierDemand For(TowerSim sim, RoomCategory category, int tier)
+        {
+            BalanceDef balance = sim.Balance;
+            var d = new TierDemand { MarketShare = 1f, HeldShare = 1f, EntryShare = 1f };
+            if (tier <= 1) return d;
+            for (int t = 2; t <= tier; t++) d.MarketShare *= balance.TierEntryShare(t);
+            int tenants = 0, held = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState r = rooms[i];
+                if (r.Def.Category != category || r.Occupancy != OccupancyState.Occupied || r.Def.BaseRent <= 0) continue;
+                tenants++;
+                if (r.Tier >= tier) held++;
+            }
+            d.HeldShare = tenants > 0 ? (float)held / tenants : 0f;
+            d.Unmet = d.MarketShare > 0f ? Math.Max(-1f, Math.Min(1f, (d.MarketShare - d.HeldShare) / d.MarketShare)) : -1f;
+            d.EntryShare = SimMath.Clamp01(balance.TierEntryShare(tier) * (1f + balance.TierDemandGain * d.Unmet));
+            return d;
         }
     }
 

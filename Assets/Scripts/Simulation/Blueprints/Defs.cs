@@ -370,6 +370,8 @@ namespace Game.Simulation.Blueprints
         /// <summary>Of the prospects who could take a room good enough for this tier, the share who are of this tier; the rest are of the tier below.</summary>
         public float TierEntryShare_2;
         public float TierEntryShare_3;
+        /// <summary>How strongly unmet (or sated) demand for a tier moves its share of prospects: share * (1 + gain * unmet), unmet from -1 to 1.</summary>
+        public float TierDemandGain;
 
         /// <summary>Desirability above which a room of this tier (1 to 3) starts earning a step up. Above the top tier: never.</summary>
         public float TierUp(int tier) { return tier == 1 ? TierUp_1 : tier == 2 ? TierUp_2 : float.MaxValue; }

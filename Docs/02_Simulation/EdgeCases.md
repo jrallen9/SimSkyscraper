@@ -69,4 +69,4 @@ What the simulation does when things go wrong or run out, as built on 22 Decembe
 - **Elevators do not wear.**
 - **A service has no direct effect on satisfaction**, only on desirability.
 - **Facilities and the top tier.** A facility never lowers a room it reaches (Formulas section 19; the owner agreed the rule on 22 December 2026). On the small test tower a garden, security post and clinic give tiers 4/36/6; tier 3 is still held only by the six rooms that had it without facilities, so whether facilities should be able to open the top tier is undecided.
-- **Demand by tier is constants only.** A new tenant's tier comes from the room's desirability and fixed shares (Formulas section 20). The demand loop does not yet track each tier.
+- **Demand by tier is a first version.** It compares the tower's mix of tiers with a fixed market mix (Formulas section 20). The market mix does not yet move with the economy, and tier demand is not on screen until the demand breakdown panel shows it.
