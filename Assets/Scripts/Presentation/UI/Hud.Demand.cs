@@ -89,7 +89,7 @@ namespace Game.Presentation.UI
                 if (t.OutsidePull == 0f && t.Raw == 0f && t.Balance == 0f && t.Satisfaction == 0f && t.RentPressure == 0f)
                 {
                     _text.Append("  available after the next day ends");
-                    _demandText[c].text = _text.ToString();
+                    _demandText[c].text = KeepIndent(_text.ToString());
                     continue;
                 }
                 TermLine(BalanceName[c], t.Balance, BalanceUp[c], BalanceDown[c], "no pull either way");
@@ -99,7 +99,7 @@ namespace Game.Presentation.UI
                 TermLine("Pull from outside", t.OutsidePull, "a small steady draw from outside, which fades as the tower grows", "", "none");
                 _text.Append("  Total ").Append(Signed(t.Raw)).Append(", so demand heads toward ").Append(Signed((float)Math.Tanh(t.Raw)));
                 AppendTierRows(sim, c);
-                _demandText[c].text = _text.ToString();
+                _demandText[c].text = KeepIndent(_text.ToString());
             }
         }
 

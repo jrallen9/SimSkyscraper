@@ -32,6 +32,8 @@ namespace Game.Editor
     {
         private const string Folder = "LookTests/m2-screens";
         private const int Width = 1920, Height = 1080;
+        /// <summary>Saved size: small enough for each picture to stay under 300 KB so they can be committed.</summary>
+        private const int OutWidth = 1280, OutHeight = 720;
         private const long RunDays = 6;
         private const double TimeoutSeconds = 420;
 
@@ -208,7 +210,7 @@ namespace Game.Editor
             sim = world.Runner.Sim;
             // No tenant has left unhappy in a few quiet days, so make one room look like it: this only sets up the picture for the abandoned-room lines.
             foreach (RoomState room in sim.State.Rooms)
-                if (room.Def.Category == RoomCategory.Workplace && room.Occupancy == OccupancyState.Occupied) { room.Occupancy = OccupancyState.Vacant; room.VacatedOnDay = sim.CurrentDay - 1; room.TopFactor = FactorId.Quiet; break; }
+                if (room.Def.Category == RoomCategory.Workplace && room.Occupancy == OccupancyState.Occupied && room.Id != Pick(sim, r => r.HasServiceScore && r.Def.Category == RoomCategory.Workplace, r => r.Wear)) { room.Occupancy = OccupancyState.Vacant; room.VacatedOnDay = sim.CurrentDay - 1; room.TopFactor = FactorId.Quiet; break; }
             var picks = new[] { Pick(sim, r => r.HasServiceScore && r.Def.Category == RoomCategory.Workplace, r => r.Wear),
                                 Pick(sim, r => r.Def.Category == RoomCategory.Residential && r.Occupancy != OccupancyState.Vacant, r => r.AmenityScore),
                                 Pick(sim, r => r.Wear > 0.0005f, r => r.Wear),
@@ -287,7 +289,16 @@ namespace Game.Editor
             _readback.SetPixels32(scene);
             _readback.Apply();
             string path = Path.Combine(Folder, file);
-            File.WriteAllBytes(path, _readback.EncodeToPNG());
+            var small = new RenderTexture(OutWidth, OutHeight, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(_readback, small);
+            RenderTexture.active = small;
+            var shrunk = new Texture2D(OutWidth, OutHeight, TextureFormat.RGB24, false);
+            shrunk.ReadPixels(new Rect(0, 0, OutWidth, OutHeight), 0, 0);
+            shrunk.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(path, shrunk.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(shrunk);
+            small.Release();
             _shots++;
             Console.WriteLine("SCREENS saved " + path + " (" + new FileInfo(path).Length + " bytes)");
         }

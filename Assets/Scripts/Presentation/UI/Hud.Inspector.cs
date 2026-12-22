@@ -105,6 +105,12 @@ namespace Game.Presentation.UI
             }
         }
 
+        /// <summary>UI Toolkit drops spaces at the start of a line, so sub-lines lose their indent. Non-breaking spaces keep it.</summary>
+        private static string KeepIndent(string text)
+        {
+            return text.Replace("\n  ", "\n\u00A0\u00A0\u00A0\u00A0");
+        }
+
         private void AppendFacilityPart(string name, float score, float weight, float totalWeight, bool counted)
         {
             _text.Append("  ").Append(name).Append(' ').Append(Percent(score));

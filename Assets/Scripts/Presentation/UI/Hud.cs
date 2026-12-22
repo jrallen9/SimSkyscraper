@@ -459,7 +459,7 @@ namespace Game.Presentation.UI
             if (room != null) DescribeRoom(sim, room);
             else if (transport != null) DescribeTransport(transport);
             _inspectorPanel.style.display = _text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            _inspector.text = _text.ToString();
+            _inspector.text = KeepIndent(_text.ToString());
             RefreshTransportButtons(sim, room == null ? transport : null);
             RefreshSchedule(sim, room == null ? transport : null);
         }
@@ -509,23 +509,32 @@ namespace Game.Presentation.UI
             _text.Append(PlacementTool.DisplayName(def.Id)).Append("  (floor ").Append(room.Floor).Append(")\n");
             if (def.Category == RoomCategory.Entrance) { _text.Append("Entrance. People arrive and leave here."); return; }
             if (def.IsSkyLobby) { _text.Append("Sky lobby. It opens floors ").Append(room.Floor + 1).Append(" to ").Append(room.Floor + sim.Balance.SkyLobbyEveryFloors).Append(". Fixed upkeep ").Append(def.BaseUpkeep.ToString("N0")).Append(" a day."); return; }
-            _text.Append(room.Occupancy == OccupancyState.Occupied ? "Occupied" : room.Occupancy == OccupancyState.MovingOut ? "Tenant is moving out" : "Vacant");
-            if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
-            _text.Append('\n');
-            if (room.Occupancy != OccupancyState.Vacant)
+            if (def.BaseRent <= 0)
             {
-                _text.Append("People ").Append(room.OccupantCount).Append(": in ").Append(room.Present).Append(", outside ").Append(room.Outside)
-                     .Append(", visiting ").Append(room.AtVisit).Append('\n');
-                long rent = SimMath.RoundMoney((double)def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category]);
-                _text.Append("Rent per day ").Append(rent.ToString("N0")).Append('\n');
-                _text.Append("Satisfaction ").Append(Percent(room.Satisfaction)).Append('\n');
-                if (room.WarningActive) _text.Append("WARNING: tenant is thinking of leaving\n");
-                if (room.Grievance > 0f) _text.Append("Grievance ").Append(room.Grievance.ToString("0.0")).Append(" of ").Append(sim.Balance.MoveOutGraceDays.ToString("0.0")).Append(" days\n");
-                if (room.HasTripStats) _text.Append("Average trip ").Append(room.AvgTripTicks.ToString("0")).Append(" min, failed ").Append(Percent(room.FailedTripShare)).Append('\n');
+                _text.Append("Facility: it takes no tenant, so nothing is let here");
+                if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
+                _text.Append('\n');
             }
             else
             {
-                _text.Append(room.Reachable ? "To let: a tenant can move in at any hour, sooner when demand is high\n" : "Cannot be let until its door connects to an entrance\n");
+                _text.Append(room.Occupancy == OccupancyState.Occupied ? "Occupied" : room.Occupancy == OccupancyState.MovingOut ? "Tenant is moving out" : "Vacant");
+                if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
+                _text.Append('\n');
+                if (room.Occupancy != OccupancyState.Vacant)
+                {
+                    _text.Append("People ").Append(room.OccupantCount).Append(": in ").Append(room.Present).Append(", outside ").Append(room.Outside)
+                         .Append(", visiting ").Append(room.AtVisit).Append('\n');
+                    long rent = SimMath.RoundMoney((double)def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category]);
+                    _text.Append("Rent per day ").Append(rent.ToString("N0")).Append('\n');
+                    _text.Append("Satisfaction ").Append(Percent(room.Satisfaction)).Append('\n');
+                    if (room.WarningActive) _text.Append("WARNING: tenant is thinking of leaving\n");
+                    if (room.Grievance > 0f) _text.Append("Grievance ").Append(room.Grievance.ToString("0.0")).Append(" of ").Append(sim.Balance.MoveOutGraceDays.ToString("0.0")).Append(" days\n");
+                    if (room.HasTripStats) _text.Append("Average trip ").Append(room.AvgTripTicks.ToString("0")).Append(" min, failed ").Append(Percent(room.FailedTripShare)).Append('\n');
+                }
+                else
+                {
+                    _text.Append(room.Reachable ? "To let: a tenant can move in at any hour, sooner when demand is high\n" : "Cannot be let until its door connects to an entrance\n");
+                }
             }
             if (def.VisitorCapacity > 0) _text.Append("Visitors now ").Append(room.Visitors).Append(", visits today ").Append(room.VisitsToday).Append('\n');
             DescribeSurroundings(sim, room);
