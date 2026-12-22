@@ -10,8 +10,8 @@ namespace Game.Presentation.UI
     /// The debug console, toggled with the backquote key: where the tick is, how much the tower
     /// holds, and the time each simulation system takes. It reads the simulation and switches the
     /// scheduler's timer on and off, which measures the machine and never feeds the simulation.
-    /// Nothing here writes tower state. (Add cash is not offered: every change to the balance needs a
-    /// ledger category, which would change the save format.)
+    /// The cash buttons are the one thing here that changes the tower, and they do it the way everything
+    /// else does: a command, applied on the next tick, through the ledger's own Debug line.
     /// </summary>
     public sealed partial class Hud
     {
@@ -71,6 +71,15 @@ namespace Game.Presentation.UI
                 RefreshDebug(sim);
             });
 
+            var cash = new VisualElement();
+            cash.style.flexDirection = FlexDirection.Row;
+            cash.style.marginTop = 4;
+            _debugPanel.Add(cash);
+            AddCashButton(cash, "Cash +1M", 1000000L);
+            AddCashButton(cash, "+10M", 10000000L);
+            AddCashButton(cash, "+100M", 100000000L);
+            AddCashButton(cash, "-10M", -10000000L);
+
             _debugTable = new VisualElement();
             _debugTable.style.marginTop = 4;
             _debugPanel.Add(_debugTable);
@@ -78,6 +87,17 @@ namespace Game.Presentation.UI
             _debugNote.style.fontSize = 11;
             _debugNote.style.whiteSpace = WhiteSpace.Normal;
             _debugNote.style.marginTop = 4;
+        }
+
+        private void AddCashButton(VisualElement parent, string label, long amount)
+        {
+            Button button = NewButton(parent, label, () =>
+            {
+                if (Runner.Sim == null) return;
+                Runner.Enqueue(Command.DebugAddCash(amount));
+            });
+            button.tooltip = (amount > 0 ? "Adds " : "Takes away ") + System.Math.Abs(amount).ToString("N0") +
+                             ". It shows in the budget on its own line, Debug cash. It takes effect on the next tick, so not while paused.";
         }
 
         private void ToggleDebug()

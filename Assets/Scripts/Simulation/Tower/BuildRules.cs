@@ -33,6 +33,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarDispatch: return ValidateCarDispatch(sim, c);
                 case CommandKind.SetServedFloor: return ValidateServedFloor(sim, c);
                 case CommandKind.Unlock: return string.IsNullOrEmpty(c.BlueprintId) ? RejectReason.InvalidValue : RejectReason.None;
+                case CommandKind.DebugAddCash: return c.Amount != 0 && c.Amount >= -Command.DebugCashLimit && c.Amount <= Command.DebugCashLimit ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.CopyCarSchedule: return ValidateCopySchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetRentSlider:
@@ -57,6 +58,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarDispatch: ApplyCarDispatch(sim, c); break;
                 case CommandKind.SetServedFloor: ApplyServedFloor(sim, c); break;
                 case CommandKind.Unlock: if (!sim.State.Unlocked.Contains(c.BlueprintId)) sim.State.Unlocked.Add(c.BlueprintId); break;
+                case CommandKind.DebugAddCash: sim.Post(LedgerCategory.Debug, c.Amount); break;
                 case CommandKind.CopyCarSchedule: ApplyCopySchedule(sim, c); break;
                 case CommandKind.Demolish:
                     var targets = new DemolishTargets();

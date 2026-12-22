@@ -28,6 +28,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Charter fee", Category = LedgerCategory.CharterFee },
             new BudgetRow { Label = "Construction", Category = LedgerCategory.Construction },
             new BudgetRow { Label = "Interest", Category = LedgerCategory.Interest },
+            new BudgetRow { Label = "Debug cash", Category = LedgerCategory.Debug },
             new BudgetRow { Label = "Net for the period", IsNet = true },
             new BudgetRow { Label = "Balance at start", IsStart = true },
             new BudgetRow { Label = "Balance at end", IsEnd = true },

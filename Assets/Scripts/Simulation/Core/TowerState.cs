@@ -410,7 +410,9 @@ namespace Game.Simulation.Core
         Interest = 6,
         /// <summary>The extra upkeep for elevator cars that are off Automatic.</summary>
         ScheduleSurcharge = 7,
-        Count = 8,
+        /// <summary>Cash added or taken through the debug console. Its own line, so a tested tower's books still add up and show it.</summary>
+        Debug = 8,
+        Count = 9,
     }
 
     public sealed class LedgerDay
