@@ -49,6 +49,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 |---|---|---|---|---|---|---|
 | transport.stairs | Stairs | 1 to 1 | 0 | 0 | 300,000 + 100,000 + 0 | 2,000 + 500 + 0 |
 | transport.elevator_standard | Elevator | 0 to 30 | 5 | 20 | 2,000,000 + 300,000 + 1,000,000 | 20,000 + 2,000 + 10,000 |
+| transport.elevator_express | Elevator | 0 to 100 | 4 | 50 | 6,000,000 + 900,000 + 3,000,000 | 60,000 + 6,000 + 30,000 |
 
 ## Balance constants
 

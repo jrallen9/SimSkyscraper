@@ -328,6 +328,26 @@ namespace Game.Simulation.Transport
             }
         }
 
+        /// <summary>
+        /// Destination control, choosing who boards next: the people whose floor is nearest the floor the
+        /// car is already going to (the first rider's, or the oldest waiter's when it is empty). The oldest
+        /// call always goes first once it is overdue, so nobody is passed over for ever.
+        /// </summary>
+        private static int NextWithNearDestination(TowerSim sim, QueueState q, CarState car)
+        {
+            if (Overdue(sim, q)) return 0;
+            BatchState anchorBatch = car.RiderCount > 0 ? sim.BatchesById[car.Riders[0]] : sim.BatchesById[q.Entries[0].BatchId];
+            int anchor = anchorBatch.Legs[anchorBatch.LegIndex].ToFloor;
+            int best = 0, bestGap = int.MaxValue;
+            for (int i = 0; i < q.Entries.Count; i++)
+            {
+                BatchState b = sim.BatchesById[q.Entries[i].BatchId];
+                int gap = Math.Abs(b.Legs[b.LegIndex].ToFloor - anchor);
+                if (gap < bestGap) { bestGap = gap; best = i; }
+            }
+            return best;
+        }
+
         private static void Stop(TowerSim sim, TransportState t, CarState car, int carIndex, int floor)
         {
             // Unload.
@@ -358,14 +378,17 @@ namespace Game.Simulation.Transport
                 QueueState q = t.QueueAt(floor, direction);
                 if (car.RiderCount == 0 && q.Entries.Count > 0) car.ServedCallTick = q.Entries[0].EnqueuedTick;
                 int space = t.Def.CarCapacity - car.RiderCount;
+                bool grouping = sim.CarDispatch(car) == DispatchType.Destination;
                 while (space > 0 && q.Entries.Count > 0)
                 {
-                    QueueEntry entry = q.Entries[0];
+                    // Destination control: riders for the same or neighbouring floors go in one car, so it makes few stops.
+                    int at = grouping ? NextWithNearDestination(sim, q, car) : 0;
+                    QueueEntry entry = q.Entries[at];
                     BatchState b = sim.BatchesById[entry.BatchId];
                     int take = Math.Min(b.Count, space);
                     BatchState rider = b;
                     if (take < b.Count) rider = Trips.Split(sim, b, take);
-                    else q.Entries.RemoveAt(0);
+                    else q.Entries.RemoveAt(at);
                     q.People -= take;
                     space -= take;
                     boarders += take;
