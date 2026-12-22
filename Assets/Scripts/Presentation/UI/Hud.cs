@@ -44,6 +44,8 @@ namespace Game.Presentation.UI
         private string _lastStatus = "";
 
         private static readonly Color Panel = new Color(0.08f, 0.09f, 0.12f, 0.88f);
+        /// <summary>Windows the player reads (budget, demand, debug): solid, so the tower does not show through the text and charts.</summary>
+        private static readonly Color Window = new Color(0.09f, 0.10f, 0.13f, 1f);
         private static readonly Color Active = new Color(0.25f, 0.45f, 0.75f, 1f);
         private static readonly Color Idle = new Color(0.2f, 0.22f, 0.27f, 1f);
 
@@ -61,6 +63,8 @@ namespace Game.Presentation.UI
             _balance = Text(top, "Balance");
             _clock = Text(top, "Day");
             _demand = Text(top, "");
+            _demand.tooltip = "Click to see why demand is what it is";
+            _demand.RegisterCallback<ClickEvent>(e => ToggleDemand());
             for (int i = 0; i < _speeds.Length; i++)
             {
                 int speed = _speeds[i];
@@ -101,6 +105,8 @@ namespace Game.Presentation.UI
             root.Add(_sampleMenu);
 
             BuildBudget(root);
+            BuildDemandPanel(root);
+            BuildDebugPanel(root);
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;
@@ -273,6 +279,8 @@ namespace Game.Presentation.UI
             if (keys != null)
             {
                 if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
+                if (keys.escapeKey.wasPressedThisFrame && DemandPanelOpen) ToggleDemand();
+                UpdateDebugKeys(keys);
                 if (keys.escapeKey.wasPressedThisFrame) EscapeClosesSchedule();
                 if (keys.spaceKey.wasPressedThisFrame) Runner.SetSpeed(Runner.Speed == 0 ? 1 : 0);
                 if (keys.digit1Key.wasPressedThisFrame) Runner.SetSpeed(1);
@@ -332,6 +340,8 @@ namespace Game.Presentation.UI
             TowerSim sim = Runner.Sim;
             if (sim == null || _balance == null) return;
             if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
+            if (DemandPanelOpen) RefreshDemand(sim);
+            if (DebugOpen) RefreshDebug(sim);
             long tick = sim.State.Clock.Tick;
             _balance.text = "Balance " + sim.State.Economy.Balance.ToString("N0");
             _clock.text = "Day " + (GameClock.Day(tick) + 1) + "  " + GameClock.Hour(tick).ToString("00") + ":" + GameClock.Minute(tick).ToString("00") +
@@ -451,7 +461,7 @@ namespace Game.Presentation.UI
             if (room != null) DescribeRoom(sim, room);
             else if (transport != null) DescribeTransport(transport);
             _inspectorPanel.style.display = _text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            _inspector.text = _text.ToString();
+            _inspector.text = KeepIndent(_text.ToString());
             RefreshTransportButtons(sim, room == null ? transport : null);
             RefreshSchedule(sim, room == null ? transport : null);
         }
@@ -501,23 +511,32 @@ namespace Game.Presentation.UI
             _text.Append(PlacementTool.DisplayName(def.Id)).Append("  (floor ").Append(room.Floor).Append(")\n");
             if (def.Category == RoomCategory.Entrance) { _text.Append("Entrance. People arrive and leave here."); return; }
             if (def.IsSkyLobby) { _text.Append("Sky lobby. It opens floors ").Append(room.Floor + 1).Append(" to ").Append(room.Floor + sim.Balance.SkyLobbyEveryFloors).Append(". Fixed upkeep ").Append(def.BaseUpkeep.ToString("N0")).Append(" a day."); return; }
-            _text.Append(room.Occupancy == OccupancyState.Occupied ? "Occupied" : room.Occupancy == OccupancyState.MovingOut ? "Tenant is moving out" : "Vacant");
-            if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
-            _text.Append('\n');
-            if (room.Occupancy != OccupancyState.Vacant)
+            if (def.BaseRent <= 0)
             {
-                _text.Append("People ").Append(room.OccupantCount).Append(": in ").Append(room.Present).Append(", outside ").Append(room.Outside)
-                     .Append(", visiting ").Append(room.AtVisit).Append('\n');
-                long rent = SimMath.RoundMoney((double)def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category]);
-                _text.Append("Rent per day ").Append(rent.ToString("N0")).Append('\n');
-                _text.Append("Satisfaction ").Append(Percent(room.Satisfaction)).Append('\n');
-                if (room.WarningActive) _text.Append("WARNING: tenant is thinking of leaving\n");
-                if (room.Grievance > 0f) _text.Append("Grievance ").Append(room.Grievance.ToString("0.0")).Append(" of ").Append(sim.Balance.MoveOutGraceDays.ToString("0.0")).Append(" days\n");
-                if (room.HasTripStats) _text.Append("Average trip ").Append(room.AvgTripTicks.ToString("0")).Append(" min, failed ").Append(Percent(room.FailedTripShare)).Append('\n');
+                _text.Append("Facility: it takes no tenant, so nothing is let here");
+                if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
+                _text.Append('\n');
             }
             else
             {
-                _text.Append(room.Reachable ? "To let: a tenant can move in at any hour, sooner when demand is high\n" : "Cannot be let until its door connects to an entrance\n");
+                _text.Append(room.Occupancy == OccupancyState.Occupied ? "Occupied" : room.Occupancy == OccupancyState.MovingOut ? "Tenant is moving out" : "Vacant");
+                if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
+                _text.Append('\n');
+                if (room.Occupancy != OccupancyState.Vacant)
+                {
+                    _text.Append("People ").Append(room.OccupantCount).Append(": in ").Append(room.Present).Append(", outside ").Append(room.Outside)
+                         .Append(", visiting ").Append(room.AtVisit).Append('\n');
+                    long rent = SimMath.RoundMoney((double)def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category]);
+                    _text.Append("Rent per day ").Append(rent.ToString("N0")).Append('\n');
+                    _text.Append("Satisfaction ").Append(Percent(room.Satisfaction)).Append('\n');
+                    if (room.WarningActive) _text.Append("WARNING: tenant is thinking of leaving\n");
+                    if (room.Grievance > 0f) _text.Append("Grievance ").Append(room.Grievance.ToString("0.0")).Append(" of ").Append(sim.Balance.MoveOutGraceDays.ToString("0.0")).Append(" days\n");
+                    if (room.HasTripStats) _text.Append("Average trip ").Append(room.AvgTripTicks.ToString("0")).Append(" min, failed ").Append(Percent(room.FailedTripShare)).Append('\n');
+                }
+                else
+                {
+                    _text.Append(room.Reachable ? "To let: a tenant can move in at any hour, sooner when demand is high\n" : "Cannot be let until its door connects to an entrance\n");
+                }
             }
             if (def.VisitorCapacity > 0) _text.Append("Visitors now ").Append(room.Visitors).Append(", visits today ").Append(room.VisitsToday).Append('\n');
             DescribeSurroundings(sim, room);

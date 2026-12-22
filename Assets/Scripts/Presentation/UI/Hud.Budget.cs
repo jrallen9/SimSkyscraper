@@ -50,7 +50,7 @@ namespace Game.Presentation.UI
             _budget.style.position = Position.Absolute;
             _budget.style.top = 56;
             _budget.style.left = 250;
-            _budget.style.backgroundColor = Panel;
+            _budget.style.backgroundColor = Window;
             _budget.style.paddingLeft = _budget.style.paddingRight = 12;
             _budget.style.paddingTop = _budget.style.paddingBottom = 8;
             _budget.style.display = DisplayStyle.None;
@@ -82,7 +82,9 @@ namespace Game.Presentation.UI
                     _budgetCells[r, c] = cell;
                 }
             }
+            BuildLedgerCharts(_budget);
             _budgetNote = Text(_budget, "");
+            _budgetNote.style.marginTop = 6;
             _budgetNote.style.fontSize = 11;
             _budgetNote.style.whiteSpace = WhiteSpace.Normal;
             _budgetNote.style.maxWidth = 210 + 3 * 116;
@@ -138,7 +140,8 @@ namespace Game.Presentation.UI
                     SetMoney(cell, amount, true);
                 }
             }
-            _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days.";
+            RefreshLedgerCharts(sim);
+            _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days. In the charts the last day is today so far.";
         }
     }
 }
