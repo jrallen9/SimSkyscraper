@@ -1,0 +1,124 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+
+namespace Game.Simulation.Blueprints
+{
+    /// <summary>
+    /// Checks a blueprint set before it is baked or built into a release: no negative or non-finite numbers,
+    /// no dangling references, no missing text keys. Returns one line per problem; empty means the set is sound.
+    /// </summary>
+    public static class BlueprintValidator
+    {
+        public static List<string> Validate(IList<RoomDef> rooms, IList<TransportDef> transports, IList<CohortArchetypeDef> cohorts, BalanceDef balance)
+        {
+            var errors = new List<string>();
+            var cohortIds = new HashSet<string>();
+            foreach (CohortArchetypeDef c in cohorts) cohortIds.Add(c.Id);
+
+            var ids = new HashSet<string>();
+            foreach (RoomDef r in rooms)
+            {
+                string name = "Room '" + r.Id + "'";
+                CheckId(errors, ids, r.Id, "room.");
+                CheckNumbers(errors, name, r);
+                if (string.IsNullOrEmpty(r.DisplayNameKey)) errors.Add(name + ": DisplayNameKey is empty.");
+                if (r.Width < 1 || r.Depth < 1) errors.Add(name + ": the footprint is empty.");
+                if (r.MinWidth > 0 && r.MaxWidth > 0 && r.MinWidth > r.MaxWidth) errors.Add(name + ": MinWidth is above MaxWidth.");
+                if (r.MaxWidth > 0 && r.Width > r.MaxWidth) errors.Add(name + ": Width is above MaxWidth.");
+                if (r.MinWidth > 0 && r.Width < r.MinWidth) errors.Add(name + ": Width is below MinWidth.");
+                if (!string.IsNullOrEmpty(r.CohortArchetypeId) && !cohortIds.Contains(r.CohortArchetypeId))
+                    errors.Add(name + ": unknown cohort '" + r.CohortArchetypeId + "'.");
+                if (r.OpenHour > 24 || r.CloseHour > 24) errors.Add(name + ": opening hours run past 24.");
+                if (r.MaxTenantTier > 3) errors.Add(name + ": MaxTenantTier is above 3.");
+                if (r.ProvidesService && (r.ReachTicks <= 0f || r.ServiceCapacity <= 0f)) errors.Add(name + ": a service room needs ReachTicks and ServiceCapacity above zero.");
+                if (r.AmenityValue > 0f && r.AmenityRadius <= 0f) errors.Add(name + ": an amenity needs AmenityRadius above zero.");
+                foreach (EmitterDef e in r.Emitters)
+                    if (e.Strength > 0f && e.Radius <= 0f) errors.Add(name + ": an emitter needs Radius above zero.");
+            }
+
+            ids.Clear();
+            foreach (TransportDef t in transports)
+            {
+                string name = "Transport '" + t.Id + "'";
+                CheckId(errors, ids, t.Id, "transport.");
+                CheckNumbers(errors, name, t);
+                if (string.IsNullOrEmpty(t.DisplayNameKey)) errors.Add(name + ": DisplayNameKey is empty.");
+                if (t.MaxFloorsSpanned < 1) errors.Add(name + ": MaxFloorsSpanned is below 1.");
+                if (t.MinFloorsSpanned > t.MaxFloorsSpanned) errors.Add(name + ": MinFloorsSpanned is above MaxFloorsSpanned.");
+            }
+
+            ids.Clear();
+            foreach (CohortArchetypeDef c in cohorts)
+            {
+                string name = "Cohort '" + c.Id + "'";
+                CheckId(errors, ids, c.Id, "cohort.");
+                CheckNumbers(errors, name, c);
+            }
+
+            if (balance == null) errors.Add("Balance constants are missing.");
+            else
+            {
+                CheckNumbers(errors, "Balance", balance);
+                if (balance.RecoverThreshold < balance.MoveOutThreshold) errors.Add("Balance: RecoverThreshold is below MoveOutThreshold, so grievance could build and drain at once.");
+                if (balance.RentSliderMin > balance.RentSliderMax) errors.Add("Balance: RentSliderMin is above RentSliderMax.");
+                if (balance.FairRentFloor > balance.FairRentCeiling) errors.Add("Balance: FairRentFloor is above FairRentCeiling.");
+                if (balance.TierDown_2 >= balance.TierUp_1 || balance.TierDown_3 >= balance.TierUp_2) errors.Add("Balance: a tier's down threshold must sit below the up threshold beneath it (hysteresis).");
+            }
+            return errors;
+        }
+
+        public static List<string> Validate(BlueprintDatabase db)
+        {
+            return Validate(new List<RoomDef>(db.Rooms), new List<TransportDef>(db.Transports), new List<CohortArchetypeDef>(db.Cohorts), db.Balance);
+        }
+
+        private static void CheckId(List<string> errors, HashSet<string> seen, string id, string prefix)
+        {
+            if (string.IsNullOrEmpty(id) || !id.StartsWith(prefix, StringComparison.Ordinal)) errors.Add("Blueprint Id '" + id + "' must start with '" + prefix + "'.");
+            else if (!seen.Add(id)) errors.Add("Blueprint Id '" + id + "' is used twice.");
+        }
+
+        /// <summary>Every number in a definition, nested lists included, must be finite and not negative.</summary>
+        private static void CheckNumbers(List<string> errors, string owner, object value)
+        {
+            if (value == null) { errors.Add(owner + ": a reference is null."); return; }
+            foreach (FieldInfo field in value.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (field.IsNotSerialized || field.IsLiteral) continue;
+                CheckValue(errors, owner, field.Name, field.GetValue(value), field.FieldType);
+            }
+        }
+
+        private static void CheckValue(List<string> errors, string owner, string name, object value, Type type)
+        {
+            if (type == typeof(string)) { if (value == null) errors.Add(owner + ": " + name + " is null."); return; }
+            if (type.IsEnum || type == typeof(bool)) return;
+            if (type == typeof(float))
+            {
+                float f = (float)value;
+                if (float.IsNaN(f) || float.IsInfinity(f)) errors.Add(owner + ": " + name + " is not a finite number.");
+                else if (f < 0f) errors.Add(owner + ": " + name + " is negative (" + f.ToString("R", CultureInfo.InvariantCulture) + ").");
+                return;
+            }
+            if (type == typeof(int) || type == typeof(long))
+            {
+                long n = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                if (n < 0) errors.Add(owner + ": " + name + " is negative (" + n.ToString(CultureInfo.InvariantCulture) + ").");
+                return;
+            }
+            if (type.IsPrimitive) return;
+            var list = value as IList;
+            if (list != null)
+            {
+                Type element = type.IsArray ? type.GetElementType() : type.IsGenericType ? type.GetGenericArguments()[0] : typeof(object);
+                for (int i = 0; i < list.Count; i++) CheckValue(errors, owner, name + "[" + i.ToString(CultureInfo.InvariantCulture) + "]", list[i], element);
+                return;
+            }
+            if (value == null) { errors.Add(owner + ": " + name + " is null."); return; }
+            CheckNumbers(errors, owner + "." + name, value);
+        }
+    }
+}
