@@ -87,4 +87,14 @@ Nearly all of it is the trip generator creating a new batch object, with its own
 
 **Not done.** Letting a wait move by more than a tick before routes are repriced. It changes how quickly people react to queues, so it needs the owner's go-ahead, and after the change above it may not be needed.
 
-Not measured: the Unity player, drawing cost, and a tower at the full OD-08 size.
+**A tower at the full plot height (measured once, not kept as a sample tower).** The benchmark layout carried up to 130 floors: 3,364 rented rooms, 21,192 occupants, 15 elevator shafts of 5 cars in five 30-floor stages, one stairwell. Everything is reachable, but with four changes of elevator to the top it is badly under-served (mean satisfaction 0.38 after three days), so it is a hard case for routing rather than a healthy tower.
+
+| Day | Mean tick | Worst tick | Ticks over 4 ms | Ticks over 16 ms |
+|---|---|---|---|---|
+| Work day | 6.5 ms | 67 ms | 562 | 158 |
+| Work day | 4.9 ms | 48 ms | 470 | 138 |
+| Rest day | 1.2 ms | 19 ms | 137 | 5 |
+
+So at full height the OD-08 proposal (4 ms mean, 16 ms worst) is not met on work days. Trip generation is 60 percent of the time and transport 25 percent. The cause is the one the benchmark tower no longer shows: reusing a search helps when many trips start from one place (the lobby in the morning, a room choosing among shops), but in the evening every room is its own starting place heading for the same lobby, and each needs its own search whenever a queue wait it read has moved. The next step would be to search once from the shared destination and reuse that for every room heading there. It is not done: walking is the same in both directions but queue waits are not, so it needs care to give the same routes, and the tie-breaks would differ, so it would not be identical to the last bit.
+
+Not measured: the Unity player and drawing cost.
