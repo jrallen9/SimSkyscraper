@@ -126,9 +126,6 @@ namespace Game.Simulation.Save
                             }
                         }
                 }
-                // Format 6 raised the tallest floor from 40 to 130; an older tower keeps what it built and gains room above.
-                if (state != null && state.Grid != null && state.Grid.MaxFloor < SimSettings.DefaultMaxFloor && state.Grid.MaxFloor >= 0)
-                    state.Grid.MaxFloor = SimSettings.DefaultMaxFloor;
                 return TowerSim.TryFromState(blueprints, state, out sim, out error);
             }
             catch (SaveFormatException e)
@@ -145,19 +142,47 @@ namespace Game.Simulation.Save
         }
 
         /// <summary>
-        /// The migration chain: one step per format version, each upgrading the parsed JSON to the
-        /// next version. Format 1 (deep floors with corridors) is refused: the side-on model of format 2
+        /// The migration chain: one step per format version, each upgrading the parsed JSON to the next version,
+        /// run in order until the save is at <see cref="CurrentFormatVersion"/>. A version with no step cannot be read.
+        /// Every format bump adds its step here and a fixture save in <c>SaveFixtures/</c> (ADR006).
+        /// Format 1 (deep floors with corridors) is refused before this point: the side-on model of format 2
         /// has one row per floor and no corridors, so those towers cannot be carried over.
-        /// Format 8 (20 December 2026) adds each room's wear; older saves read as unworn.
-        /// Format 7 (19 December 2026) adds each room's tenant tier and its progress; older saves read as tier 1.
-        /// Format 6 (19 December 2026) raises the grid to 130 floors and adds an elevator's skipped floors;
-        /// older saves are extended on loading. Formats 2 to 4 to 5 (elevator schedules, hourly plans and the surcharge ledger
-        /// line, then dispatch types) need no rewriting: the fields an older save predates keep their defaults, which put
-        /// every car on Automatic with a two-way plan, and the ledger gets its new line on loading.
         /// </summary>
         private static bool Migrate(JsonNode root, int fromVersion)
         {
-            return fromVersion >= 2 && fromVersion <= CurrentFormatVersion;
+            // The header keeps the version the file was written in, so the game can say where a save came from.
+            for (int version = fromVersion; version < CurrentFormatVersion; version++)
+            {
+                switch (version)
+                {
+                    // 2 to 3 (17 December 2026): elevator schedules per car. The new fields keep their defaults: every car on Automatic.
+                    case 2: break;
+                    // 3 to 4: hourly plans, riders-per-hour counts and the surcharge ledger line. Plans default to two-way;
+                    // the ledger gets its new line when the state is checked after binding.
+                    case 3: break;
+                    // 4 to 5 (19 December 2026): hourly dispatch types. Defaults to selective collective.
+                    case 4: break;
+                    // 5 to 6: the plot grows from 40 to 130 floors. An older tower keeps what it built and gains room above.
+                    case 5: RaiseMaxFloor(root); break;
+                    // 6 to 7: each room's tenant tier and its progress. Older rooms read as tier 1.
+                    case 6: break;
+                    // 7 to 8 (20 December 2026): each room's wear. Older rooms read as unworn.
+                    case 7: break;
+                    default: return false;
+                }
+            }
+            return fromVersion >= 2;
+        }
+
+        private static void RaiseMaxFloor(JsonNode root)
+        {
+            JsonNode state = root.Get("State");
+            JsonNode grid = state == null ? null : state.Get("Grid");
+            JsonNode max = grid == null ? null : grid.Get("MaxFloor");
+            int floor;
+            if (max == null || max.Kind != JsonKind.Number) return;
+            if (int.TryParse(max.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out floor) && floor >= 0 && floor < SimSettings.DefaultMaxFloor)
+                max.Text = SimSettings.DefaultMaxFloor.ToString(CultureInfo.InvariantCulture);
         }
 
         // ---- Files ----

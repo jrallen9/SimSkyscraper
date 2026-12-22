@@ -52,7 +52,7 @@ namespace Game.Tests
 
         private static bool IsFinite(float v) { return !float.IsNaN(v) && !float.IsInfinity(v); }
 
-        private static void AssertSane(TowerSim sim)
+        internal static void AssertSane(TowerSim sim)
         {
             string problem;
             Assert.IsTrue(sim.CheckPeopleConservation(out problem), problem);
@@ -131,7 +131,7 @@ namespace Game.Tests
         // ---- Reference save ----
 
         /// <summary>Finds Assets/Scripts/Tests/ReferenceSaves from Unity (project root) or from the headless test run.</summary>
-        private static string ReferenceFolder()
+        internal static string ReferenceFolder()
         {
             foreach (string start in new[] { Directory.GetCurrentDirectory(), TestContext.CurrentContext.TestDirectory })
             {
