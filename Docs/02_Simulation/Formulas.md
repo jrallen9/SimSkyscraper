@@ -826,3 +826,23 @@ Not built: elevator wear (it would touch the elevator code the scheduling work i
 **First measurement (small sample tower, no maintenance bay).** Mean wear 0.12, 0.23, 0.35, 0.47 and 0.59 at days 30, 60, 90, 120 and 150; the daily balance gain moves from about 3.1 million at day 60 to 2.9 million at day 150, a drop of about 7 percent. The tower stays strongly profitable, so wear alone does not yet supply the anti-snowball pressure the design asks for; the structural and charter sinks and the scale of rents need the same tuning pass.
 
 **After the first tuning pass (small sample tower, no maintenance bay, new tier numbers too).** Mean wear 0.18, 0.36, 0.54, 0.72 and 1.0 at days 30, 60, 90, 120 and 180. The daily balance gain goes 1.96 million at day 30, 1.73 at day 60, 1.51 at day 90, 1.28 at day 120 and 0.82 at day 180, and mean desirability slides from 0.77 to 0.58, which starts to pull tenants down a tier (24 / 16 / 6 at day 180 against 15 / 25 / 6 at day 30). So an unmaintained tower loses about 60 percent of its daily gain over half a year, gradually, and stays in profit. A maintenance bay at full coverage repairs 0.009 a day against 0.006 of wear on an occupied room, so it holds a covered room at zero. Not measured: a tower with a bay, and whether the bay's 15,000 a day upkeep is the right price for that.
+
+## 25. Research unlocks: destination control and the express elevator (OD-18; step 5)
+
+Both are held for the research milestones (M4), which do not exist yet. `TowerState.Unlocked` lists the unlocks granted; the `Unlock` command adds one, and **Game > Debug > Unlock Research Items** issues it for both while the World scene plays. Until then `PlaceTransport` of the express elevator and `SetCarDispatch` to destination control are refused with `Locked` ("held for a research milestone").
+
+```
+Destination control (dispatch type 3), choosing who boards a car at a landing:
+  anchor = the destination floor of the first rider already in the car, or of the oldest waiting group if it is empty
+  the next group to board is the waiting group whose floor is nearest the anchor
+  unless the people at the head of the queue are overdue (GiveUpFactor * patience / 2), who go first
+  Calls are still answered as selective collective; only who boards changes.
+
+Express elevator (transport.elevator_express): spans up to 100 floors, 4 cars of 50, 4 floors a tick,
+  0.75 ticks a stop. Stops only at its ends, its entry floor, every StopEvery = 30th floor and floor 100;
+  the player cannot change them. Build 6,000,000 + 900,000 a floor + 3,000,000 a car; upkeep 60,000 +
+  6,000 a floor + 30,000 a car: about three times a standard shaft.
+```
+
+Not built: the kiosk drawn beside a queue, and a destination car taking riders assigned before they board (the group is chosen as the doors open). Both wait for the research screens.
+

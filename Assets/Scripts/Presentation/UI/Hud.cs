@@ -126,7 +126,7 @@ namespace Game.Presentation.UI
             for (int i = 0; i < blueprints.Transports.Count; i++)
             {
                 TransportDef def = blueprints.Transports[i];
-                NewButton(tools, PlacementTool.DisplayName(def.Id), () => Tool.SetTool(ToolKind.Transport, def.Id));
+                NewButton(tools, PlacementTool.DisplayName(def.Id) + (Runner.Sim.IsUnlocked(def.UnlockId) ? "" : "  (research)"), () => Tool.SetTool(ToolKind.Transport, def.Id));
             }
             NewButton(tools, "Demolish (drag)", () => Tool.SetTool(ToolKind.Demolish));
             _toolHint = Text(tools, "");

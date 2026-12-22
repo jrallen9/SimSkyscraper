@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 9;
+        public const int CurrentFormatVersion = 10;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -121,7 +121,7 @@ namespace Game.Simulation.Save
                                     if (car.WorkDayPlan[h] < 0 || car.WorkDayPlan[h] > (int)TrafficMode.Random || car.RestDayPlan[h] < 0 || car.RestDayPlan[h] > (int)TrafficMode.Random)
                                     { error = "The save has a damaged elevator schedule."; return false; }
                                 for (int h = 0; h < 24; h++)
-                                    if (car.WorkDayDispatch[h] < 0 || car.WorkDayDispatch[h] > (int)DispatchType.PushButton || car.RestDayDispatch[h] < 0 || car.RestDayDispatch[h] > (int)DispatchType.PushButton)
+                                    if (car.WorkDayDispatch[h] < 0 || car.WorkDayDispatch[h] > (int)DispatchType.Destination || car.RestDayDispatch[h] < 0 || car.RestDayDispatch[h] > (int)DispatchType.Destination)
                                     { error = "The save has a damaged elevator schedule."; return false; }
                             }
                         }
@@ -171,6 +171,8 @@ namespace Game.Simulation.Save
                     // 8 to 9 (22 December 2026): each room's service and amenity scores as of the top of the hour.
                     // Older rooms read as having none until the next hour starts.
                     case 8: break;
+                    // 9 to 10 (22 December 2026): the unlock list and destination control. Older saves have nothing unlocked.
+                    case 9: break;
                     default: return false;
                 }
             }
