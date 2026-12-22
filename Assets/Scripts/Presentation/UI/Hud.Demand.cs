@@ -96,8 +96,19 @@ namespace Game.Presentation.UI
                 TermLine("Rent", t.RentPressure, "", "rent is set above what tenants will accept (the rent slider)", "rent is within what tenants accept");
                 TermLine("Pull from outside", t.OutsidePull, "a small steady draw from outside, which fades as the tower grows", "", "none");
                 _text.Append("  Total ").Append(Signed(t.Raw)).Append(", so demand heads toward ").Append(Signed((float)Math.Tanh(t.Raw)));
+                AppendTierRows(sim, c);
                 _demandText[c].text = _text.ToString();
             }
+        }
+
+        /// <summary>
+        /// Demand by tenant tier, below the category's total. Empty for now.
+        /// TODO: fill in from Game.Simulation.Population.TierDemand.For(sim, category, tier) once it is on main
+        /// (PR 44). For tiers 2 and 3 it returns MarketShare, HeldShare, Unmet and EntryShare; add one line per
+        /// tier here, in plain words, appending to _text. <paramref name="category"/> is 0 homes, 1 shops, 2 offices.
+        /// </summary>
+        private void AppendTierRows(TowerSim sim, int category)
+        {
         }
 
         private void TermLine(string name, float value, string up, string down, string zero)
