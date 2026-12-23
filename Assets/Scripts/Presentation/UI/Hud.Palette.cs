@@ -1,0 +1,335 @@
+using System.Collections.Generic;
+using System.Text;
+using Game.Presentation.Controllers;
+using Game.Simulation.Blueprints;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Game.Presentation.UI
+{
+    /// <summary>
+    /// The build palette: a narrow column of category icons. One click opens a category's flyout of icons, a second click
+    /// picks the thing to build, and an info panel then shows what it is, what it costs, and the keys that go with it.
+    /// It replaces a long list of text buttons that ran off the bottom of small screens (1280 x 800).
+    /// </summary>
+    public sealed partial class Hud
+    {
+        private const float IconSize = 44f;
+        private const int FlyoutColumns = 3;
+
+        private sealed class PaletteItem
+        {
+            public string Name, Glyph, Description;
+            public ToolKind Kind;
+            public string BlueprintId;
+            public RoomDef Room;
+            public TransportDef Transport;
+            public Button Button;
+        }
+
+        private sealed class PaletteCategory
+        {
+            public string Name, Glyph, Description;
+            public Key HotKey;
+            public string HotKeyText;
+            public Color Tint;
+            public ToolKind DirectTool = ToolKind.Select;
+            public bool Direct;
+            public readonly List<PaletteItem> Items = new List<PaletteItem>();
+            public Button Button;
+        }
+
+        private readonly List<PaletteCategory> _categories = new List<PaletteCategory>();
+        private PaletteCategory _openCategory;
+        private PaletteItem _pickedItem;
+        private VisualElement _flyout, _infoPanel;
+        private Label _infoTitle, _infoBody;
+        private ScrollView _infoScroll;
+
+        private static readonly Dictionary<string, string> Descriptions = new Dictionary<string, string>
+        {
+            { "room.lobby", "The entrance. People arrive and leave here, and every elevator that reaches the street opens in a lobby. Drag sideways to widen it." },
+            { "room.sky_lobby", "A second lobby high up. It opens the next block of floors above it and is where express elevators change over." },
+            { "room.apartment_small", "A home. Residents pay rent, travel to work and out to eat, and leave if the building lets them down." },
+            { "room.office_small", "A small office. A company rents it, brings workers every work day, and pays rent while it stays." },
+            { "room.food_counter", "A food counter. Workers and residents come to eat here, and it earns rent and sales from the lunch rush." },
+            { "room.garden", "A garden. Tenants nearby are happier, and people visit on rest days." },
+            { "room.security_post", "Security. Covers rooms within walking reach, up to a daily limit of calls." },
+            { "room.clinic", "A clinic. Treats tenants within reach, up to a daily limit of patients." },
+            { "room.maintenance_bay", "Maintenance. Repairs wear on rooms within reach, up to a daily limit of jobs." },
+            { "transport.stairs", "One flight of stairs. Slow, free of queues and good for a floor or two. Stack flights to make a stairwell." },
+            { "transport.escalator", "An escalator. Faster than stairs for one or two floors and carries a steady stream." },
+            { "transport.elevator_standard", "An elevator. Cars carry people between any floors it spans. Add cars and set its schedule to cut waits." },
+            { "transport.elevator_express", "An express elevator. Stops only at certain floors, such as sky lobbies. Fast over long climbs." },
+        };
+
+        private void BuildPalette(VisualElement middle)
+        {
+            _categories.Clear();
+            _openCategory = null;
+            _pickedItem = null;
+            BlueprintDatabase blueprints = Runner.Sim.Blueprints;
+
+            var select = new PaletteCategory { Name = "Select / inspect", Glyph = "\u261B", HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = "Click rooms and elevators to see how they are doing." };
+            var structure = new PaletteCategory { Name = "Structure", Glyph = "\u25A4", HotKey = Key.F, HotKeyText = "F", Description = "Floor and lobbies: the space everything else stands on." };
+            var transport = new PaletteCategory { Name = "Transport", Glyph = "\u21C5", HotKey = Key.T, HotKeyText = "T", Description = "Stairs, escalators and elevators that move people between floors." };
+            var homes = new PaletteCategory { Name = "Homes", Glyph = "\u2302", HotKey = Key.H, HotKeyText = "H", Description = "Places to live." };
+            var work = new PaletteCategory { Name = "Offices", Glyph = "\u25A3", HotKey = Key.J, HotKeyText = "J", Description = "Places to work." };
+            var shops = new PaletteCategory { Name = "Shops", Glyph = "\u2615", HotKey = Key.C, HotKeyText = "C", Description = "Places to eat and spend." };
+            var services = new PaletteCategory { Name = "Services", Glyph = "\u271A", HotKey = Key.V, HotKeyText = "V", Description = "Security, medical, maintenance and amenities." };
+            var demolish = new PaletteCategory { Name = "Demolish", Glyph = "\u2716", HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = "Remove rooms, transport and bare floor." };
+            select.Tint = new Color(0.55f, 0.75f, 1f); structure.Tint = new Color(0.8f, 0.8f, 0.85f); transport.Tint = new Color(0.95f, 0.8f, 0.4f);
+            homes.Tint = new Color(0.6f, 0.9f, 0.6f); work.Tint = new Color(0.6f, 0.8f, 1f); shops.Tint = new Color(1f, 0.7f, 0.5f);
+            services.Tint = new Color(1f, 0.6f, 0.65f); demolish.Tint = new Color(1f, 0.5f, 0.5f);
+
+            structure.Items.Add(new PaletteItem { Name = "Floor", Glyph = "\u25AC", Kind = ToolKind.Floor, Description = "Bare floor, laid by dragging sideways. Rooms and elevators need floor under them." });
+            for (int i = 0; i < blueprints.Rooms.Count; i++)
+            {
+                RoomDef def = blueprints.Rooms[i];
+                PaletteCategory home;
+                if (def.Category == RoomCategory.Entrance || def.Category == RoomCategory.Structure) home = structure;
+                else if (def.Category == RoomCategory.Residential) home = homes;
+                else if (def.Category == RoomCategory.Workplace) home = work;
+                else if (def.Category == RoomCategory.Commercial && !def.ProvidesService && def.AmenityValue <= 0f) home = shops;
+                else home = services;
+                string name = PlacementTool.DisplayName(def.Id);
+                home.Items.Add(new PaletteItem { Name = name, Glyph = Initials(name), Kind = ToolKind.Room, BlueprintId = def.Id, Room = def });
+            }
+            for (int i = 0; i < blueprints.Transports.Count; i++)
+            {
+                TransportDef def = blueprints.Transports[i];
+                string name = PlacementTool.DisplayName(def.Id);
+                transport.Items.Add(new PaletteItem { Name = name, Glyph = Initials(name), Kind = ToolKind.Transport, BlueprintId = def.Id, Transport = def });
+            }
+            _categories.Add(select);
+            foreach (PaletteCategory c in new[] { structure, transport, homes, work, shops, services }) if (c.Items.Count > 0) _categories.Add(c);
+            _categories.Add(demolish);
+
+            var column = new VisualElement();
+            column.pickingMode = PickingMode.Ignore;
+            column.style.alignSelf = Align.FlexStart;
+            column.style.maxHeight = new Length(100f, LengthUnit.Percent);
+            middle.Add(column);
+
+            var row = new VisualElement();
+            row.pickingMode = PickingMode.Ignore;
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.FlexStart;
+            column.Add(row);
+
+            var rail = new VisualElement();
+            rail.style.backgroundColor = Panel;
+            rail.style.paddingLeft = rail.style.paddingRight = rail.style.paddingTop = rail.style.paddingBottom = 4;
+            row.Add(rail);
+            for (int i = 0; i < _categories.Count; i++)
+            {
+                PaletteCategory category = _categories[i];
+                category.Button = IconButton(rail, category.Glyph, category.Tint, () => OnCategoryClicked(category));
+                category.Button.tooltip = category.Name + " (" + category.HotKeyText + ")\n" + category.Description;
+            }
+
+            _flyout = new VisualElement();
+            _flyout.style.backgroundColor = Panel;
+            _flyout.style.paddingLeft = _flyout.style.paddingRight = _flyout.style.paddingTop = _flyout.style.paddingBottom = 4;
+            _flyout.style.marginLeft = 3;
+            _flyout.style.flexDirection = FlexDirection.Row;
+            _flyout.style.flexWrap = Wrap.Wrap;
+            _flyout.style.width = FlyoutColumns * (IconSize + 6f) + 8f;
+            _flyout.style.display = DisplayStyle.None;
+            row.Add(_flyout);
+
+            _infoPanel = new VisualElement();
+            _infoPanel.style.backgroundColor = Panel;
+            _infoPanel.style.marginTop = 3;
+            _infoPanel.style.paddingLeft = _infoPanel.style.paddingRight = 8;
+            _infoPanel.style.paddingTop = _infoPanel.style.paddingBottom = 6;
+            _infoPanel.style.width = 240;
+            _infoPanel.style.flexShrink = 1;
+            _infoPanel.style.display = DisplayStyle.None;
+            column.Add(_infoPanel);
+            _infoTitle = Text(_infoPanel, "");
+            _infoTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _infoScroll = new ScrollView(ScrollViewMode.Vertical);
+            _infoScroll.style.maxHeight = 250;
+            _infoPanel.Add(_infoScroll);
+            _infoBody = new Label();
+            _infoBody.style.whiteSpace = WhiteSpace.Normal;
+            _infoBody.style.fontSize = 11;
+            _infoBody.style.color = Color.white;
+            _infoScroll.Add(_infoBody);
+            _toolHint = new Label();
+            _toolHint.style.whiteSpace = WhiteSpace.Normal;
+            _toolHint.style.fontSize = 11;
+            _toolHint.style.color = new Color(0.8f, 0.82f, 0.88f, 1f);
+            _toolHint.style.marginTop = 6;
+            _infoScroll.Add(_toolHint);
+        }
+
+        private Button IconButton(VisualElement parent, string glyph, Color tint, System.Action onClick)
+        {
+            var button = new Button(onClick) { text = glyph };
+            button.style.width = IconSize;
+            button.style.height = IconSize;
+            button.style.marginLeft = button.style.marginRight = 3;
+            button.style.marginTop = button.style.marginBottom = 3;
+            button.style.paddingLeft = button.style.paddingRight = button.style.paddingTop = button.style.paddingBottom = 0;
+            button.style.backgroundColor = Idle;
+            button.style.color = tint;
+            button.style.fontSize = glyph.Length > 1 ? 14 : 22;
+            button.style.unityTextAlign = TextAnchor.MiddleCenter;
+            button.style.unityFontStyleAndWeight = FontStyle.Bold;
+            parent.Add(button);
+            return button;
+        }
+
+        private static string Initials(string name)
+        {
+            var sb = new StringBuilder();
+            foreach (string word in name.Split(' ')) if (word.Length > 0 && sb.Length < 2) sb.Append(char.ToUpperInvariant(word[0]));
+            return sb.ToString();
+        }
+
+        private void OnCategoryClicked(PaletteCategory category)
+        {
+            if (category.Direct)
+            {
+                _openCategory = null;
+                _pickedItem = null;
+                Tool.SetTool(category.DirectTool);
+                RefreshPalette();
+                return;
+            }
+            _openCategory = _openCategory == category ? null : category;
+            RebuildFlyout();
+            RefreshPalette();
+        }
+
+        private void RebuildFlyout()
+        {
+            _flyout.Clear();
+            if (_openCategory == null) { _flyout.style.display = DisplayStyle.None; return; }
+            _flyout.style.display = DisplayStyle.Flex;
+            for (int i = 0; i < _openCategory.Items.Count; i++)
+            {
+                PaletteItem item = _openCategory.Items[i];
+                item.Button = IconButton(_flyout, item.Glyph, _openCategory.Tint, () => PickItem(item));
+                string hot = i < 9 ? "  (Shift+" + (i + 1) + ")" : "";
+                item.Button.tooltip = item.Name + hot + "\n" + CostLine(item);
+            }
+        }
+
+        private void PickItem(PaletteItem item)
+        {
+            _pickedItem = item;
+            Tool.SetTool(item.Kind, item.BlueprintId);
+            RefreshPalette();
+        }
+
+        /// <summary>Highlights the open category, the picked item and the active tool, and fills the info panel.</summary>
+        private void RefreshPalette()
+        {
+            if (_categories.Count == 0) return;
+            for (int i = 0; i < _categories.Count; i++)
+            {
+                PaletteCategory c = _categories[i];
+                bool on = c == _openCategory || (c.Direct && Tool.Tool == c.DirectTool) ||
+                          (!c.Direct && _pickedItem != null && c.Items.Contains(_pickedItem) && Tool.Tool != ToolKind.Select && Tool.Tool != ToolKind.Demolish);
+                c.Button.style.backgroundColor = on ? Active : Idle;
+            }
+            if (_openCategory != null)
+                foreach (PaletteItem item in _openCategory.Items)
+                    if (item.Button != null) item.Button.style.backgroundColor = item == _pickedItem && Tool.Tool != ToolKind.Select && Tool.Tool != ToolKind.Demolish ? Active : Idle;
+
+            if (Tool.Tool == ToolKind.Select || Tool.Tool == ToolKind.Demolish) _pickedItem = null;
+            PaletteCategory direct = Tool.Tool == ToolKind.Select ? _categories[0] : Tool.Tool == ToolKind.Demolish ? _categories[_categories.Count - 1] : null;
+            _infoPanel.style.display = DisplayStyle.Flex;
+            if (_pickedItem != null)
+            {
+                _infoTitle.text = _pickedItem.Name;
+                _infoBody.text = ItemInfo(_pickedItem);
+            }
+            else if (direct != null)
+            {
+                _infoTitle.text = direct.Name + "  (" + direct.HotKeyText + ")";
+                _infoBody.text = direct.Description;
+            }
+            else
+            {
+                _infoTitle.text = _openCategory != null ? _openCategory.Name : "Build";
+                _infoBody.text = _openCategory != null ? _openCategory.Description : "";
+            }
+        }
+
+        private string CostLine(PaletteItem item)
+        {
+            if (item.Room != null) return "Build " + item.Room.BuildCost.ToString("N0") + "  Upkeep " + item.Room.BaseUpkeep.ToString("N0");
+            if (item.Transport != null) return "Build from " + (item.Transport.BuildCostBase + item.Transport.BuildCostPerFloor).ToString("N0");
+            return "Build " + Runner.Sim.Balance.FloorBuildCost.ToString("N0") + " a tile";
+        }
+
+        private string ItemInfo(PaletteItem item)
+        {
+            var sb = new StringBuilder();
+            string description;
+            if (item.BlueprintId != null && Descriptions.TryGetValue(item.BlueprintId, out description)) sb.Append(description);
+            else if (item.Kind == ToolKind.Floor) sb.Append(item.Description);
+            sb.Append("\n\n");
+            if (item.Room != null)
+            {
+                RoomDef r = item.Room;
+                sb.Append("Cost to build: ").Append(r.BuildCost.ToString("N0")).Append('\n');
+                sb.Append("Operating cost: ").Append(r.BaseUpkeep.ToString("N0")).Append(r.UpkeepIsFixed ? " a day, always" : " a day, less while empty").Append('\n');
+                if (r.BaseRent > 0) sb.Append("Rent when let: ").Append(r.BaseRent.ToString("N0")).Append('\n');
+                sb.Append("Size: ").Append(r.Width).Append(" wide");
+                if (r.MaxWidth > r.Width) sb.Append(", up to ").Append(r.MaxWidth);
+                sb.Append('\n');
+                if (r.OccupantCapacity > 0) sb.Append("Holds ").Append(r.OccupantCapacity).Append(" people\n");
+                if (r.JobSlots > 0) sb.Append("Jobs: ").Append(r.JobSlots).Append('\n');
+            }
+            else if (item.Transport != null)
+            {
+                TransportDef t = item.Transport;
+                sb.Append("Cost to build: ").Append(t.BuildCostBase.ToString("N0")).Append(" + ").Append(t.BuildCostPerFloor.ToString("N0")).Append(" a floor");
+                if (t.BuildCostPerCar > 0) sb.Append(" + ").Append(t.BuildCostPerCar.ToString("N0")).Append(" a car");
+                sb.Append('\n');
+                sb.Append("Operating cost: ").Append(t.UpkeepBase.ToString("N0")).Append(" + ").Append(t.UpkeepPerFloor.ToString("N0")).Append(" a floor");
+                if (t.UpkeepPerCar > 0) sb.Append(" + ").Append(t.UpkeepPerCar.ToString("N0")).Append(" a car");
+                sb.Append('\n');
+                if (!string.IsNullOrEmpty(t.UnlockId) && !Runner.Sim.IsUnlocked(t.UnlockId)) sb.Append("Locked: held for a research milestone\n");
+            }
+            else
+            {
+                sb.Append("Cost to build: ").Append(Runner.Sim.Balance.FloorBuildCost.ToString("N0")).Append(" a tile\n");
+            }
+            sb.Append("\nKeys: ");
+            if (_openCategory != null)
+            {
+                sb.Append(_openCategory.HotKeyText).Append(" opens ").Append(_openCategory.Name);
+                int index = _openCategory.Items.IndexOf(item);
+                if (index >= 0 && index < 9) sb.Append(", Shift+").Append(index + 1).Append(" picks this");
+                sb.Append(", ");
+            }
+            sb.Append("Esc back to select");
+            if (item.Transport != null && item.Transport.MaxCars > 0) sb.Append(", - and = change cars");
+            return sb.ToString();
+        }
+
+        private void HandlePaletteKeys(Keyboard keys)
+        {
+            if (_categories.Count == 0) return;
+            bool shift = keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed;
+            if (shift)
+            {
+                if (_openCategory == null) return;
+                Key[] digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
+                for (int i = 0; i < digits.Length && i < _openCategory.Items.Count; i++)
+                    if (keys[digits[i]].wasPressedThisFrame) PickItem(_openCategory.Items[i]);
+                return;
+            }
+            for (int i = 0; i < _categories.Count; i++)
+                if (keys[_categories[i].HotKey].wasPressedThisFrame) OnCategoryClicked(_categories[i]);
+            if (keys.escapeKey.wasPressedThisFrame && Tool.Tool == ToolKind.Select) { _openCategory = null; RebuildFlyout(); RefreshPalette(); }
+        }
+    }
+}
