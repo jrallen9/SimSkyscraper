@@ -282,11 +282,12 @@ namespace Game.Presentation.Views
 
         private Mesh CelMesh(RoomState room)
         {
-            // A lobby has no tenant, so it is lit by day and shaded down from 23:00 to 05:00.
-            if (room.Def.Category == RoomCategory.Entrance)
+            // A room with no tenant (lobby, sky lobby, garden, service rooms) is lit by the clock, not by who is in.
+            if (room.Def.Category == RoomCategory.Entrance || room.Def.Category == RoomCategory.Structure)
             {
                 int hour = GameClock.Hour(_sim.State.Clock.Tick);
-                return CelRooms.MeshFor(room.BlueprintId, 1, CelState.Occupied, hour >= 5 && hour < 23, room.Width, ClearHeight - 0.06f);
+                CelState state = room.Reachable ? CelState.Occupied : CelState.Unreachable;
+                return CelRooms.MeshFor(room.BlueprintId, 1, state, CelRooms.CommonRoomLit(room.BlueprintId, hour, room.Visitors), room.Width, ClearHeight - 0.06f, room.Mirrored);
             }
             // One rule for the lights, kept by the simulation: who is in, who is awake, a shop's opening hours.
             return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), _sim.IsLit(room), room.Width, ClearHeight - 0.06f, room.Mirrored);
@@ -303,7 +304,7 @@ namespace Game.Presentation.Views
             var root = new GameObject("Room " + room.Id + " " + room.BlueprintId);
             root.transform.SetParent(FloorRoot(room.Floor), false);
             _rooms[room.Id] = root;
-            // Offices, apartments, food counters and the lobby are drawn cel-shaded on the box's front face, the rest stay plain boxes.
+            // Every kind of room there is today is drawn cel-shaded on the box's front face; a kind with no look yet stays a plain box.
             bool cel = CelRooms.Draws(room.BlueprintId);
             if (cel)
             {

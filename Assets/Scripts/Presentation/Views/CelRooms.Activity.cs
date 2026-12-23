@@ -43,7 +43,7 @@ namespace Game.Presentation.Views
             public bool AddRoom(string blueprintId, int roomId, int column, int floor, int width, int people, bool active, float time)
             {
                 Kind kind;
-                if (!TryKind(blueprintId, out kind) || kind == Kind.Lobby || !active) return false;
+                if (!TryKind(blueprintId, out kind) || IsCommon(kind) || !active) return false;
                 if (_figures >= MaxFigures) return false;
                 _b.Offset = new Vector3(column, WorldSpace.FloorY(floor), Z);
                 _b.Layer = 0;
