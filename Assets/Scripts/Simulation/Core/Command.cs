@@ -18,6 +18,7 @@ namespace Game.Simulation.Core
         SetCarDispatch = 11,
         SetServedFloor = 12,
         Unlock = 13,
+        DebugAddCash = 14,
     }
 
     /// <summary>
@@ -39,6 +40,8 @@ namespace Game.Simulation.Core
         public int Cars;
         public RoomCategory Category;
         public float Value;
+        /// <summary>Money, for the debug cash command. Negative takes cash away.</summary>
+        public long Amount;
         /// <summary>Room or transport the command acts on, for commands that change something already built.</summary>
         public int TargetId;
         /// <summary>Which car of the target elevator, counted from 0.</summary>
@@ -119,6 +122,15 @@ namespace Game.Simulation.Core
         public static Command SetServedFloor(int transportId, int floor, bool served)
         {
             return new Command { Kind = CommandKind.SetServedFloor, TargetId = transportId, Floor = floor, Scheduled = served };
+        }
+
+        /// <summary>Largest amount one debug cash command may move, either way.</summary>
+        public const long DebugCashLimit = 1000000000000L;
+
+        /// <summary>Debug console only: adds cash (or takes it away, if negative) through the ledger's Debug line.</summary>
+        public static Command DebugAddCash(long amount)
+        {
+            return new Command { Kind = CommandKind.DebugAddCash, Amount = amount };
         }
 
         /// <summary>Grants an unlock (<see cref="Unlocks"/>). The research milestones will issue it; until then a debug menu does.</summary>

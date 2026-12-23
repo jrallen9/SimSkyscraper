@@ -38,6 +38,7 @@ namespace Game.Tests
         [TestCase(8)]
         [TestCase(9)]
         [TestCase(10)]
+        [TestCase(11)]
         public void AnOlderSaveLoadsAndKeepsRunning(int format)
         {
             SaveHeader header;
@@ -141,6 +142,35 @@ namespace Game.Tests
             TowerSim sim; SaveHeader header; string error;
             Assert.IsFalse(SaveCodec.TryLoad(json, TestBlueprints.Build(), out sim, out header, out error));
             StringAssert.Contains("format 0", error);
+        }
+
+        [Test]
+        public void DebugCashHasItsOwnLedgerLineAndOlderLedgersGainItAtZero()
+        {
+            SaveHeader header;
+            TowerSim old = Load(10, out header);
+            foreach (LedgerDay day in old.State.Economy.LedgerDays)
+            {
+                Assert.AreEqual((int)LedgerCategory.Count, day.Amounts.Length);
+                Assert.AreEqual(0, day.Amounts[(int)LedgerCategory.Debug]);
+            }
+
+            TowerSim sim = Load(11, out header);
+            long debug = 0;
+            foreach (LedgerDay day in sim.State.Economy.LedgerDays) debug += day.Amounts[(int)LedgerCategory.Debug];
+            Assert.AreEqual(250000, debug, "The reference save was given 250,000 on day 2.");
+
+            long before = sim.State.Economy.Balance;
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.DebugAddCash(1000000)));
+            sim.Enqueue(Command.DebugAddCash(1000000));
+            sim.Enqueue(Command.DebugAddCash(-400000));
+            sim.ApplyPendingCommands();
+            Assert.AreEqual(before + 600000, sim.State.Economy.Balance);
+            LedgerDay today = sim.State.Economy.LedgerDays[sim.State.Economy.LedgerDays.Count - 1];
+            Assert.AreEqual(600000, today.Amounts[(int)LedgerCategory.Debug], "Both ways through the Debug line, so the books still add up.");
+            Assert.AreEqual(RejectReason.InvalidValue, sim.Validate(Command.DebugAddCash(0)));
+            Assert.AreEqual(RejectReason.InvalidValue, sim.Validate(Command.DebugAddCash(Command.DebugCashLimit + 1)));
+            Assert.AreEqual(RejectReason.InvalidValue, sim.Validate(Command.DebugAddCash(-Command.DebugCashLimit - 1)));
         }
     }
 }

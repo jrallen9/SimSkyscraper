@@ -107,6 +107,7 @@ namespace Game.Presentation.UI
             BuildBudget(root);
             BuildDemandPanel(root);
             BuildDebugPanel(root);
+            BuildTooltip(root);
 
             var middle = new VisualElement();
             middle.pickingMode = PickingMode.Ignore;

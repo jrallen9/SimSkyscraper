@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 10;
+        public const int CurrentFormatVersion = 11;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -173,6 +173,9 @@ namespace Game.Simulation.Save
                     case 8: break;
                     // 9 to 10 (22 December 2026): the unlock list and destination control. Older saves have nothing unlocked.
                     case 9: break;
+                    // 10 to 11 (22 December 2026): the Debug ledger line and a command's Amount. An older ledger day
+                    // gets the new line at zero when the state is checked after binding.
+                    case 10: break;
                     default: return false;
                 }
             }
