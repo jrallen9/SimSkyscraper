@@ -846,7 +846,7 @@ Express elevator (transport.elevator_express): spans up to 100 floors, 4 cars of
 
 Not built: the kiosk drawn beside a queue, and a destination car taking riders assigned before they board (the group is chosen as the doors open). Both wait for the research screens.
 
-## 27. Escalators as built (S2-11, first part; 23 December 2026)
+## 26. Escalators as built (S2-11, first part; 23 December 2026)
 
 An escalator is a transport of kind `Stairs` with its own numbers, so every stairs rule applies to it unchanged: one flight per piece, pieces chain end to end, no cars, no queue beyond its flow, and its flights count toward `MaxStairFlights` (three) like any others. What differs is the blueprint row `transport.escalator`:
 

@@ -36,7 +36,7 @@ The sky lobby, garden, security post, clinic and maintenance bay were plain boxe
 
 - **Second looks.** Each room the tower runs itself has two looks (`CelRooms.CommonLooks`), chosen by room id (`CelRooms.CommonLook`), so it is stable across saves and nothing in the simulation depends on it: a viewing deck for the sky lobby, a rock garden with a pond, a scanner arch and tower map in the security post, a diagnostic pod in the clinic, a repair robot's dock in the maintenance bay. Preview: `LookTests/m2-art/CommonRoomsSecondLook.png`.
 - **Visitors.** People from outside walk in a warm orange and a little shorter than tenants. Once they wait at a shaft they take the waiting colours like everyone else, because that colour carries how long they have waited.
-- **Escalators (S2-11, first part).** A new transport, Formulas.md section 27. Drawn as a sloped body with dark steps and a bright handrail.
+- **Escalators (S2-11, first part).** A new transport, Formulas.md section 26. Drawn as a sloped body with dark steps and a bright handrail.
 - **Kiosks.** A post with a lit screen stands at each landing of a shaft while any of its cars runs destination control.
 - **Express shafts** are drawn in a darker violet with a gold strip down each edge.
 - None of the drawing has been seen in the game; the room looks were previewed outside Unity, the escalator, kiosk, visitor and express looks were not previewed at all.
