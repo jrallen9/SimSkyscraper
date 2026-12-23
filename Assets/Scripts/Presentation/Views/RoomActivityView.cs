@@ -1,4 +1,5 @@
 using Game.Presentation.Controllers;
+using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,7 +8,7 @@ namespace Game.Presentation.Views
 {
     /// <summary>
     /// The small movements inside rooms that have people in them: workers at their desks, residents
-    /// who are up, patrons and staff in a food counter. One mesh for the whole tower, redrawn about
+    /// who are up, patrons and staff in a food counter, visitors in a garden, staff in the service rooms. One mesh for the whole tower, redrawn about
     /// twelve times a second and only for rooms on screen. It runs on real time, so the pace does not
     /// change with game speed, and it freezes while the game is paused.
     /// </summary>
@@ -83,9 +84,18 @@ namespace Game.Presentation.Views
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
-                if (room.Occupancy == OccupancyState.Vacant || room.Def == null) continue;
+                if (room.Def == null) continue;
+                bool common = room.Def.Category == RoomCategory.Structure;
+                if (!common && room.Occupancy == OccupancyState.Vacant) continue;
                 float x0 = room.Column * WorldSpace.CellSize, y0 = WorldSpace.FloorY(room.Floor);
                 if (x0 + room.Width < left || x0 > right || y0 + WorldSpace.FloorHeight < bottom || y0 > top) continue;
+                if (common)
+                {
+                    if (!room.Reachable) continue;
+                    bool lit = CelRooms.CommonRoomLit(room.BlueprintId, GameClock.Hour(sim.State.Clock.Tick), room.Visitors);
+                    _painter.AddCommonRoom(room.BlueprintId, room.Id, room.Column, room.Floor, room.Width, room.Mirrored, room.Visitors, lit, _time);
+                    continue;
+                }
                 int people = room.Def.VisitorCapacity > 0 ? room.Visitors : room.Present;
                 if (people <= 0 && room.Def.VisitorCapacity == 0) continue;
                 _painter.AddRoom(room.BlueprintId, room.Id, room.Column, room.Floor, room.Width, people, sim.IsLit(room), _time);
