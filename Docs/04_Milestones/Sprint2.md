@@ -28,6 +28,10 @@ Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate 
 | S2-12 | Debug console, benchmark tower and OD-08 measurements, TestingGuide and EdgeCases docs | Closes the milestone | Roadmap M2 exit list |
 | S2-13 | Art look development target (owner approval) | Runs alongside | Owner approves |
 
+## S2-13: looks for the rooms the tower runs itself (23 December 2026)
+
+The sky lobby, garden, security post, clinic and maintenance bay were plain boxes. Each now has one cel look in `CelRooms.Common.cs`, in the same flat bands and dark outlines as the tenant rooms. They have no tenant, so they are never bare, and the clock lights them (`CelRooms.CommonRoomLit`): security post and clinic always, lobbies and maintenance bay 05:00 to 23:00, garden 06:00 to 21:00 or while somebody is in it. A room nobody can reach is still drawn red, except the two lobbies. `LookTests/m2-art/CommonRoomsPreview.png` is a render of the meshes made outside Unity (same shapes and colours, no shader), for the owner to approve or redirect; it has not been seen in the game. Not done: people shown inside these rooms, kiosks and escalators, and any second variant.
+
 ## Suggested first slice
 
 S2-01 to S2-03: the overlay framework, one noisy room, and desirability visible in the inspector. It is the smallest step the owner can see and judge in a playtest, and it does not touch the elevator code.

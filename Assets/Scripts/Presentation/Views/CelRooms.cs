@@ -18,13 +18,14 @@ namespace Game.Presentation.Views
     /// <summary>
     /// The cel-shaded rooms, seen from the side: flat polygons with dark outlines. Offices, small
     /// apartments and food counters come in several interiors that the tenant brings, lit while
-    /// somebody is in and shaded down when nobody is. One mesh per room kind, interior, state, light
+    /// somebody is in and shaded down when nobody is. The rooms the tower runs itself (lobbies, garden,
+    /// security post, clinic, maintenance bay) have one look each and are lit by the clock. One mesh per room kind, interior, state, light
     /// and width and one material for all of them, so more rooms add draw objects but no materials
     /// or meshes.
     /// </summary>
     public static partial class CelRooms
     {
-        private enum Kind { Office, Apartment, FoodCounter, Lobby }
+        private enum Kind { Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay }
 
         /// <summary>The cell the drawn door stands in.</summary>
         public const int DoorColumn = 1;
@@ -66,6 +67,11 @@ namespace Game.Presentation.Views
                 case "room.apartment_small": kind = Kind.Apartment; return true;
                 case "room.food_counter": kind = Kind.FoodCounter; return true;
                 case "room.lobby": kind = Kind.Lobby; return true;
+                case "room.sky_lobby": kind = Kind.SkyLobby; return true;
+                case "room.garden": kind = Kind.Garden; return true;
+                case "room.security_post": kind = Kind.SecurityPost; return true;
+                case "room.clinic": kind = Kind.Clinic; return true;
+                case "room.maintenance_bay": kind = Kind.MaintenanceBay; return true;
                 default: kind = Kind.Office; return false;
             }
         }
@@ -75,6 +81,27 @@ namespace Game.Presentation.Views
         {
             Kind kind;
             return TryKind(blueprintId, out kind);
+        }
+
+        /// <summary>A room the tower runs itself: no tenant, so never bare, and it does not show tenants' activity.</summary>
+        private static bool IsCommon(Kind kind) { return kind != Kind.Office && kind != Kind.Apartment && kind != Kind.FoodCounter; }
+
+        /// <summary>
+        /// Whether a room with no tenant has its lights on. The security post and the clinic never close.
+        /// The lobbies and the maintenance bay are lit from 05:00 to 23:00, and the garden by its daylight
+        /// lamps from 06:00 to 21:00 or whenever somebody is in it.
+        /// </summary>
+        public static bool CommonRoomLit(string blueprintId, int hour, int visitors)
+        {
+            Kind kind;
+            TryKind(blueprintId, out kind);
+            switch (kind)
+            {
+                case Kind.SecurityPost:
+                case Kind.Clinic: return true;
+                case Kind.Garden: return visitors > 0 || (hour >= 6 && hour < 21);
+                default: return hour >= 5 && hour < 23;
+            }
         }
 
         /// <summary>A new room body. Its origin is the room's left end at floor level.</summary>
@@ -99,12 +126,14 @@ namespace Game.Presentation.Views
         {
             Kind kind;
             TryKind(blueprintId, out kind);
-            // A lobby has no tenant: it is never bare, and its light follows the time of day.
-            if (kind == Kind.Lobby) { state = CelState.Occupied; interior = 1; }
+            // A room with no tenant is never bare, and its light follows the time of day. One nobody can
+            // reach is still shown red, except the two lobbies: they are halls with no door of their own.
+            bool common = IsCommon(kind);
+            if (common) { state = kind != Kind.Lobby && kind != Kind.SkyLobby && state == CelState.Unreachable ? CelState.Unreachable : CelState.Occupied; interior = 1; }
             bool bare = state == CelState.Vacant || state == CelState.Unreachable;
-            int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : kind == Kind.Lobby ? 1 : 6);
+            int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : common ? 1 : 6);
             bool lit = !bare && occupantsPresent;
-            int key = ((((width * 4 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
+            int key = ((((width * 16 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
             Mesh mesh;
             if (Meshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
 
@@ -140,6 +169,31 @@ namespace Game.Presentation.Views
             {
                 p.Ceiling = new Color32(250, 246, 222, 255); p.Wall = new Color32(234, 226, 188, 255); p.Wainscot = new Color32(198, 184, 140, 255);
                 p.Floor = new Color32(120, 108, 84, 255); p.Glass = new Color32(36, 48, 86, 255); p.Plant = new Color32(62, 150, 90, 255);
+            }
+            else if (kind == Kind.SkyLobby)
+            {
+                p.Ceiling = new Color32(232, 244, 246, 255); p.Wall = new Color32(186, 214, 220, 255); p.Wainscot = new Color32(128, 168, 180, 255);
+                p.Floor = new Color32(70, 98, 112, 255); p.Glass = new Color32(26, 34, 72, 255); p.Plant = new Color32(62, 150, 90, 255);
+            }
+            else if (kind == Kind.Garden)
+            {
+                p.Ceiling = new Color32(226, 246, 236, 255); p.Wall = new Color32(170, 222, 200, 255); p.Wainscot = new Color32(120, 96, 70, 255);
+                p.Floor = new Color32(72, 56, 42, 255); p.Plant = new Color32(64, 164, 84, 255); p.Wood = new Color32(160, 118, 80, 255);
+            }
+            else if (kind == Kind.SecurityPost)
+            {
+                p.Ceiling = new Color32(190, 204, 226, 255); p.Wall = new Color32(82, 104, 150, 255); p.Wainscot = new Color32(52, 68, 108, 255);
+                p.Floor = new Color32(34, 42, 68, 255); p.Desk = new Color32(150, 164, 188, 255);
+            }
+            else if (kind == Kind.Clinic)
+            {
+                p.Ceiling = new Color32(250, 252, 252, 255); p.Wall = new Color32(214, 238, 234, 255); p.Wainscot = new Color32(138, 204, 196, 255);
+                p.Floor = new Color32(84, 130, 128, 255); p.Desk = new Color32(244, 248, 248, 255);
+            }
+            else if (kind == Kind.MaintenanceBay)
+            {
+                p.Ceiling = new Color32(214, 208, 196, 255); p.Wall = new Color32(158, 150, 136, 255); p.Wainscot = new Color32(112, 106, 98, 255);
+                p.Floor = new Color32(62, 60, 58, 255); p.Desk = new Color32(196, 190, 178, 255);
             }
             switch (state)
             {
@@ -207,10 +261,16 @@ namespace Game.Presentation.Views
                 case Kind.Apartment: Apartment(b, p, style); break;
                 case Kind.FoodCounter: FoodCounter(b, p, style); break;
                 case Kind.Lobby: Lobby(b, p, lit, width, top); break;
+                case Kind.SkyLobby: SkyLobby(b, p, lit, width); break;
+                case Kind.Garden: Garden(b, p, lit, width); break;
+                case Kind.SecurityPost: SecurityPost(b, p, width); break;
+                case Kind.Clinic: Clinic(b, p, width); break;
+                case Kind.MaintenanceBay: MaintenanceBay(b, p, width); break;
                 default: Office(b, p, style, right); break;
             }
 
-            if (kind != Kind.Lobby) Door(b, p);
+            // The two lobbies are open halls; the garden draws its own gate.
+            if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden) Door(b, p);
             return b;
         }
 

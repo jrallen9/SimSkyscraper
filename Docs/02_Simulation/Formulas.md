@@ -807,7 +807,7 @@ The first measurement on the sample towers shows nothing, because they start ful
 
 **Visit rooms without a tenant.** `RoomState.TakesVisitors` is true for an occupied room with visitor capacity, or for a Structure room with visitor capacity (an amenity is always open). Outside visitors (section 16) are sent to shops only: a room whose `VisitPurpose` is `ToLeisure` is skipped for them, so the garden serves the people who live and work in the tower.
 
-Not in this slice: more amenity types, amenity upkeep scaling with use, spending in amenities, and a lit/dark look for the garden (a tenantless room is drawn dark; it has no art yet). Numbers are untuned.
+Not in this slice: more amenity types, amenity upkeep scaling with use, spending in amenities. Numbers are untuned.
 
 ## 24. Milestone 2: room wear as built (S2-08)
 
