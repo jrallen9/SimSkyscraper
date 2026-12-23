@@ -32,6 +32,15 @@ Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate 
 
 The sky lobby, garden, security post, clinic and maintenance bay were plain boxes. Each now has one cel look in `CelRooms.Common.cs`, in the same flat bands and dark outlines as the tenant rooms. They have no tenant, so they are never bare, and the clock lights them (`CelRooms.CommonRoomLit`): security post and clinic always, lobbies and maintenance bay 05:00 to 23:00, garden 06:00 to 21:00 or while somebody is in it. A room nobody can reach is still drawn red, except the two lobbies. `LookTests/m2-art/CommonRoomsPreview.png` is a render of the meshes made outside Unity (same shapes and colours, no shader), for the owner to approve or redirect; it has not been seen in the game. People (second pull request, same day): the garden shows a sample of the visitors the simulation counts in it (one for the first, one more per three, up to five; the second sits on the bench). The security post, clinic and maintenance bay show one member of staff while lit. That figure is decoration: the simulation keeps no staff for service rooms. The lobbies show nobody of their own. Preview: `LookTests/m2-art/CommonRoomsPeoplePreview.png`. Not done: kiosks and escalators, any second variant, and nothing here has been seen in the game.
 
+## Second looks, visitors, escalators and kiosks (owner request, 23 December 2026)
+
+- **Second looks.** Each room the tower runs itself has two looks (`CelRooms.CommonLooks`), chosen by room id (`CelRooms.CommonLook`), so it is stable across saves and nothing in the simulation depends on it: a viewing deck for the sky lobby, a rock garden with a pond, a scanner arch and tower map in the security post, a diagnostic pod in the clinic, a repair robot's dock in the maintenance bay. Preview: `LookTests/m2-art/CommonRoomsSecondLook.png`.
+- **Visitors.** People from outside walk in a warm orange and a little shorter than tenants. Once they wait at a shaft they take the waiting colours like everyone else, because that colour carries how long they have waited.
+- **Escalators (S2-11, first part).** A new transport, Formulas.md section 27. Drawn as a sloped body with dark steps and a bright handrail.
+- **Kiosks.** A post with a lit screen stands at each landing of a shaft while any of its cars runs destination control.
+- **Express shafts** are drawn in a darker violet with a gold strip down each edge.
+- None of the drawing has been seen in the game; the room looks were previewed outside Unity, the escalator, kiosk, visitor and express looks were not previewed at all.
+
 ## Suggested first slice
 
 S2-01 to S2-03: the overlay framework, one noisy room, and desirability visible in the inspector. It is the smallest step the owner can see and judge in a playtest, and it does not touch the elevator code.

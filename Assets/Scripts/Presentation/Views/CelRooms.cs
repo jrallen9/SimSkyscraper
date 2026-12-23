@@ -86,6 +86,20 @@ namespace Game.Presentation.Views
         /// <summary>A room the tower runs itself: no tenant, so never bare, and it does not show tenants' activity.</summary>
         private static bool IsCommon(Kind kind) { return kind != Kind.Office && kind != Kind.Apartment && kind != Kind.FoodCounter; }
 
+        /// <summary>How many looks each room the tower runs itself has (the ground lobby has one).</summary>
+        public const int CommonLooks = 2;
+
+        /// <summary>
+        /// Which look a room with no tenant wears: fixed by its id, so it is the same after a load and
+        /// two built side by side usually differ. Nothing in the simulation depends on it.
+        /// </summary>
+        public static int CommonLook(int roomId)
+        {
+            uint h = (uint)roomId * 2654435761u;
+            h ^= h >> 15;
+            return 1 + (int)(h % CommonLooks);
+        }
+
         /// <summary>
         /// Whether a room with no tenant has its lights on. The security post and the clinic never close.
         /// The lobbies and the maintenance bay are lit from 05:00 to 23:00, and the garden by its daylight
@@ -129,9 +143,9 @@ namespace Game.Presentation.Views
             // A room with no tenant is never bare, and its light follows the time of day. One nobody can
             // reach is still shown red, except the two lobbies: they are halls with no door of their own.
             bool common = IsCommon(kind);
-            if (common) { state = kind != Kind.Lobby && kind != Kind.SkyLobby && state == CelState.Unreachable ? CelState.Unreachable : CelState.Occupied; interior = 1; }
+            if (common) state = kind != Kind.Lobby && kind != Kind.SkyLobby && state == CelState.Unreachable ? CelState.Unreachable : CelState.Occupied;
             bool bare = state == CelState.Vacant || state == CelState.Unreachable;
-            int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : common ? 1 : 6);
+            int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : kind == Kind.Lobby ? 1 : common ? CommonLooks : 6);
             bool lit = !bare && occupantsPresent;
             int key = ((((width * 16 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
             Mesh mesh;
@@ -261,11 +275,11 @@ namespace Game.Presentation.Views
                 case Kind.Apartment: Apartment(b, p, style); break;
                 case Kind.FoodCounter: FoodCounter(b, p, style); break;
                 case Kind.Lobby: Lobby(b, p, lit, width, top); break;
-                case Kind.SkyLobby: SkyLobby(b, p, lit, width); break;
-                case Kind.Garden: Garden(b, p, lit, width); break;
-                case Kind.SecurityPost: SecurityPost(b, p, width); break;
-                case Kind.Clinic: Clinic(b, p, width); break;
-                case Kind.MaintenanceBay: MaintenanceBay(b, p, width); break;
+                case Kind.SkyLobby: SkyLobby(b, p, lit, width, style); break;
+                case Kind.Garden: Garden(b, p, lit, width, style); break;
+                case Kind.SecurityPost: SecurityPost(b, p, width, style); break;
+                case Kind.Clinic: Clinic(b, p, width, style); break;
+                case Kind.MaintenanceBay: MaintenanceBay(b, p, width, style); break;
                 default: Office(b, p, style, right); break;
             }
 

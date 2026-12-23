@@ -22,6 +22,7 @@ namespace Game.Tests
         public const string Garden = "room.garden";
         public const string SkyLobby = "room.sky_lobby";
         public const string Stairs = "transport.stairs";
+        public const string Escalator = "transport.escalator";
         public const string Elevator = "transport.elevator_standard";
         public const string ExpressElevator = "transport.elevator_express";
         public const string Resident = "cohort.resident";
@@ -166,6 +167,14 @@ namespace Game.Tests
                     Id = Stairs, DisplayNameKey = "transport.stairs.name", Kind = TransportKind.Stairs,
                     Width = 1, MinFloorsSpanned = 1, MaxFloorsSpanned = 1, FlowPerTick = 6, TicksPerFloor = 2f, ComfortFloors = 2,
                     BuildCostBase = 300000, BuildCostPerFloor = 100000, UpkeepBase = 2000, UpkeepPerFloor = 500,
+                },
+                new TransportDef
+                {
+                    // Moving stairs, two cells wide: twice the flow of a flight of stairs at half the time, and people ride twice as
+                    // many flights before it tires them. Four times the price to build and to keep running, used or not.
+                    Id = Escalator, DisplayNameKey = "transport.escalator.name", Kind = TransportKind.Stairs,
+                    Width = 2, MinFloorsSpanned = 1, MaxFloorsSpanned = 1, FlowPerTick = 12, TicksPerFloor = 1f, ComfortFloors = 4,
+                    BuildCostBase = 1200000, BuildCostPerFloor = 400000, UpkeepBase = 8000, UpkeepPerFloor = 2000,
                 },
                 new TransportDef
                 {

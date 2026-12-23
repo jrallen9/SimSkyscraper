@@ -41,9 +41,20 @@ namespace Game.Presentation.Views
         private static readonly Color32 Unreachable = new Color32(150, 40, 40, 255);
         private static readonly Color32 ShaftColour = new Color32(70, 80, 110, 255);
         private static readonly Color32 StairsColour = new Color32(140, 110, 80, 255);
+        /// <summary>An express shaft is a darker, warmer panel with a bright edge, so the trunk of a tall tower is told from its local shafts.</summary>
+        private static readonly Color32 ExpressShaftColour = new Color32(96, 70, 118, 255);
+        private static readonly Color32 ExpressTrimColour = new Color32(236, 196, 96, 255);
+        private static readonly Color32 EscalatorBodyColour = new Color32(86, 96, 116, 255);
+        private static readonly Color32 EscalatorStepColour = new Color32(40, 44, 56, 255);
+        private static readonly Color32 EscalatorRailColour = new Color32(120, 214, 226, 255);
+        private static readonly Color32 KioskPostColour = new Color32(52, 58, 76, 255);
+        private static readonly Color32 KioskScreenColour = new Color32(92, 240, 220, 255);
         private static readonly Color32 CarColour = new Color32(250, 210, 60, 255);
         private static readonly Color32 CarFullColour = new Color32(235, 95, 30, 255);
         private static readonly Color32 PersonColour = new Color32(30, 30, 30, 255);
+        /// <summary>People from outside, in to eat or shop: a warm colour against the tenants' dark one, and a little shorter, so a lobby full of visitors reads differently from a rush of tenants.</summary>
+        private static readonly Color32 VisitorColour = new Color32(232, 150, 60, 255);
+        private const float VisitorHeightShare = 0.86f;
         private static readonly Color32 DoorColour = new Color32(176, 136, 92, 255);
         private static readonly Color32 SlabColour = new Color32(96, 108, 124, 255);
         private static readonly Color32 WallColour = new Color32(52, 60, 74, 255);
@@ -71,6 +82,12 @@ namespace Game.Presentation.Views
             public bool IsElevator;
             public readonly List<GameObject> Segments = new List<GameObject>();
             public readonly List<GameObject> Cars = new List<GameObject>();
+            /// <summary>One per landing of an elevator: the post where riders give their floor. Shown only while a car of the shaft runs destination control.</summary>
+            public readonly List<GameObject> Kiosks = new List<GameObject>();
+            public bool KiosksShown;
+            /// <summary>Fixed trim that belongs to the transport and goes when it goes.</summary>
+            public readonly List<GameObject> Extras = new List<GameObject>();
+            public bool Express;
         }
 
         private TowerSim _sim;
@@ -287,7 +304,7 @@ namespace Game.Presentation.Views
             {
                 int hour = GameClock.Hour(_sim.State.Clock.Tick);
                 CelState state = room.Reachable ? CelState.Occupied : CelState.Unreachable;
-                return CelRooms.MeshFor(room.BlueprintId, 1, state, CelRooms.CommonRoomLit(room.BlueprintId, hour, room.Visitors), room.Width, ClearHeight - 0.06f, room.Mirrored);
+                return CelRooms.MeshFor(room.BlueprintId, CelRooms.CommonLook(room.Id), state, CelRooms.CommonRoomLit(room.BlueprintId, hour, room.Visitors), room.Width, ClearHeight - 0.06f, room.Mirrored);
             }
             // One rule for the lights, kept by the simulation: who is in, who is awake, a shop's opening hours.
             return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), _sim.IsLit(room), room.Width, ClearHeight - 0.06f, room.Mirrored);
@@ -520,7 +537,7 @@ namespace Game.Presentation.Views
         {
             if (_transports.ContainsKey(transport.Id)) return;
             TransportDef def = transport.Def;
-            var view = new TransportView { BottomFloor = transport.BottomFloor, IsElevator = def.Kind == TransportKind.Elevator };
+            var view = new TransportView { BottomFloor = transport.BottomFloor, IsElevator = def.Kind == TransportKind.Elevator, Express = def.Kind == TransportKind.Elevator && def.StopEvery > 0 };
             if (view.IsElevator)
             {
                 for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++)
@@ -530,7 +547,18 @@ namespace Game.Presentation.Views
                     Vector3 centre = WorldSpace.LayerCentre(transport.Column, floor, def.Width, height, WorldSpace.ShaftZ);
                     var size = new Vector3(def.Width * WorldSpace.CellSize - 0.1f, height, 0.04f);
                     view.Segments.Add(WorldSpace.NewBox("Transport " + transport.Id + " floor " + floor, FloorRoot(floor), centre, size, ShaftColour));
+                    if (view.Express)
+                    {
+                        // A bright strip down each edge of an express shaft.
+                        for (int side = -1; side <= 1; side += 2)
+                            view.Extras.Add(WorldSpace.NewBox("Express edge", FloorRoot(floor), centre + new Vector3(side * (size.x * 0.5f - 0.03f), 0f, -0.025f), new Vector3(0.04f, height, 0.01f), ExpressTrimColour));
+                    }
+                    view.Kiosks.Add(NewKiosk(transport, floor));
                 }
+            }
+            else if (IsEscalator(def))
+            {
+                for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++) AddEscalatorFlight(view, transport, floor);
             }
             else
             {
@@ -575,6 +603,63 @@ namespace Game.Presentation.Views
             }
         }
 
+        /// <summary>Moving stairs are a kind of stairs to the simulation (a faster, wider flight); only their look differs.</summary>
+        private static bool IsEscalator(TransportDef def)
+        {
+            return def.Kind == TransportKind.Stairs && def.Id != null && def.Id.IndexOf("escalator", System.StringComparison.Ordinal) >= 0;
+        }
+
+        /// <summary>
+        /// One flight of an escalator: a sloped body from this floor to the next with a band of dark steps on
+        /// it and a bright handrail above, and a short level plate at each end. Like stairs, the direction
+        /// turns with every floor, and the top floor gets only the plate the last flight arrives at.
+        /// </summary>
+        private void AddEscalatorFlight(TransportView view, TransportState transport, int floor)
+        {
+            bool climbsRight = (floor & 1) == 0;
+            float width = transport.Def.Width * WorldSpace.CellSize - 0.1f;
+            float left = transport.Column * WorldSpace.CellSize + 0.05f;
+            const float plate = 0.3f;
+            var flight = new GameObject("Transport " + transport.Id + " floor " + floor);
+            flight.transform.SetParent(FloorRoot(floor), false);
+            view.Segments.Add(flight);
+            float y0 = WorldSpace.FloorY(floor);
+            if (floor == transport.TopFloor)
+            {
+                float arrival = climbsRight ? left + plate * 0.5f : left + width - plate * 0.5f;
+                WorldSpace.NewBox("Landing", flight.transform, new Vector3(arrival, y0 + 0.04f, WorldSpace.ShaftZ - 0.01f), new Vector3(plate, 0.08f, 0.04f), EscalatorBodyColour);
+                return;
+            }
+            // The slope runs between the two plates and rises one whole floor.
+            float run = width - plate * 2f, rise = WorldSpace.FloorHeight;
+            float length = Mathf.Sqrt(run * run + rise * rise);
+            float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg * (climbsRight ? 1f : -1f);
+            var middle = new Vector3(left + width * 0.5f, y0 + rise * 0.5f, WorldSpace.ShaftZ);
+            Quaternion tilt = Quaternion.Euler(0f, 0f, angle);
+            Vector3 up = tilt * Vector3.up;
+            GameObject body = WorldSpace.NewBox("Body", flight.transform, middle - up * 0.02f, new Vector3(length, 0.2f, 0.04f), EscalatorBodyColour);
+            body.transform.rotation = tilt;
+            GameObject steps = WorldSpace.NewBox("Steps", flight.transform, middle + up * 0.1f + new Vector3(0f, 0f, -0.005f), new Vector3(length, 0.05f, 0.04f), EscalatorStepColour);
+            steps.transform.rotation = tilt;
+            GameObject rail = WorldSpace.NewBox("Handrail", flight.transform, middle + up * 0.36f + new Vector3(0f, 0f, -0.01f), new Vector3(length, 0.035f, 0.04f), EscalatorRailColour);
+            rail.transform.rotation = tilt;
+            float foot = climbsRight ? left + plate * 0.5f : left + width - plate * 0.5f;
+            WorldSpace.NewBox("Foot", flight.transform, new Vector3(foot, y0 + 0.04f, WorldSpace.ShaftZ - 0.01f), new Vector3(plate, 0.08f, 0.04f), EscalatorBodyColour);
+        }
+
+        /// <summary>A destination-control kiosk at the left edge of a landing: a post with a lit screen. Hidden until the shaft runs that dispatch.</summary>
+        private GameObject NewKiosk(TransportState transport, int floor)
+        {
+            var kiosk = new GameObject("Kiosk floor " + floor);
+            kiosk.transform.SetParent(FloorRoot(floor), false);
+            float x = transport.Column * WorldSpace.CellSize + 0.09f, y = WorldSpace.FloorY(floor);
+            WorldSpace.NewBox("Post", kiosk.transform, new Vector3(x, y + 0.2f, WorldSpace.ShaftZ - 0.03f), new Vector3(0.05f, 0.4f, 0.02f), KioskPostColour);
+            WorldSpace.NewBox("Head", kiosk.transform, new Vector3(x, y + 0.48f, WorldSpace.ShaftZ - 0.03f), new Vector3(0.14f, 0.2f, 0.02f), KioskPostColour);
+            WorldSpace.NewBox("Screen", kiosk.transform, new Vector3(x, y + 0.49f, WorldSpace.ShaftZ - 0.045f), new Vector3(0.1f, 0.13f, 0.01f), KioskScreenColour);
+            kiosk.SetActive(false);
+            return kiosk;
+        }
+
         private void RemoveTransport(int id)
         {
             TransportView view;
@@ -582,6 +667,8 @@ namespace Game.Presentation.Views
             _transports.Remove(id);
             for (int i = 0; i < view.Segments.Count; i++) WorldSpace.Kill(view.Segments[i]);
             for (int i = 0; i < view.Cars.Count; i++) WorldSpace.Kill(view.Cars[i]);
+            for (int i = 0; i < view.Kiosks.Count; i++) WorldSpace.Kill(view.Kiosks[i]);
+            for (int i = 0; i < view.Extras.Count; i++) WorldSpace.Kill(view.Extras[i]);
         }
 
         // ---- Events ----
@@ -660,9 +747,17 @@ namespace Game.Presentation.Views
                     int load = Mathf.Min(4, Mathf.CeilToInt(4f * transport.Cars[c].RiderCount / capacity));
                     WorldSpace.SetColour(car, Color32.Lerp(CarColour, CarFullColour, load / 4f));
                 }
+                // Kiosks stand at the landings while any car of the shaft takes riders by destination, and only where the shaft opens.
+                bool byDestination = false;
+                for (int c = 0; c < transport.Cars.Count && !byDestination; c++) byDestination = _sim.CarDispatch(transport.Cars[c]) == DispatchType.Destination;
+                if (byDestination != view.KiosksShown)
+                {
+                    view.KiosksShown = byDestination;
+                    for (int k = 0; k < view.Kiosks.Count; k++) view.Kiosks[k].SetActive(byDestination && _sim.TransportOpensAt(transport, view.BottomFloor + k));
+                }
                 for (int s = 0; s < view.Segments.Count; s++)
                 {
-                    Color32 colour = ShaftColour;
+                    Color32 colour = view.Express ? ExpressShaftColour : ShaftColour;
                     if (_overlay)
                     {
                         int floor = view.BottomFloor + s;
@@ -705,13 +800,17 @@ namespace Game.Presentation.Views
                 _batchDrawnNext[batch.Id] = p;
                 // A sample of the group, walking in single file.
                 int figures = Mathf.Min(Mathf.Min(batch.Count, MaxFiguresPerGroup), MaxPedestrians - used);
-                Color32 colour = batch.Phase == BatchPhase.Walking ? PersonColour : WaitColour(_sim.WaitedShare(batch));
+                // A visitor keeps its own colour while walking; once waiting, everyone shows how long they have waited.
+                bool visitor = batch.CohortRoomId == VisitorState.OutsideCohort;
+                Color32 colour = batch.Phase == BatchPhase.Walking ? (visitor ? VisitorColour : PersonColour) : WaitColour(_sim.WaitedShare(batch));
+                float tall = visitor ? PersonHeight * VisitorHeightShare : PersonHeight;
+                var drop = new Vector3(0f, (tall - PersonHeight) * 0.5f, 0f);
                 for (int k = 0; k < figures; k++)
                 {
-                    var offset = new Vector3((k - (figures - 1) * 0.5f) * 0.22f, 0f, 0f);
+                    var offset = new Vector3((k - (figures - 1) * 0.5f) * 0.22f, 0f, 0f) + drop;
                     GameObject person = Pedestrian(used++);
                     GlideTo(person.transform, from + offset, p + offset, !known);
-                    person.transform.localScale = new Vector3(PersonWidth, PersonHeight, 0.08f);
+                    person.transform.localScale = new Vector3(PersonWidth, tall, 0.08f);
                     WorldSpace.SetColour(person, colour);
                     person.SetActive(true);
                 }
