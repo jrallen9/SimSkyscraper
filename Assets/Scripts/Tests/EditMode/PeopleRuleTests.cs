@@ -120,6 +120,50 @@ namespace Game.Tests
             Assert.AreEqual(3, Rides(sim, lobby, offices[3], TransportKind.Stairs), "Three flights are still walked.");
         }
 
+        [Test]
+        public void AnEscalatorIsTakenInPlaceOfTheStairsBesideItAndCostsMoreToKeep()
+        {
+            List<RoomState> offices;
+            TowerSim sim = Shell(out offices);
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, TestTower.LobbyColumn, 0, 0));
+            RoomState lobby = TestTower.LastRoom(sim);
+            TestTower.Stairwell(sim, TestTower.StairsColumn, 0, 3);
+            float byStairs = sim.RouteCost(lobby.Id, offices[3].Id);
+            Assert.Greater(byStairs, 0f);
+
+            // Two cells wide, one flight each, end to end like a stairwell.
+            const int column = 12;
+            TransportDef stairs, escalator;
+            Assert.IsTrue(sim.Blueprints.TryGetTransport(TestBlueprints.Stairs, out stairs));
+            Assert.IsTrue(sim.Blueprints.TryGetTransport(TestBlueprints.Escalator, out escalator));
+            Assert.AreEqual(2, escalator.Width);
+            for (int f = 0; f < 3; f++) TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Escalator, column, 0, f, f + 1));
+            RouteEntry route = sim.Routes.Get(lobby, offices[3]);
+            Assert.IsTrue(route.Found);
+            int flights = 0;
+            foreach (RouteLeg leg in route.Legs)
+            {
+                if (leg.Kind != LegKind.Ride) continue;
+                Assert.AreEqual(TestBlueprints.Escalator, sim.FindTransport(leg.TransportId).Def.Id, "Every flight is ridden, none climbed.");
+                flights += System.Math.Abs(leg.ToFloor - leg.FromFloor);
+            }
+            Assert.AreEqual(3, flights);
+            Assert.Less(sim.RouteCost(lobby.Id, offices[3].Id), byStairs, "The ride is quicker than the climb.");
+
+            Assert.Greater(escalator.UpkeepBase + escalator.UpkeepPerFloor, 2 * (stairs.UpkeepBase + stairs.UpkeepPerFloor), "The sink that pays for it.");
+            Assert.Greater(escalator.FlowPerTick, stairs.FlowPerTick);
+
+            // A day of people riding it, then the same tower from a save.
+            for (int i = 0; i < GameClock.TicksPerDay; i++)
+            {
+                sim.Tick();
+                if (i % 120 == 0) StressTests.AssertSane(sim);
+            }
+            TowerSim loaded; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(sim, "0.2.0", "t", "t"), sim.Blueprints, out loaded, out header, out error), error);
+            Assert.AreEqual(sim.ComputeStateHash(), loaded.ComputeStateHash());
+        }
+
         private static void AssertConserved(TowerSim sim)
         {
             string problem;

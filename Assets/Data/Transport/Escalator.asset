@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b96ef64878543f61bfcb0960ba48e3b9, type: 3}
+  m_Name: Escalator
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: transport.escalator
+    DisplayNameKey: transport.escalator.name
+    Kind: 0
+    Width: 2
+    MaxFloorsSpanned: 1
+    MinFloorsSpanned: 1
+    MaxCars: 0
+    CarCapacity: 0
+    FloorsPerTick: 0
+    StopTicks: 0
+    FlowPerTick: 12
+    TicksPerFloor: 1
+    ComfortFloors: 4
+    BuildCostBase: 1200000
+    BuildCostPerFloor: 400000
+    BuildCostPerCar: 0
+    UpkeepBase: 8000
+    UpkeepPerFloor: 2000
+    UpkeepPerCar: 0
+    StopEvery: 0
+    ExtraStops: []
+    UnlockId: 

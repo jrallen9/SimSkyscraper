@@ -13,6 +13,8 @@ namespace Game.Presentation.Views
         {
             private readonly Builder _b = new Builder();
             private int _figures;
+            /// <summary>The width of the room being drawn when it is built mirrored, so its people stand where its furniture is; negative otherwise.</summary>
+            private float _flipWidth = -1f;
 
             /// <summary>The most figures one picture holds, so a very busy tower cannot make it heavy.</summary>
             public int MaxFigures = 1100;
@@ -45,6 +47,7 @@ namespace Game.Presentation.Views
                 Kind kind;
                 if (!TryKind(blueprintId, out kind) || IsCommon(kind) || !active) return false;
                 if (_figures >= MaxFigures) return false;
+                _flipWidth = -1f;
                 _b.Offset = new Vector3(column, WorldSpace.FloorY(floor), Z);
                 _b.Layer = 0;
                 uint seed = (uint)roomId * 2654435761u;
@@ -82,6 +85,42 @@ namespace Game.Presentation.Views
             }
 
             /// <summary>
+            /// Adds the figures of a room the tower runs itself. The garden shows a sample of the visitors
+            /// the simulation counts in it. The security post, clinic and maintenance bay show one member of
+            /// staff while they are lit; that figure is decoration, as the simulation keeps no staff for them.
+            /// The lobbies show nobody: the people crossing them are drawn on the floor in front.
+            /// </summary>
+            public bool AddCommonRoom(string blueprintId, int roomId, int column, int floor, int width, bool mirrored, int visitors, bool lit, float time)
+            {
+                Kind kind;
+                if (!TryKind(blueprintId, out kind) || !IsCommon(kind) || kind == Kind.Lobby || kind == Kind.SkyLobby) return false;
+                if (kind == Kind.Garden ? visitors <= 0 : !lit) return false;
+                if (_figures >= MaxFigures) return false;
+                _flipWidth = mirrored ? width : -1f;
+                _b.Offset = new Vector3(column, WorldSpace.FloorY(floor), Z);
+                _b.Layer = 0;
+                uint seed = (uint)roomId * 2654435761u;
+                float w = width;
+
+                if (kind == Kind.Garden)
+                {
+                    // One figure for the first visitor, then one more for every three, up to five. The second sits on the bench.
+                    int n = Mathf.Min(5, (visitors + 2) / 3);
+                    float from = 2.15f, to = w - 0.35f, bench = (2f + w - 0.18f) * 0.5f;
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (i == 1 && to - from >= 3f) { Figure(bench, 0f, 1f, seed, i, time, true, false); continue; }
+                        Figure(from + (to - from) * (i + 0.5f) / n, 0.45f, 18f + i * 3f, seed, i, time, false, true);
+                    }
+                }
+                else if (kind == Kind.SecurityPost) Figure(2.06f, 0f, 1f, seed, 0, time, true, false); // the guard, at the console
+                else if (kind == Kind.Clinic) Figure(1.98f, Mathf.Min(1.1f, w - 2.9f), 24f, seed, 0, time, false, true); // the nurse, between the door and the bed's head
+                else Figure(w - 0.75f, Mathf.Min(1.9f, w - 1.35f), 28f, seed, 1, time, false, true); // the technician, between the bench and the tool board
+                _flipWidth = -1f;
+                return true;
+            }
+
+            /// <summary>
             /// One person. A stroller drifts between its place and an offset over a long loop, swinging
             /// its legs while it moves; everyone bobs a little so a still figure does not look frozen.
             /// </summary>
@@ -111,6 +150,7 @@ namespace Game.Presentation.Views
                     move = (index % 2 == 0 ? 1f : -1f) * stroll * t;
                     x += move;
                 }
+                if (_flipWidth > 0f) x = _flipWidth - x;
                 float bob = Mathf.Sin((time * 1.3f + phase) * Mathf.PI * 2f) * 0.012f;
                 float baseY = seated ? 0.16f : 0.06f;
                 float bodyH = seated ? 0.2f : 0.26f;

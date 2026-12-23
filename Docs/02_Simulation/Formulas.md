@@ -846,3 +846,18 @@ Express elevator (transport.elevator_express): spans up to 100 floors, 4 cars of
 
 Not built: the kiosk drawn beside a queue, and a destination car taking riders assigned before they board (the group is chosen as the doors open). Both wait for the research screens.
 
+## 26. Escalators as built (S2-11, first part; 23 December 2026)
+
+An escalator is a transport of kind `Stairs` with its own numbers, so every stairs rule applies to it unchanged: one flight per piece, pieces chain end to end, no cars, no queue beyond its flow, and its flights count toward `MaxStairFlights` (three) like any others. What differs is the blueprint row `transport.escalator`:
+
+| | Stairs | Escalator |
+|---|---|---|
+| Width (cells) | 1 | 2 |
+| `FlowPerTick` (people) | 6 | 12 |
+| `TicksPerFloor` | 2 | 1 |
+| `ComfortFloors` | 2 | 4 |
+| Build, per flight | 400,000 | 1,600,000 |
+| Upkeep a day, per flight | 2,500 | 10,000 |
+
+By section 2 a single flight costs 2 x (1 + (1/2)^2) = 2.5 ticks by stairs and 1 x (1 + (1/4)^2) = 1.06 by escalator, and three flights 19.5 against 4.7, so people take the escalator where both stand side by side. The upkeep is fixed whether or not anyone rides. The numbers are a first guess and untuned. Not built: an escalator exempt from the three-flight limit, a direction that reverses with the rush, and power use (milestone 3).
+
