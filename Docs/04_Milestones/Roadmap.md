@@ -64,7 +64,7 @@ Ordering principles:
 - Nuisance fields, desirability, service coverage (first services: security, medical, maintenance), amenity rooms.
 - Full satisfaction factors, tenant tiers (OD-14), R/C/W demand loop (OD-13), wear.
 - Rest-day schedules, shopping and leisure trips, visitors.
-- Escalators, express and service elevator types, sky-lobby play.
+- Escalators, express elevator type, sky-lobby play. (The service elevator type moved to M3 by the owner's ruling of 24 December 2026.)
 - Overlay framework: any field layer can be shown. Ledger window with charts.
 - CSV importer, baked blueprint database, `Blueprints.json` and generated `EntityCatalog.md` (OD-06).
 - Versioned saves with migration chain and the M1 fixture.
@@ -97,6 +97,7 @@ Ordering principles:
 - Utilities as capacity pools with plant rooms and floor bands (OD-15).
 - Logistics and utility overlays; stock and supply lines in the inspector.
 - Incidents as service demand, if OD-20 option A is taken.
+- Moved from M2 by the owner's ruling of 24 December 2026: the service elevator type, and refining how noise affects tenant satisfaction and move-outs, once more businesses exist and the economy's drivers and sinks are tuned.
 
 **Exit criteria.**
 
