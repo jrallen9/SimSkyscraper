@@ -166,6 +166,11 @@ MonoBehaviour:
     OutsidePriceCycleGain: 0.25
     ForecastDays: 7
     ForecastErrorPerDay: 0.03
+    SpendShare_Meals: 0.5
+    SpendShare_Provisions: 0.3
+    SpendShare_Leisure: 0.2
+    SatWeightVariety: 1
+    SpendCycleGain: 0.2
     OutsidePullBase_R: 0.3
     OutsidePullBase_W: 0.3
     OutsidePullBase_C: 0.1

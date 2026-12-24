@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2dda44b9624f985e62c9da0a7e2be88, type: 3}
+  m_Name: Lounge
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: room.lounge
+    DisplayNameKey: room.lounge.name
+    Category: 1
+    Width: 4
+    Depth: 1
+    MaxWidth: 0
+    InteriorStyles: 4
+    OpenHour: 12
+    CloseHour: 24
+    MinWidth: 0
+    Emitters:
+    - Kind: 0
+      Strength: 0.9
+      Radius: 8
+    Sensitivity:
+    - 0
+    - 0
+    - 0
+    - 0
+    MaxTenantTier: 0
+    ProvidesService: 0
+    Service: 0
+    ReachTicks: 0
+    ServiceCapacity: 0
+    ServiceNeed:
+    - 1
+    - 0
+    - 1
+    ServiceWeight: 0.5
+    AmenityValue: 0
+    AmenityRadius: 0
+    AmenityWeight: 0
+    HeightWeight: 0
+    AccessWeight: 2
+    QuietWeight: 0.3
+    IsSkyLobby: 0
+    Doors:
+    - Column: 1
+      Row: 0
+      Facing: 2
+    PlacementRules: 0
+    MinFloor: 0
+    MaxFloor: 0
+    BuildCost: 900000
+    BaseUpkeep: 18000
+    UpkeepIsFixed: 0
+    BaseRent: 50000
+    CohortArchetypeId: 
+    OccupantCapacity: 0
+    JobSlots: 4
+    VisitorCapacity: 16
+    SpendPerVisit: 1500
+    ExpectedVisitsPerDay: 30
+    VisitPurpose: 5
+    MoveOutGraceDays: 0
+    ThroughputPerTick: 0
+    OutsideWorkerPool: 0
+    OutsideJobPool: 0
+    RevenuePerStaff: 0
+    WagePerStaff: 0
+    SuppliesPerStaff: 0
+    LevyKind: 0
+    Sector: 0
+    InputSector: 0
+    InputInsidePerStaff: 0
+    InputOutsidePerStaff: 0
+    SupplyPerStaff: 0
+    CycleSensitivity: 0
+    ShopKind: 3

@@ -77,6 +77,8 @@ namespace Game.Simulation.Core
         Customer,
         Evicted,
         Quiet,
+        /// <summary>How many kinds of shop the tower has for its people (Formulas.md 32).</summary>
+        Variety,
     }
 
     public struct CommandAccepted { public int CommandId; }

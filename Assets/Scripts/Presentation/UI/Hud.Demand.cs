@@ -99,6 +99,7 @@ namespace Game.Presentation.UI
                     continue;
                 }
                 TermLine(BalanceName[c], t.Balance, BalanceUp[c], BalanceDown[c], "no pull either way");
+                if (c == 1) AppendShopKinds(demand.Shops);
                 TermLine(SatisfactionName[c], t.Satisfaction, "tenants here are more content than average, which attracts more",
                          "tenants here are unhappy, which puts newcomers off", "no rooms of this kind yet, or tenants are neither content nor unhappy");
                 TermLine("Rent", t.RentPressure, "", "rent is set above what tenants will accept (the rent slider)", "rent is within what tenants accept");
@@ -155,6 +156,21 @@ namespace Game.Presentation.UI
             _text.Append("  How much the tower leans on the outside: ").Append(Percent(o.JobsFilledFromOutside)).Append(" of its jobs are done by outside workers, ")
                  .Append(Percent(o.ResidentsWorkingOutside)).Append(" of working residents are employed outside, ").Append(Percent(o.InputsBoughtOutside))
                  .Append(" of business inputs are bought outside, and revenue moves ").Append(Percent(o.RevenueSensitivity)).Append(" as far as the cycle does.\n");
+        }
+
+        private static readonly string[] ShopKindName = { "", "Meals", "Everyday goods", "Leisure" };
+
+        /// <summary>Shop kinds (Formulas.md 32): what people want to spend on each, what the shops can take, and what leaves the tower.</summary>
+        private void AppendShopKinds(ShopKindDay[] kinds)
+        {
+            for (int k = 1; k < kinds.Length && k < ShopKindName.Length; k++)
+            {
+                ShopKindDay d = kinds[k];
+                _text.Append("    ").Append(ShopKindName[k]).Append(": people want to spend ").Append(d.Wanted.ToString("N0")).Append(" a day, ");
+                if (d.Shops == 0) _text.Append("and the tower has no such shop, so all of it is spent outside. A reason to build one.\n");
+                else if (d.Leakage > 0f) _text.Append(d.Shops).Append(d.Shops == 1 ? " shop takes " : " shops take ").Append(d.Capacity.ToString("N0")).Append(", and ").Append(d.Leakage.ToString("N0")).Append(" is spent outside.\n");
+                else _text.Append(d.Shops).Append(d.Shops == 1 ? " shop can take " : " shops can take ").Append(d.Capacity.ToString("N0")).Append(", so there are more shops than custom.\n");
+            }
         }
 
         private static string Whole(float value) { return ((int)Math.Round(value)).ToString(); }
