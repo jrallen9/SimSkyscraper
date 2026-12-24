@@ -2,7 +2,7 @@
 
 - **Kind:** Simulation system, with rooms, UI and an overlay
 - **Milestone:** M2 follow-on (steps 1 to 3), M3 (steps 4 to 6: goods), M4 (policies on the cycle)
-- **Status:** Draft 1 for the owner's reaction (24 December 2026). No code is written yet.
+- **Status:** Draft 2 (24 December 2026): sectors added after the owner's idea of the same day. No code is written yet.
 - **Depends on open decisions:** OD-12 (chartered authority: rent plus a levy), OD-13 (R/C/W demand, option A), OD-09 (goods, import first), OD-10 (docking port as an entrance), OD-19 (setting: names below are placeholders until the brief exists).
 - **Depends on features:** R/C/W demand (Formulas 22), service coverage (Formulas 21), outside visitors (Formulas 16), entrances. Goods (Formulas 11) are *not* needed for steps 1 to 5.
 - **Source:** the owner's play notes of 24 December 2026, points 2 to 6, and the addition of the same day asking for futuristic themes on the goods and services that offices, homes and shops provide, need and turn into profit, satisfaction and demand. Point 1 (the early cash squeeze) is tuned elsewhere and only touched here where this spec finds a cause.
@@ -105,6 +105,36 @@ unitPrice_s   = insideShare_s * InsidePrice_s * (1 + InsideInputMarkup_s)
 - **A supplier room is a business too.** It has jobs, pays rent and the levy, and has its own needs (a print shop needs data comms and fabrication feedstock). Its customers are offices, so a tower with a supplier cluster raises its offices' margins.
 - **Courier trips (not in this spec's first steps).** Deliveries are staff walking and riding between floors. In steps 3 to 5 coverage by route cost stands for it; step 6 makes deliveries real freight when freight exists, so nothing teleports.
 
+### 4.3a Sectors (the owner's idea of 24 December 2026; reshapes 4.2, 4.3 and the order)
+
+An economic **sector** is a data row, not code: construction, civil engineering, software, IT services, automotive, marketing, laboratory hi-tech, medical devices, and any added later. A sector's businesses are rooms (each office or workshop blueprint names its sector). A sector defines:
+
+| Part | Meaning |
+|---|---|
+| Worker types | Which skill classes its jobs need: for example trades, technical, professional, research. Homes supply them by tier (Formulas 7.5) and outside labour supplies them in different amounts, so a research sector needs better homes and a construction sector needs more bodies |
+| Inputs | Services and goods it consumes per staffed worker a day. **An input is the output of another sector, or a common service** (kitchens, fabrication, data links), or an outside supplier |
+| Outputs | What it sells: to the outside world (revenue, 4.2), and to other sectors (inside sales: rent and levy to the tower, cheaper inputs to the buyer) |
+| Cycle sensitivity | How much its outside revenue swings with the cycle (construction high, medical devices low) |
+| Room roster | The rooms that belong to it, with space and nuisance that fit (a fabrication-heavy sector is noisy) |
+
+**Affiliations** are the inputs between sectors, with an inside price and an outside price for each, exactly as in 4.3. The owner's chain: construction buys from civil engineering, which buys from software and IT. So the services of 4.3 stop being a separate list: they are the sectors' outputs. A business buys an input from the inside supplier it can reach (coverage by route cost, Formulas 6 and 21), else from outside at the outside price. Nothing stops without it; it costs more.
+
+```
+Sector chain (first three, all placeholders for names):
+  Structural construction  --needs-->  Civil engineering  --needs-->  Software and systems
+  each also uses common services: kitchens (grown-food), fabrication, data links
+```
+
+**Focus.** The player chooses what to concentrate on by building it. Two effects reward it, both smooth:
+- **Cluster bonus.** A business gets a margin bonus of `ClusterBonus * Smoothstep(0, ClusterFull, sameAndAffiliatedStaffNearby)` from route cost to staff of its own and its supplier sectors, so a connected district of linked sectors earns more than the same rooms scattered. The inspector shows the line.
+- **Specialisation exposure.** A tower leaning on one sector swings with that sector's cycle sensitivity (4.4); the HUD's exposure figure is per sector. Spreading out is safer and earns less. This is the "when to rely on the outside and when to build inside" decision at sector level.
+
+No hard "focus" slot or lock-in in the first version: focus is what the player's rooms add up to. (An explicit charter focus, with a policy slot in M4, is an option for later.)
+
+**Workers.** Each business has a worker mix by type, and `Staffed` of 4.2 is the *minimum* fill across the types it needs, weighted, so it softens: missing professionals cut output in proportion, never to zero. The labour market of 4.1 runs per type: homes by tier supply types; outside pools per entrance have a mix. This is what makes a software district want good homes nearby and a construction district want a big entrance.
+
+**Goods (M3).** Sectors with goods outputs (automotive, medical devices, laboratory hi-tech) become producers in step 6, with recipes of one step. Until then their output is a *service-like contract* priced the same way, so no goods system is needed to start.
+
 ### 4.4 The outside economy (step 4)
 
 One slow, deterministic **external cycle**, from the world seed and the day number, not a simulated market (as OD-09 recommends for prices):
@@ -121,7 +151,7 @@ Four phases are named for the player (Expansion, Peak, Contraction, Trough) from
 |---|---|---|
 | Outside jobs for residents | `OutsideJobPool_e * (1 + JobCycleGain * Cycle)` | Boom pays a residential tower; a slump leaves residents unemployed |
 | Outside labour slack | `1 - SlackCycleGain * Cycle` | In a boom outside workers are scarcer, so inbound filling gets harder |
-| Office revenue | `SectorIndex = 1 + SectorSensitivity_sector * Cycle` | Offices swing, with sectors in step 5 |
+| Business revenue | `SectorIndex = 1 + SectorSensitivity_sector * Cycle` | Sectors swing by their own sensitivity (4.3a) |
 | Outside service prices | `1 + OutsideCycleSensitivity_s * Cycle` | Boom makes outside suppliers dear; inside suppliers stay put |
 | Visitors | pool times `1 + VisitorCycleGain * Cycle` | Shops feel it |
 
@@ -135,7 +165,9 @@ Spending is split across **shop kinds**. Spending in a kind with no open reachab
 
 The goods, services and rooms are given a near-future, hard-sci-fi identity, 100 to 200 years out. All names are **placeholders pending the OD-19 setting brief and must not borrow names or terms from existing fiction**; the mechanics do not depend on the names. Each is a real input, output or need in the model above.
 
-*Services offices buy (step 3 onward):*
+*Sectors (4.3a), placeholder names:* structural and orbital construction, civil and habitat engineering, software and autonomous systems, systems operations (IT), mobility and vehicle engineering (automotive, including ground, air and orbital lift vehicles), attention brokerage (marketing), advanced laboratories (hi-tech), medical devices and bio-fabrication. Chains the setting suggests: habitat engineering needs structural modelling software; construction needs engineering sign-off and fabricated parts; medical devices need laboratory output and fabrication; mobility needs software and fabrication.
+
+*Services and goods that sectors buy (step 3 onward), the common ones every sector can use:*
 
 | Kind (placeholder name) | What the office uses it for | Inside supplier room | Outside price follows |
 |---|---|---|---|
@@ -188,6 +220,8 @@ New fields (defaults keep every existing asset unchanged):
 | `RoomDef` (workplace) | `Revenue per staff`, `WagePerStaff`, `ServiceNeeds[]` | | 0 | the business of 4.2 |
 | `RoomDef` (supplier) | `ProvidesService` (existing) with a new `ServiceKind` set | enum | | Fabrication, SystemsOps, DataLinks, Attention, Kitchen, Brokerage; kinds are open data |
 | `BalanceDef` | the constants below | float | | |
+| New `SectorDef` blueprint (step 3) | `Id`, worker-type mix, inputs (sector or common service, units per staff, inside and outside price), outputs, `CycleSensitivity`, room ids; CSV importable | | | the sectors of 4.3a |
+| `RoomDef` (business) | `SectorId`, worker-type needs | | none | which sector a room belongs to |
 | New `ExternalEconomy` blueprint | seed phases, periods, amplitudes, sector sensitivities | | | one table, CSV importable |
 
 Starting constants (all untuned, to be tested in step 0):
@@ -253,12 +287,12 @@ Each step is one pull request and ends with something the owner can play and rea
 | **0. Measure** | A headless run on the sample towers writing the demand terms by day, and the arithmetic of section 3 confirmed or corrected | Cheap; the fix should be sized on numbers, not on my reading |
 | **1. Labour market** | The Jobs and workers panel. Offices keep getting tenants until the lobby (not a constant) is the limit. Residents can work outside. | **Best fix for office demand sticking**, and unlocks office-dominant and residential towers (play notes 3 and 4) with no new rooms |
 | **2. Offices as businesses, and the commerce levy** | Office inspector shows revenue, wages, rent, profit. Offices hire up and down. Shops and offices pay a levy into the ledger. | Gives hiring a cause and gives spending a cash value (finding 4) |
-| **3. Office services, first three** | Fabricator bay, systems floor and kitchen; inside against outside price on every office | The first real inside-or-outside choice (note 6) |
+| **3. First linked sectors** | Three sectors that buy from each other (construction, civil engineering, software and systems) with their rooms, plus the common kitchen, each business showing which inputs it buys inside or outside and the cluster bonus | Proves the cross-sector loop and the inside-or-outside choice (notes 5 and 6) on the smallest set |
 | **4. The outside cycle** | Phase, forecast and exposure; the cycle moves jobs, revenue, prices, visitors | Needs steps 1 to 3 to have something to act on (note 5) |
-| **5. Consumer variety and the other services** | More shop kinds, leakage, variety in satisfaction; data hub, brand studio and talent bureau; sector differences between offices | Content on a working system (note 2) |
+| **5. More sectors and consumer variety** | The rest of the sector list in groups of two or three (marketing, laboratory, medical devices, automotive), common services (data links, talent bureau), more shop kinds, leakage, variety in satisfaction | Content on a working system (notes 2 and 6); each new sector is a data row and rooms |
 | **6. Goods** | Services consume real goods; deliveries are real freight; the import price wave rides the cycle | This is M3; do not start it earlier |
 
-Step 1 changes `Labour`, the two balance terms and the entrance data; it touches no room art and needs no goods.
+Step 1 changes `Labour`, the two balance terms and the entrance data; it touches no room art and needs no goods. Sectors do not change it: step 1 is the labour market of one undifferentiated worker, and worker types arrive with step 3. The only thing steps 1 and 2 must do for sectors is to keep jobs, revenue and inputs as **per-room data** and not constants, so a sector row can drive them later.
 
 ## 11. Tests
 
@@ -268,6 +302,9 @@ Step 1 changes `Labour`, the two balance terms and the entrance data; it touches
 - [ ] Residential tower: homes, shops and outside jobs only; the tower is solvent, and demand for homes does not go below zero while open outside jobs exist.
 - [ ] Step 2: profit, hiring and firing move in the right direction; hysteresis (the up and down thresholds differ); a single bad day removes no one.
 - [ ] Step 3: coverage 1 gives the inside price, 0 the outside price, 0.5 the mean; an overloaded supplier serves proportionally worse.
+- [ ] Step 3: with construction, engineering and software present, construction's input cost from engineering falls toward the inside price as engineering coverage rises; removing the software sector raises engineering's cost and then construction's, by the stated amounts, with no step; the cluster bonus is zero at scatter and full at ClusterFull and shown in the inspector.
+- [ ] Worker types: a missing type cuts output in proportion; none reaches zero staffed from one missing type.
+- [ ] A sector row added in CSV with no code change produces a working business.
 - [ ] Step 4: the cycle is the same for the same seed on any machine; its first days stay within the ramp amplitude; no effect jumps by more than a bounded amount between days.
 - [ ] Invariants: stress run for 30 days on every sample tower with no negative revenue, no NaN, people conserved including commuters, ledger sums balance with the new line.
 - [ ] Anti-snowball: a tower of all-outside suppliers and a tower with all-inside suppliers both stay solvent in a scripted run and differ in how they cope with a slump.
@@ -287,5 +324,6 @@ Recommended answers are in the pull request and thread message that carry this s
 
 1. **Whose money are business profits?** (A) Tenant businesses keep their own profit; the player earns rent and a levy (recommended; matches OD-12 B). (B) The player owns and runs the businesses.
 2. **How visible is the cycle?** (A) Forecast a week ahead, smooth and bounded (recommended). (B) Surprise shocks and no forecast.
-3. **Which three services first?** Recommended: fabrication, systems operations, grown-food kitchen, because they are the most visible, the most different, and each makes a different noise and traffic.
-4. **The levy now or with the cycle?** Recommended: now, with step 2, because it is also the missing income for shops.
+3. **Which sectors first?** (A) The owner's own chain: structural construction, civil engineering, software and systems, with the common kitchen (recommended; it is the chain the owner named, the shortest one that has a three-link dependency, and one sector (construction) is strongly cyclical while another (software) is steady, so step 4 has a contrast to show). (B) A set with more variety and a shorter chain, for example software, marketing and medical devices.
+4. **How hard does focus bind?** (A) Focus is what the player builds: a smooth cluster bonus and a per-sector exposure figure, with no lock-in (recommended). (B) An explicit focus choice per district or per tower, with a policy slot, that unlocks bonuses and forecloses others.
+5. **The levy now or with the cycle?** Recommended: now, with step 2, because it is also the missing income for shops.
