@@ -437,6 +437,38 @@ namespace Game.Simulation.Core
         public float Workplace;
         /// <summary>Derived, for the player to read: what made each demand what it is, by category index 0 residential, 1 commercial, 2 workplace. Refreshed daily.</summary>
         [NonSerialized] public DemandTerms[] Terms = new DemandTerms[3];
+        /// <summary>Derived, for the player to read: who fills the jobs and who works outside (Formulas.md 28). Refreshed daily with <see cref="Terms"/>.</summary>
+        [NonSerialized] public LabourMarket Labour;
+    }
+
+    /// <summary>
+    /// The day's labour market (Formulas.md 28). Residents fill the tower's jobs first, outside workers fill what is left up to
+    /// what the entrances can carry and the outside can supply, and residents with no tower job take outside jobs up to the same limits.
+    /// All are people, not shares.
+    /// </summary>
+    public struct LabourMarket
+    {
+        /// <summary>Jobs in occupied workplace, commercial and civic rooms.</summary>
+        public float Jobs;
+        /// <summary>Working people living in the tower: occupants times their cohort's workers per occupant.</summary>
+        public float ResidentWorkers;
+        public float FilledByResidents;
+        public float FilledByOutside;
+        public float Vacant;
+        public float WorkOutside;
+        public float Unemployed;
+        /// <summary>People outside who would take a job here, summed over entrances.</summary>
+        public float OutsideSupply;
+        /// <summary>Outside jobs open to residents, summed over entrances.</summary>
+        public float OutsideJobs;
+        /// <summary>People the entrances can carry in a day in one direction at the commute peak.</summary>
+        public float CommuteCapacity;
+        /// <summary>Outside workers who could still come and take a job here: the part of the inbound limit not yet used.</summary>
+        public float SpareInbound;
+        /// <summary>Signed -1 to 1, workers available against vacant jobs. Feeds workplace demand.</summary>
+        public float WorkerBalance;
+        /// <summary>Signed -1 to 1, open jobs for residents against residents without one. Feeds residential demand.</summary>
+        public float JobsBalance;
     }
 
     /// <summary>The parts of one category's raw demand (Formulas.md 8); Raw is their sum before the tanh.</summary>

@@ -2,7 +2,7 @@
 
 - **Kind:** Simulation system, with rooms, UI and an overlay
 - **Milestone:** M2 follow-on (steps 1 to 3), M3 (steps 4 to 6: goods), M4 (policies on the cycle)
-- **Status:** Draft 2 (24 December 2026): sectors added after the owner's idea of the same day. No code is written yet.
+- **Status:** Draft 2 (24 December 2026): sectors added after the owner's idea of the same day. Step 0 measured (section 10a) and step 1 built (Formulas.md section 28); steps 2 to 6 not started. No code is written yet.
 - **Depends on open decisions:** OD-12 (chartered authority: rent plus a levy), OD-13 (R/C/W demand, option A), OD-09 (goods, import first), OD-10 (docking port as an entrance), OD-19 (setting: names below are placeholders until the brief exists).
 - **Depends on features:** R/C/W demand (Formulas 22), service coverage (Formulas 21), outside visitors (Formulas 16), entrances. Goods (Formulas 11) are *not* needed for steps 1 to 5.
 - **Source:** the owner's play notes of 24 December 2026, points 2 to 6, and the addition of the same day asking for futuristic themes on the goods and services that offices, homes and shops provide, need and turn into profit, satisfaction and demand. Point 1 (the early cash squeeze) is tuned elsewhere and only touched here where this spec finds a cause.

@@ -181,8 +181,8 @@ The formulas that use them are in `Formulas.md`.
 | aC2 | 0.6 |
 | aC3 | 0.8 |
 | SpendingPerOccupantPerDay | 500 |
-| OutsideLabourWeight | 0.6 |
-| CommuterShare | 0.5 |
+| CommutePeakHours | 3 |
+| UnemployedSpendShare | 0.4 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |
 | OutsidePullBase_C | 0.1 |

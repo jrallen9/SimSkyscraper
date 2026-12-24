@@ -172,7 +172,10 @@ namespace Game.Simulation.Blueprints
         public float MoveOutGraceDays;
         // EntranceSpec, used when Category is Entrance.
         public int ThroughputPerTick;
-        public int CatchmentWorkers;
+        /// <summary>People outside who would take a job in the tower, reached through this entrance (Formulas.md 28). A lobby is the door they use.</summary>
+        public int OutsideWorkerPool;
+        /// <summary>Jobs outside the tower that residents could take, reached through this entrance (Formulas.md 28).</summary>
+        public int OutsideJobPool;
     }
 
     [Serializable]
@@ -399,8 +402,10 @@ namespace Game.Simulation.Blueprints
         public float aC3;
         /// <summary>What each person living or working in the tower spends in its shops per day, before the tier multiplier.</summary>
         public float SpendingPerOccupantPerDay;
-        public float OutsideLabourWeight;
-        public float CommuterShare;
+        /// <summary>Hours of the morning rush an entrance's throughput is counted over when working out how many people can commute in or out in a day (Formulas.md 28).</summary>
+        public float CommutePeakHours;
+        /// <summary>The share of the usual spending that a resident of working age without a job still spends (Formulas.md 28).</summary>
+        public float UnemployedSpendShare;
         public float OutsidePullBase_R;
         public float OutsidePullBase_W;
         public float OutsidePullBase_C;
