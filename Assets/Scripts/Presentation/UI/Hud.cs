@@ -163,15 +163,19 @@ namespace Game.Presentation.UI
             _inspectorPanel.style.width = 300;
             _inspectorPanel.style.display = DisplayStyle.None;
             right.Add(_inspectorPanel);
-            _inspector = Text(_inspectorPanel, "");
+            // The business grid makes a room's details tall; the body scrolls instead of running off the screen.
+            var inspectorBody = new ScrollView();
+            inspectorBody.style.maxHeight = 620;
+            _inspectorPanel.Add(inspectorBody);
+            _inspector = Text(inspectorBody, "");
             _inspector.style.whiteSpace = WhiteSpace.Normal;
-            _bizGrid = new StatGrid(_inspectorPanel, 4);
-            _inspectorTail = Text(_inspectorPanel, "");
+            _bizGrid = new StatGrid(inspectorBody, 4);
+            _inspectorTail = Text(inspectorBody, "");
             _inspectorTail.style.whiteSpace = WhiteSpace.Normal;
-            _extendButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
-            _extendDownButton = NewButton(_inspectorPanel, "", () => { TransportState t = Runner.Sim.FindTransport(_selectedTransport); if (t != null) Runner.Enqueue(Command.ExtendTransport(t.Id, t.BottomFloor - 1)); });
-            _addCarButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.AddTransportCars(_selectedTransport, 1)); });
-            BuildScheduleBox(_inspectorPanel);
+            _extendButton = NewButton(inspectorBody, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
+            _extendDownButton = NewButton(inspectorBody, "", () => { TransportState t = Runner.Sim.FindTransport(_selectedTransport); if (t != null) Runner.Enqueue(Command.ExtendTransport(t.Id, t.BottomFloor - 1)); });
+            _addCarButton = NewButton(inspectorBody, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.AddTransportCars(_selectedTransport, 1)); });
+            BuildScheduleBox(inspectorBody);
 
             VisualElement bottom = Bar(root);
             _status = Text(bottom, "");
