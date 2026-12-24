@@ -13,22 +13,22 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.storage | Structure | 4 | 900,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
-| room.hydroponics | Structure | 5 | 2,500,000 | 30,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.hydroponics | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
-| room.office_small | Workplace | 4 | 800,000 | 18,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.shop_provisions | Commercial | 3 | 550,000 | 12,000 | 40,000 | 0 | 3 | 10 | 900 | 0 |
-| room.lounge | Commercial | 4 | 900,000 | 18,000 | 50,000 | 0 | 4 | 16 | 1,500 | 0 |
-| room.office_construction | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.office_civil_engineering | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.office_software | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.office_marketing | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.lab | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.office_medical_devices | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.office_automotive | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.apartment_small | Residential | 3 | 500,000 | 9,000 | 30,000 | 3 | 0 | 0 | 0 | 3 |
-| room.food_counter | Commercial | 3 | 600,000 | 15,000 | 45,000 | 0 | 4 | 12 | 1,200 | 0 |
+| room.office_small | Workplace | 4 | 560,000 | 14,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.shop_provisions | Commercial | 3 | 380,000 | 9,000 | 40,000 | 0 | 3 | 10 | 900 | 0 |
+| room.lounge | Commercial | 4 | 630,000 | 14,000 | 50,000 | 0 | 4 | 16 | 1,500 | 0 |
+| room.office_construction | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_civil_engineering | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_software | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_marketing | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.lab | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_medical_devices | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_automotive | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.apartment_small | Residential | 3 | 350,000 | 7,000 | 36,000 | 3 | 0 | 0 | 0 | 3 |
+| room.food_counter | Commercial | 3 | 420,000 | 11,000 | 45,000 | 0 | 4 | 12 | 1,200 | 0 |
 
 ## What rooms give off and mind
 
@@ -263,7 +263,7 @@ The formulas that use them are in `Formulas.md`.
 | RentSliderMin | 0.5 |
 | RentSliderMax | 2 |
 | RentToleranceMax | 1.6 |
-| StartingBalance | 50000000 |
+| StartingBalance | 36000000 |
 | FloorBuildCost | 4000 |
 | VacantUpkeepShare | 0.4 |
 | StructuralBase | 100 |

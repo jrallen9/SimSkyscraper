@@ -64,7 +64,7 @@ MonoBehaviour:
     MoveOutGraceDays: 0
     ThroughputPerTick: 20
     OutsideWorkerPool: 1500
-    OutsideJobPool: 600
+    OutsideJobPool: 500
     RevenuePerStaff: 0
     WagePerStaff: 0
     SuppliesPerStaff: 0

@@ -62,8 +62,10 @@ namespace Game.Simulation.Economy
             m.SpareInbound = inbound - m.FilledByOutside;
             float spare = m.Unemployed + m.SpareInbound;
             m.WorkerBalance = (spare - m.Vacant) / Math.Max(jobs + spare, 1f);
-            float open = (jobs - m.FilledByResidents) + (outboundJobs - m.WorkOutside);
-            m.JobsBalance = (open - m.Unemployed) / Math.Max(open + m.Unemployed, 1f);
+            // Homes are wanted in step with the work there is for the people in them (Formulas.md 38): 1 with nobody living here,
+            // falling in a straight line to 0 where residents of working age match the jobs in the tower and outside, then on toward -1.
+            float work = jobs + outboundJobs;
+            m.JobsBalance = (work - residentWorkers) / Math.Max(Math.Max(work, residentWorkers), 1f);
             return m;
         }
     }

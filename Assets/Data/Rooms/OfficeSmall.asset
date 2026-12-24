@@ -53,8 +53,8 @@ MonoBehaviour:
     PlacementRules: 0
     MinFloor: 0
     MaxFloor: 0
-    BuildCost: 800000
-    BaseUpkeep: 18000
+    BuildCost: 560000
+    BaseUpkeep: 14000
     UpkeepIsFixed: 0
     BaseRent: 60000
     CohortArchetypeId: cohort.office_worker
