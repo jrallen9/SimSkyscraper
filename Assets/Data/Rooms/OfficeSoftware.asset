@@ -71,7 +71,7 @@ MonoBehaviour:
     RevenuePerStaff: 15000
     WagePerStaff: 5500
     SuppliesPerStaff: 1500
-    LevyKind: 2
+    LevyKind: 3
     Sector: 3
     InputSector: 0
     InputInsidePerStaff: 0
