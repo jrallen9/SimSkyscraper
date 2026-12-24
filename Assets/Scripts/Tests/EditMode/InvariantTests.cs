@@ -139,6 +139,81 @@ namespace Game.Tests
             Assert.Greater(quietRent, 0);
         }
 
+        [Test]
+        public void RentPaysARoomBackInTenToThirtyDays()
+        {
+            // Slower than this and a new tower stalls once the starting money is spent; faster and money stops mattering.
+            foreach (RoomDef def in TestBlueprints.Build().Rooms)
+            {
+                if (def.BaseRent <= 0) continue;
+                float days = (float)def.BuildCost / (def.BaseRent - def.BaseUpkeep);
+                Assert.That(days, Is.InRange(10f, 30f), def.Id + " pays back its build cost in " + days.ToString("F0") + " days at tier 1.");
+            }
+        }
+
+        /// <summary>
+        /// A player who spends everything: on the first morning a thirty-cell lobby floor with an elevator and stairs, then
+        /// every hour the next room of the plan (a home, or an office when offices are wanted about as much) as soon as the
+        /// balance covers it, a new floor whenever one fills.
+        /// </summary>
+        private static int RoomsOfASpendEverythingPlayer(TowerSim sim, int days)
+        {
+            const int width = 30, perFloor = 7;
+            int floor = 0, slot = 3; // the ground floor starts after the lobby: columns 8 to 29 hold five more slots of four cells
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, width, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0, 0, 8));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 1, width, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 0, 0, 0, 1, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 1, 0, 0, 1));
+            int elevator = sim.State.Transports[0].Id;
+            for (int tick = 0; tick < days * GameClock.TicksPerDay; tick++)
+            {
+                for (int tries = 0; tick % GameClock.TicksPerHour == 0 && tries < 40; tries++)
+                {
+                    if (slot >= perFloor)
+                    {
+                        // The next floor: its tile, the shaft and the stairs up to it, and another car every fourth floor.
+                        if (floor + 1 >= 14) break;
+                        int up = floor + 1;
+                        if (up > 1)
+                        {
+                            Command[] steps = { Command.PlaceFloor(0, 0, up, width, 1), Command.ExtendTransport(elevator, up), Command.PlaceTransport(TestBlueprints.Stairs, 1, 0, up - 1, up) };
+                            long cost = 3000000;
+                            if (sim.State.Economy.Balance < cost) break;
+                            foreach (Command step in steps) { sim.Enqueue(step); sim.ApplyPendingCommands(); }
+                            if (up % 4 == 0) { sim.Enqueue(Command.AddTransportCars(elevator, 1)); sim.ApplyPendingCommands(); }
+                        }
+                        floor = up; slot = 0;
+                    }
+                    DemandState demand = sim.State.Demand;
+                    string blueprint = demand.Workplace > demand.Residential - 0.25f ? TestBlueprints.Office : TestBlueprints.Apartment;
+                    Command place = Command.PlaceRoom(blueprint, 2 + slot * 4, 0, floor);
+                    RejectReason reason = sim.Validate(place);
+                    if (reason == RejectReason.InsufficientFunds) break;
+                    Assert.AreEqual(RejectReason.None, reason, "Room " + slot + " on floor " + floor);
+                    sim.Enqueue(place);
+                    sim.ApplyPendingCommands();
+                    slot++;
+                }
+                sim.Tick();
+            }
+            StressTests.AssertSane(sim);
+            int rooms = 0;
+            foreach (RoomState r in sim.State.Rooms) if (r.Def.BaseRent > 0) rooms++;
+            return rooms;
+        }
+
+        [Test]
+        public void ANewTowerKeepsGrowingFromDayThreeToDayTen()
+        {
+            // The owner's playtest note of 24 December 2026: the game stalled here for want of money to build with.
+            var early = new TowerSim(TestBlueprints.Build(), SimSettings.Default(7));
+            var later = new TowerSim(TestBlueprints.Build(), SimSettings.Default(7));
+            int atThree = RoomsOfASpendEverythingPlayer(early, 3), atTen = RoomsOfASpendEverythingPlayer(later, 10);
+            Assert.Greater(atThree, 30, "The starting money builds a tower worth the name.");
+            Assert.GreaterOrEqual(atTen - atThree, 12, "Rent alone adds about two rooms a day or more through the first week: " + atThree + " rooms on day 3, " + atTen + " on day 10.");
+        }
+
         private static long RentOn(TowerSim sim, int day)
         {
             foreach (LedgerDay d in sim.State.Economy.LedgerDays) if (d.Day == day) return d.Amounts[(int)LedgerCategory.Rent];

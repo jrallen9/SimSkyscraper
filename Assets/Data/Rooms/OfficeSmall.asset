@@ -53,7 +53,7 @@ MonoBehaviour:
     PlacementRules: 0
     MinFloor: 0
     MaxFloor: 0
-    BuildCost: 2000000
+    BuildCost: 800000
     BaseUpkeep: 18000
     UpkeepIsFixed: 0
     BaseRent: 60000

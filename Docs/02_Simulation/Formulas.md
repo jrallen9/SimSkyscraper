@@ -863,3 +863,18 @@ An escalator is a transport of kind `Stairs` with its own numbers, so every stai
 
 By section 2 a single flight costs 2 x (1 + (1/2)^2) = 2.5 ticks by stairs and 1 x (1 + (1/4)^2) = 1.06 by escalator, and three flights 19.5 against 4.7, so people take the escalator where both stand side by side. The upkeep is fixed whether or not anyone rides. The numbers are a first guess and untuned. Not built: an escalator exempt from the three-flight limit, a direction that reverses with the rush, and power use (milestone 3).
 
+## 27. The opening: build cost against rent (owner's playtest, 24 December 2026)
+
+The owner's note: "The tower seems to become not fun around day 3 - 10 due lack of funds to continue building income." Measured with a scripted player who spends everything (a thirty-cell floor plan, a home or an office by demand, a new floor when one fills; seed 7):
+
+| | Rooms on day 1 | Day 3 | Day 10 | Day 20 | Net income on day 10 |
+|---|---|---|---|---|---|
+| Before | 27 | 29 | 34 | 44 | 1.0M a day |
+| After | 52 | 58 | 80 | 111 (the plan's limit) | 2.3M a day |
+
+The cause was payback, not the starting sum. A room's rent less upkeep repaid its build cost in about 50 days at tier 1 (office 2,000,000 against 42,000 a day; home 1,200,000 against 21,000; food counter 1,500,000 against 30,000), so once the first day's money was spent, rent bought one room every day and a half.
+
+What changed: the three rented rooms cost 800,000 (office), 500,000 (home) and 600,000 (food counter), which pays back in 19, 24 and 20 days. `StartingBalance` went from 60,000,000 to 50,000,000 so the first day does not double as well. Rent, upkeep, and the cost of transport, lobbies and service rooms are unchanged, so a finished tower earns what it did; the elevator, sky lobby and services are now the larger share of what a growing tower spends on. `InvariantTests.RentPaysARoomBackInTenToThirtyDays` and `ANewTowerKeepsGrowingFromDayThreeToDayTen` hold the line.
+
+Seen in the same runs and not changed here: office demand falls to zero or below by day 3 or 4 and stays there for weeks, so the player builds homes. That belongs with the outside economy and office services, which the owner raised in the same note.
+

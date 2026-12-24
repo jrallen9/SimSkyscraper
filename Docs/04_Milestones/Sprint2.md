@@ -45,7 +45,7 @@ The Roadmap's exit list, one line each.
 
 Scope items not built, proposed to move: the service elevator type (it carries goods, so milestone 3), an escalator exempt from the three-flight limit, the reprice-waits-less-often speed option (changes behaviour), OD-06, OD-13 and OD-14 rulings (built on option A).
 
-Measured on the shipped numbers, seed 7 (headless .NET): the small tower costs about 82M to build and nets 1.3M a day at first, 1.7 to 2.0M once tiers rise; the large tower costs about 600M and nets 10M a day, falling to 8.8M by day 60 as rooms wear. Both pay back in roughly 60 game days. Nobody moves out of either tower left alone, and the tier mix stops changing after day 30.
+Measured on the numbers of 23 December, seed 7 (headless .NET): the small tower cost about 82M to build and nets 1.3M a day at first, 1.7 to 2.0M once tiers rise; the large tower cost about 600M and nets 10M a day, falling to 8.8M by day 60 as rooms wear. Both paid back in roughly 60 game days, which hid the opening squeeze the owner then reported: Formulas section 27 has the new-tower measurement and the cut in room build costs that answers it (payback about 20 days). Nobody moves out of either tower left alone, and the tier mix stops changing after day 30.
 
 ## S2-13: looks for the rooms the tower runs itself (23 December 2026)
 

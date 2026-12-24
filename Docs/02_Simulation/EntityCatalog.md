@@ -14,9 +14,9 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
-| room.office_small | Workplace | 4 | 2,000,000 | 18,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.apartment_small | Residential | 3 | 1,200,000 | 9,000 | 30,000 | 3 | 0 | 0 | 0 | 3 |
-| room.food_counter | Commercial | 3 | 1,500,000 | 15,000 | 45,000 | 0 | 4 | 12 | 1,200 | 0 |
+| room.office_small | Workplace | 4 | 800,000 | 18,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.apartment_small | Residential | 3 | 500,000 | 9,000 | 30,000 | 3 | 0 | 0 | 0 | 3 |
+| room.food_counter | Commercial | 3 | 600,000 | 15,000 | 45,000 | 0 | 4 | 12 | 1,200 | 0 |
 
 ## What rooms give off and mind
 
@@ -196,7 +196,7 @@ The formulas that use them are in `Formulas.md`.
 | RentSliderMin | 0.5 |
 | RentSliderMax | 2 |
 | RentToleranceMax | 1.6 |
-| StartingBalance | 60000000 |
+| StartingBalance | 50000000 |
 | FloorBuildCost | 4000 |
 | VacantUpkeepShare | 0.4 |
 | StructuralBase | 100 |
