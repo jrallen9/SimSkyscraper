@@ -97,8 +97,8 @@ WearNuisanceStart,0.4
 WearQuietPenalty,0.5
 TierUp_1,0.7
 TierUp_2,0.85
-TierDown_2,0.55
-TierDown_3,0.7
+TierDown_2,0.62
+TierDown_3,0.78
 TierDwellDays,10
 TierRentMult_1,1
 TierRentMult_2,1.4
@@ -137,7 +137,7 @@ FairRentCeiling,1.4
 RentSliderMin,0.5
 RentSliderMax,2
 RentToleranceMax,1.6
-StartingBalance,60000000
+StartingBalance,50000000
 FloorBuildCost,4000
 VacantUpkeepShare,0.4
 StructuralBase,100

@@ -14,7 +14,7 @@ What the simulation does when things go wrong or run out, as built on 22 Decembe
 ## A tenant's tier
 
 - Climbing needs desirability above the threshold (0.7 for tier 2, 0.85 for tier 3) and satisfaction above 0.6, for `TierDwellDays` (10) days.
-- Falling needs desirability below a lower threshold (0.55 from tier 2, 0.7 from tier 3) for 10 days. The gap between the climb and fall thresholds stops flipping.
+- Falling needs desirability below a lower threshold (0.62 from tier 2, 0.78 from tier 3) for 10 days. The gap between the climb and fall thresholds stops flipping.
 - A day that meets neither condition moves the progress one day back toward zero, so a brief spell does not count.
 - A new tenant starts at tier 1. A room in the middle of moving out is not stepped.
 

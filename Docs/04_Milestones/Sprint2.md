@@ -1,6 +1,6 @@
 # Sprint 2 (Milestone 2, Living Tower), proposed order
 
-Status: S2-01 to S2-03 built on the simulation side (19 December 2026, Formulas section 19), S2-04 built (Formulas section 20), S2-05 built in the simulation (section 21), S2-06 built (section 22), S2-07 built (section 23), S2-08 wear built (section 24); ledger charts still to do; S2-09 CSV tables, validator and generated EntityCatalog built (no baked Blueprints.json, no in-editor import menu yet); S2-10 migration chain built with a reference save per format (2, 3, 4, 6, 7, 8) in `Assets/Scripts/Tests/ReferenceSaves`; first tuning pass on tiers and wear (22 December 2026, Formulas sections 20 and 24); S2-12 benchmark tower, per-system timer and first measurements built (see the end of this file), TestingGuide and EdgeCases written; no debug console yet (it needs the editor); overlay drawing and the inspector panel still need a Unity check. The rest is a proposal. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status (24 December 2026): S2-01 to S2-10, S2-12 and the first part of S2-11 (escalators) are built and merged; S2-13 has looks for every room and awaits the owner's approval. What is left to close the milestone is listed under "Closing milestone 2" below. Written 19 December 2026 for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M2; formulas are in [Formulas.md](../02_Simulation/Formulas.md) sections 4 to 8. **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate track and is not part of this sprint.
 
@@ -27,6 +27,25 @@ Elevator scheduling (FeatureSpec_ElevatorScheduling steps 3 to 5) is a separate 
 | S2-11 | Escalators, express and service elevator types, sky lobby play | Overlaps the elevator track; coordinate | Per the elevator spec |
 | S2-12 | Debug console, benchmark tower and OD-08 measurements, TestingGuide and EdgeCases docs | Closes the milestone | Roadmap M2 exit list |
 | S2-13 | Art look development target (owner approval) | Runs alongside | Owner approves |
+
+## Closing milestone 2 (24 December 2026)
+
+The Roadmap's exit list, one line each.
+
+| Exit criterion | State |
+|---|---|
+| Formulas 4 to 9 implemented, tested at their edges, visible in the inspector or an overlay | Built. Overlays and inspector lines were written without the editor in part; the owner has played them but not signed each one off |
+| Scripted bad neighbour: desirability, then tier, then occupancy, in order, and recovery | Desirability then tier then recovery: `InvariantTests.ABadNeighbourCostsDesirabilityThenATierAndTheFixBringsBothBack`. Occupancy does not follow: noise alone cannot empty a room (Formulas section 20, second tuning pass). Needs the owner's ruling |
+| Invariants pass, including no-spiral, no-snowball and recovery | `InvariantTests` (large tower loses and regains its upper elevator bank; small tower left alone for 90 days), with the existing sanity checks |
+| A balance change made only in CSV reaches the game with no code change | Met through `Tools/Headless/AssetGen` (CSV to assets, checked by CI). Not built: a menu item in the editor, and a baked `Blueprints.json` (the generated `BlueprintCatalog.asset` does that job) |
+| The M1 fixture save loads | `StressTests.TheMilestoneOneReferenceSaveStillLoadsAndRuns` |
+| M2 leaves a fixture save | `M2LivingTower.sav` (format 11; large tower with services, garden, escalator, tiers), `InvariantTests.TheMilestoneTwoReferenceSaveStillLoadsAndRuns` |
+| Benchmark numbers recorded and OD-08 decided | Recorded below. OD-08 is not decided: owner |
+| Look target approved by the owner | Every room has a look; not approved yet: owner |
+
+Scope items not built, proposed to move: the service elevator type (it carries goods, so milestone 3), an escalator exempt from the three-flight limit, the reprice-waits-less-often speed option (changes behaviour), OD-06, OD-13 and OD-14 rulings (built on option A).
+
+Measured on the numbers of 23 December, seed 7 (headless .NET): the small tower cost about 82M to build and nets 1.3M a day at first, 1.7 to 2.0M once tiers rise; the large tower cost about 600M and nets 10M a day, falling to 8.8M by day 60 as rooms wear. Both paid back in roughly 60 game days, which hid the opening squeeze the owner then reported: Formulas section 27 has the new-tower measurement and the cut in room build costs that answers it (payback about 20 days). Nobody moves out of either tower left alone, and the tier mix stops changing after day 30.
 
 ## S2-13: looks for the rooms the tower runs itself (23 December 2026)
 

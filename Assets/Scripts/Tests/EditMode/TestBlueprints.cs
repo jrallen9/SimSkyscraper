@@ -126,7 +126,7 @@ namespace Game.Tests
                 {
                     Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 2000000, BaseUpkeep = 18000, BaseRent = 60000,
+                    BuildCost = 800000, BaseUpkeep = 18000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
                     Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
@@ -135,7 +135,7 @@ namespace Game.Tests
                 {
                     Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 1200000, BaseUpkeep = 9000, BaseRent = 30000,
+                    BuildCost = 500000, BaseUpkeep = 9000, BaseRent = 30000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
                     Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f, MaxTenantTier = 3,
                     ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f, AmenityWeight = 1f,
@@ -144,7 +144,7 @@ namespace Game.Tests
                 {
                     Id = FoodCounter, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 1500000, BaseUpkeep = 15000, BaseRent = 45000,
+                    BuildCost = 600000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToFood, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
                     Emitters = new List<EmitterDef>
@@ -273,7 +273,7 @@ namespace Game.Tests
                 FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
                 DesirabilityTauDays = 3f, SatWeightQuiet = 3f, ReachSoftStart = 0.6f,
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
-                TierUp_1 = 0.7f, TierUp_2 = 0.85f, TierDown_2 = 0.55f, TierDown_3 = 0.7f, TierDwellDays = 10,
+                TierUp_1 = 0.7f, TierUp_2 = 0.85f, TierDown_2 = 0.62f, TierDown_3 = 0.78f, TierDwellDays = 10,
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.4f, TierRentMult_3 = 2f,
                 TierSpendMult_1 = 1f, TierSpendMult_2 = 1.4f, TierSpendMult_3 = 2f,
                 TierExpectationMult_1 = 1f, TierExpectationMult_2 = 1.3f, TierExpectationMult_3 = 1.7f,
@@ -286,7 +286,7 @@ namespace Game.Tests
 
                 FairRentFloor = 0.6f, FairRentCeiling = 1.4f, RentSliderMin = 0.5f, RentSliderMax = 2f, RentToleranceMax = 1.6f,
 
-                StartingBalance = 60000000, FloorBuildCost = 4000,
+                StartingBalance = 50000000, FloorBuildCost = 4000,
                 VacantUpkeepShare = 0.4f, StructuralBase = 100f, StructuralHeightScale = 60f, StructuralExponent = 1.6f,
                 CharterBase = 20000, CharterPerCell = 50f, DebtInterestPerDay = 0.002f, LedgerDetailDays = 30,
             };
