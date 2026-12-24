@@ -86,6 +86,25 @@ namespace Game.Simulation.Blueprints
         MoveOut = 4,
         /// <summary>Going to an amenity room for a while: a garden, a lounge. Mostly on rest days.</summary>
         ToLeisure = 5,
+        /// <summary>Going to a shop for everyday goods.</summary>
+        ToShop = 6,
+    }
+
+    /// <summary>
+    /// What a shop sells (Formulas.md 32). People split their spending across the kinds; spending on a kind with no
+    /// shop in the tower leaves it.
+    /// </summary>
+    public enum ShopKind
+    {
+        None = 0,
+        Meals = 1,
+        Provisions = 2,
+        Leisure = 3,
+    }
+
+    public static class ShopKinds
+    {
+        public const int Count = 4;
     }
 
     /// <summary>A door on the footprint edge: the cell it is in (unrotated, relative to the origin) and the side it opens to.</summary>
@@ -216,6 +235,8 @@ namespace Game.Simulation.Blueprints
         public float SupplyPerStaff;
         /// <summary>How far this business's revenue follows the outside cycle (Formulas.md 31): revenue is multiplied by 1 + CycleSensitivity * Cycle.</summary>
         public float CycleSensitivity;
+        /// <summary>What this shop sells (Formulas.md 32); None for rooms that are not shops.</summary>
+        public ShopKind ShopKind;
     }
 
     [Serializable]
@@ -492,6 +513,26 @@ namespace Game.Simulation.Blueprints
         /// <summary>Days ahead the forecast shows, and how much it can be wrong per day ahead.</summary>
         public int ForecastDays;
         public float ForecastErrorPerDay;
+        // 32. Shop kinds (Formulas.md 32)
+        /// <summary>The share of everyday spending that goes on each shop kind. They should sum to 1.</summary>
+        public float SpendShare_Meals;
+        public float SpendShare_Provisions;
+        public float SpendShare_Leisure;
+        /// <summary>Weight of the variety of shops in a home's or a workplace's satisfaction.</summary>
+        public float SatWeightVariety;
+        /// <summary>Spending per visit and outside visitors gain this share at the top of a boom and lose it in a slump.</summary>
+        public float SpendCycleGain;
+
+        public float SpendShare(ShopKind kind)
+        {
+            switch (kind)
+            {
+                case ShopKind.Meals: return SpendShare_Meals;
+                case ShopKind.Provisions: return SpendShare_Provisions;
+                case ShopKind.Leisure: return SpendShare_Leisure;
+                default: return 0f;
+            }
+        }
         public float OutsidePullBase_R;
         public float OutsidePullBase_W;
         public float OutsidePullBase_C;

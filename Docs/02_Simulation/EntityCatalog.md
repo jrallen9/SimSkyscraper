@@ -15,6 +15,8 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.office_small | Workplace | 4 | 800,000 | 18,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.shop_provisions | Commercial | 3 | 550,000 | 12,000 | 40,000 | 0 | 3 | 10 | 900 | 0 |
+| room.lounge | Commercial | 4 | 900,000 | 18,000 | 50,000 | 0 | 4 | 16 | 1,500 | 0 |
 | room.office_construction | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_civil_engineering | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_software | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
@@ -34,6 +36,8 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.clinic | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.office_small | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.shop_provisions | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
+| room.lounge | Noise 0.9 / 8 | 0, 0, 0, 0 | 0, 2, 0.3, 0.5, 0 | 1, 0, 1 |
 | room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -216,6 +220,11 @@ The formulas that use them are in `Formulas.md`.
 | OutsidePriceCycleGain | 0.25 |
 | ForecastDays | 7 |
 | ForecastErrorPerDay | 0.03 |
+| SpendShare_Meals | 0.5 |
+| SpendShare_Provisions | 0.3 |
+| SpendShare_Leisure | 0.2 |
+| SatWeightVariety | 1 |
+| SpendCycleGain | 0.2 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |
 | OutsidePullBase_C | 0.1 |

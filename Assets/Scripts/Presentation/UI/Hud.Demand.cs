@@ -98,6 +98,7 @@ namespace Game.Presentation.UI
                     continue;
                 }
                 TermRow(g, BalanceName[c], t.Balance, BalanceUp[c], BalanceDown[c], "no pull either way");
+                if (c == 1) AddShopKindRows(g, demand.Shops);
                 TermRow(g, SatisfactionName[c], t.Satisfaction, "tenants here are more content than average, which attracts more",
                         "tenants here are unhappy, which puts newcomers off", "no rooms of this kind yet, or tenants are neither content nor unhappy");
                 TermRow(g, "Rent", t.RentPressure, "", "rent is set above what tenants will accept (the rent slider)", "rent is within what tenants accept");
@@ -107,6 +108,21 @@ namespace Game.Presentation.UI
                 g.Stat(Signed(t.Raw), t.Raw, "Total", "demand heads toward " + Signed((float)Math.Tanh(t.Raw)));
                 AppendTierRows(g, sim, c);
                 g.End();
+            }
+        }
+
+        private static readonly string[] ShopKindName = { "", "Meals", "Everyday goods", "Leisure" };
+
+        /// <summary>Shop kinds (Formulas.md 32): what people want to spend on each, what the shops can take, and what leaves the tower. Red where money leaves.</summary>
+        private static void AddShopKindRows(StatGrid g, ShopKindDay[] kinds)
+        {
+            for (int k = 1; k < kinds.Length && k < ShopKindName.Length; k++)
+            {
+                ShopKindDay d = kinds[k];
+                string wanted = "people want to spend " + d.Wanted.ToString("N0") + " a day on this, ";
+                if (d.Shops == 0) g.Stat(d.Wanted.ToString("N0"), -1f, ShopKindName[k], wanted + "and the tower has no such shop, so all of it is spent outside. A reason to build one.");
+                else if (d.Leakage > 0f) g.Stat(d.Wanted.ToString("N0"), -1f, ShopKindName[k], wanted + d.Shops + (d.Shops == 1 ? " shop takes " : " shops take ") + d.Capacity.ToString("N0") + ", and " + d.Leakage.ToString("N0") + " is spent outside.");
+                else g.Fact(d.Wanted.ToString("N0"), ShopKindName[k], wanted + d.Shops + (d.Shops == 1 ? " shop can take " : " shops can take ") + d.Capacity.ToString("N0") + ", so there are more shops than custom.");
             }
         }
 

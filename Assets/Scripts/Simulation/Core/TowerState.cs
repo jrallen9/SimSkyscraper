@@ -486,6 +486,21 @@ namespace Game.Simulation.Core
         [NonSerialized] public DemandTerms[] Terms = new DemandTerms[3];
         /// <summary>Derived, for the player to read: who fills the jobs and who works outside (Formulas.md 28). Refreshed daily with <see cref="Terms"/>.</summary>
         [NonSerialized] public LabourMarket Labour;
+        /// <summary>Derived, for the player to read: by <see cref="ShopKind"/>, what people want to spend, what the tower's shops can take, and what leaves the tower (Formulas.md 32). Refreshed daily.</summary>
+        [NonSerialized] public ShopKindDay[] Shops = new ShopKindDay[ShopKinds.Count];
+    }
+
+    public struct ShopKindDay
+    {
+        /// <summary>Money a day people in the tower want to spend on this kind.</summary>
+        public float Wanted;
+        /// <summary>Money a day the tower's open shops of this kind can take.</summary>
+        public float Capacity;
+        /// <summary>Wanted spending the tower cannot take, which is spent outside.</summary>
+        public float Leakage;
+        public int Shops;
+        /// <summary>Signed -1 to 1: positive when people want more than the shops can take.</summary>
+        public float Balance;
     }
 
     /// <summary>

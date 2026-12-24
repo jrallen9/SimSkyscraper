@@ -1040,3 +1040,36 @@ So a boom pays offices and a residential tower, makes outside workers scarcer an
 All untuned. **Measured on the sample towers over 120 days (seed 7):** the cycle ran between -0.75 and +0.53; the mean office margin moved between 8 percent (day 80, cycle -0.75) and 18 percent (day 40, cycle +0.53) and no office let staff go. On the large tower workplace demand moved between 0.18 in booms (outside workers scarce) and 0.43 in slumps. A construction office buying everything outside reaches a negative margin in a deep slump and sheds staff toward half; with an engineering supplier in the tower it holds at least as many.
 
 **Not built in this step.** The cycle does not yet move visitors or shop sales (spec 4.4 last row; it waits for shop kinds in S3-05). There is no alert when the phase turns. Residents working outside do not yet change the tower's income except through spending and demand.
+
+## 32. Shop kinds, leakage and variety as built (outside economy spec, step 5, consumer side; 24 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md` section 4.5. Nothing new is saved. A shop has a `ShopKind`: meals (the food counter), everyday goods (the provisions shop, reached by the new `ToShop` trip), leisure (the lounge, reached by `ToLeisure` like the garden).
+
+**Spending by kind**, daily in `DemandSystem`, replacing the single spending balance of section 8:
+
+```
+Spending   = (section 8 and 28) * (1 + SpendCycleGain * Cycle)
+Wanted_k   = Spending * SpendShare_k
+Capacity_k = sum over occupied shops of kind k of ExpectedVisitsPerDay * SpendPerVisit
+Leakage_k  = max(0, Wanted_k - Capacity_k)                 spent outside the tower
+Balance_k  = (Wanted_k - Capacity_k) / max(Wanted_k + Capacity_k, 1)
+SpendingBalance = sum_k SpendShare_k * Balance_k / sum_k SpendShare_k
+```
+
+A kind with no shop has `Balance_k = 1` and all its spending leaks, so a missing kind pulls commercial demand up and the demand window names it. Commercial demand is still one number: it lets any shop fill, and a shop of a kind that already has too many gets few customers and its tenant leaves by the customer score (section 7), so the mix corrects itself rather than being gated per kind.
+
+**Variety in satisfaction.** `Variety = sum of SpendShare_k over kinds with an occupied, reachable shop`, tower-wide. It is a factor of weight `SatWeightVariety` in the satisfaction of homes and workplaces, counted only once the tower has any shop. It is tower-wide, not by each room's reach.
+
+**The cycle** (section 31) now also moves a shop's sales (`VisitsYesterday * SpendPerVisit * (1 + SpendCycleGain * Cycle)`) and the outside visitor pool by the same factor.
+
+| Constant | Start |
+|---|---|
+| `SpendShare_Meals`, `SpendShare_Provisions`, `SpendShare_Leisure` | 0.5, 0.3, 0.2 |
+| `SatWeightVariety` | 1 |
+| `SpendCycleGain` | 0.2 |
+| Provisions shop: rent, spend per visit, expected visits | 40,000, 900, 40 |
+| Lounge: rent, spend per visit, expected visits | 50,000, 1,500, 30 |
+
+All untuned. **Measured on the sample towers** (which have food counters only): commercial demand at day 5 rose from 0.40 to 0.69 on the small tower and from 0.66 to 0.76 on the large one, because half of everyday spending now has no shop; workplace demand on the large tower fell slightly (0.39 to 0.37) from the variety factor.
+
+**Not built in this step.** More sectors (marketing, laboratory, medical devices, automotive) and the goods and subscriptions levy sliders, which are the other half of S3-05. Variety by each room's own reach. Office workers do not shop for everyday goods yet. Outside visitors do not go to the lounge.
