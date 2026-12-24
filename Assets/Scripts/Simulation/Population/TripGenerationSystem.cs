@@ -137,7 +137,8 @@ namespace Game.Simulation.Population
             {
                 RoomState r = rooms[i];
                 if (!r.TakesVisitors || (!anyPurpose && r.Def.VisitPurpose != purpose) || (anyPurpose && r.Def.VisitPurpose == TripPurpose.ToLeisure) || !r.Reachable) continue;
-                float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity);
+                // Thin shelves draw fewer people and empty ones nobody (Formulas.md 34).
+                float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity) * r.StockFactor(sim.Balance);
                 if (free <= 0f) continue; // a full room attracts nobody
                 // Kept a little under the true floor of the cost so rounding inside the search cannot lift it above a real route.
                 float least = 0.99f * (Math.Abs(from.AccessColumn - r.AccessColumn) / walk + Math.Abs(from.Floor - r.Floor) * perFloor);
@@ -637,6 +638,9 @@ namespace Game.Simulation.Population
             room.Satisfaction = sim.Balance.NewTenantSatisfaction;
             room.TierIndex = tier - 1;
             room.Unhired = 0f;
+            // A new tenant arrives with full shelves (Formulas.md 34).
+            room.Stock = room.Def.StockCapacity;
+            room.OnOrder = 0f;
             room.TierProgressDays = 0;
             room.Grievance = 0f;
             room.WarningActive = false;

@@ -156,6 +156,9 @@ SpendShare_Provisions,0.3
 SpendShare_Leisure,0.2
 SatWeightVariety,1
 SpendCycleGain,0.2
+CartLoad,20
+ReorderShare,0.5
+LowStockShare,0.25
 OutsidePullBase_R,0.3
 OutsidePullBase_W,0.3
 OutsidePullBase_C,0.1

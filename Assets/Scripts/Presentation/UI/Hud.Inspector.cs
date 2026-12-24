@@ -71,12 +71,24 @@ namespace Game.Presentation.UI
                 _bizSplit = _text.Length;
                 FillBusinessGrid(sim, room);
             }
-            else if (room.Business.Valid && room.Business.Revenue > 0)
+            else if (room.Business.Valid && (room.Business.Revenue > 0 || def.GoodsPerVisit > 0f))
             {
                 _bizSplit = _text.Length;
                 _bizGrid.Begin();
                 _bizGrid.Stat(SignedMoney(room.Business.Revenue), 1f, "Sales yesterday", "what the shop took");
                 _bizGrid.Stat(SignedMoney(-room.Business.Levy), -room.Business.Levy, "Levy", "the tower's cut of the sales");
+                if (def.GoodsPerVisit > 0f && def.StockCapacity > 0f)
+                {
+                    // Goods (Formulas.md 34): what is on the shelves, what is on its way, and what low stock does.
+                    float share = room.Stock / def.StockCapacity;
+                    float low = sim.Balance.LowStockShare;
+                    string state = room.Stock < def.GoodsPerVisit ? "the shelves are empty, so nobody comes until a delivery arrives"
+                                 : share < low ? "the shelves are thin, which puts some customers off"
+                                 : "enough on the shelves";
+                    _bizGrid.Stat(Percent(share), share < low ? -1f : 1f, "Stock", room.Stock.ToString("0") + " of " + def.StockCapacity.ToString("0") + " units; " + state);
+                    _bizGrid.Fact(room.OnOrder.ToString("0"), "On its way", room.OnOrder > 0f ? "units with porters coming from a dock or the lobby"
+                                  : share < sim.Balance.ReorderShare ? "nothing coming: no dock or lobby has carts to spare, or none can reach this shop" : "it orders again below " + Percent(sim.Balance.ReorderShare));
+                }
                 _bizGrid.End();
             }
 

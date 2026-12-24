@@ -79,3 +79,6 @@ MonoBehaviour:
     SupplyPerStaff: 0
     CycleSensitivity: 0
     ShopKind: 2
+    GoodsPerVisit: 2
+    StockCapacity: 240
+    FreightPerHour: 0

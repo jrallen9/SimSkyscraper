@@ -105,6 +105,17 @@ namespace Game.Simulation.Core
         public int TierIndex;
         /// <summary>Share of the room's job slots a business has not hired, 0 to 1 less MinHeadcountShare. Zero means every job is hired, so an older save reads as fully hired (Formulas.md 29).</summary>
         public float Unhired;
+        /// <summary>Goods on the shelves, in units, 0 to the blueprint's StockCapacity (Formulas.md 34). A shop from before goods existed starts full.</summary>
+        public float Stock;
+        /// <summary>Goods ordered and on their way with porters, in units.</summary>
+        public float OnOrder;
+        /// <summary>How well stocked the shelves look to a customer, 0 to 1; 1 for a room that sells no goods.</summary>
+        public float StockFactor(BalanceDef balance)
+        {
+            if (Def.GoodsPerVisit <= 0f || Def.StockCapacity <= 0f) return 1f;
+            if (Stock < Def.GoodsPerVisit) return 0f;
+            return SimMath.Smoothstep(0f, balance.LowStockShare, Stock / Def.StockCapacity);
+        }
         /// <summary>Derived, for the inspector and the levy: the business's day as worked out at the last daily run (Formulas.md 29).</summary>
         [NonSerialized] public BusinessDay Business;
         /// <summary>Days toward the next tier up (positive) or down (negative). The tier changes at the dwell.</summary>
@@ -377,6 +388,8 @@ namespace Game.Simulation.Core
     {
         /// <summary>The cohort id of a batch or visit made by outside visitors.</summary>
         public const int OutsideCohort = 0;
+        /// <summary>The cohort id of a batch of porters carrying goods (Formulas.md 34). They belong to no room either.</summary>
+        public const int FreightCohort = -1;
 
         /// <summary>Fraction of a visitor carried over between ticks.</summary>
         public float Accumulator;

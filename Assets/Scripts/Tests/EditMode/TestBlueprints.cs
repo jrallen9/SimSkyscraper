@@ -27,6 +27,7 @@ namespace Game.Tests
         public const string Clinic = "room.clinic";
         public const string MaintenanceBay = "room.maintenance_bay";
         public const string Garden = "room.garden";
+        public const string LoadingDock = "room.loading_dock";
         public const string Provisions = "room.shop_provisions";
         public const string Lounge = "room.lounge";
         public const string SkyLobby = "room.sky_lobby";
@@ -107,7 +108,7 @@ namespace Game.Tests
                     Id = Lobby, DisplayNameKey = "room.lobby.name", Category = RoomCategory.Entrance,
                     Width = 8, Depth = 1, MinWidth = 2, MaxWidth = 96, PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 500000, BaseUpkeep = 5000, UpkeepIsFixed = true,
-                    ThroughputPerTick = 20, OutsideWorkerPool = 1500, OutsideJobPool = 600,
+                    ThroughputPerTick = 20, OutsideWorkerPool = 1500, OutsideJobPool = 600, FreightPerHour = 2,
                 },
                 new RoomDef
                 {
@@ -124,6 +125,14 @@ namespace Game.Tests
                     BuildCost = 2000000, BaseUpkeep = 12000, UpkeepIsFixed = true,
                     VisitorCapacity = 20, VisitPurpose = TripPurpose.ToLeisure,
                     AmenityValue = 0.6f, AmenityRadius = 60f,
+                },
+                new RoomDef
+                {
+                    // Where goods come in. No tenant, no rent, upkeep whether used or not; sends many more carts an hour than a lobby can.
+                    Id = LoadingDock, DisplayNameKey = "room.loading_dock.name", Category = RoomCategory.Structure,
+                    Width = 5, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.GroundOnly,
+                    BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true, FreightPerHour = 30,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 8f } },
                 },
                 // Service facilities: no tenant, no rent, upkeep whether used or not (Formulas.md 6 and 21).
                 new RoomDef
@@ -164,6 +173,7 @@ namespace Game.Tests
                     BuildCost = 550000, BaseUpkeep = 12000, BaseRent = 40000,
                     JobSlots = 3, VisitorCapacity = 10, SpendPerVisit = 900, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Provisions, InteriorStyles = 4, OpenHour = 7, CloseHour = 23,
+                    GoodsPerVisit = 2f, StockCapacity = 240f,
                     ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.5f,
                 },
@@ -174,6 +184,7 @@ namespace Game.Tests
                     BuildCost = 900000, BaseUpkeep = 18000, BaseRent = 50000,
                     JobSlots = 4, VisitorCapacity = 16, SpendPerVisit = 1500, ExpectedVisitsPerDay = 30,
                     VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, InteriorStyles = 4, OpenHour = 12, CloseHour = 24,
+                    GoodsPerVisit = 0.5f, StockCapacity = 60f,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.9f, Radius = 8f } },
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.3f,
@@ -201,6 +212,7 @@ namespace Game.Tests
                     BuildCost = 600000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToFood, ShopKind = ShopKind.Meals, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
+                    GoodsPerVisit = 1f, StockCapacity = 120f,
                     Emitters = new List<EmitterDef>
                     {
                         new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.8f, Radius = 8f },
@@ -338,7 +350,7 @@ namespace Game.Tests
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, CommutePeakHours = 3f, UnemployedSpendShare = 0.4f,
                 MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
-                SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f,
+                SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,
