@@ -1073,3 +1073,31 @@ A kind with no shop has `Balance_k = 1` and all its spending leaks, so a missing
 All untuned. **Measured on the sample towers** (which have food counters only): commercial demand at day 5 rose from 0.40 to 0.69 on the small tower and from 0.66 to 0.76 on the large one, because half of everyday spending now has no shop; workplace demand on the large tower fell slightly (0.39 to 0.37) from the variety factor.
 
 **Not built in this step.** More sectors (marketing, laboratory, medical devices, automotive) and the goods and subscriptions levy sliders, which are the other half of S3-05. Variety by each room's own reach. Office workers do not shop for everyday goods yet. Outside visitors do not go to the lounge.
+
+## 34. Goods and freight as built (milestone 3 step S3-06, first part; 24 December 2026)
+
+Save format 14 adds `RoomState.Stock` and `RoomState.OnOrder` (units of goods). A shop in an older save starts with full shelves. Run hourly by `FreightSystem`; selling happens when a visit starts.
+
+**Stock.** A shop with `GoodsPerVisit > 0` holds up to `StockCapacity` units. A new tenant arrives with full shelves. Each customer's visit uses `GoodsPerVisit` units, and a shop serves only as many arriving customers as it has goods for (the rest are turned away as from a closed shop). How well stocked it looks scales how many people choose it (the `free` factor of the visit choice, section 3):
+
+```
+StockFactor = 0                                              when Stock < GoodsPerVisit
+            = Smoothstep(0, LowStockShare, Stock / StockCapacity)   otherwise
+```
+
+So thin shelves draw fewer customers and empty ones nobody; the tenant then loses customers and, by the customer score and grievance of section 7, moves out only after the usual grace period. Nothing new punishes it at once.
+
+**Ordering and freight.** Once an hour a shop with `Stock + OnOrder < ReorderShare * StockCapacity` orders `floor((StockCapacity - Stock - OnOrder) / CartLoad)` carts. They leave from the dock nearest by route cost that still has carts this hour (`FreightPerHour`: the loading dock sends 30, a lobby 2, so a lobby is a poor dock). Each cart is a porter: a trip batch (`TripPurpose.ToDeliver`, cohort `VisitorState.FreightCohort`) that walks and rides exactly like people, takes a place in elevators and queues, and so is delayed by crowding and adds to it. On arrival `Stock += carts * CartLoad` (capped) and `OnOrder` falls by the same; the porters walk back to the dock and leave. Porters who wait past the visitor patience turn back with the goods (`OnOrder` is released, and the shop orders again next hour). A shop no dock can reach gets nothing, runs down as it sells, and refills within hours once a route exists.
+
+| Constant | Start |
+|---|---|
+| `CartLoad` | 20 units |
+| `ReorderShare`, `LowStockShare` | 0.5, 0.25 |
+| Food counter: `GoodsPerVisit`, `StockCapacity` | 1, 120 |
+| Provisions shop | 2, 240 |
+| Lounge | 0.5, 60 |
+| `FreightPerHour`: lobby, loading dock | 2, 30 |
+
+All untuned. **Measured on the sample towers over 30 days (lobby only, no dock):** every shop stayed stocked (mean 0.56 to 0.67 of capacity, none below the low-stock line); the large tower's 12 shops took 500 to 670 visits a day against the lobby's 960 units a day, so one lobby copes up to roughly 18 busy food counters.
+
+**Not built in this part.** The service elevator and freight elevators: porters use the same stairs and elevators as people, and keeping people off a service elevator needs a second routing class, which is the next step. Storage rooms. Goods cost the tenant nothing and are not conserved against a supplier (the conservation invariant comes with production, S3-07). Sector businesses (medical devices, vehicles) do not hold stock yet. Porters are drawn like other people.

@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 13;
+        public const int CurrentFormatVersion = 14;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -98,6 +98,12 @@ namespace Game.Simulation.Save
                 SaveFile file = SaveJson.Bind<SaveFile>(root);
                 header = file.Header;
                 TowerState state = file.State;
+                if (state != null && state.Rooms != null && version < 14)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        RoomDef def;
+                        if (room != null && blueprints.TryGetRoom(room.BlueprintId, out def)) room.Stock = def.StockCapacity;
+                    }
                 if (state != null && state.Economy != null)
                 {
                     if (state.Economy.RentSliders.Length != 4 || state.Economy.LevyRates.Length != 4) { error = "The save has a damaged economy section."; return false; }
@@ -183,6 +189,8 @@ namespace Game.Simulation.Save
                     case 11: break;
                     // 12 to 13: the outside cycle's two starting phases (Formulas.md 31). An older save reads 0 for both.
                     case 12: break;
+                    // 13 to 14: shop stock and goods on order (Formulas.md 34). A shop from an older save starts with full shelves, set after binding.
+                    case 13: break;
                     default: return false;
                 }
             }

@@ -48,6 +48,8 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `SupplyPerStaff` | buyer jobs | How many buyer jobs one staffed job here can supply (Formulas 30) |
 | `CycleSensitivity` | share | How far a business's revenue follows the outside cycle (Formulas 31) |
 | `ShopKind` | enum `ShopKind` | What a shop sells: meals, everyday goods or leisure (Formulas 32) |
+| `GoodsPerVisit`, `StockCapacity` | units | Goods one customer uses and the most a shop holds (Formulas 34) |
+| `FreightPerHour` | carts | Carts a dock, or a lobby, sends out in an hour (Formulas 34) |
 | `LevyKind` | enum | `Sales`, `Goods`, `Services`, `Subscriptions`: which levy rate applies to the room's revenue (Formulas 29) |
 | `GoodsDemand` | list of `{GoodId, PerDay}` | Milestone 3 (OD-09) |
 | `RecipeId` | string | Production rooms only |

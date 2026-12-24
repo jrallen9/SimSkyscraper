@@ -92,6 +92,8 @@ namespace Game.Simulation.Blueprints
         ToLeisure = 5,
         /// <summary>Going to a shop for everyday goods.</summary>
         ToShop = 6,
+        /// <summary>Porters taking goods from a dock to a shop, and coming back (Formulas.md 34).</summary>
+        ToDeliver = 7,
     }
 
     /// <summary>
@@ -241,6 +243,11 @@ namespace Game.Simulation.Blueprints
         public float CycleSensitivity;
         /// <summary>What this shop sells (Formulas.md 32); None for rooms that are not shops.</summary>
         public ShopKind ShopKind;
+        /// <summary>Goods (Formulas.md 34): units of stock one customer's visit uses up, and the most the shop can hold. Zero for rooms that sell no goods.</summary>
+        public float GoodsPerVisit;
+        public float StockCapacity;
+        /// <summary>Carts of goods this room can send out in an hour: a loading dock, or the lobby as a poor one. Zero for other rooms.</summary>
+        public int FreightPerHour;
     }
 
     [Serializable]
@@ -526,6 +533,13 @@ namespace Game.Simulation.Blueprints
         public float SatWeightVariety;
         /// <summary>Spending per visit and outside visitors gain this share at the top of a boom and lose it in a slump.</summary>
         public float SpendCycleGain;
+        // 34. Goods and freight (Formulas.md 34)
+        /// <summary>Units of stock one cart carries.</summary>
+        public float CartLoad;
+        /// <summary>A shop orders when what it holds and has on the way falls below this share of its capacity.</summary>
+        public float ReorderShare;
+        /// <summary>Below this share of its capacity a shop's thin shelves start to put customers off; at nothing it draws nobody.</summary>
+        public float LowStockShare;
 
         public float SpendShare(ShopKind kind)
         {

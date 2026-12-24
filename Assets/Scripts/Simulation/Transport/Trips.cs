@@ -273,6 +273,14 @@ namespace Game.Simulation.Transport
         /// <summary>The trip is abandoned: it is counted and reported as failed, and the people walk back to where they started.</summary>
         public static void GiveUp(TowerSim sim, BatchState b, TripFailReason reason)
         {
+            if (b.CohortRoomId == VisitorState.FreightCohort)
+            {
+                Game.Simulation.Economy.FreightSystem.TurnBack(sim, b);
+                RemoveFromQueue(sim, b);
+                b.Returning = true;
+                Replan(sim, b);
+                return;
+            }
             RoomState cohort = sim.CohortRoom(b.CohortRoomId);
             // Outside visitors who turn back are counted on the visitor tally, not as a tenant's failed trip.
             if (cohort == null) sim.State.Visitors.TurnedBackToday += b.Count;
@@ -291,6 +299,7 @@ namespace Game.Simulation.Transport
             RoomState cohort = sim.CohortRoom(b.CohortRoomId);
             RoomState place = sim.FindRoom(b.Returning ? b.OriginRoomId : b.DestinationRoomId);
             if (place == null) { Replan(sim, b); return; }
+            if (b.CohortRoomId == VisitorState.FreightCohort) { Game.Simulation.Economy.FreightSystem.Arrive(sim, b, place); return; }
             long tick = sim.State.Clock.Tick;
             int n = b.Count;
             if (cohort != null && place.Id == cohort.Id)
@@ -311,6 +320,8 @@ namespace Game.Simulation.Transport
                 {
                     bool open = place.TakesVisitors;
                     accepted = open ? Math.Max(0, Math.Min(n, place.Def.VisitorCapacity - place.Visitors)) : 0;
+                    // A shop can serve only as many as it has goods for (Formulas.md 34).
+                    if (place.Def.GoodsPerVisit > 0f) accepted = Math.Min(accepted, (int)(place.Stock / place.Def.GoodsPerVisit));
                     if (accepted < n)
                     {
                         if (accepted > 0)
@@ -343,6 +354,7 @@ namespace Game.Simulation.Transport
             sim.State.Visits.Add(new VisitState { RoomId = place.Id, CohortRoomId = cohortId, Count = n, LeaveTick = sim.State.Clock.Tick + sim.Balance.VisitTicks });
             place.Visitors += n;
             place.VisitsToday += n;
+            if (place.Def.GoodsPerVisit > 0f) place.Stock = Math.Max(0f, place.Stock - n * place.Def.GoodsPerVisit);
             if (cohort != null) cohort.AtVisit += n;
         }
 
