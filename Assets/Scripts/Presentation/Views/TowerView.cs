@@ -54,6 +54,8 @@ namespace Game.Presentation.Views
         private static readonly Color32 PersonColour = new Color32(30, 30, 30, 255);
         /// <summary>People from outside, in to eat or shop: a warm colour against the tenants' dark one, and a little shorter, so a lobby full of visitors reads differently from a rush of tenants.</summary>
         private static readonly Color32 VisitorColour = new Color32(232, 150, 60, 255);
+        /// <summary>Porters carrying goods (Formulas.md 34): a work-overall blue, so freight can be told from people and visitors.</summary>
+        private static readonly Color32 PorterColour = new Color32(60, 120, 190, 255);
         private const float VisitorHeightShare = 0.86f;
         private static readonly Color32 DoorColour = new Color32(176, 136, 92, 255);
         private static readonly Color32 SlabColour = new Color32(96, 108, 124, 255);
@@ -802,7 +804,8 @@ namespace Game.Presentation.Views
                 int figures = Mathf.Min(Mathf.Min(batch.Count, MaxFiguresPerGroup), MaxPedestrians - used);
                 // A visitor keeps its own colour while walking; once waiting, everyone shows how long they have waited.
                 bool visitor = batch.CohortRoomId == VisitorState.OutsideCohort;
-                Color32 colour = batch.Phase == BatchPhase.Walking ? (visitor ? VisitorColour : PersonColour) : WaitColour(_sim.WaitedShare(batch));
+                bool porter = batch.CohortRoomId == VisitorState.FreightCohort;
+                Color32 colour = porter ? PorterColour : batch.Phase == BatchPhase.Walking ? (visitor ? VisitorColour : PersonColour) : WaitColour(_sim.WaitedShare(batch));
                 float tall = visitor ? PersonHeight * VisitorHeightShare : PersonHeight;
                 var drop = new Vector3(0f, (tall - PersonHeight) * 0.5f, 0f);
                 for (int k = 0; k < figures; k++)

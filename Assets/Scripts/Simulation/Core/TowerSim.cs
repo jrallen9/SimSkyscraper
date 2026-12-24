@@ -39,6 +39,9 @@ namespace Game.Simulation.Core
         public readonly SystemScheduler Scheduler = new SystemScheduler();
 
         internal readonly TransportGraph Graph;
+        /// <summary>The graph and routes porters use: everything people can use, and service elevators too (Formulas.md 35).</summary>
+        internal readonly TransportGraph FreightGraph;
+        internal readonly RouteCache FreightRoutes;
         internal readonly RouteCache Routes;
         /// <summary>Routes priced without queue waits: how far apart two rooms are. Used by the access score.</summary>
         internal readonly RouteCache FreeFlowRoutes;
@@ -82,8 +85,10 @@ namespace Game.Simulation.Core
             FloorDirty = new bool[Grid.FloorCount];
             FloorTransportDirty = new bool[Grid.FloorCount];
             Graph = new TransportGraph(this);
-            Routes = new RouteCache(this);
-            FreeFlowRoutes = new RouteCache(this, true);
+            FreightGraph = new TransportGraph(this, true);
+            Routes = new RouteCache(this, Graph);
+            FreeFlowRoutes = new RouteCache(this, Graph, true);
+            FreightRoutes = new RouteCache(this, FreightGraph);
             Fields = new Game.Simulation.Fields.FieldSet(this);
 
             int daily = GameClock.TicksPerDay - Balance.DailyTickOfDay;

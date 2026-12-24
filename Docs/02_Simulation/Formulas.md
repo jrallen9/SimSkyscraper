@@ -1101,3 +1101,20 @@ So thin shelves draw fewer customers and empty ones nobody; the tenant then lose
 All untuned. **Measured on the sample towers over 30 days (lobby only, no dock):** every shop stayed stocked (mean 0.56 to 0.67 of capacity, none below the low-stock line); the large tower's 12 shops took 500 to 670 visits a day against the lobby's 960 units a day, so one lobby copes up to roughly 18 busy food counters.
 
 **Not built in this part.** The service elevator and freight elevators: porters use the same stairs and elevators as people, and keeping people off a service elevator needs a second routing class, which is the next step. Storage rooms. Goods cost the tenant nothing and are not conserved against a supplier (the conservation invariant comes with production, S3-07). Sector businesses (medical devices, vehicles) do not hold stock yet. Porters are drawn like other people.
+
+## 35. The service elevator as built (milestone 3 step S3-06, second part; 24 December 2026)
+
+Nothing new is saved. A transport with `ServiceOnly` (the service elevator) is ridden only by porters (section 34).
+
+**Two graphs.** `TowerSim.Graph` and the route caches people use leave service elevators out, so no person's route can include one, and a floor joined to an entrance only by a service elevator is not reachable for tenants. `TowerSim.FreightGraph` and `FreightRoutes` hold every transport; porters are planned, replanned and rerouted on it. A service elevator opens on every floor it serves, the ground floor included (a passenger elevator opens at ground only inside a lobby).
+
+**Preference.** On the freight graph a ride on a passenger elevator costs `FreightPassengerCarPenaltyTicks` more (routing cost only; the ride takes no longer). So porters take a service elevator where one reaches, and share the passenger cars where none does or where the service route is worse by more than the penalty. Stairs are priced for porters as for people.
+
+| Constant | Start |
+|---|---|
+| `FreightPassengerCarPenaltyTicks` | 40 |
+| Service elevator: floors, cars, car capacity, floors per tick, stop ticks | 30, 2, 12, 1.5, 0.75 |
+| Build cost: base + per floor + per car | 1,200,000 + 200,000 + 600,000 |
+| Upkeep: base + per floor + per car | 12,000 + 1,500 + 6,000 |
+
+All untuned. **Not built.** A freight elevator that takes bigger loads than a porter's cart, and storage rooms. Staff do not use the service elevator. A cart takes one place in a car, the same as a person.

@@ -35,4 +35,5 @@ MonoBehaviour:
     StopEvery: 30
     ExtraStops:
     - 100
+    ServiceOnly: 0
     UnlockId: unlock.express_elevator

@@ -46,7 +46,7 @@ namespace Game.Simulation.Economy
                 for (int d = 0; d < _docks.Count; d++)
                 {
                     if (_left[d] <= 0) continue;
-                    RouteEntry route = sim.Routes.Get(_docks[d], shop);
+                    RouteEntry route = sim.FreightRoutes.Get(_docks[d], shop);
                     if (!route.Found) continue;
                     if (bestRoute == null || route.Cost < bestRoute.Cost) { best = d; bestRoute = route; }
                 }

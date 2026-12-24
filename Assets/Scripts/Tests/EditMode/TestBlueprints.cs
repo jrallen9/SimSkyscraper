@@ -35,6 +35,7 @@ namespace Game.Tests
         public const string Escalator = "transport.escalator";
         public const string Elevator = "transport.elevator_standard";
         public const string ExpressElevator = "transport.elevator_express";
+        public const string ServiceElevator = "transport.elevator_service";
         public const string Resident = "cohort.resident";
         public const string OfficeWorker = "cohort.office_worker";
 
@@ -251,6 +252,14 @@ namespace Game.Tests
                 },
                 new TransportDef
                 {
+                    // Goods only: porters ride it and people cannot. Smaller, slower and cheaper than a passenger shaft.
+                    Id = ServiceElevator, DisplayNameKey = "transport.elevator_service.name", Kind = TransportKind.Elevator, ServiceOnly = true,
+                    Width = 1, MaxFloorsSpanned = 30, MaxCars = 2, CarCapacity = 12, FloorsPerTick = 1.5f, StopTicks = 0.75f,
+                    BuildCostBase = 1200000, BuildCostPerFloor = 200000, BuildCostPerCar = 600000,
+                    UpkeepBase = 12000, UpkeepPerFloor = 1500, UpkeepPerCar = 6000,
+                },
+                new TransportDef
+                {
                     // The trunk of a tall tower: stops at the ground, every 30th floor and floor 100. Held for research (M4);
                     // about three times the price of a standard shaft, a maintenance debt trap if built early.
                     Id = ExpressElevator, DisplayNameKey = "transport.elevator_express.name", Kind = TransportKind.Elevator,
@@ -350,7 +359,7 @@ namespace Game.Tests
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, CommutePeakHours = 3f, UnemployedSpendShare = 0.4f,
                 MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
-                SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f,
+                SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,
