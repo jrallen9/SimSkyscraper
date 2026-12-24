@@ -52,7 +52,7 @@ namespace Game.Tests
         {
             RoomState home;
             TowerSim sim = Stage(out home);
-            home.Desirability = sim.Balance.TierUp_1 - 0.1f;
+            home.Desirability = (sim.Balance.TierUp_1 + sim.Balance.TierDown_2) * 0.5f;
             Assert.Greater(home.Desirability, sim.Balance.TierDown_2);
             Days(sim, 30);
             Assert.AreEqual(1, home.Tier, "Under the climb threshold.");

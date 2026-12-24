@@ -315,7 +315,7 @@ tier -= 1 when TierProgressDays <= -TierDwellDays     (then reset)
 | `RelistDays` | 5 | days |
 | `RelistRateFactor` | 0.3 | |
 | `TierUp[1..]` | 0.7, 0.85 | |
-| `TierDown[2..]` | 0.55, 0.7 | |
+| `TierDown[2..]` | 0.62, 0.78 | |
 | `TierDwellDays` | 10 | days |
 | `TierRentMult[1..3]` | 1.0, 1.4, 2.0 | |
 | `TierSpendMult[1..3]` | 1.0, 1.4, 2.0 | |
@@ -749,6 +749,8 @@ Section 7.5 as written, with the shipped starting numbers. `RoomDef.MaxTenantTie
 **First measurement (untuned).** After 30 days from the sample towers' fresh lets: small tower, 0 / 28 / 15 rooms at tier 1 / 2 / 3, mean desirability 0.75; large tower 297 / 54 / 5, mean 0.55. The small tower is close to the lobby and quiet, so almost everything climbs and its rent roughly doubles within a month. That is probably too fast; dwell, the climb thresholds or the rent multipliers need tuning with the owner's playtest, along with the height and access weights.
 
 **First tuning pass (22 December 2026).** Climb thresholds 0.6 / 0.8 became 0.7 / 0.85, fall thresholds 0.45 / 0.65 became 0.55 / 0.7, the dwell went from 7 to 10 days and the rent multipliers from 1.6 / 2.4 to 1.4 / 2.0. Measured after 30 days with no services or amenities built, and with access as distance (section 19): small tower 15 / 25 / 6 rooms at tier 1 / 2 / 3 (before the pass: 3 / 28 / 15), large tower 289 / 67 / 6 (before: 300 / 57 / 5; the large tower's upper floors gained from the access change what the higher thresholds took away). The intent is that a bare tower sits mostly at tier 1 and 2, and tier 3 needs gardens and services; that second half has not been measured yet.
+
+**Second tuning pass (24 December 2026).** A measured run showed layout did not cost anything: a home at tier 2 with a food counter built on each side fell from desirability 0.75 to 0.60 and stayed at tier 2 for good, because the fall threshold was 0.55. The fall thresholds became 0.62 (from tier 2) and 0.78 (from tier 3). That home now loses its tier 15 days after the counters arrive and regains it once they go (`InvariantTests.ABadNeighbourCostsDesirabilityThenATierAndTheFixBringsBothBack`); one counter on one side (0.66) still costs nothing. The sample towers are unchanged to the room: small 15 / 25 / 6 and large 288 / 67 / 7 at day 60. Noise alone cannot empty a room: quiet is 3 of 8 weight in a home's satisfaction, so the worst case is 0.625, above the move-out line of 0.45. Whether it should is the owner's call.
 
 **Turnover by tier (owner's ruling, 22 December 2026).** "Dissatisfaction would allow a higher tier tenant to leave and abandon their room. This would require the player to remediate satisfaction issues to allow a new tenant to move in and occupy an old space. It will be possible for higher tier rooms to be moved into."
 
