@@ -19,7 +19,7 @@ Pillar 1 (vertical transport is the game): every new flow is a commute or a deli
 
 These are findings from reading `DemandSystem` (`EconomySystems.cs`), Formulas section 8 and 22, and `Rooms.csv`. They are arithmetic on the shipped numbers, not a playtest measurement; step 0 below measures them.
 
-1. **Office demand is capped by a fixed amount of labour.** Workplace demand is `-1.2 * jobBalance + ...`, where `jobBalance = (Jobs - Labour) / (Jobs + Labour)` and `Labour = homes' workers + 0.6 * min(catchment, throughput)`. A lobby's catchment is 60, so outside labour is a fixed 36 people. Each apartment adds 1.8 workers, each office needs 12. With one lobby and 10 apartments, labour is 54; workplace demand reaches zero at about 79 jobs, which is **under 7 offices**. Past that, an office the player builds stays vacant and pays no rent. To carry 20 offices the tower needs about 70 apartments. That is the "stuck" feeling.
+1. **Office demand is capped by a fixed amount of labour.** Workplace demand is `-1.2 * jobBalance + ...`, where `jobBalance = (Jobs - Labour) / (Jobs + Labour)` and `Labour = homes' workers + 0.6 * min(catchment, throughput)`. A lobby's catchment is 60, so outside labour is a fixed 36 people, and each apartment adds only 1.8 workers while each office needs 12. **Measured in step 0 (section 10a):** with one lobby, an elevator and every room let, workplace demand reaches zero at 10 offices with no homes, 12 with 5 apartments, 16 with 10 and 20 with 20. Past that, an office the player builds stays vacant and pays no rent. (My first hand calculation said under 7 offices for 10 apartments; it left out the satisfaction and outside-pull terms, which are worth about +0.3 early on. The measurement is the number to use.)
 2. **Homes and offices are tied to each other, not to the outside.** Residential demand uses the same `jobBalance` with the opposite sign, so when offices stall, homes are what the formula asks for. Nothing makes the outside world a real source of workers or jobs, and residents cannot work outside at all.
 3. **Nothing from shops reaches office demand.** Commercial demand responds to spending against shop capacity; workplace demand has no commercial term. More shop variety cannot raise office demand today, whatever it does for shops. There is also only one shop (food counter), and one counter's capacity (48,000 a day) is met by about 100 people's spending, so commercial demand saturates at once.
 4. **Shops and offices earn the tower nothing beyond rent.** The ledger has Rent, Upkeep, Transport, Structural, Charter, Interest and Construction. A sale produces no income because the commerce levy is not built (Formulas 9, Roadmap M4). So spending is a number that moves demand but not cash, which contributes to point 1 of the play notes (little to build income with). **This needs the levy; step 2 includes it.**
@@ -284,7 +284,7 @@ Each step is one pull request and ends with something the owner can play and rea
 
 | Step | What the owner sees | Why this order |
 |---|---|---|
-| **0. Measure** | A headless run on the sample towers writing the demand terms by day, and the arithmetic of section 3 confirmed or corrected | Cheap; the fix should be sized on numbers, not on my reading |
+| **0. Measure** (done, section 10a) | A headless run writing the demand terms for towers with 0 to 20 apartments and 1 to 24 offices, and by day on the two sample towers | Cheap; the fix should be sized on numbers, not on my reading |
 | **1. Labour market** | The Jobs and workers panel. Offices keep getting tenants until the lobby (not a constant) is the limit. Residents can work outside. | **Best fix for office demand sticking**, and unlocks office-dominant and residential towers (play notes 3 and 4) with no new rooms |
 | **2. Offices as businesses, and the commerce levy** | Office inspector shows revenue, wages, rent, profit. Offices hire up and down. Shops and offices pay a levy into the ledger. | Gives hiring a cause and gives spending a cash value (finding 4) |
 | **3. First linked sectors** | Three sectors that buy from each other (construction, civil engineering, software and systems) with their rooms, plus the common kitchen, each business showing which inputs it buys inside or outside and the cluster bonus | Proves the cross-sector loop and the inside-or-outside choice (notes 5 and 6) on the smallest set |
@@ -294,9 +294,36 @@ Each step is one pull request and ends with something the owner can play and rea
 
 Step 1 changes `Labour`, the two balance terms and the entrance data; it touches no room art and needs no goods. Sectors do not change it: step 1 is the labour market of one undifferentiated worker, and worker types arrive with step 3. The only thing steps 1 and 2 must do for sectors is to keep jobs, revenue and inputs as **per-room data** and not constants, so a sector row can drive them later.
 
+### 10a. Step 0 results (24 December 2026, current main after PR 51)
+
+Measured with `DemandMeasurement.MeasureWorkplaceDemandAgainstOfficesAndHomes` (`Assets/Scripts/Tests/EditMode/DemandMeasurement.cs`, an Explicit test: `dotnet test Tools/Headless/Game.Tests -c Release --filter MeasureWorkplaceDemand`). Each case is a ground lobby, an elevator, apartments and offices all let, run for 10 days. Defaults, no rent change, no shops. Workplace raw term, the sum fed to demand:
+
+| Offices | 0 apartments | 5 | 10 | 20 |
+|---|---|---|---|---|
+| 1 | 1.28 | 1.37 | 1.44 | 1.54 |
+| 4 | 0.48 | 0.61 | 0.72 | 0.89 |
+| 8 | 0.08 | 0.19 | 0.29 | 0.45 |
+| 12 | -0.12 | -0.03 | 0.06 | 0.20 |
+| 16 | -0.24 | -0.16 | -0.09 | 0.04 |
+| 20 | -0.32 | -0.25 | -0.19 | -0.08 |
+| 24 | -0.38 | -0.32 | -0.27 | -0.17 |
+
+Each extra apartment buys roughly a third to a half of an office before the zero point (10 offices with none, 12 with 5, 16 with 10, 20 with 20). Each added office pulls the term down by about 0.1 early and 0.02 late, so the squeeze is gradual and not a cliff, but it ends at zero.
+
+On the two sample towers (all let at the start), workplace demand is already low on day 1 and falls below zero by day 3 to 5, which matches the milestone 2 thread's runs:
+
+| Tower | Day 1 | Day 3 | Day 5 | Day 10 | Day 60 |
+|---|---|---|---|---|---|
+| Small, workplace demand | 0.47 | 0.01 | -0.12 | -0.15 | -0.14 |
+| Large, workplace demand | 0.40 | -0.15 | -0.35 | -0.44 | -0.47 |
+
+Their residential demand stays at 0.81 to 0.91 throughout, because the same unfilled-jobs term pulls homes. Commercial demand sits at 0.36 to 0.73: shops are never short of demand, which fits finding 3 (one kind of shop, spending never limits it, and nothing feeds back into offices).
+
+What this changes in the spec: finding 1's cap is real and arrives early on the sample towers, so step 1 stays first. The numbers of section 4.1 (`OutsideWorkerPool` 400 against 36 today) are untouched by this and still untuned.
+
 ## 11. Tests
 
-- [ ] Step 1: with 10 apartments and a lobby, workplace demand stays above zero until jobs exceed the inbound capacity, and the number of offices let at the cap is far above 7.
+- [ ] Step 1: with 10 apartments and a lobby, workplace demand stays above zero until jobs exceed the inbound capacity, and the number of offices let at the cap is well above the 16 measured today for 10 apartments.
 - [ ] Fill order: residents fill before outside; vacant, unemployed and spare sum to the same totals; nobody counted twice.
 - [ ] Capacity: halving `ThroughputPerTick` lowers `FilledByOutside` in proportion, and demand follows smoothly (no step).
 - [ ] Residential tower: homes, shops and outside jobs only; the tower is solvent, and demand for homes does not go below zero while open outside jobs exist.
