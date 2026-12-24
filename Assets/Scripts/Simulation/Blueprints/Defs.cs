@@ -40,6 +40,10 @@ namespace Game.Simulation.Blueprints
         Construction = 1,
         CivilEngineering = 2,
         Software = 3,
+        Marketing = 4,
+        Laboratory = 5,
+        MedicalDevices = 6,
+        Automotive = 7,
     }
 
     [Flags]
