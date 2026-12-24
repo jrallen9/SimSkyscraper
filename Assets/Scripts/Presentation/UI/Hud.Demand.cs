@@ -15,8 +15,8 @@ namespace Game.Presentation.UI
     public sealed partial class Hud
     {
         private VisualElement _demandPanel;
-        private readonly Label[] _demandText = new Label[3];
-        private Label _labourText;
+        private readonly StatGrid[] _demandGrid = new StatGrid[3];
+        private StatGrid _outsideGrid, _labourGrid;
         private static readonly string[] DemandCategoryNames = { "Homes", "Shops", "Offices" };
         // What a positive and a negative balance term means, by category: homes, shops, offices.
         private static readonly string[] BalanceName = { "Open jobs against jobless residents", "Spending against shop space", "Workers available against vacant jobs" };
@@ -59,17 +59,14 @@ namespace Game.Presentation.UI
             Label intro = Text(_demandPanel, "Above zero, vacant rooms of that kind find tenants; below zero, none do. Demand drifts toward the total over about two days, and the terms are worked out once a day.");
             intro.style.fontSize = 11;
             intro.style.whiteSpace = WhiteSpace.Normal;
-            _labourText = Text(_demandPanel, "");
-            _labourText.style.whiteSpace = WhiteSpace.Normal;
-            _labourText.style.fontSize = 12;
-            _labourText.style.marginTop = 8;
-            for (int c = 0; c < 3; c++)
-            {
-                _demandText[c] = Text(_demandPanel, "");
-                _demandText[c].style.whiteSpace = WhiteSpace.Normal;
-                _demandText[c].style.fontSize = 12;
-                _demandText[c].style.marginTop = 10;
-            }
+            // One grid per block: the outside economy, jobs and workers, then homes, shops and offices.
+            var scroll = new ScrollView();
+            scroll.style.maxHeight = 640;
+            scroll.style.marginTop = 4;
+            _demandPanel.Add(scroll);
+            _outsideGrid = new StatGrid(scroll, 4);
+            _labourGrid = new StatGrid(scroll, 4);
+            for (int c = 0; c < 3; c++) _demandGrid[c] = new StatGrid(scroll, 4);
         }
 
         private void ToggleDemand()
@@ -85,92 +82,101 @@ namespace Game.Presentation.UI
         {
             DemandState demand = sim.State.Demand;
             float[] now = { demand.Residential, demand.Commercial, demand.Workplace };
-            RefreshLabour(demand.Labour, sim.State.Economy.Outside);
+            RefreshOutside(sim.State.Economy.Outside);
+            RefreshLabour(demand.Labour);
             for (int c = 0; c < 3; c++)
             {
                 DemandTerms t = demand.Terms[c];
-                _text.Length = 0;
-                _text.Append(DemandCategoryNames[c]).Append(":  demand ").Append(Signed(now[c])).Append('\n');
+                StatGrid g = _demandGrid[c];
+                g.Begin();
+                g.Heading(Signed(now[c]), now[c], DemandCategoryNames[c] + ": demand");
                 // Terms are all zero until a day has ended (or after a load); a worked-out set always has a small outside pull.
                 if (t.OutsidePull == 0f && t.Raw == 0f && t.Balance == 0f && t.Satisfaction == 0f && t.RentPressure == 0f)
                 {
-                    _text.Append("  available after the next day ends");
-                    _demandText[c].text = KeepIndent(_text.ToString());
+                    g.Note("Available after the next day ends.");
+                    g.End();
                     continue;
                 }
-                TermLine(BalanceName[c], t.Balance, BalanceUp[c], BalanceDown[c], "no pull either way");
-                if (c == 1) AppendShopKinds(demand.Shops);
-                TermLine(SatisfactionName[c], t.Satisfaction, "tenants here are more content than average, which attracts more",
-                         "tenants here are unhappy, which puts newcomers off", "no rooms of this kind yet, or tenants are neither content nor unhappy");
-                TermLine("Rent", t.RentPressure, "", "rent is set above what tenants will accept (the rent slider)", "rent is within what tenants accept");
-                if (c == 2) TermLine("Office profit", t.Profit, "offices here keep a healthy margin, which draws more offices", "offices here keep too little after rent, wages, supplies and the levy, so another office would struggle", "offices are at the neutral margin, or there are none yet");
-                if (c == 1) TermLine("Levy on sales", t.Levy, "", "the levy on sales is high enough to put shops off", "the levy on sales is low enough not to matter");
-                TermLine("Pull from outside", t.OutsidePull, "a small steady draw from outside, which fades as the tower grows", "", "none");
-                _text.Append("  Total ").Append(Signed(t.Raw)).Append(", so demand heads toward ").Append(Signed((float)Math.Tanh(t.Raw)));
-                AppendTierRows(sim, c);
-                _demandText[c].text = KeepIndent(_text.ToString());
+                TermRow(g, BalanceName[c], t.Balance, BalanceUp[c], BalanceDown[c], "no pull either way");
+                if (c == 1) AddShopKindRows(g, demand.Shops);
+                TermRow(g, SatisfactionName[c], t.Satisfaction, "tenants here are more content than average, which attracts more",
+                        "tenants here are unhappy, which puts newcomers off", "no rooms of this kind yet, or tenants are neither content nor unhappy");
+                TermRow(g, "Rent", t.RentPressure, "", "rent is set above what tenants will accept (the rent slider)", "rent is within what tenants accept");
+                if (c == 2) TermRow(g, "Office profit", t.Profit, "offices here keep a healthy margin, which draws more offices", "offices here keep too little after rent, wages, supplies and the levy, so another office would struggle", "offices are at the neutral margin, or there are none yet");
+                if (c == 1) TermRow(g, "Levy on sales", t.Levy, "", "the levy on sales is high enough to put shops off", "the levy on sales is low enough not to matter");
+                TermRow(g, "Pull from outside", t.OutsidePull, "a small steady draw from outside, which fades as the tower grows", "", "none");
+                g.Stat(Signed(t.Raw), t.Raw, "Total", "demand heads toward " + Signed((float)Math.Tanh(t.Raw)));
+                AppendTierRows(g, sim, c);
+                g.End();
             }
         }
 
-        /// <summary>Jobs and workers (Formulas.md 28): who fills the tower's jobs, who works outside, and what limits each flow.</summary>
-        private void RefreshLabour(LabourMarket m, OutsideEconomy outside)
+        private static readonly string[] ShopKindName = { "", "Meals", "Everyday goods", "Leisure" };
+
+        /// <summary>Shop kinds (Formulas.md 32): what people want to spend on each, what the shops can take, and what leaves the tower. Red where money leaves.</summary>
+        private static void AddShopKindRows(StatGrid g, ShopKindDay[] kinds)
         {
-            _text.Length = 0;
-            AppendOutside(outside);
-            _text.Append("Jobs and workers\n");
+            for (int k = 1; k < kinds.Length && k < ShopKindName.Length; k++)
+            {
+                ShopKindDay d = kinds[k];
+                string wanted = "people want to spend " + d.Wanted.ToString("N0") + " a day on this, ";
+                if (d.Shops == 0) g.Stat(d.Wanted.ToString("N0"), -1f, ShopKindName[k], wanted + "and the tower has no such shop, so all of it is spent outside. A reason to build one.");
+                else if (d.Leakage > 0f) g.Stat(d.Wanted.ToString("N0"), -1f, ShopKindName[k], wanted + d.Shops + (d.Shops == 1 ? " shop takes " : " shops take ") + d.Capacity.ToString("N0") + ", and " + d.Leakage.ToString("N0") + " is spent outside.");
+                else g.Fact(d.Wanted.ToString("N0"), ShopKindName[k], wanted + d.Shops + (d.Shops == 1 ? " shop can take " : " shops can take ") + d.Capacity.ToString("N0") + ", so there are more shops than custom.");
+            }
+        }
+
+        private static void TermRow(StatGrid g, string name, float value, string up, string down, string zero)
+        {
+            g.Stat(Signed(value), value, name, value > GridEpsilon ? up : value < -GridEpsilon ? down : zero);
+        }
+
+        /// <summary>Jobs and workers (Formulas.md 28): who fills the tower's jobs, who works outside, and what limits each flow.</summary>
+        private void RefreshLabour(LabourMarket m)
+        {
+            StatGrid g = _labourGrid;
+            g.Begin();
+            g.Heading("", 0f, "Jobs and workers");
             if (m.Jobs == 0f && m.ResidentWorkers == 0f && m.OutsideSupply == 0f)
             {
-                _text.Append("  available after the next day ends");
-                _labourText.text = KeepIndent(_text.ToString());
+                g.Note("Available after the next day ends.");
+                g.End();
                 return;
             }
-            _text.Append("  Jobs in the tower: ").Append(Whole(m.Jobs)).Append(". Residents fill ").Append(Whole(m.FilledByResidents))
-                 .Append(", workers from outside fill ").Append(Whole(m.FilledByOutside)).Append(", ").Append(Whole(m.Vacant)).Append(" are vacant.\n");
-            _text.Append("  Residents who work: ").Append(Whole(m.ResidentWorkers)).Append(". ").Append(Whole(m.FilledByResidents)).Append(" in the tower, ")
-                 .Append(Whole(m.WorkOutside)).Append(" outside, ").Append(Whole(m.Unemployed)).Append(" without a job.\n");
+            g.Fact(Whole(m.Jobs), "Jobs in the tower", "residents fill " + Whole(m.FilledByResidents) + ", workers from outside fill " + Whole(m.FilledByOutside));
+            g.Stat(Whole(m.Vacant), -m.Vacant, "Vacant jobs", "nobody is working them yet");
+            g.Fact(Whole(m.ResidentWorkers), "Residents who work", Whole(m.FilledByResidents) + " in the tower, " + Whole(m.WorkOutside) + " outside, " + Whole(m.Unemployed) + " without a job");
             bool doorLimits = m.CommuteCapacity < m.OutsideSupply;
-            _text.Append("  Outside workers who could still come: ").Append(Whole(m.SpareInbound)).Append(". Limit: ")
-                 .Append(doorLimits ? "what the entrances can carry in at the rush (" + Whole(m.CommuteCapacity) + " a day)" : "the people available outside (" + Whole(m.OutsideSupply) + ")").Append(".\n");
-            _text.Append("  Outside jobs open to residents: ").Append(Whole(m.OutsideJobs)).Append(" (the entrances carry ").Append(Whole(m.CommuteCapacity)).Append(" a day out).");
-            _labourText.text = KeepIndent(_text.ToString());
+            g.Fact(Whole(m.SpareInbound), "Outside workers who could still come",
+                   "limit: " + (doorLimits ? "what the entrances can carry in at the rush (" + Whole(m.CommuteCapacity) + " a day)" : "the people available outside (" + Whole(m.OutsideSupply) + ")"));
+            g.Fact(Whole(m.OutsideJobs), "Outside jobs open to residents", "the entrances carry " + Whole(m.CommuteCapacity) + " a day out");
+            g.End();
         }
 
         private static readonly string[] PhaseName = { "growing", "boom, starting to cool", "slump, still deepening", "slump, starting to ease" };
 
         /// <summary>The outside economy (Formulas.md 31): where the cycle is, the week's forecast, and how much the tower leans on the outside.</summary>
-        private void AppendOutside(OutsideEconomy o)
+        private void RefreshOutside(OutsideEconomy o)
         {
-            _text.Append("Outside economy\n");
-            if (o == null || !o.Valid) { _text.Append("  available after the next day ends\n"); return; }
-            _text.Append("  Now ").Append(Signed(o.Cycle)).Append(" (").Append(Math.Abs(o.Cycle) < 0.05f ? "steady" : PhaseName[(int)o.Phase])
-                 .Append("). -1 is a deep slump, +1 a high boom.\n");
+            StatGrid g = _outsideGrid;
+            g.Begin();
+            g.Heading(o != null && o.Valid ? Signed(o.Cycle) : "", o != null && o.Valid ? o.Cycle : 0f, "Outside economy");
+            if (o == null || !o.Valid) { g.Note("Available after the next day ends."); g.End(); return; }
+            g.Stat(Signed(o.Cycle), o.Cycle, "Cycle now", (Math.Abs(o.Cycle) < 0.05f ? "steady" : PhaseName[(int)o.Phase]) + ". -1 is a deep slump, +1 a high boom.");
             if (o.Forecast.Length > 0)
             {
-                _text.Append("  Forecast, days ahead:");
-                for (int k = 0; k < o.Forecast.Length; k++)
-                    _text.Append(k == 0 ? " " : ", ").Append(Signed(o.Forecast[k]));
+                _text.Length = 0;
+                for (int k = 0; k < o.Forecast.Length; k++) _text.Append(k == 0 ? "" : ", ").Append(Signed(o.Forecast[k]));
                 _text.Append(". It may be off by ").Append(o.ForecastBand[0].ToString("0.00")).Append(" tomorrow and ")
-                     .Append(o.ForecastBand[o.Forecast.Length - 1].ToString("0.00")).Append(" on the last day.\n");
+                     .Append(o.ForecastBand[o.Forecast.Length - 1].ToString("0.00")).Append(" on the last day.");
+                g.Stat(Signed(o.Forecast[o.Forecast.Length - 1]), o.Forecast[o.Forecast.Length - 1], "Forecast, days ahead", _text.ToString());
             }
-            _text.Append("  In a boom offices earn more, residents find more jobs outside, outside workers are harder to get and outside supplies cost more. A slump is the reverse.\n");
-            _text.Append("  How much the tower leans on the outside: ").Append(Percent(o.JobsFilledFromOutside)).Append(" of its jobs are done by outside workers, ")
-                 .Append(Percent(o.ResidentsWorkingOutside)).Append(" of working residents are employed outside, ").Append(Percent(o.InputsBoughtOutside))
-                 .Append(" of business inputs are bought outside, and revenue moves ").Append(Percent(o.RevenueSensitivity)).Append(" as far as the cycle does.\n");
-        }
-
-        private static readonly string[] ShopKindName = { "", "Meals", "Everyday goods", "Leisure" };
-
-        /// <summary>Shop kinds (Formulas.md 32): what people want to spend on each, what the shops can take, and what leaves the tower.</summary>
-        private void AppendShopKinds(ShopKindDay[] kinds)
-        {
-            for (int k = 1; k < kinds.Length && k < ShopKindName.Length; k++)
-            {
-                ShopKindDay d = kinds[k];
-                _text.Append("    ").Append(ShopKindName[k]).Append(": people want to spend ").Append(d.Wanted.ToString("N0")).Append(" a day, ");
-                if (d.Shops == 0) _text.Append("and the tower has no such shop, so all of it is spent outside. A reason to build one.\n");
-                else if (d.Leakage > 0f) _text.Append(d.Shops).Append(d.Shops == 1 ? " shop takes " : " shops take ").Append(d.Capacity.ToString("N0")).Append(", and ").Append(d.Leakage.ToString("N0")).Append(" is spent outside.\n");
-                else _text.Append(d.Shops).Append(d.Shops == 1 ? " shop can take " : " shops can take ").Append(d.Capacity.ToString("N0")).Append(", so there are more shops than custom.\n");
-            }
+            g.Note("In a boom offices earn more, residents find more jobs outside, outside workers are harder to get and outside supplies cost more. A slump is the reverse.");
+            g.Fact(Percent(o.JobsFilledFromOutside), "Jobs done by outside workers", "how much the tower leans on outside labour");
+            g.Fact(Percent(o.ResidentsWorkingOutside), "Working residents employed outside", "their pay follows the cycle, not the tower");
+            g.Fact(Percent(o.InputsBoughtOutside), "Business inputs bought outside", "their price follows the cycle");
+            g.Fact(Percent(o.RevenueSensitivity), "Revenue sensitivity", "revenue moves this far as the cycle does");
+            g.End();
         }
 
         private static string Whole(float value) { return ((int)Math.Round(value)).ToString(); }
@@ -182,24 +188,16 @@ namespace Game.Presentation.UI
         /// the market is of that tier or better, what share the tower holds, whether that leaves demand unmet,
         /// and so what share of prospects for a good room are of that tier today.
         /// </summary>
-        private void AppendTierRows(TowerSim sim, int category)
+        private void AppendTierRows(StatGrid g, TowerSim sim, int category)
         {
             for (int tier = 2; tier <= 3; tier++)
             {
                 TierDemand d = TierDemand.For(sim, DemandCategories[category], tier);
-                _text.Append("\n  Tier ").Append(tier).Append(" or better: the market is ").Append(Percent(d.MarketShare)).Append(", you hold ")
-                     .Append(Percent(d.HeldShare)).Append(". ")
-                     .Append(d.Unmet > 0.05f ? "Unmet, so more prospects are this tier"
-                           : d.Unmet < -0.05f ? "Over-supplied, so fewer prospects are this tier"
-                           : "Matches the market")
-                     .Append(" (").Append(Signed(d.Unmet)).Append("); ").Append(Percent(d.EntryShare)).Append(" of prospects for a good room are tier ").Append(tier).Append('.');
+                g.Stat(Signed(d.Unmet), d.Unmet, "Tier " + tier + " or better",
+                       "the market is " + Percent(d.MarketShare) + ", you hold " + Percent(d.HeldShare) + ". "
+                       + (d.Unmet > 0.05f ? "Unmet, so more prospects are this tier" : d.Unmet < -0.05f ? "Over-supplied, so fewer prospects are this tier" : "Matches the market")
+                       + "; " + Percent(d.EntryShare) + " of prospects for a good room are tier " + tier + ".");
             }
-        }
-
-        private void TermLine(string name, float value, string up, string down, string zero)
-        {
-            _text.Append("  ").Append(name).Append(": ").Append(Signed(value)).Append(", ")
-                 .Append(value > 0.005f ? up : value < -0.005f ? down : zero).Append('\n');
         }
 
         private static string Signed(float value) { return value.ToString("+0.00;-0.00;0.00"); }

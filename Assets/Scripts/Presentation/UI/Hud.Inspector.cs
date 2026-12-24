@@ -68,35 +68,16 @@ namespace Game.Presentation.UI
             // Tenant business (Formulas.md 29): yesterday's books, and why it is hiring or letting staff go.
             if (room.Business.Valid && def.RevenuePerStaff > 0)
             {
-                BusinessDay biz = room.Business;
-                BalanceDef bb = sim.Balance;
-                _text.Append("Business, yesterday: ").Append(biz.Staffed.ToString("0.#")).Append(" of ").Append(def.JobSlots).Append(" jobs worked, ")
-                     .Append(room.Headcount.ToString("0.#")).Append(" hired\n");
-                _text.Append("  Earned ").Append(biz.Revenue.ToString("N0")).Append(", paid wages ").Append(biz.Wages.ToString("N0")).Append(", supplies ").Append(biz.Supplies.ToString("N0"))
-                     .Append(", rent ").Append(biz.Rent.ToString("N0")).Append(" and levy ").Append(biz.Levy.ToString("N0")).Append(". Kept ").Append(biz.Profit.ToString("N0"))
-                     .Append(" (").Append(Percent(biz.Margin)).Append(")\n");
-                if (def.Sector != SectorKind.None)
-                {
-                    _text.Append("  Sector: ").Append(SectorName(def.Sector));
-                    if (def.InputSector != SectorKind.None)
-                    {
-                        RoomState supplier = biz.Supplier >= 0 ? sim.State.Rooms.Find(candidate => candidate.Id == biz.Supplier) : null;
-                        _text.Append(". Buys ").Append(SectorName(def.InputSector)).Append(": ").Append(Percent(biz.InsideShare)).Append(" inside the tower")
-                             .Append(supplier != null ? " from room " + supplier.Id : "").Append(", the rest outside at ").Append(def.InputOutsidePerStaff.ToString("N0"))
-                             .Append(" a job (inside ").Append(def.InputInsidePerStaff.ToString("N0")).Append("). Input cost ").Append(biz.InputCost.ToString("N0"));
-                    }
-                    _text.Append(". Cluster +").Append(Percent(biz.Cluster)).Append(" revenue from ").Append(biz.LinkedStaff.ToString("0.#")).Append(" linked staff nearby (best at ")
-                         .Append(bb.ClusterFullStaff.ToString("0")).Append(").\n");
-                }
-                if (def.CycleSensitivity > 0f && sim.State.Economy.Outside.Valid)
-                    _text.Append("  Outside economy: its revenue moves ").Append(Percent(def.CycleSensitivity)).Append(" as far as the cycle, which is at ")
-                         .Append(sim.State.Economy.Outside.Cycle.ToString("+0.00;-0.00;0.00")).Append(" now.\n");
-                _text.Append("  Fully hired it would keep ").Append(Percent(biz.FullMargin)).Append(". It hires above ").Append(Percent(bb.MarginHireLow)).Append(" and lets staff go below ")
-                     .Append(Percent(bb.MarginFireHigh)).Append(".\n");
+                _bizSplit = _text.Length;
+                FillBusinessGrid(sim, room);
             }
             else if (room.Business.Valid && room.Business.Revenue > 0)
             {
-                _text.Append("Sales yesterday ").Append(room.Business.Revenue.ToString("N0")).Append(", levy ").Append(room.Business.Levy.ToString("N0")).Append('\n');
+                _bizSplit = _text.Length;
+                _bizGrid.Begin();
+                _bizGrid.Stat(SignedMoney(room.Business.Revenue), 1f, "Sales yesterday", "what the shop took");
+                _bizGrid.Stat(SignedMoney(-room.Business.Levy), -room.Business.Levy, "Levy", "the tower's cut of the sales");
+                _bizGrid.End();
             }
 
             // Nuisance: how much of each kind reaches the room, and the load that bothers this tenant.
@@ -137,6 +118,58 @@ namespace Game.Presentation.UI
                 if (tier > 1)
                     _text.Append("  Down to tier ").Append(tier - 1).Append(": desirability below ").Append(Percent(balance.TierDown(tier))).Append(" for ").Append(balance.TierDwellDays).Append(" days\n");
             }
+        }
+
+        /// <summary>
+        /// A tenant business as a grid (Formulas.md 29 to 31): its own books and sector links, then how the outside
+        /// economy reaches it. Same numbers as ever; each is a figure (red when it costs, green when it earns) and a reason.
+        /// </summary>
+        private void FillBusinessGrid(TowerSim sim, RoomState room)
+        {
+            RoomDef def = room.Def;
+            BusinessDay biz = room.Business;
+            BalanceDef bb = sim.Balance;
+            StatGrid g = _bizGrid;
+            g.Begin();
+            g.Heading("", 0f, "Business, yesterday");
+            g.Fact(biz.Staffed.ToString("0.#") + " / " + def.JobSlots, "Jobs worked", room.Headcount.ToString("0.#") + " hired");
+
+            g.Heading("", 0f, "Inside the tower");
+            g.Stat(SignedMoney(biz.Revenue), biz.Revenue, "Earned", "what the business took in");
+            g.Stat(SignedMoney(-biz.Wages), -biz.Wages, "Wages", "paid to staff");
+            g.Stat(SignedMoney(-biz.Supplies), -biz.Supplies, "Supplies", "bought to keep working");
+            g.Stat(SignedMoney(-biz.Rent), -biz.Rent, "Rent", "paid to the tower");
+            g.Stat(SignedMoney(-biz.Levy), -biz.Levy, "Levy", "the tower's cut of the revenue");
+            g.Stat(SignedMoney(biz.Profit), biz.Profit, "Kept", Percent(biz.Margin) + " of what it earned");
+            if (def.Sector != SectorKind.None)
+            {
+                g.Fact("", "Sector: " + SectorName(def.Sector), null);
+                if (def.InputSector != SectorKind.None)
+                {
+                    RoomState supplier = biz.Supplier >= 0 ? sim.State.Rooms.Find(candidate => candidate.Id == biz.Supplier) : null;
+                    g.Stat(SignedMoney(-biz.InputCost), -biz.InputCost, "Input cost: " + SectorName(def.InputSector),
+                           Percent(biz.InsideShare) + " bought inside the tower" + (supplier != null ? " from room " + supplier.Id : "")
+                           + " at " + def.InputInsidePerStaff.ToString("N0") + " a job");
+                }
+                g.Stat(SignedPercent(biz.Cluster), biz.Cluster, "Cluster", "extra revenue from " + biz.LinkedStaff.ToString("0.#") + " linked staff nearby (best at " + bb.ClusterFullStaff.ToString("0") + ")");
+            }
+            g.Fact(Percent(biz.FullMargin), "Margin if fully hired", "it hires above " + Percent(bb.MarginHireLow) + " and lets staff go below " + Percent(bb.MarginFireHigh));
+
+            bool outsideInputs = def.Sector != SectorKind.None && def.InputSector != SectorKind.None;
+            bool cycle = def.CycleSensitivity > 0f && sim.State.Economy.Outside.Valid;
+            if (outsideInputs || cycle)
+            {
+                g.Heading("", 0f, "From the outside economy");
+                if (outsideInputs)
+                    g.Fact(Percent(1f - biz.InsideShare), "Input bought outside", "at " + def.InputOutsidePerStaff.ToString("N0") + " a job, and the price follows the cycle");
+                if (cycle)
+                {
+                    float now = sim.State.Economy.Outside.Cycle;
+                    g.Stat(SignedPercent(def.CycleSensitivity * now), now, "Revenue from the cycle",
+                           "revenue moves " + Percent(def.CycleSensitivity) + " as far as the cycle, which is at " + now.ToString("+0.00;-0.00;0.00") + " now");
+                }
+            }
+            g.End();
         }
 
         /// <summary>UI Toolkit drops spaces at the start of a line, so sub-lines lose their indent. Non-breaking spaces keep it.</summary>
