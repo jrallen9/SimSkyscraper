@@ -42,9 +42,9 @@ namespace Game.Presentation.UI
         private static readonly string[] LevyHints =
         {
             "A share of what shops take. High rates put shops off.",
-            "A share of goods sold. No business sells goods yet.",
-            "A share of what offices earn. High rates cut the profit offices keep, so they hire less and fewer new offices come.",
-            "A share of subscriptions. No business sells them yet.",
+            "A share of what makers of goods earn (medical devices, vehicles). High rates cut the profit they keep, so they hire less.",
+            "A share of what offices that sell services earn. High rates cut the profit offices keep, so they hire less and fewer new offices come.",
+            "A share of what subscription businesses earn (software and systems). High rates cut the profit they keep, so they hire less.",
         };
 
         private VisualElement _budget, _levyWindow;

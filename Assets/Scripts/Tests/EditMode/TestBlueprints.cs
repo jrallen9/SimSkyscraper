@@ -17,6 +17,10 @@ namespace Game.Tests
         public const string Construction = "room.office_construction";
         public const string CivilEngineering = "room.office_civil_engineering";
         public const string SoftwareSystems = "room.office_software";
+        public const string Marketing = "room.office_marketing";
+        public const string Laboratory = "room.lab";
+        public const string MedicalDevices = "room.office_medical_devices";
+        public const string Automotive = "room.office_automotive";
         public const string Apartment = "room.apartment_small";
         public const string FoodCounter = "room.food_counter";
         public const string SecurityPost = "room.security_post";
@@ -73,7 +77,7 @@ namespace Game.Tests
         }
 
         /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
-        private static RoomDef SectorOffice(string id, string key, SectorKind sector, SectorKind input, long revenue, long wage, long supplies, long inside, long outside, float supplyPerStaff, float cycle)
+        private static RoomDef SectorOffice(string id, string key, SectorKind sector, SectorKind input, long revenue, long wage, long supplies, long inside, long outside, float supplyPerStaff, float cycle, LevyKind levy = LevyKind.Services)
         {
             return new RoomDef
             {
@@ -81,7 +85,7 @@ namespace Game.Tests
                 Width = 4, Depth = 1, Doors = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } },
                 BuildCost = 900000, BaseUpkeep = 20000, BaseRent = 60000,
                 CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
-                RevenuePerStaff = revenue, WagePerStaff = wage, SuppliesPerStaff = supplies, LevyKind = LevyKind.Services,
+                RevenuePerStaff = revenue, WagePerStaff = wage, SuppliesPerStaff = supplies, LevyKind = levy,
                 Sector = sector, InputSector = input, InputInsidePerStaff = inside, InputOutsidePerStaff = outside, SupplyPerStaff = supplyPerStaff, CycleSensitivity = cycle,
                 Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
                 ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
@@ -176,7 +180,11 @@ namespace Game.Tests
                 },
                 SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f, 0.25f),
                 SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f, 0.15f),
-                SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f),
+                SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
+                SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.3f),
+                SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f),
+                SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods),
+                SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.3f, LevyKind.Goods),
                 new RoomDef
                 {
                     Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,

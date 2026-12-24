@@ -198,6 +198,10 @@ namespace Game.Presentation.UI
                 case SectorKind.Construction: return "construction";
                 case SectorKind.CivilEngineering: return "civil engineering";
                 case SectorKind.Software: return "software and systems";
+                case SectorKind.Marketing: return "marketing";
+                case SectorKind.Laboratory: return "laboratory work";
+                case SectorKind.MedicalDevices: return "medical devices";
+                case SectorKind.Automotive: return "vehicles";
                 default: return "none";
             }
         }
