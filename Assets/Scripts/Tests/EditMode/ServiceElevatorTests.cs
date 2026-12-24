@@ -69,7 +69,7 @@ namespace Game.Tests
         public void PortersTakeTheServiceElevatorAndPeopleNeverDo()
         {
             Stage s = Build(true, true);
-            s.Shop.Stock = 10f;
+            TestTower.SetStock(s.Sim, s.Shop, 10f);
             int ps, hs, pp, hp;
             Watch(s, 2 * GameClock.TicksPerDay, out ps, out hs, out pp, out hp);
             Assert.Greater(ps, 0, "Porters rode the service elevator.");
@@ -84,7 +84,7 @@ namespace Game.Tests
         public void WithNoServiceElevatorPortersShareThePassengerCar()
         {
             Stage s = Build(true, false);
-            s.Shop.Stock = 10f;
+            TestTower.SetStock(s.Sim, s.Shop, 10f);
             int ps, hs, pp, hp;
             Watch(s, GameClock.TicksPerDay, out ps, out hs, out pp, out hp);
             Assert.Greater(pp, 0);
@@ -95,7 +95,7 @@ namespace Game.Tests
         public void AServiceElevatorAloneBringsGoodsButDoesNotMakeAFloorReachableForPeople()
         {
             Stage s = Build(false, true);
-            s.Shop.Stock = 10f;
+            TestTower.SetStock(s.Sim, s.Shop, 10f);
             Assert.IsFalse(s.Shop.Reachable, "People cannot get to the fifth floor.");
             TestTower.Run(s.Sim, 6 * GameClock.TicksPerHour);
             Assert.Greater(s.Shop.Stock, 10f, "Porters can.");
@@ -107,7 +107,7 @@ namespace Game.Tests
         public void ADeliveryInTheServiceElevatorSurvivesASaveAndContinuesExactly()
         {
             Stage a = Build(true, true), b = Build(true, true);
-            a.Shop.Stock = 10f; b.Shop.Stock = 10f;
+            TestTower.SetStock(a.Sim, a.Shop, 10f); TestTower.SetStock(b.Sim, b.Shop, 10f);
             TestTower.Run(a.Sim, GameClock.TicksPerHour + 8);
             TestTower.Run(b.Sim, GameClock.TicksPerHour + 8);
             TowerSim loaded; SaveHeader header; string error;

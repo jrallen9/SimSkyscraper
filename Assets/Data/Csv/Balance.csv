@@ -160,6 +160,12 @@ CartLoad,20
 ReorderShare,0.5
 LowStockShare,0.25
 FreightPassengerCarPenaltyTicks,40
+GoodsOutsidePrice,250
+GoodsInsidePrice,200
+WastePerUnit,0.5
+DirtyStartShare,0.5
+DirtyFullShare,1.5
+DirtyMaxPenalty,0.6
 OutsidePullBase_R,0.3
 OutsidePullBase_W,0.3
 OutsidePullBase_C,0.1

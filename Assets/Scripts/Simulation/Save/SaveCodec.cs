@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 14;
+        public const int CurrentFormatVersion = 15;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -104,6 +104,15 @@ namespace Game.Simulation.Save
                         RoomDef def;
                         if (room != null && blueprints.TryGetRoom(room.BlueprintId, out def)) room.Stock = def.StockCapacity;
                     }
+                if (state != null && state.Economy != null && version < 15)
+                {
+                    double held = 0.0;
+                    if (state.Rooms != null) foreach (RoomState room in state.Rooms) if (room != null) held += room.Stock;
+                    if (state.Batches != null)
+                        foreach (BatchState b in state.Batches)
+                            if (b != null && b.CohortRoomId == VisitorState.FreightCohort && !b.Returning) held += b.Count * (double)blueprints.Balance.CartLoad;
+                    state.Economy.Goods = new GoodsLedger { Bought = held };
+                }
                 if (state != null && state.Economy != null)
                 {
                     if (state.Economy.RentSliders.Length != 4 || state.Economy.LevyRates.Length != 4) { error = "The save has a damaged economy section."; return false; }
@@ -191,6 +200,9 @@ namespace Game.Simulation.Save
                     case 12: break;
                     // 13 to 14: shop stock and goods on order (Formulas.md 34). A shop from an older save starts with full shelves, set after binding.
                     case 13: break;
+                    // 14 to 15: goods made in the tower, waste, what shops pay for goods, and the goods ledger (Formulas.md 37).
+                    // An older save has no waste; its goods ledger starts from what is on the shelves and with porters, set after binding.
+                    case 14: break;
                     default: return false;
                 }
             }

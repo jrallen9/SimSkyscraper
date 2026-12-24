@@ -56,6 +56,7 @@ namespace Game.Tests
         {
             string problem;
             Assert.IsTrue(sim.CheckPeopleConservation(out problem), problem);
+            Assert.IsTrue(sim.CheckGoodsConservation(out problem), problem);
             foreach (RoomState r in sim.State.Rooms)
             {
                 Assert.IsTrue(r.OccupantCount >= 0 && r.OccupantCount <= Math.Max(r.Def.OccupantCapacity, 0), "Occupants of room " + r.Id);

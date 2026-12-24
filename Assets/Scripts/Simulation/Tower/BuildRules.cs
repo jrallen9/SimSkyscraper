@@ -196,6 +196,7 @@ namespace Game.Simulation.Tower
             for (int r = 0; r < room.Depth; r++)
                 for (int col = 0; col < room.Width; col++)
                     sim.Grid.Set(sim.Grid.Index(room.Column + col, room.Row + r, room.Floor), CellKind.Empty, 0);
+            Game.Simulation.Economy.FreightSystem.RoomRemoved(sim, room);
             sim.State.Rooms.Remove(room);
             sim.RoomSetVersion++;
             sim.RoomsById.Remove(room.Id);

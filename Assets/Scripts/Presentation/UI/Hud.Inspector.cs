@@ -88,19 +88,36 @@ namespace Game.Presentation.UI
                     _bizGrid.Stat(Percent(share), share < low ? -1f : 1f, "Stock", room.Stock.ToString("0") + " of " + def.StockCapacity.ToString("0") + " units; " + state);
                     _bizGrid.Fact(room.OnOrder.ToString("0"), "On its way", room.OnOrder > 0f ? "units with porters coming from a dock, a storage room or the lobby"
                                   : share < sim.Balance.ReorderShare ? "nothing coming: no dock or lobby has carts to spare, or none can reach this shop" : "it orders again below " + Percent(sim.Balance.ReorderShare));
+                    // Formulas.md 37: what the goods cost, how much of the shelf was made in the tower, what spoils, and the waste waiting.
+                    _bizGrid.Stat(SignedMoney(-room.Business.Supplies), -room.Business.Supplies, "Goods bought", "paid for yesterday's deliveries; goods made in the tower are paid to the tower, the rest outside at the outside price");
+                    if (room.Stock > 0f && room.StockInside > 0f) _bizGrid.Fact(Percent(room.StockInside / room.Stock), "Made in the tower", "share of the shelf that came from a room in the tower");
+                    if (def.SpoilPerDay > 0f) _bizGrid.Fact(Percent(def.SpoilPerDay), "Spoils a day", "share of the shelf lost each day; it becomes waste");
+                    if (def.WasteCapacity > 0f)
+                    {
+                        float dirt = room.Waste / def.WasteCapacity;
+                        float clean = room.CleanFactor(sim.Balance);
+                        _bizGrid.Stat(room.Waste.ToString("0"), clean < 1f ? -1f : 1f, "Waste waiting", "of " + def.WasteCapacity.ToString("0") + " units it can hold tidily; "
+                            + (clean < 1f ? "the mess is putting off " + Percent(1f - clean) + " of customers until carts take it away" : dirt > 0f ? "carts that bring goods take it out" : "none"));
+                    }
+                    _bizGrid.Stat(SignedMoney(room.Business.Profit), room.Business.Profit, "Left for the tenant", "sales less goods, rent and levy");
                 }
                 _bizGrid.End();
             }
 
-            else if (def.IsStorage)
+            else if (def.IsStorage || def.IsProducer)
             {
                 // Storage (Formulas.md 36): what it holds and what is coming up from the docks.
                 _bizSplit = _text.Length;
                 _bizGrid.Begin();
                 float share = room.Stock / def.StockCapacity;
                 _bizGrid.Stat(Percent(share), share <= 0f ? -1f : 1f, "Goods held", room.Stock.ToString("0") + " of " + def.StockCapacity.ToString("0") + " units; shops nearer to this room than to a dock restock from here");
-                _bizGrid.Fact(room.OnOrder.ToString("0"), "On its way", room.OnOrder > 0f ? "units with porters coming up from a dock or the lobby"
-                              : share < sim.Balance.ReorderShare ? "nothing coming: the shops took every cart the docks had this hour, or no dock can reach this room" : "it orders again below " + Percent(sim.Balance.ReorderShare));
+                if (def.IsProducer)
+                    _bizGrid.Fact(def.ProducePerHour.ToString("0"), "Made an hour", room.Stock >= def.StockCapacity - 0.5f ? "units; it is full, so nothing more is made until shops take some" : "units, each sold to a shop for " + sim.Balance.GoodsInsidePrice.ToString("#,##0") + " paid to the tower");
+                else
+                    _bizGrid.Fact(room.OnOrder.ToString("0"), "On its way", room.OnOrder > 0f ? "units with porters coming up from a dock or the lobby"
+                                  : share < sim.Balance.ReorderShare ? "nothing coming: the shops took every cart the docks had this hour, or no dock can reach this room" : "it orders again below " + Percent(sim.Balance.ReorderShare));
+                if (def.SpoilPerDay > 0f) _bizGrid.Fact(Percent(def.SpoilPerDay), "Spoils a day", def.IsProducer ? "share of the goods held that is lost each day; the bay composts it itself" : "share of the goods held that is lost each day");
+                if (room.Waste >= 0.5f) _bizGrid.Fact(room.Waste.ToString("0"), "Waste waiting", "units, taken out by the next carts that come here");
                 _bizGrid.Fact(def.FreightPerHour.ToString(), "Carts an hour", "the most it can send out to shops, " + sim.Balance.CartLoad.ToString("0") + " units a cart");
                 _bizGrid.End();
             }

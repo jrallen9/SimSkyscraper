@@ -13,6 +13,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.storage | Structure | 4 | 900,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.hydroponics | Structure | 5 | 2,500,000 | 30,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -40,6 +41,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.storage | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.hydroponics | Odour 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.security_post | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.clinic | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -242,6 +244,12 @@ The formulas that use them are in `Formulas.md`.
 | ReorderShare | 0.5 |
 | LowStockShare | 0.25 |
 | FreightPassengerCarPenaltyTicks | 40 |
+| GoodsOutsidePrice | 250 |
+| GoodsInsidePrice | 200 |
+| WastePerUnit | 0.5 |
+| DirtyStartShare | 0.5 |
+| DirtyFullShare | 1.5 |
+| DirtyMaxPenalty | 0.6 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |
 | OutsidePullBase_C | 0.1 |

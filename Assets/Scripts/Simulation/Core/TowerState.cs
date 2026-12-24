@@ -116,6 +116,28 @@ namespace Game.Simulation.Core
             if (Stock < Def.GoodsPerVisit) return 0f;
             return SimMath.Smoothstep(0f, balance.LowStockShare, Stock / Def.StockCapacity);
         }
+        /// <summary>The part of Stock that was made in the tower (Formulas.md 37). It moves with the goods.</summary>
+        public float StockInside;
+        /// <summary>Waste waiting to be carted out, in units (Formulas.md 37).</summary>
+        public float Waste;
+        /// <summary>What the shop paid for goods delivered today and yesterday.</summary>
+        public long GoodsCostToday;
+        public long GoodsCostYesterday;
+        /// <summary>How clean the room looks to a customer: 1 until waste passes DirtyStartShare of its capacity, down to 1 less DirtyMaxPenalty.</summary>
+        public float CleanFactor(BalanceDef balance)
+        {
+            if (Def.WasteCapacity <= 0f || Def.GoodsPerVisit <= 0f) return 1f;
+            return 1f - balance.DirtyMaxPenalty * SimMath.Smoothstep(balance.DirtyStartShare, balance.DirtyFullShare, Waste / Def.WasteCapacity);
+        }
+        /// <summary>Takes goods off the shelves, the tower-made part in proportion.</summary>
+        public void TakeStock(float units)
+        {
+            if (units <= 0f || Stock <= 0f) return;
+            if (units > Stock) units = Stock;
+            StockInside = Math.Max(0f, StockInside - units * (StockInside / Stock));
+            Stock -= units;
+            if (StockInside > Stock) StockInside = Stock;
+        }
         /// <summary>Derived, for the inspector and the levy: the business's day as worked out at the last daily run (Formulas.md 29).</summary>
         [NonSerialized] public BusinessDay Business;
         /// <summary>Days toward the next tier up (positive) or down (negative). The tier changes at the dwell.</summary>
@@ -378,6 +400,9 @@ namespace Game.Simulation.Core
         public long QueueEnterTick;
         public bool TriedReroute;
         public bool NeedsReplan;
+        /// <summary>Porters only: waste they are carting out, in units, and the share of their load that was made in the tower (Formulas.md 37).</summary>
+        public float Waste;
+        public float InsideShare;
     }
 
     /// <summary>
@@ -433,7 +458,9 @@ namespace Game.Simulation.Core
         Debug = 8,
         /// <summary>The tower's share of tenant businesses' revenue and shops' sales (Formulas.md 29).</summary>
         BusinessLevy = 9,
-        Count = 10,
+        /// <summary>What shops pay the tower for goods made in the tower (Formulas.md 37).</summary>
+        GoodsSales = 10,
+        Count = 11,
     }
 
     public sealed class LedgerDay
@@ -454,8 +481,23 @@ namespace Game.Simulation.Core
         /// <summary>Where in its long and short wave the outside economy started, 0 to 1, fixed by the world seed (Formulas.md 31). An older save reads 0 for both.</summary>
         public float CyclePhaseLong;
         public float CyclePhaseShort;
+        /// <summary>Running totals of goods and waste, in units, since the tower began (Formulas.md 37). They let the books be checked: nothing appears or vanishes.</summary>
+        public GoodsLedger Goods = new GoodsLedger();
         /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
         [NonSerialized] public OutsideEconomy Outside = new OutsideEconomy();
+    }
+
+    /// <summary>Bought + Made = Used + Spoiled + on shelves + with porters. WasteMade = WasteHauled + waste in rooms + waste with porters.</summary>
+    public sealed class GoodsLedger
+    {
+        /// <summary>Brought in from outside: through docks and lobbies, and by tenants moving in with full shelves. Goods taken back out are subtracted.</summary>
+        public double Bought;
+        public double Made;
+        public double Used;
+        /// <summary>Spoiled, written off because they did not fit, or lost when a room was removed.</summary>
+        public double Spoiled;
+        public double WasteMade;
+        public double WasteHauled;
     }
 
     public enum CyclePhase
