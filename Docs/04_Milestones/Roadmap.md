@@ -92,6 +92,7 @@ Ordering principles:
 
 **Scope.**
 
+- The economy of businesses (owner's direction of 24 December 2026): the labour market, offices and shops as businesses with a levy the player sets, linked sectors, an outside economic cycle and shop variety, ahead of goods. Order and status in [Sprint3.md](Sprint3.md).
 - Goods categories, stock buffers, reorder, loading dock entrance, storage rooms, freight elevators, freight batches (OD-09, built as import-and-distribute first).
 - One-step production rooms and recipes. Spoilage. Waste and sanitation.
 - Utilities as capacity pools with plant rooms and floor bands (OD-15).

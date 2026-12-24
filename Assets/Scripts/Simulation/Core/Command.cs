@@ -19,6 +19,7 @@ namespace Game.Simulation.Core
         SetServedFloor = 12,
         Unlock = 13,
         DebugAddCash = 14,
+        SetLevyRate = 15,
     }
 
     /// <summary>
@@ -39,6 +40,8 @@ namespace Game.Simulation.Core
         public int TopFloor;
         public int Cars;
         public RoomCategory Category;
+        /// <summary>Which levy, for SetLevyRate.</summary>
+        public LevyKind Levy;
         public float Value;
         /// <summary>Money, for the debug cash command. Negative takes cash away.</summary>
         public long Amount;
@@ -153,6 +156,11 @@ namespace Game.Simulation.Core
         public static Command Demolish(int column, int row, int floor, int width = 1, int depth = 1)
         {
             return new Command { Kind = CommandKind.Demolish, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };
+        }
+
+        public static Command SetLevyRate(LevyKind kind, float rate)
+        {
+            return new Command { Kind = CommandKind.SetLevyRate, Levy = kind, Value = rate };
         }
 
         public static Command SetRentSlider(RoomCategory category, float value)

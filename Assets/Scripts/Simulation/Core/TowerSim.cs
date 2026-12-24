@@ -99,6 +99,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new SatisfactionSystem(), Balance.SatisfactionCadenceTicks);
             Scheduler.Add(new OccupancySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new MoveInSystem(), GameClock.TicksPerHour);
+            Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
         }
@@ -116,6 +117,7 @@ namespace Game.Simulation.Core
             state.Clock.Tick = (long)balance.StartHour * GameClock.TicksPerHour;
             state.Economy.Balance = balance.StartingBalance;
             for (int i = 0; i < state.Economy.RentSliders.Length; i++) state.Economy.RentSliders[i] = 1f;
+            for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = balance.LevyDefaultRate;
             state.Demand.Residential = balance.InitialDemand_R;
             state.Demand.Workplace = balance.InitialDemand_W;
             state.Demand.Commercial = balance.InitialDemand_C;

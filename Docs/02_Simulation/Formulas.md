@@ -913,3 +913,58 @@ Residents with no job anywhere spend `UnemployedSpendShare` of the usual: reside
 All four are untuned. What was done and not done: the people who come in to work in offices and the residents who go out to work already walked through the entrance before this change (office workers are a separate cohort that arrives from outside; residents leave in the morning), so trips are unchanged; the labour market decides demand and spending only. Residents walking to jobs inside the tower, and trips that follow `FilledByResidents`, `FilledByOutside` and `WorkOutside`, are not built.
 
 **Measured (the same cases as the step 0 table in the spec, section 10a).** One lobby, an elevator, all let, 10 days. Workplace demand's raw term is positive for every case up to 24 offices (it is 1.5 at 24 offices; it was at or below zero at 10 to 20 offices); it falls as jobs approach the pool. Residential demand's balance sits at its maximum (+1.2) in every case, because open outside jobs (600) outnumber the jobless until about 330 apartments. On the sample towers workplace demand at day 3, 5 and 10 is 0.91, 0.90 and 0.91 (small tower) and 0.43, 0.35 and 0.31 (large tower); before it was 0.01, -0.12 and -0.15, and -0.15, -0.35 and -0.44. The large tower sits close to the 1,500 limit (its balance is +0.04), so the next lobby's pool, not a constant, is what lets it grow.
+
+## 29. Tenant businesses and the levy as built (outside economy spec, step 2; 24 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md` section 4.2. The owner ruled on 24 December 2026 that tenants keep their profit and the tower earns rent plus a levy (OD-12 B). Run daily by `BusinessSystem`, after occupancy and before demand and the ledger. The results are derived (`RoomState.Business`); the one saved number is `RoomState.Unhired` (save format 12; an older save reads every business as fully hired and every levy at the default rate).
+
+**An office** (a room with `RevenuePerStaff` above zero), at tier `t` with `tierMult = TierRentMult[t]`:
+
+```
+fill       = (FilledByResidents + FilledByOutside) / Jobs            tower-wide, from section 28; Jobs counts hired jobs
+Headcount  = JobSlots * (1 - Unhired)
+Staffed    = Headcount * fill
+Revenue    = Staffed * RevenuePerStaff * tierMult
+Wages      = Staffed * WagePerStaff * tierMult
+Supplies   = Staffed * SuppliesPerStaff * tierMult
+Rent       = BaseRent * tierMult * RentSlider_workplace              what the tenant pays under section 9
+Levy       = Revenue * LevyRate[room.LevyKind]
+Profit     = Revenue - Wages - Supplies - Rent - Levy
+Margin     = Profit / Revenue                                         -1 when nothing was earned
+FullMargin = the same with Headcount = JobSlots and today's fill, that is
+             (JobSlots*fill*tierMult*(RevenuePerStaff*(1-LevyRate) - WagePerStaff - SuppliesPerStaff) - Rent) / (JobSlots*fill*tierMult*RevenuePerStaff)
+```
+
+Hiring reads `FullMargin`, not the margin it actually made, so a business that has shrunk is not trapped by a rent it can no longer carry (fixed rent over fewer staff would otherwise make every smaller size worse):
+
+```
+hire   = HireStepPerDay * Smoothstep(MarginHireLow, MarginHireHigh, FullMargin)
+fire   = FireStepPerDay * (1 - Smoothstep(MarginFireLow, MarginFireHigh, FullMargin))
+Unhired = Clamp(Unhired - hire + fire, 0, 1 - MinHeadcountShare)
+```
+
+Between `MarginFireHigh` (2 percent) and `MarginHireLow` (5 percent) nothing changes: the hysteresis band. Jobs in section 28 are the hired jobs, so hiring and letting go move labour demand and, through it, homes. Workplace demand gains `Profit = aW4 * (mean FullMargin of offices - MarginNeutral)` (`DemandTerms.Profit`). Headcount moves the jobs only: the people who walk to the office are still its `OccupantCapacity`.
+
+**A shop** (a commercial room with `SpendPerVisit` above zero): `Revenue` (its sales) = `VisitsYesterday * SpendPerVisit`, and `Levy = Revenue * LevyRate[room.LevyKind]`. A shop has no margin model yet.
+
+**The levy.** Four rates, one per `LevyKind`: sales (shops), goods, services (offices), subscriptions. The player sets each between 0 and `LevyRateMax` with the `SetLevyRate` command; a new tower starts every rate at `LevyDefaultRate`. The sum of every occupied room's `Levy` is posted daily as `LedgerCategory.BusinessLevy`. Goods and subscriptions have no earner yet; their sliders appear when a room uses them.
+
+What a high rate costs, so that it is a choice and not a free tap:
+
+- Services: the levy comes out of the office's profit, so `FullMargin` falls by the rate. At the shipped numbers an office has 14 percent, hires at full speed above 15 percent, stops at 5 percent and lets staff go below 2 percent, which is at about a 17 percent rate; and the mean margin lowers workplace demand through `Profit`.
+- Sales: commercial demand loses `aC4 * Smoothstep(LevyFree, LevyMax, SalesRate)` (the `LevyPressure` of section 8): nothing up to 5 percent, all of `aC4` at 25 percent.
+
+| Constant | Start |
+|---|---|
+| `RevenuePerStaff`, `WagePerStaff`, `SuppliesPerStaff` (office, per staffed job a day at tier 1) | 13,000, 4,000, 1,500 |
+| `MinHeadcountShare` | 0.5 |
+| `HireStepPerDay`, `FireStepPerDay` | 0.1, 0.05 of job slots |
+| `MarginHireLow`, `MarginHireHigh` | 0.05, 0.15 |
+| `MarginFireHigh`, `MarginFireLow` | 0.02, -0.10 |
+| `MarginNeutral`, `aW4` | 0.08, 0.8 |
+| `LevyDefaultRate`, `LevyRateMax` | 0.05, 0.30 |
+| `LevyFree`, `LevyMax`, `aC4` | 0.05, 0.25, 1.0 |
+
+All untuned. An office at full staff and fair rent earns 156,000, pays 48,000 wages, 18,000 supplies, 60,000 rent and 7,800 levy, and keeps 22,200 (14.2 percent). A rent slider at 1.6 (rent 96,000) gives a full-staff margin of about -9 percent and the office sheds 5 percent of its jobs a day down to half; at a fair rent again it rehires over about 5 days.
+
+**Measured on the sample towers (60 days).** Every office stays fully hired at the default rates; the mean margin is 14 percent. The levy brings 180,000 a day on the small tower (22 offices, rising to 277,000 once the shops fill) and 1.2 to 1.4 million on the large one, about 12 to 14 percent more daily income than before it. Workplace demand: small 0.95, 0.92, 0.91 at days 1, 3 and 5; large 0.71, 0.47, 0.39. Not built: services and supplies from other businesses (step 3), the cycle (step 4), a levy on goods or subscriptions, and eviction or move-out of a business for losses.

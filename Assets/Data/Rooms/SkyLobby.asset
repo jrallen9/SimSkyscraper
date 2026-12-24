@@ -65,3 +65,7 @@ MonoBehaviour:
     ThroughputPerTick: 0
     OutsideWorkerPool: 0
     OutsideJobPool: 0
+    RevenuePerStaff: 0
+    WagePerStaff: 0
+    SuppliesPerStaff: 0
+    LevyKind: 0

@@ -42,6 +42,8 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `JobSlots` | int | Jobs offered |
 | `VisitorCapacity` | int | Customers or users served at one time |
 | `SpendPerVisit` | money | Commercial rooms |
+| `RevenuePerStaff`, `WagePerStaff`, `SuppliesPerStaff` | money per day | A tenant business's day per staffed job at tier 1; zero for rooms that are not businesses (Formulas 29) |
+| `LevyKind` | enum | `Sales`, `Goods`, `Services`, `Subscriptions`: which levy rate applies to the room's revenue (Formulas 29) |
 | `GoodsDemand` | list of `{GoodId, PerDay}` | Milestone 3 (OD-09) |
 | `RecipeId` | string | Production rooms only |
 | `Service` | `ServiceSpec` or none | See 1.2 |

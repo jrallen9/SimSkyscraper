@@ -83,7 +83,8 @@ namespace Game.Simulation.Economy
         public void Run(TowerSim sim)
         {
             BalanceDef balance = sim.Balance;
-            float jobs = 0f, residentWorkers = 0f, residentSpending = 0f, otherSpending = 0f, shopCapacity = 0f;
+            float jobs = 0f, residentWorkers = 0f, residentSpending = 0f, otherSpending = 0f, shopCapacity = 0f, marginSum = 0f;
+            int businesses = 0;
             int[] rooms = _rooms; float[] satSum = _satSum; int[] satCount = _satCount;
             for (int c = 0; c < 3; c++) { rooms[c] = 0; satSum[c] = 0f; satCount[c] = 0; }
             List<RoomState> all = sim.State.Rooms;
@@ -95,7 +96,8 @@ namespace Game.Simulation.Economy
                 if (cat < 3) rooms[cat]++;
                 if (room.Occupancy != OccupancyState.Occupied) continue;
                 if (cat < 3) { satSum[cat] += room.Satisfaction; satCount[cat]++; }
-                jobs += def.JobSlots;
+                if (def.RevenuePerStaff > 0 && room.Business.Valid) { marginSum += room.Business.FullMargin; businesses++; }
+                jobs += room.Headcount;
                 if (def.Category == RoomCategory.Residential && room.Cohort != null)
                     residentWorkers += room.OccupantCount * room.Cohort.WorkersPerOccupant;
                 if (def.Category == RoomCategory.Residential)
@@ -129,7 +131,9 @@ namespace Game.Simulation.Economy
                 t.Satisfaction = a2[c] * (avgSat - 0.5f);
                 t.RentPressure = -a3[c] * SimMath.Smoothstep(1f, balance.RentToleranceMax, sliders[c]);
                 t.OutsidePull = pullBase[c] / (1f + rooms[c] / balance.OutsidePullHalfRooms);
-                t.Raw = t.Balance + t.Satisfaction + t.RentPressure + t.OutsidePull;
+                t.Profit = c == 2 && businesses > 0 ? balance.aW4 * (marginSum / businesses - balance.MarginNeutral) : 0f;
+                t.Levy = c == 1 ? -balance.aC4 * SimMath.Smoothstep(balance.LevyFree, balance.LevyMax, sim.State.Economy.LevyRates[(int)LevyKind.Sales]) : 0f;
+                t.Raw = t.Balance + t.Satisfaction + t.RentPressure + t.OutsidePull + t.Profit + t.Levy;
                 demand.Terms[c] = t;
             }
             float approachR = (float)Math.Tanh(demand.Terms[0].Raw);
@@ -186,7 +190,11 @@ namespace Game.Simulation.Economy
             long structural = SimMath.RoundMoney((double)balance.StructuralBase * cells * (1.0 + height));
             long charter = balance.CharterBase + SimMath.RoundMoney((double)balance.CharterPerCell * cells);
 
+            long levy = 0;
+            for (int i = 0; i < rooms.Count; i++)
+                if (rooms[i].Business.Valid && rooms[i].Occupancy == OccupancyState.Occupied) levy += rooms[i].Business.Levy;
             sim.Post(LedgerCategory.Rent, rent);
+            if (levy != 0) sim.Post(LedgerCategory.BusinessLevy, levy);
             sim.Post(LedgerCategory.Upkeep, -upkeep);
             sim.Post(LedgerCategory.TransportUpkeep, -transportUpkeep);
             if (surcharge != 0) sim.Post(LedgerCategory.ScheduleSurcharge, -surcharge);
@@ -201,7 +209,7 @@ namespace Game.Simulation.Economy
             sim.Events.Raise(new DaySettled
             {
                 Day = sim.CurrentDay,
-                Income = rent,
+                Income = rent + levy,
                 Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest,
                 Balance = economy.Balance,
             });

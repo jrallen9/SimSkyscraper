@@ -621,6 +621,7 @@ namespace Game.Simulation.Population
             room.Present = 0;
             room.Satisfaction = sim.Balance.NewTenantSatisfaction;
             room.TierIndex = tier - 1;
+            room.Unhired = 0f;
             room.TierProgressDays = 0;
             room.Grievance = 0f;
             room.WarningActive = false;
@@ -648,6 +649,7 @@ namespace Game.Simulation.Population
         {
             room.Occupancy = OccupancyState.Vacant;
             room.OccupantCount = 0;
+            room.Unhired = 0f;
             room.Outside = 0;
             room.MoveInProgress = 0f;
             room.Grievance = 0f;

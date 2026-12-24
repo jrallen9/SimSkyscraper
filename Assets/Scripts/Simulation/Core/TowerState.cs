@@ -95,12 +95,18 @@ namespace Game.Simulation.Core
         public int VacatedOnDay = -1;
         public float Grievance;
         public bool WarningActive;
+        /// <summary>Jobs the room has hired: its job slots less those it has let go or not yet hired (Formulas.md 29).</summary>
+        public float Headcount { get { return Def.JobSlots * (1f - Unhired); } }
         public float Satisfaction;
         public float Desirability;
         /// <summary>Tenant tier less one, so a new or old save reads as tier 1 (Formulas.md 7.5).</summary>
         /// <summary>0 as built, 1 worn out. Raises upkeep, and above WearNuisanceStart lowers the quiet score; maintenance coverage repairs it (Formulas.md 10).</summary>
         public float Wear;
         public int TierIndex;
+        /// <summary>Share of the room's job slots a business has not hired, 0 to 1 less MinHeadcountShare. Zero means every job is hired, so an older save reads as fully hired (Formulas.md 29).</summary>
+        public float Unhired;
+        /// <summary>Derived, for the inspector and the levy: the business's day as worked out at the last daily run (Formulas.md 29).</summary>
+        [NonSerialized] public BusinessDay Business;
         /// <summary>Days toward the next tier up (positive) or down (negative). The tier changes at the dwell.</summary>
         public int TierProgressDays;
         /// <summary>Kept after a move-out so the player can see why.</summary>
@@ -412,7 +418,9 @@ namespace Game.Simulation.Core
         ScheduleSurcharge = 7,
         /// <summary>Cash added or taken through the debug console. Its own line, so a tested tower's books still add up and show it.</summary>
         Debug = 8,
-        Count = 9,
+        /// <summary>The tower's share of tenant businesses' revenue and shops' sales (Formulas.md 29).</summary>
+        BusinessLevy = 9,
+        Count = 10,
     }
 
     public sealed class LedgerDay
@@ -427,6 +435,8 @@ namespace Game.Simulation.Core
         public long Balance;
         /// <summary>Indexed by RoomCategory.</summary>
         public float[] RentSliders = new float[4];
+        /// <summary>Levy rate per <see cref="LevyKind"/> (Formulas.md 29). An older save starts every rate at the default.</summary>
+        public float[] LevyRates = new float[4];
         public List<LedgerDay> LedgerDays = new List<LedgerDay>();
     }
 
@@ -471,6 +481,25 @@ namespace Game.Simulation.Core
         public float JobsBalance;
     }
 
+    /// <summary>One day of a tenant business (Formulas.md 29): what it earned and paid, and who was there to do the work.</summary>
+    public struct BusinessDay
+    {
+        /// <summary>False until the daily run has worked the room out, and after a load.</summary>
+        public bool Valid;
+        public float Staffed;
+        public long Revenue;
+        public long Wages;
+        public long Supplies;
+        public long Rent;
+        /// <summary>What the tower takes under the room's levy rate, paid out of the revenue.</summary>
+        public long Levy;
+        public long Profit;
+        /// <summary>Profit over revenue; -1 when nothing was earned.</summary>
+        public float Margin;
+        /// <summary>What the margin would be with every job slot hired and filled as today's labour market fills them. Hiring and workplace demand read this, so a business that has shrunk is not trapped by a rent it can no longer carry (Formulas.md 29).</summary>
+        public float FullMargin;
+    }
+
     /// <summary>The parts of one category's raw demand (Formulas.md 8); Raw is their sum before the tanh.</summary>
     public struct DemandTerms
     {
@@ -479,6 +508,10 @@ namespace Game.Simulation.Core
         public float Satisfaction;
         public float RentPressure;
         public float OutsidePull;
+        /// <summary>Workplace demand only: how well the tower's offices are doing against the neutral margin (Formulas.md 29).</summary>
+        public float Profit;
+        /// <summary>Commercial demand only: the pressure of the levy on sales (Formulas.md 8, 29). Zero or negative.</summary>
+        public float Levy;
         public float Raw;
     }
 }
