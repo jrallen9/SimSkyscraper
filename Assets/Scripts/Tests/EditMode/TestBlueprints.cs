@@ -14,6 +14,9 @@ namespace Game.Tests
     {
         public const string Lobby = "room.lobby";
         public const string Office = "room.office_small";
+        public const string Construction = "room.office_construction";
+        public const string CivilEngineering = "room.office_civil_engineering";
+        public const string SoftwareSystems = "room.office_software";
         public const string Apartment = "room.apartment_small";
         public const string FoodCounter = "room.food_counter";
         public const string SecurityPost = "room.security_post";
@@ -65,6 +68,22 @@ namespace Game.Tests
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
             return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
+        }
+
+        /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
+        private static RoomDef SectorOffice(string id, string key, SectorKind sector, SectorKind input, long revenue, long wage, long supplies, long inside, long outside, float supplyPerStaff)
+        {
+            return new RoomDef
+            {
+                Id = id, DisplayNameKey = key + ".name", Category = RoomCategory.Workplace,
+                Width = 4, Depth = 1, Doors = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } },
+                BuildCost = 900000, BaseUpkeep = 20000, BaseRent = 60000,
+                CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
+                RevenuePerStaff = revenue, WagePerStaff = wage, SuppliesPerStaff = supplies, LevyKind = LevyKind.Services,
+                Sector = sector, InputSector = input, InputInsidePerStaff = inside, InputOutsidePerStaff = outside, SupplyPerStaff = supplyPerStaff,
+                Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
+                ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
+            };
         }
 
         private static float[] Needs(float security, float medical, float maintenance) { return new[] { security, medical, maintenance }; }
@@ -132,6 +151,9 @@ namespace Game.Tests
                     Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
                 },
+                SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f),
+                SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f),
+                SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f),
                 new RoomDef
                 {
                     Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
@@ -281,7 +303,7 @@ namespace Game.Tests
                 TierEntryShare_2 = 0.5f, TierEntryShare_3 = 0.4f, TierDemandGain = 0.5f,
 
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, CommutePeakHours = 3f, UnemployedSpendShare = 0.4f,
-                MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f,
+                MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

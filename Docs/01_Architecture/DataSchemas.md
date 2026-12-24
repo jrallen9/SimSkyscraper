@@ -43,6 +43,9 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `VisitorCapacity` | int | Customers or users served at one time |
 | `SpendPerVisit` | money | Commercial rooms |
 | `RevenuePerStaff`, `WagePerStaff`, `SuppliesPerStaff` | money per day | A tenant business's day per staffed job at tier 1; zero for rooms that are not businesses (Formulas 29) |
+| `Sector`, `InputSector` | enum `SectorKind` | The sector a business room belongs to and the one it buys from (Formulas 30) |
+| `InputInsidePerStaff`, `InputOutsidePerStaff` | money per day | Input price per staffed job at tier 1 from a supplier in the tower and from outside (Formulas 30) |
+| `SupplyPerStaff` | buyer jobs | How many buyer jobs one staffed job here can supply (Formulas 30) |
 | `LevyKind` | enum | `Sales`, `Goods`, `Services`, `Subscriptions`: which levy rate applies to the room's revenue (Formulas 29) |
 | `GoodsDemand` | list of `{GoodId, PerDay}` | Milestone 3 (OD-09) |
 | `RecipeId` | string | Production rooms only |

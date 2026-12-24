@@ -30,6 +30,18 @@ namespace Game.Simulation.Blueprints
         Subscriptions = 3,
     }
 
+    /// <summary>
+    /// The economic sectors a business room can belong to (Formulas.md 30). A sector's rooms buy their inputs from the sector
+    /// that feeds them: construction from civil engineering, civil engineering from software and systems.
+    /// </summary>
+    public enum SectorKind
+    {
+        None = 0,
+        Construction = 1,
+        CivilEngineering = 2,
+        Software = 3,
+    }
+
     [Flags]
     public enum PlacementRules
     {
@@ -194,6 +206,14 @@ namespace Game.Simulation.Blueprints
         public long SuppliesPerStaff;
         /// <summary>Which levy rate applies to this room's revenue or sales (Formulas.md 29).</summary>
         public LevyKind LevyKind;
+        /// <summary>The sector this room belongs to (Formulas.md 30); None for a general office or shop.</summary>
+        public SectorKind Sector;
+        /// <summary>The sector this room buys its input from, if any. Per staffed job per day at tier 1 it costs InputInsidePerStaff from a supplier in the tower within reach, InputOutsidePerStaff otherwise.</summary>
+        public SectorKind InputSector;
+        public long InputInsidePerStaff;
+        public long InputOutsidePerStaff;
+        /// <summary>How many jobs of a buyer one staffed job of this room can supply with its input (Formulas.md 30).</summary>
+        public float SupplyPerStaff;
     }
 
     [Serializable]
@@ -447,6 +467,12 @@ namespace Game.Simulation.Blueprints
         public float LevyMax;
         /// <summary>Commercial demand lost at the highest levy on sales.</summary>
         public float aC4;
+        // 30. Sectors (Formulas.md 30)
+        /// <summary>Route cost (ticks) beyond which a supplier no longer reaches a buyer at all, and the share of it up to which it reaches fully (ReachSoftStart).</summary>
+        public float InputReachTicks;
+        /// <summary>Revenue gained by a sector business surrounded by linked staff, and the linked staff within reach at which the whole bonus applies.</summary>
+        public float ClusterBonus;
+        public float ClusterFullStaff;
         public float OutsidePullBase_R;
         public float OutsidePullBase_W;
         public float OutsidePullBase_C;

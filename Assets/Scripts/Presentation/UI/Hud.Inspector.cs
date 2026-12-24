@@ -75,6 +75,19 @@ namespace Game.Presentation.UI
                 _text.Append("  Earned ").Append(biz.Revenue.ToString("N0")).Append(", paid wages ").Append(biz.Wages.ToString("N0")).Append(", supplies ").Append(biz.Supplies.ToString("N0"))
                      .Append(", rent ").Append(biz.Rent.ToString("N0")).Append(" and levy ").Append(biz.Levy.ToString("N0")).Append(". Kept ").Append(biz.Profit.ToString("N0"))
                      .Append(" (").Append(Percent(biz.Margin)).Append(")\n");
+                if (def.Sector != SectorKind.None)
+                {
+                    _text.Append("  Sector: ").Append(SectorName(def.Sector));
+                    if (def.InputSector != SectorKind.None)
+                    {
+                        RoomState supplier = biz.Supplier >= 0 ? sim.State.Rooms.Find(candidate => candidate.Id == biz.Supplier) : null;
+                        _text.Append(". Buys ").Append(SectorName(def.InputSector)).Append(": ").Append(Percent(biz.InsideShare)).Append(" inside the tower")
+                             .Append(supplier != null ? " from room " + supplier.Id : "").Append(", the rest outside at ").Append(def.InputOutsidePerStaff.ToString("N0"))
+                             .Append(" a job (inside ").Append(def.InputInsidePerStaff.ToString("N0")).Append("). Input cost ").Append(biz.InputCost.ToString("N0"));
+                    }
+                    _text.Append(". Cluster +").Append(Percent(biz.Cluster)).Append(" revenue from ").Append(biz.LinkedStaff.ToString("0.#")).Append(" linked staff nearby (best at ")
+                         .Append(bb.ClusterFullStaff.ToString("0")).Append(").\n");
+                }
                 _text.Append("  Fully hired it would keep ").Append(Percent(biz.FullMargin)).Append(". It hires above ").Append(Percent(bb.MarginHireLow)).Append(" and lets staff go below ")
                      .Append(Percent(bb.MarginFireHigh)).Append(".\n");
             }
@@ -141,5 +154,16 @@ namespace Game.Presentation.UI
             if (weight <= 0f) return;
             _text.Append("  ").Append(name).Append(' ').Append(Percent(score)).Append("  (weight ").Append(Percent(weight / totalWeight)).Append(")\n");
         }
-    }
+    
+        private static string SectorName(SectorKind sector)
+        {
+            switch (sector)
+            {
+                case SectorKind.Construction: return "construction";
+                case SectorKind.CivilEngineering: return "civil engineering";
+                case SectorKind.Software: return "software and systems";
+                default: return "none";
+            }
+        }
+}
 }

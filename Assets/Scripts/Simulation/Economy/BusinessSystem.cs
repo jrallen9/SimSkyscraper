@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
+using Game.Simulation.Transport;
 
 namespace Game.Simulation.Economy
 {
@@ -14,6 +15,86 @@ namespace Game.Simulation.Economy
     internal sealed class BusinessSystem : ISimSystem
     {
         public string Name { get { return "Business"; } }
+
+        // Per room, by index in the room list, for the day's run (Formulas.md 30). Derived, never saved.
+        private float[] _staffed = new float[0];
+        private float[] _inside = new float[0];
+        private float[] _cluster = new float[0];
+        private float[] _linked = new float[0];
+        private int[] _supplier = new int[0];
+        private float[] _load = new float[0];
+
+        /// <summary>
+        /// Sector inputs and clusters (Formulas.md 30). A business buys its input from the supplier in the tower that reaches it
+        /// best; a supplier with too many buyers serves each worse; whatever is not served inside is bought outside at the higher price.
+        /// Nothing stops: a missing supplier only costs more.
+        /// </summary>
+        private void ComputeSectors(TowerSim sim, float fill)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            BalanceDef balance = sim.Balance;
+            int n = rooms.Count;
+            if (_staffed.Length < n)
+            {
+                _staffed = new float[n]; _inside = new float[n]; _cluster = new float[n]; _linked = new float[n];
+                _supplier = new int[n]; _load = new float[n];
+            }
+            for (int i = 0; i < n; i++)
+            {
+                RoomState r = rooms[i];
+                _inside[i] = 0f; _cluster[i] = 0f; _linked[i] = 0f; _supplier[i] = -1; _load[i] = 0f;
+                _staffed[i] = r.Occupancy == OccupancyState.Occupied && r.Def.RevenuePerStaff > 0 && r.HasAccess ? r.Headcount * fill : 0f;
+            }
+            // Which supplier each buyer uses, and how much each supplier is asked to supply.
+            for (int i = 0; i < n; i++)
+            {
+                RoomDef buyer = rooms[i].Def;
+                if (_staffed[i] <= 0f || buyer.InputSector == SectorKind.None) continue;
+                float best = 0f;
+                for (int j = 0; j < n; j++)
+                {
+                    if (j == i || _staffed[j] <= 0f) continue;
+                    RoomDef supplier = rooms[j].Def;
+                    if (supplier.Sector != buyer.InputSector || supplier.SupplyPerStaff <= 0f) continue;
+                    float reach = Reach(sim, rooms[j], rooms[i]);
+                    if (reach > best) { best = reach; _supplier[i] = j; }
+                }
+                if (_supplier[i] >= 0) _load[_supplier[i]] += _staffed[i];
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int j = _supplier[i];
+                if (j < 0) continue;
+                float capacity = _staffed[j] * rooms[j].Def.SupplyPerStaff;
+                float served = Math.Min(1f, capacity / Math.Max(_load[j], 1e-6f));
+                _inside[i] = Reach(sim, rooms[j], rooms[i]) * served;
+            }
+            // The cluster: staff of the sectors a business buys from or sells to, within reach.
+            for (int i = 0; i < n; i++)
+            {
+                RoomDef def = rooms[i].Def;
+                if (_staffed[i] <= 0f || def.Sector == SectorKind.None) continue;
+                float linked = 0f;
+                for (int j = 0; j < n; j++)
+                {
+                    if (j == i || _staffed[j] <= 0f) continue;
+                    RoomDef other = rooms[j].Def;
+                    if (other.Sector == SectorKind.None || (other.Sector != def.InputSector && other.InputSector != def.Sector)) continue;
+                    linked += _staffed[j] * Reach(sim, rooms[j], rooms[i]);
+                }
+                _linked[i] = linked;
+                _cluster[i] = balance.ClusterBonus * SimMath.Smoothstep(0f, balance.ClusterFullStaff, linked);
+            }
+        }
+
+        private static float Reach(TowerSim sim, RoomState from, RoomState to)
+        {
+            float reachTicks = sim.Balance.InputReachTicks;
+            if (!from.HasAccess || !to.HasAccess || reachTicks <= 0f) return 0f;
+            RouteEntry route = sim.Routes.Get(from, to);
+            if (!route.Found) return 0f;
+            return 1f - SimMath.Smoothstep(sim.Balance.ReachSoftStart * reachTicks, reachTicks, route.Cost);
+        }
 
         public void Run(TowerSim sim)
         {
@@ -33,6 +114,7 @@ namespace Game.Simulation.Economy
             float fill = jobs > 0f ? (labour.FilledByResidents + labour.FilledByOutside) / jobs : 0f;
             float[] sliders = sim.State.Economy.RentSliders;
             float[] levies = sim.State.Economy.LevyRates;
+            ComputeSectors(sim, fill);
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -44,19 +126,28 @@ namespace Game.Simulation.Economy
                 {
                     double tier = balance.TierRentMult(room.Tier);
                     float staffed = room.Headcount * fill;
+                    float inside = _inside[i];
+                    double inputPerStaff = def.InputSector == SectorKind.None ? 0.0
+                        : (inside * def.InputInsidePerStaff + (1f - inside) * def.InputOutsidePerStaff) * tier;
+                    double clusterMult = 1.0 + _cluster[i];
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;
-                    day.Revenue = SimMath.RoundMoney(staffed * (double)def.RevenuePerStaff * tier);
+                    day.Revenue = SimMath.RoundMoney(staffed * (double)def.RevenuePerStaff * tier * clusterMult);
                     day.Wages = SimMath.RoundMoney(staffed * (double)def.WagePerStaff * tier);
-                    day.Supplies = SimMath.RoundMoney(staffed * (double)def.SuppliesPerStaff * tier);
+                    day.InputCost = SimMath.RoundMoney(staffed * inputPerStaff);
+                    day.Supplies = SimMath.RoundMoney(staffed * (double)def.SuppliesPerStaff * tier) + day.InputCost;
+                    day.InsideShare = inside;
+                    day.Supplier = _supplier[i] >= 0 ? rooms[_supplier[i]].Id : -1;
+                    day.Cluster = _cluster[i];
+                    day.LinkedStaff = _linked[i];
                     day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category]);
                     day.Levy = SimMath.RoundMoney(day.Revenue * (double)levies[(int)def.LevyKind]);
                     day.Profit = day.Revenue - day.Wages - day.Supplies - day.Rent - day.Levy;
                     day.Margin = day.Revenue > 0 ? (float)((double)day.Profit / day.Revenue) : -1f;
                     double levyRate = levies[(int)def.LevyKind];
-                    double fullRevenue = def.JobSlots * (double)fill * def.RevenuePerStaff * tier;
-                    double fullProfit = fullRevenue * (1.0 - levyRate) - def.JobSlots * (double)fill * (def.WagePerStaff + def.SuppliesPerStaff) * tier - day.Rent;
+                    double fullRevenue = def.JobSlots * (double)fill * def.RevenuePerStaff * tier * clusterMult;
+                    double fullProfit = fullRevenue * (1.0 - levyRate) - def.JobSlots * (double)fill * ((def.WagePerStaff + def.SuppliesPerStaff) * tier + inputPerStaff) - day.Rent;
                     day.FullMargin = fullRevenue > 0.0 ? (float)(fullProfit / fullRevenue) : -1f;
                     room.Business = day;
 
