@@ -34,4 +34,5 @@ MonoBehaviour:
     UpkeepPerCar: 10000
     StopEvery: 0
     ExtraStops: []
+    ServiceOnly: 0
     UnlockId: 

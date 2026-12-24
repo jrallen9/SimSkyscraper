@@ -18,6 +18,7 @@ namespace Game.Simulation.Transport
         private readonly TowerSim _sim;
         private readonly TowerGrid _grid;
 
+        private readonly bool _freight;
         private readonly List<TransportState> _transports = new List<TransportState>();
         private readonly List<int> _nodeBase = new List<int>();
         private readonly List<int>[] _byFloor;
@@ -42,8 +43,10 @@ namespace Game.Simulation.Transport
 
         public readonly HashSet<int> ConnectedRegions = new HashSet<int>();
 
-        public TransportGraph(TowerSim sim)
+        /// <summary>freight: the graph porters use, which also holds service elevators. People's graph leaves those out (Formulas.md 35).</summary>
+        public TransportGraph(TowerSim sim, bool freight = false)
         {
+            _freight = freight;
             _sim = sim;
             _grid = sim.Grid;
             _byFloor = new List<int>[_grid.FloorCount];
@@ -79,6 +82,7 @@ namespace Game.Simulation.Transport
             {
                 TransportState t = all[i];
                 if (t.Closing) continue;
+                if (t.Def.ServiceOnly && !_freight) continue; // people may not ride a service elevator
                 int index = _transports.Count;
                 _transports.Add(t);
                 _nodeBase.Add(_nodeCount);
@@ -102,7 +106,8 @@ namespace Game.Simulation.Transport
         public static bool OpensAt(TowerSim sim, TransportState t, int floor)
         {
             if (floor < t.BottomFloor || floor > t.TopFloor || !t.Serves(floor)) return false;
-            if (floor != 0 || t.Def.Kind != TransportKind.Elevator) return true;
+            // A service elevator opens onto the back corridor on every floor, the ground included.
+            if (floor != 0 || t.Def.Kind != TransportKind.Elevator || t.Def.ServiceOnly) return true;
             TowerGrid grid = sim.Grid;
             int index = grid.Index(t.Column, t.Row, 0);
             if (grid.Kind[index] != CellKind.Room) return false;
@@ -173,7 +178,9 @@ namespace Game.Simulation.Transport
             // A free-flow search prices the ride alone: how far apart two places are, whatever the queues are doing.
             int wait = _freeFlow ? 0 : t.QueueAt(fromFloor, toFloor > fromFloor ? 1 : -1).RoutingWait;
             float expectedStops = 1f + _sim.Balance.ExpectedStopsPerFloor * (n - 1);
-            return wait + n / def.FloorsPerTick + def.StopTicks * expectedStops;
+            // Porters would rather not take carts into a passenger car: they do when there is no service elevator (Formulas.md 35).
+            float reluctance = _freight && !def.ServiceOnly ? _sim.Balance.FreightPassengerCarPenaltyTicks : 0f;
+            return wait + n / def.FloorsPerTick + def.StopTicks * expectedStops + reluctance;
         }
 
         private float WalkCost(int cells) { return cells / _sim.Balance.WalkCellsPerTick; }
@@ -665,8 +672,10 @@ namespace Game.Simulation.Transport
 
         private readonly bool _freeFlow;
 
+        private readonly TransportGraph _graph;
+
         /// <summary>freeFlow: routes priced without queue waits. They change only when the tower is rebuilt, never with traffic.</summary>
-        public RouteCache(TowerSim sim, bool freeFlow = false) { _sim = sim; _freeFlow = freeFlow; }
+        public RouteCache(TowerSim sim, TransportGraph graph, bool freeFlow = false) { _sim = sim; _graph = graph; _freeFlow = freeFlow; }
 
         public RouteEntry Get(RoomState from, RoomState to)
         {
@@ -696,12 +705,12 @@ namespace Game.Simulation.Transport
             }
             if (_freeFlow)
             {
-                entry.Found = _sim.Graph.FindFreeFlow(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
+                entry.Found = _graph.FindFreeFlow(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
                     entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors);
                 entry.UsesWaits = false;
             }
             else
-                entry.Found = _sim.Graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
+                entry.Found = _graph.Find(from.AccessColumn, from.AccessRow, from.Floor, to.AccessColumn, to.AccessRow, to.Floor,
                     entry.Legs, out entry.Cost, entry.WalkFloors, entry.LandFloors, out entry.UsesWaits);
             entry.WalkFloors[to.Floor - _sim.Grid.MinFloor] = true;
             return entry;

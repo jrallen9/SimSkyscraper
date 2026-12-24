@@ -35,9 +35,11 @@ namespace Game.Simulation.Tower
             {
                 grid.RebuildRegions(dirty[i]);
                 sim.Graph.InvalidateFloor(dirty[i]);
+                sim.FreightGraph.InvalidateFloor(dirty[i]);
                 if (live) sim.Events.Raise(new TopologyChanged { Floor = dirty[i] });
             }
             sim.Graph.RebuildNodes();
+            sim.FreightGraph.RebuildNodes();
 
             List<RoomState> rooms = sim.State.Rooms;
             for (int i = 0; i < rooms.Count; i++)
@@ -48,6 +50,7 @@ namespace Game.Simulation.Tower
                 UpdateReachability(sim);
                 sim.Routes.InvalidateFloors(sim.FloorDirty, sim.FloorTransportDirty);
                 sim.FreeFlowRoutes.InvalidateFloors(sim.FloorDirty, sim.FloorTransportDirty);
+                sim.FreightRoutes.InvalidateFloors(sim.FloorDirty, sim.FloorTransportDirty);
                 FlagBatches(sim);
             }
 
@@ -101,7 +104,7 @@ namespace Game.Simulation.Tower
                 for (int i = 0; i < transports.Count; i++)
                 {
                     TransportState t = transports[i];
-                    if (t.Closing) continue;
+                    if (t.Closing || t.Def.ServiceOnly) continue; // a service elevator does not make a floor reachable for people
                     bool any = false, all = true;
                     for (int f = t.BottomFloor; f <= t.TopFloor; f++)
                     {

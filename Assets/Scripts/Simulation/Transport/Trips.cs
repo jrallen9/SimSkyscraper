@@ -21,6 +21,12 @@ namespace Game.Simulation.Transport
             get { return _scratch ?? (_scratch = new List<RouteLeg>()); }
         }
 
+        /// <summary>Porters may use service elevators; people may not (Formulas.md 35).</summary>
+        private static TransportGraph GraphFor(TowerSim sim, BatchState b)
+        {
+            return b.CohortRoomId == VisitorState.FreightCohort ? sim.FreightGraph : sim.Graph;
+        }
+
         public static bool CanGiveUp(BatchState b)
         {
             return !b.Returning && b.Purpose != TripPurpose.Return && b.Purpose != TripPurpose.MoveOut;
@@ -178,7 +184,7 @@ namespace Game.Simulation.Transport
             {
                 RoomState e = sim.Entrances[i];
                 float cost; bool waits;
-                if (!sim.Graph.Find(b.Column, b.Row, b.Floor, e.AccessColumn, e.AccessRow, e.Floor, scratch, out cost, null, null, out waits)) continue;
+                if (!GraphFor(sim, b).Find(b.Column, b.Row, b.Floor, e.AccessColumn, e.AccessRow, e.Floor, scratch, out cost, null, null, out waits)) continue;
                 if (cost < bestCost) { bestCost = cost; best = e; }
             }
             if (best == null && sim.Entrances.Count > 0) best = sim.Entrances[0];
@@ -201,7 +207,7 @@ namespace Game.Simulation.Transport
             }
             List<RouteLeg> scratch = Scratch;
             float cost; bool waits;
-            bool found = target.HasAccess && sim.Graph.Find(b.Column, b.Row, b.Floor, target.AccessColumn, target.AccessRow, target.Floor, scratch, out cost, null, null, out waits);
+            bool found = target.HasAccess && GraphFor(sim, b).Find(b.Column, b.Row, b.Floor, target.AccessColumn, target.AccessRow, target.Floor, scratch, out cost, null, null, out waits);
             if (!found)
             {
                 RemoveFromQueue(sim, b);
@@ -239,7 +245,7 @@ namespace Game.Simulation.Transport
             if (target == null || !target.HasAccess) return;
             List<RouteLeg> scratch = Scratch;
             float cost; bool waits;
-            if (!sim.Graph.Find(b.Column, b.Row, b.Floor, target.AccessColumn, target.AccessRow, target.Floor, scratch, out cost, null, null, out waits)) return;
+            if (!GraphFor(sim, b).Find(b.Column, b.Row, b.Floor, target.AccessColumn, target.AccessRow, target.Floor, scratch, out cost, null, null, out waits)) return;
             if (SameFirstRide(b, scratch)) return;
             if (cost >= RemainingCost(sim, b) * (1f - sim.Balance.RouteSwitchMargin)) return;
             RemoveFromQueue(sim, b);
@@ -260,7 +266,7 @@ namespace Game.Simulation.Transport
                 if (leg.Kind == LegKind.Walk) { cost += leg.Ticks; walkSince += leg.Ticks; continue; }
                 TransportState t = sim.FindTransport(leg.TransportId);
                 if (t == null) return float.PositiveInfinity;
-                cost += sim.Graph.RideCost(t, leg.FromFloor, leg.ToFloor);
+                cost += GraphFor(sim, b).RideCost(t, leg.FromFloor, leg.ToFloor);
                 // Same rule as the route search: carrying on up a stairwell is not a change of transport.
                 bool stairwell = last != null && walkSince == 0 && last.Def.Kind == TransportKind.Stairs && t.Def.Kind == TransportKind.Stairs;
                 if (last != null && !stairwell) cost += sim.Balance.TransferPenalty;

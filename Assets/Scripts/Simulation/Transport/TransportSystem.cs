@@ -565,7 +565,7 @@ namespace Game.Simulation.Transport
                     changed = true;
                 }
             }
-            if (changed) sim.Routes.WaitVersion++;
+            if (changed) { sim.Routes.WaitVersion++; sim.FreightRoutes.WaitVersion++; }
 
             List<BatchState> batches = sim.State.Batches;
             for (int i = 0; i < batches.Count; i++)

@@ -277,6 +277,8 @@ namespace Game.Simulation.Blueprints
         /// <summary>Elevators: when above 0 the shaft stops only at its ends, its entry floor, every multiple of this and the floors in <see cref="ExtraStops"/> (the express elevator). The player cannot change these stops.</summary>
         public int StopEvery;
         public List<int> ExtraStops = new List<int>();
+        /// <summary>A service elevator: only porters carrying goods may ride it (Formulas.md 35).</summary>
+        public bool ServiceOnly;
         /// <summary>Empty when available from the start; otherwise the unlock (research) that opens it. The simulation refuses to build it until then.</summary>
         public string UnlockId = "";
     }
@@ -540,6 +542,8 @@ namespace Game.Simulation.Blueprints
         public float ReorderShare;
         /// <summary>Below this share of its capacity a shop's thin shelves start to put customers off; at nothing it draws nobody.</summary>
         public float LowStockShare;
+        /// <summary>Extra routing cost, in ticks, a porter counts for riding a passenger elevator, so that a service elevator is preferred when there is one (Formulas.md 35).</summary>
+        public float FreightPassengerCarPenaltyTicks;
 
         public float SpendShare(ShopKind kind)
         {

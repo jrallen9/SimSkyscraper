@@ -71,6 +71,7 @@ namespace Game.Presentation.UI
             { "transport.stairs", "One flight of stairs. Slow, free of queues and good for a floor or two. Stack flights to make a stairwell." },
             { "transport.escalator", "An escalator. Faster than stairs for one or two floors and carries a steady stream." },
             { "transport.elevator_standard", "An elevator. Cars carry people between any floors it spans. Add cars and set its schedule to cut waits." },
+            { "transport.elevator_service", "A service elevator. Only porters carrying goods ride it, so deliveries stop crowding the passenger cars. It opens on every floor, the ground included." },
             { "transport.elevator_express", "An express elevator. Stops only at certain floors, such as sky lobbies. Fast over long climbs." },
         };
 
