@@ -118,6 +118,8 @@ namespace Game.Simulation.Core
             state.Economy.Balance = balance.StartingBalance;
             for (int i = 0; i < state.Economy.RentSliders.Length; i++) state.Economy.RentSliders[i] = 1f;
             for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = balance.LevyDefaultRate;
+            state.Economy.CyclePhaseLong = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 1);
+            state.Economy.CyclePhaseShort = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 2);
             state.Demand.Residential = balance.InitialDemand_R;
             state.Demand.Workplace = balance.InitialDemand_W;
             state.Demand.Commercial = balance.InitialDemand_C;

@@ -115,6 +115,11 @@ namespace Game.Simulation.Economy
             float[] sliders = sim.State.Economy.RentSliders;
             float[] levies = sim.State.Economy.LevyRates;
             ComputeSectors(sim, fill);
+            OutsideCycleModel.Refresh(sim);
+            OutsideEconomy outside = sim.State.Economy.Outside;
+            float cycle = outside.Cycle;
+            double outsidePrice = 1.0 + balance.OutsidePriceCycleGain * cycle;
+            double inputOutside = 0.0, inputAll = 0.0, revenueAll = 0.0, revenueSwing = 0.0;
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -128,8 +133,9 @@ namespace Game.Simulation.Economy
                     float staffed = room.Headcount * fill;
                     float inside = _inside[i];
                     double inputPerStaff = def.InputSector == SectorKind.None ? 0.0
-                        : (inside * def.InputInsidePerStaff + (1f - inside) * def.InputOutsidePerStaff) * tier;
-                    double clusterMult = 1.0 + _cluster[i];
+                        : (inside * def.InputInsidePerStaff + (1f - inside) * def.InputOutsidePerStaff * outsidePrice) * tier;
+                    // The cluster and the outside cycle both scale what a staffed job earns (Formulas.md 30, 31).
+                    double clusterMult = (1.0 + _cluster[i]) * Math.Max(0.0, 1.0 + def.CycleSensitivity * cycle);
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;
@@ -137,6 +143,13 @@ namespace Game.Simulation.Economy
                     day.Wages = SimMath.RoundMoney(staffed * (double)def.WagePerStaff * tier);
                     day.InputCost = SimMath.RoundMoney(staffed * inputPerStaff);
                     day.Supplies = SimMath.RoundMoney(staffed * (double)def.SuppliesPerStaff * tier) + day.InputCost;
+                    if (def.InputSector != SectorKind.None)
+                    {
+                        inputAll += staffed * inputPerStaff;
+                        inputOutside += staffed * (1f - inside) * def.InputOutsidePerStaff * outsidePrice * tier;
+                    }
+                    revenueAll += day.Revenue;
+                    revenueSwing += day.Revenue * (double)def.CycleSensitivity;
                     day.InsideShare = inside;
                     day.Supplier = _supplier[i] >= 0 ? rooms[_supplier[i]].Id : -1;
                     day.Cluster = _cluster[i];
@@ -165,6 +178,11 @@ namespace Game.Simulation.Economy
                     room.Business = day;
                 }
             }
+            float filled = labour.FilledByResidents + labour.FilledByOutside;
+            outside.JobsFilledFromOutside = filled > 0f ? labour.FilledByOutside / filled : 0f;
+            outside.ResidentsWorkingOutside = labour.ResidentWorkers > 0f ? labour.WorkOutside / labour.ResidentWorkers : 0f;
+            outside.InputsBoughtOutside = inputAll > 0.0 ? (float)(inputOutside / inputAll) : 0f;
+            outside.RevenueSensitivity = revenueAll > 0.0 ? (float)(revenueSwing / revenueAll) : 0f;
         }
     }
 }

@@ -109,7 +109,8 @@ namespace Game.Tests
             TestTower.Do(sim, Command.SetRentSlider(RoomCategory.Workplace, 76740f / 60000f));
             Days(sim, 1);
             Assert.That(office.Business.FullMargin, Is.InRange(sim.Balance.MarginFireHigh, sim.Balance.MarginHireLow));
-            Days(sim, 20);
+            // Inside the quiet first week, before the outside cycle moves revenue (Formulas.md 31).
+            Days(sim, 5);
             Assert.AreEqual(0f, office.Unhired, 1e-6f);
         }
 

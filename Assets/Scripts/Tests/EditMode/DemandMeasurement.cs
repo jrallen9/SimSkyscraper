@@ -57,7 +57,7 @@ namespace Game.Tests
             {
                 TowerSim sim = SampleTowers.Build(kind, TestBlueprints.Build(), 7);
                 report.Append(SampleTowers.DisplayName(kind)).Append(", demand by day:\n");
-                for (int day = 1; day <= 60; day++)
+                for (int day = 1; day <= 120; day++)
                 {
                     TestTower.Run(sim, GameClock.TicksPerDay);
                     if (day == 1 || day == 3 || day == 5 || day == 10 || day == 30 || day == 60)
@@ -77,10 +77,10 @@ namespace Game.Tests
                 TowerSim sim = SampleTowers.Build(kind, TestBlueprints.Build(), 7);
                 report.Append(SampleTowers.DisplayName(kind)).Append(", businesses by day:\n");
                 long last = sim.State.Economy.Balance;
-                for (int day = 1; day <= 60; day++)
+                for (int day = 1; day <= 120; day++)
                 {
                     TestTower.Run(sim, GameClock.TicksPerDay);
-                    if (day != 1 && day != 3 && day != 5 && day != 10 && day != 30 && day != 60) { last = sim.State.Economy.Balance; continue; }
+                    if (day != 1 && day != 3 && day != 5 && day % 10 != 0) { last = sim.State.Economy.Balance; continue; }
                     int offices = 0; float unhired = 0f, full = 0f, actual = 0f; long levy = 0;
                     foreach (RoomState r in sim.State.Rooms)
                     {
@@ -90,7 +90,7 @@ namespace Game.Tests
                     }
                     report.Append("  day ").Append(day).Append(": ").Append(offices).Append(" offices, mean unhired ").Append((unhired / Math.Max(1, offices)).ToString("0.00"))
                           .Append(", mean margin ").Append((actual / Math.Max(1, offices)).ToString("0.00")).Append(" actual / ").Append((full / Math.Max(1, offices)).ToString("0.00"))
-                          .Append(" full, levy ").Append(levy).Append(" a day, balance change ").Append(sim.State.Economy.Balance - last).Append(", ").Append(Terms(sim)).Append('\n');
+                          .Append(" full, cycle ").Append(sim.State.Economy.Outside.Cycle.ToString("0.00")).Append(", levy ").Append(levy).Append(" a day, balance change ").Append(sim.State.Economy.Balance - last).Append(", ").Append(Terms(sim)).Append('\n');
                     last = sim.State.Economy.Balance;
                 }
             }

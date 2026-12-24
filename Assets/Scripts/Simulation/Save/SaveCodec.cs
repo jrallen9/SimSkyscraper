@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 12;
+        public const int CurrentFormatVersion = 13;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -181,6 +181,8 @@ namespace Game.Simulation.Save
                     // 11 to 12 (24 December 2026): each business's unhired share and the Business levy ledger line.
                     // Older rooms read as fully hired; an older ledger day gets the new line at zero when the state is checked after binding.
                     case 11: break;
+                    // 12 to 13: the outside cycle's two starting phases (Formulas.md 31). An older save reads 0 for both.
+                    case 12: break;
                     default: return false;
                 }
             }

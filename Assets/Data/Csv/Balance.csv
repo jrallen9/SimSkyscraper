@@ -141,6 +141,16 @@ aC4,1
 InputReachTicks,220
 ClusterBonus,0.1
 ClusterFullStaff,24
+CycleLongDays,56
+CycleShortDays,17
+CycleQuietDays,7
+CycleRampDays,14
+CycleAmplitudeMax,0.8
+JobCycleGain,0.4
+SlackCycleGain,0.3
+OutsidePriceCycleGain,0.25
+ForecastDays,7
+ForecastErrorPerDay,0.03
 OutsidePullBase_R,0.3
 OutsidePullBase_W,0.3
 OutsidePullBase_C,0.1
