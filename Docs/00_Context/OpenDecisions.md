@@ -212,6 +212,8 @@ Depends on this: [ADR003](../01_Architecture/ADRs/ADR003_TowerGrid.md), overlay 
 
 ## OD-08. Target tower scale and performance budgets
 
+**Decided in part (owner, 24 December 2026): the speed budget is a mean simulation tick of 4 ms.** In his words: "yes 4ms is a good target. if we exceed that we will do actual play testing for speed on larger towers and optimizations." One tick is one game minute; at the fastest speed (32x, 64 ticks a second) a tick has about 15.6 ms of real time. The scale figures (rooms, people, floors) and the other budgets below are still proposals.
+
 **Issue.** CLAUDE.md's numbers are for a city (50,000 citizens, a "50,000-population benchmark city"). A tower needs its own targets: floors, width, rooms, population, elevator count, and the machine they must run on.
 
 **Options.**
