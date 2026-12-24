@@ -69,6 +69,8 @@ namespace Game.Presentation.UI
             _budget.style.paddingTop = _budget.style.paddingBottom = 8;
             _budget.style.display = DisplayStyle.None;
             root.Add(_budget);
+            // Keep the window inside the screen: it scrolls when the screen is too short (WXGA is 768 to 800 high).
+            root.RegisterCallback<GeometryChangedEvent>(evt => _budget.style.maxHeight = Mathf.Max(200f, evt.newRect.height - 56f - 34f));
 
             var title = new VisualElement();
             title.style.flexDirection = FlexDirection.Row;
@@ -78,6 +80,10 @@ namespace Game.Presentation.UI
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
             NewButton(title, "Close", () => ToggleBudget());
             _budget.Add(title);
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.style.flexShrink = 1;
+            _budget.Add(scroll);
+            VisualElement body = scroll.contentContainer;
 
             _budgetCells = new Label[BudgetRows.Length + 1, BudgetColumns + 1];
             for (int r = 0; r <= BudgetRows.Length; r++)
@@ -86,7 +92,7 @@ namespace Game.Presentation.UI
                 row.style.flexDirection = FlexDirection.Row;
                 if (r == BudgetRows.Length - 2 || r == BudgetRows.Length - 1) row.style.borderTopWidth = r == BudgetRows.Length - 2 ? 1 : 0;
                 row.style.borderTopColor = Neutral;
-                _budget.Add(row);
+                body.Add(row);
                 for (int c = 0; c <= BudgetColumns; c++)
                 {
                     Label cell = Text(row, r == 0 ? (c == 0 ? "" : BudgetColumnNames[c - 1]) : c == 0 ? BudgetRows[r - 1].Label : "");
@@ -96,9 +102,9 @@ namespace Game.Presentation.UI
                     _budgetCells[r, c] = cell;
                 }
             }
-            BuildLedgerCharts(_budget);
-            BuildLevySliders(_budget);
-            _budgetNote = Text(_budget, "");
+            BuildLedgerCharts(body);
+            BuildLevySliders(body);
+            _budgetNote = Text(body, "");
             _budgetNote.style.marginTop = 6;
             _budgetNote.style.fontSize = 11;
             _budgetNote.style.whiteSpace = WhiteSpace.Normal;

@@ -23,20 +23,72 @@ namespace Game.Presentation.UI
 
         private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction" };
 
+        // The overlay panel is collapsed into a menu icon at the lower right. MinimapSlotWidth is room kept to the
+        // right of the icon for a minimap, which does not exist yet.
+        private const float MinimapSlotWidth = 180f, OverlayIconSize = 34f, OverlayIconBottom = 34f;
+        private const float OverlayIconRight = 12f + MinimapSlotWidth;
+        private VisualElement _overlayPanel;
+        private Button _overlayIcon;
+
+        /// <summary>The menu icon: three stacked isometric squares (diamonds). Click to open or collapse the overlay panel.</summary>
+        private void BuildOverlayIcon(VisualElement root)
+        {
+            _overlayIcon = new Button(ToggleOverlayPanel);
+            _overlayIcon.tooltip = "Overlays";
+            _overlayIcon.style.position = Position.Absolute;
+            _overlayIcon.style.right = OverlayIconRight;
+            _overlayIcon.style.bottom = OverlayIconBottom;
+            _overlayIcon.style.width = _overlayIcon.style.height = OverlayIconSize;
+            _overlayIcon.style.backgroundColor = Panel;
+            _overlayIcon.style.marginLeft = _overlayIcon.style.marginRight = _overlayIcon.style.marginTop = _overlayIcon.style.marginBottom = 0;
+            _overlayIcon.style.paddingLeft = _overlayIcon.style.paddingRight = _overlayIcon.style.paddingTop = _overlayIcon.style.paddingBottom = 0;
+            _overlayIcon.generateVisualContent += DrawOverlayIcon;
+            root.Add(_overlayIcon);
+        }
+
+        private void DrawOverlayIcon(MeshGenerationContext ctx)
+        {
+            Painter2D p = ctx.painter2D;
+            float cx = OverlayIconSize * 0.5f, hw = 11f, hh = 5.5f, gap = 7f;
+            for (int i = 0; i < 3; i++)
+            {
+                float cy = 9f + i * gap;
+                p.BeginPath();
+                p.MoveTo(new Vector2(cx, cy - hh));
+                p.LineTo(new Vector2(cx + hw, cy));
+                p.LineTo(new Vector2(cx, cy + hh));
+                p.LineTo(new Vector2(cx - hw, cy));
+                p.ClosePath();
+                p.fillColor = _overlayChoice > 0 ? new Color(0.55f, 0.85f, 1f, 1f) : new Color(0.85f, 0.88f, 0.95f, 1f);
+                p.strokeColor = new Color(0.1f, 0.12f, 0.18f, 1f);
+                p.lineWidth = 1.5f;
+                p.Fill();
+                p.Stroke();
+            }
+        }
+
+        private void ToggleOverlayPanel()
+        {
+            _overlayPanel.style.display = _overlayPanel.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
         /// <summary>A small panel at the bottom left of the view, clear of the tool column, so the legend is never pushed off a short window.</summary>
         private void BuildOverlay(VisualElement root)
         {
             var parent = new VisualElement();
+            _overlayPanel = parent;
             parent.style.position = Position.Absolute;
-            parent.style.left = 250;
-            parent.style.bottom = 26;
+            parent.style.right = OverlayIconRight;
+            parent.style.bottom = OverlayIconBottom + OverlayIconSize + 4;
             parent.style.width = 400;
+            parent.style.display = DisplayStyle.None;
             parent.style.backgroundColor = Panel;
             parent.style.paddingLeft = parent.style.paddingRight = 6;
             parent.style.paddingTop = parent.style.paddingBottom = 4;
             root.Add(parent);
             Label heading = Text(parent, "Overlay (tints the tower)");
             heading.style.fontSize = 11;
+            BuildOverlayIcon(root);
 
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
@@ -88,6 +140,7 @@ namespace Game.Presentation.UI
         {
             _overlayChoice = Mathf.Clamp(choice, 0, OverlayNames.Length - 1);
             bool on = _overlayChoice > 0;
+            _overlayIcon?.MarkDirtyRepaint();
             for (int i = 0; i < _overlayButtons.Count; i++) _overlayButtons[i].style.backgroundColor = i == _overlayChoice ? Active : Idle;
             if (View != null) View.ShowFieldOverlay(on, on ? (FieldLayerId)(_overlayChoice - 1) : FieldLayerId.Noise);
             _legend.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
