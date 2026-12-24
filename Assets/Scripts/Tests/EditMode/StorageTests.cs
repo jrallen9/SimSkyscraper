@@ -59,14 +59,14 @@ namespace Game.Tests
         public void AShopOrdersFromTheStorageRoomBesideItAndTheGoodsLeaveItsShelves()
         {
             Stage s = Build(true);
-            s.Store.Stock = 400f;
-            s.Shop.Stock = 20f;
+            TestTower.SetStock(s.Sim, s.Store, 400f);
+            TestTower.SetStock(s.Sim, s.Shop, 20f);
             TestTower.Run(s.Sim, GameClock.TicksPerHour);
             bool fromStore = false;
             foreach (BatchState b in s.Sim.State.Batches)
                 if (b.CohortRoomId == VisitorState.FreightCohort && b.DestinationRoomId == s.Shop.Id) fromStore |= b.OriginRoomId == s.Store.Id;
             Assert.IsTrue(fromStore || s.Shop.Stock > 20f, "The order went to the storage room.");
-            Assert.AreEqual(300f, s.Store.Stock, 1e-3f, "Five carts of 20 left the storage room.");
+            Assert.AreEqual(300f, s.Store.Stock, 1f, "Five carts of 20 left the storage room (less an hour's spoilage).");
             TestTower.Run(s.Sim, 30);
             Assert.Greater(s.Shop.Stock, 100f, "They arrived within half an hour, with no elevator ride.");
         }
@@ -75,7 +75,7 @@ namespace Game.Tests
         public void AnEmptyStorageRoomSendsNothingAndTheShopStillGetsGoodsFromTheLobby()
         {
             Stage s = Build(true);
-            s.Shop.Stock = 20f;
+            TestTower.SetStock(s.Sim, s.Shop, 20f);
             TestTower.Run(s.Sim, GameClock.TicksPerHour);
             foreach (BatchState b in s.Sim.State.Batches)
                 if (b.CohortRoomId == VisitorState.FreightCohort && b.DestinationRoomId == s.Shop.Id) Assert.AreNotEqual(s.Store.Id, b.OriginRoomId);
@@ -87,22 +87,21 @@ namespace Game.Tests
         public void NoGoodsAppearOrVanishBetweenAStorageRoomAndAShop()
         {
             Stage s = Build(true);
-            // The storage room stays at or above its reorder share, so nothing comes in from outside; only customers take goods out.
-            s.Store.Stock = 400f;
-            s.Shop.Stock = 20f;
-            float before = Total(s, true);
-            int visits = s.Shop.VisitsToday;
-            TestTower.Run(s.Sim, GameClock.TicksPerHour + 20);
-            float used = (s.Shop.VisitsToday - visits) * s.Shop.Def.GoodsPerVisit;
-            Assert.AreEqual(before - used, Total(s, true), 1e-2f);
+            TestTower.SetStock(s.Sim, s.Store, 400f);
+            TestTower.SetStock(s.Sim, s.Shop, 20f);
+            for (int i = 0; i < 2 * GameClock.TicksPerDay; i++)
+            {
+                s.Sim.Tick();
+                if (i % 30 == 0) StressTests.AssertSane(s.Sim);
+            }
         }
 
         [Test]
         public void StorageSurvivesASaveAndContinuesExactly()
         {
             Stage a = Build(true), b = Build(true);
-            a.Store.Stock = 400f; b.Store.Stock = 400f;
-            a.Shop.Stock = 20f; b.Shop.Stock = 20f;
+            TestTower.SetStock(a.Sim, a.Store, 400f); TestTower.SetStock(b.Sim, b.Store, 400f);
+            TestTower.SetStock(a.Sim, a.Shop, 20f); TestTower.SetStock(b.Sim, b.Shop, 20f);
             TestTower.Run(a.Sim, GameClock.TicksPerHour + 5);
             TestTower.Run(b.Sim, GameClock.TicksPerHour + 5);
             TowerSim loaded; SaveHeader header; string error;

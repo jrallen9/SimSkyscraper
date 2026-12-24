@@ -140,6 +140,14 @@ namespace Game.Tests
                 if (room.Occupancy == OccupancyState.Vacant && room.Def.BaseRent > 0) Occupy(sim, room);
         }
 
+        /// <summary>Sets what is on a room's shelves and keeps the goods ledger straight, as if the difference was bought or sent back.</summary>
+        public static void SetStock(TowerSim sim, RoomState room, float units)
+        {
+            sim.State.Economy.Goods.Bought += units - room.Stock;
+            room.Stock = units;
+            if (room.StockInside > units) room.StockInside = units;
+        }
+
         public static void Run(TowerSim sim, int ticks)
         {
             for (int i = 0; i < ticks; i++) sim.Tick();

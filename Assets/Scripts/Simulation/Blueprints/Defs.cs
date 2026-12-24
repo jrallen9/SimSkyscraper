@@ -249,7 +249,14 @@ namespace Game.Simulation.Blueprints
         /// <summary>Carts of goods this room can send out in an hour: a loading dock, or the lobby as a poor one. Zero for other rooms.</summary>
         public int FreightPerHour;
         /// <summary>A storage room (Formulas.md 36): holds goods and sends carts, but sells nothing itself.</summary>
-        public bool IsStorage { get { return StockCapacity > 0f && FreightPerHour > 0 && GoodsPerVisit <= 0f; } }
+        public bool IsStorage { get { return StockCapacity > 0f && FreightPerHour > 0 && GoodsPerVisit <= 0f && ProducePerHour <= 0f; } }
+        /// <summary>Goods the room makes each hour, in units, into its own stock (Formulas.md 37). A room that makes goods sends them to shops and storage rooms and never orders.</summary>
+        public float ProducePerHour;
+        public bool IsProducer { get { return StockCapacity > 0f && FreightPerHour > 0 && ProducePerHour > 0f; } }
+        /// <summary>Share of the goods on the shelves that spoils in a day (Formulas.md 37).</summary>
+        public float SpoilPerDay;
+        /// <summary>Waste the room can hold before it starts to put customers off, in units (Formulas.md 37). 0: waste never bothers it.</summary>
+        public float WasteCapacity;
     }
 
     [Serializable]
@@ -546,6 +553,15 @@ namespace Game.Simulation.Blueprints
         public float LowStockShare;
         /// <summary>Extra routing cost, in ticks, a porter counts for riding a passenger elevator, so that a service elevator is preferred when there is one (Formulas.md 35).</summary>
         public float FreightPassengerCarPenaltyTicks;
+        /// <summary>What a shop pays for one unit of goods from outside, before the outside cycle's price swing, and for one unit made in the tower, which the tower receives (Formulas.md 37).</summary>
+        public long GoodsOutsidePrice;
+        public long GoodsInsidePrice;
+        /// <summary>Waste left by one unit of goods a customer uses.</summary>
+        public float WastePerUnit;
+        /// <summary>Waste as a share of the room's WasteCapacity where customers start to be put off, where the effect is full, and the most custom it costs.</summary>
+        public float DirtyStartShare;
+        public float DirtyFullShare;
+        public float DirtyMaxPenalty;
 
         public float SpendShare(ShopKind kind)
         {

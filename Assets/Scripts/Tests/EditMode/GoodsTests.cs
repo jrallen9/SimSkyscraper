@@ -59,7 +59,7 @@ namespace Game.Tests
         {
             RoomState shop;
             TowerSim sim = Tower(out shop);
-            shop.Stock = 30f; // below half of 120
+            TestTower.SetStock(sim, shop, 30f); // below half of 120
             Hours(sim, 1);
             bool sawPorters = FreightBatches(sim) > 0 || shop.Stock > 30f;
             float seenOnOrder = shop.OnOrder;
@@ -79,11 +79,11 @@ namespace Game.Tests
             RoomState shop;
             TowerSim sim = Tower(out shop);
             BalanceDef b = sim.Balance;
-            shop.Stock = 0f;
+            TestTower.SetStock(sim, shop, 0f);
             Assert.AreEqual(0f, shop.StockFactor(b));
             shop.Stock = 120f * b.LowStockShare * 0.5f;
             Assert.That(shop.StockFactor(b), Is.InRange(0.3f, 0.7f));
-            shop.Stock = 120f;
+            TestTower.SetStock(sim, shop, 120f);
             Assert.AreEqual(1f, shop.StockFactor(b));
         }
 
@@ -99,7 +99,7 @@ namespace Game.Tests
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 2, 0, 1));
             RoomState shop = TestTower.LastRoom(sim);
             TestTower.Occupy(sim, shop);
-            shop.Stock = 5f;
+            TestTower.SetStock(sim, shop, 5f);
 
             // Cut the route: the last goods sell or sit, and nothing comes.
             TestTower.Do(sim, Command.Demolish(TestTower.StairsColumn, 0, 0));
@@ -140,10 +140,10 @@ namespace Game.Tests
         {
             RoomState shop;
             TowerSim a = Tower(out shop);
-            shop.Stock = 10f;
+            TestTower.SetStock(a, shop, 10f);
             RoomState shopB;
             TowerSim b = Tower(out shopB);
-            shopB.Stock = 10f;
+            TestTower.SetStock(b, shopB, 10f);
             TestTower.Run(a, GameClock.TicksPerHour + 5);
             TestTower.Run(b, GameClock.TicksPerHour + 5);
             TowerSim loaded; SaveHeader header; string error;

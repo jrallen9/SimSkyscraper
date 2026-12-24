@@ -42,7 +42,7 @@ namespace Game.Simulation.Transport
         }
 
         /// <summary>As above, for a cohort id. <see cref="VisitorState.OutsideCohort"/> starts outside visitors, who belong to no room.</summary>
-        public static void Spawn(TowerSim sim, int cohortId, RoomState origin, RoomState destination, TripPurpose purpose, int count, List<RouteLeg> legs)
+        public static void Spawn(TowerSim sim, int cohortId, RoomState origin, RoomState destination, TripPurpose purpose, int count, List<RouteLeg> legs, float insideShare = 0f)
         {
             BalanceDef balance = sim.Balance;
             long tick = sim.State.Clock.Tick;
@@ -54,6 +54,7 @@ namespace Game.Simulation.Transport
                 if (b.CohortRoomId != cohortId || b.OriginRoomId != origin.Id || b.DestinationRoomId != destination.Id || b.Purpose != purpose) continue;
                 if (b.Returning || b.NeedsReplan || b.Phase != BatchPhase.Walking || b.LegIndex != 0 || b.Count <= 0 || b.Count >= balance.MaxBatchSize) continue;
                 int join = Math.Min(count, balance.MaxBatchSize - b.Count);
+                b.InsideShare = (b.InsideShare * b.Count + insideShare * join) / (b.Count + join);
                 b.Count += join;
                 count -= join;
             }
@@ -73,6 +74,7 @@ namespace Game.Simulation.Transport
                     Row = origin.AccessRow,
                     Floor = origin.Floor,
                     StartedTick = tick,
+                    InsideShare = insideShare,
                 };
                 batch.Legs.AddRange(legs);
                 sim.AddBatch(batch);
@@ -360,7 +362,16 @@ namespace Game.Simulation.Transport
             sim.State.Visits.Add(new VisitState { RoomId = place.Id, CohortRoomId = cohortId, Count = n, LeaveTick = sim.State.Clock.Tick + sim.Balance.VisitTicks });
             place.Visitors += n;
             place.VisitsToday += n;
-            if (place.Def.GoodsPerVisit > 0f) place.Stock = Math.Max(0f, place.Stock - n * place.Def.GoodsPerVisit);
+            if (place.Def.GoodsPerVisit > 0f)
+            {
+                // Customers use goods and leave waste (Formulas.md 37).
+                float used = Math.Min(place.Stock, n * place.Def.GoodsPerVisit);
+                place.TakeStock(used);
+                float waste = used * sim.Balance.WastePerUnit;
+                place.Waste += waste;
+                sim.State.Economy.Goods.Used += used;
+                sim.State.Economy.Goods.WasteMade += waste;
+            }
             if (cohort != null) cohort.AtVisit += n;
         }
 

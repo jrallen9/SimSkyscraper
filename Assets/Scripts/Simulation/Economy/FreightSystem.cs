@@ -11,6 +11,7 @@ namespace Game.Simulation.Economy
     /// set off with carts from the dock that reaches it best. They walk and ride like anyone else, so a crowded elevator delays
     /// the goods, and porters who wait too long turn back with them. A lobby works as a poor dock; a loading dock sends far more.
     /// A storage room (Formulas.md 36) holds goods inside the tower: it fills from the docks and shops order from it when it is nearer.
+    /// Goods are made, spoil, are paid for and leave waste as in Formulas.md 37, and every unit is counted in the goods ledger.
     /// </summary>
     internal sealed class FreightSystem : ISimSystem
     {
@@ -24,6 +25,7 @@ namespace Game.Simulation.Economy
             BalanceDef balance = sim.Balance;
             if (balance.CartLoad <= 0f) return;
             List<RoomState> rooms = sim.State.Rooms;
+            MakeAndSpoil(sim);
             _docks.Clear();
             for (int i = 0; i < rooms.Count; i++)
                 if (rooms[i].Def.FreightPerHour > 0 && rooms[i].HasAccess) _docks.Add(rooms[i]);
@@ -40,6 +42,7 @@ namespace Game.Simulation.Economy
                     RoomDef def = shop.Def;
                     if (def.StockCapacity <= 0f || !shop.HasAccess) continue;
                     bool store = def.IsStorage;
+                    if (def.IsProducer) continue;
                     if (store != (pass == 1)) continue;
                     if (!store && (def.GoodsPerVisit <= 0f || shop.Occupancy != OccupancyState.Occupied)) continue;
                     float held = shop.Stock + shop.OnOrder;
@@ -54,9 +57,9 @@ namespace Game.Simulation.Economy
                     {
                         if (_left[d] <= 0 || _docks[d] == shop) continue;
                         int can = _left[d];
-                        if (_docks[d].Def.IsStorage)
+                        if (_docks[d].Def.StockCapacity > 0f)
                         {
-                            if (store) continue;
+                            if (store && _docks[d].Def.IsStorage) continue;
                             can = Math.Min(can, (int)(_docks[d].Stock / balance.CartLoad));
                             if (can <= 0) continue;
                         }
@@ -67,37 +70,158 @@ namespace Game.Simulation.Economy
                     if (best < 0) continue;
                     carts = Math.Min(carts, bestCarts);
                     _left[best] -= carts;
-                    if (_docks[best].Def.IsStorage) _docks[best].Stock = Math.Max(0f, _docks[best].Stock - carts * balance.CartLoad);
-                    shop.OnOrder += carts * balance.CartLoad;
-                    Trips.Spawn(sim, VisitorState.FreightCohort, _docks[best], shop, TripPurpose.ToDeliver, carts, bestRoute.Legs);
+                    RoomState from = _docks[best];
+                    float load = carts * balance.CartLoad, insideShare = 0f;
+                    if (from.Def.StockCapacity > 0f)
+                    {
+                        insideShare = from.Stock > 0f ? SimMath.Clamp01(from.StockInside / from.Stock) : 0f;
+                        from.TakeStock(load);
+                    }
+                    else sim.State.Economy.Goods.Bought += load;
+                    shop.OnOrder += load;
+                    Trips.Spawn(sim, VisitorState.FreightCohort, from, shop, TripPurpose.ToDeliver, carts, bestRoute.Legs, insideShare);
                 }
             }
         }
 
-        /// <summary>Porters reached a room: the shop (the goods go on the shelves and they head back) or, on the way back, the dock or any entrance (they leave).</summary>
+        /// <summary>Each hour: rooms that make goods add to their stock, and a share of every shelf spoils into waste (Formulas.md 37).</summary>
+        private static void MakeAndSpoil(TowerSim sim)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            GoodsLedger books = sim.State.Economy.Goods;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                RoomDef def = room.Def;
+                if (def.StockCapacity <= 0f) continue;
+                if (def.SpoilPerDay > 0f && room.Stock > 0f)
+                {
+                    float spoiled = room.Stock * def.SpoilPerDay / GameClock.HoursPerDay;
+                    room.TakeStock(spoiled);
+                    WriteOff(sim, room, spoiled);
+                }
+                if (def.IsProducer && room.HasAccess)
+                {
+                    float made = Math.Min(def.ProducePerHour, def.StockCapacity - room.Stock);
+                    if (made > 0f) { room.Stock += made; room.StockInside += made; books.Made += made; }
+                }
+            }
+        }
+
+        /// <summary>Goods that spoiled or did not fit become waste in the room.</summary>
+        private static void WriteOff(TowerSim sim, RoomState room, float units)
+        {
+            if (units <= 0f) return;
+            GoodsLedger books = sim.State.Economy.Goods;
+            books.Spoiled += units;
+            books.WasteMade += units;
+            // A room that makes goods composts its own spoilage; anywhere else it waits for the carts.
+            if (room.Def.IsProducer) books.WasteHauled += units; else room.Waste += units;
+        }
+
+        /// <summary>Puts a load on a room's shelves; what does not fit is written off.</summary>
+        private static void Shelve(TowerSim sim, RoomState room, float load, float insideShare)
+        {
+            float fits = Math.Min(load, Math.Max(0f, room.Def.StockCapacity - room.Stock));
+            room.Stock += fits;
+            room.StockInside = Math.Min(room.Stock, room.StockInside + fits * insideShare);
+            WriteOff(sim, room, load - fits);
+        }
+
+        /// <summary>A room is removed: its goods are lost and its waste goes out with the rubble.</summary>
+        public static void RoomRemoved(TowerSim sim, RoomState room)
+        {
+            GoodsLedger books = sim.State.Economy.Goods;
+            books.Spoiled += room.Stock;
+            books.WasteMade += room.Stock;
+            books.WasteHauled += room.Stock + room.Waste;
+            room.Stock = 0f; room.StockInside = 0f; room.Waste = 0f;
+        }
+
+        /// <summary>The nearest dock or lobby by freight route from a room, or null.</summary>
+        private static RoomState NearestDock(TowerSim sim, RoomState from)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            RoomState best = null;
+            float bestCost = 0f;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState r = rooms[i];
+                if (r.Def.FreightPerHour <= 0 || r.Def.StockCapacity > 0f || !r.HasAccess) continue;
+                RouteEntry route = sim.FreightRoutes.Get(from, r);
+                if (!route.Found) continue;
+                if (best == null || route.Cost < bestCost) { best = r; bestCost = route.Cost; }
+            }
+            return best;
+        }
+
+        /// <summary>Porters reached a room: the shop or storage room (the goods go on the shelves, the waste goes on the carts and they head for a dock) or, on the way back, where they were going (they leave, or put the waste down in a storage room).</summary>
         public static void Arrive(TowerSim sim, BatchState b, RoomState place)
         {
+            BalanceDef balance = sim.Balance;
+            GoodsLedger books = sim.State.Economy.Goods;
+            float load = b.Count * balance.CartLoad;
             if (!b.Returning && place.Id == b.DestinationRoomId && place.Def.StockCapacity > 0f)
             {
-                float load = b.Count * sim.Balance.CartLoad;
                 place.OnOrder = Math.Max(0f, place.OnOrder - load);
-                place.Stock = Math.Min(place.Def.StockCapacity, place.Stock + load);
+                Shelve(sim, place, load, b.InsideShare);
+                if (place.Def.GoodsPerVisit > 0f)
+                {
+                    // The shop pays for what arrived: the tower for goods made here, the outside for the rest at today's outside price.
+                    double outsidePrice = balance.GoodsOutsidePrice * Math.Max(0.0, 1.0 + balance.OutsidePriceCycleGain * OutsideCycleModel.Today(sim));
+                    long toTower = SimMath.RoundMoney(load * (double)b.InsideShare * balance.GoodsInsidePrice);
+                    place.GoodsCostToday += toTower + SimMath.RoundMoney(load * (1.0 - b.InsideShare) * outsidePrice);
+                    sim.Post(LedgerCategory.GoodsSales, toTower);
+                }
+                // Waste goes out on the empty carts, to the nearest dock or lobby.
+                float take = Math.Min(place.Waste, load);
+                if (take > 0f)
+                {
+                    RoomState dock = NearestDock(sim, place);
+                    if (dock != null)
+                    {
+                        place.Waste -= take;
+                        b.Waste = take;
+                        b.OriginRoomId = dock.Id;
+                    }
+                }
                 b.Returning = true;
                 Trips.Replan(sim, b);
                 return;
             }
+            if (!b.Returning) Undeliver(sim, b);
+            if (b.Waste > 0f)
+            {
+                // Put down in a room that holds goods, the waste waits there for the next carts; anywhere else it has left the tower.
+                if (place.Def.StockCapacity > 0f && !place.Def.IsProducer) place.Waste += b.Waste; else books.WasteHauled += b.Waste;
+                b.Waste = 0f;
+            }
             b.Count = 0; // removed by the transport system's sweep
         }
 
-        /// <summary>Porters gave up on the way out: the goods go back with them, so the shop can order again.</summary>
-        public static void TurnBack(TowerSim sim, BatchState b)
+        /// <summary>A load that will not reach its shop: back onto the shelves it came from, or back outside.</summary>
+        private static void Undeliver(TowerSim sim, BatchState b)
         {
             float load = b.Count * sim.Balance.CartLoad;
             RoomState shop = sim.FindRoom(b.DestinationRoomId);
             if (shop != null) shop.OnOrder = Math.Max(0f, shop.OnOrder - load);
-            // Goods taken out of a storage room go back onto its shelves. Goods from a dock go back outside.
             RoomState from = sim.FindRoom(b.OriginRoomId);
-            if (from != null && from.Def.IsStorage) from.Stock = Math.Min(from.Def.StockCapacity, from.Stock + load);
+            if (from != null && from.Def.StockCapacity > 0f) Shelve(sim, from, load, b.InsideShare);
+            else if (b.InsideShare > 0f)
+            {
+                // Made in the tower and with nowhere to go back to: lost.
+                sim.State.Economy.Goods.Spoiled += load;
+                sim.State.Economy.Goods.WasteMade += load;
+                sim.State.Economy.Goods.WasteHauled += load;
+            }
+            else sim.State.Economy.Goods.Bought -= load;
+        }
+
+        /// <summary>Porters gave up. On the way out, the goods go back with them, so the shop can order again; on the way back nothing changes.</summary>
+        public static void TurnBack(TowerSim sim, BatchState b)
+        {
+            if (b.Returning) return;
+            Undeliver(sim, b);
         }
     }
 }

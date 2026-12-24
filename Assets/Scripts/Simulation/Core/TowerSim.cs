@@ -382,6 +382,35 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>Every change to the balance goes through here, so the ledger always explains it.</summary>
+        /// <summary>
+        /// The goods and waste books (Formulas.md 37): everything bought or made is used, spoiled, on a shelf or with porters, and
+        /// every unit of waste made is hauled out, in a room or with porters. Allows for rounding in single-precision stock.
+        /// </summary>
+        public bool CheckGoodsConservation(out string problem)
+        {
+            problem = null;
+            GoodsLedger g = State.Economy.Goods;
+            double held = 0.0, waste = 0.0;
+            foreach (RoomState r in State.Rooms)
+            {
+                held += r.Stock; waste += r.Waste;
+                if (r.Stock < 0f || r.Waste < 0f || r.StockInside < 0f || r.StockInside > r.Stock + 1e-3f || float.IsNaN(r.Stock) || float.IsNaN(r.Waste))
+                { problem = "Room " + r.Id + " has impossible goods: stock " + r.Stock + ", made here " + r.StockInside + ", waste " + r.Waste; return false; }
+            }
+            foreach (BatchState b in State.Batches)
+            {
+                if (b.CohortRoomId != VisitorState.FreightCohort || b.Count <= 0) continue;
+                if (!b.Returning) held += b.Count * (double)Balance.CartLoad;
+                waste += b.Waste;
+            }
+            double goodsIn = g.Bought + g.Made, goodsOut = g.Used + g.Spoiled + held;
+            double slack = 1.0 + 1e-4 * Math.Max(goodsIn, goodsOut);
+            if (Math.Abs(goodsIn - goodsOut) > slack) { problem = "Goods do not add up: bought and made " + goodsIn + ", used, spoiled and held " + goodsOut; return false; }
+            double wasteOut = g.WasteHauled + waste;
+            if (Math.Abs(g.WasteMade - wasteOut) > 1.0 + 1e-4 * Math.Max(g.WasteMade, wasteOut)) { problem = "Waste does not add up: made " + g.WasteMade + ", hauled and held " + wasteOut; return false; }
+            return true;
+        }
+
         internal void Post(LedgerCategory category, long amount)
         {
             if (amount == 0) return;

@@ -175,6 +175,11 @@ namespace Game.Simulation.Economy
                     day.Valid = true;
                     day.Revenue = SimMath.RoundMoney(room.VisitsYesterday * (double)def.SpendPerVisit * Math.Max(0.0, 1.0 + balance.SpendCycleGain * cycle));
                     day.Levy = SimMath.RoundMoney(day.Revenue * (double)levies[(int)def.LevyKind]);
+                    // What the shop paid for goods delivered that day (Formulas.md 37), and what it has left.
+                    day.Supplies = room.GoodsCostYesterday;
+                    day.Rent = SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * sliders[(int)def.Category]);
+                    day.Profit = day.Revenue - day.Supplies - day.Rent - day.Levy;
+                    day.Margin = day.Revenue > 0 ? (float)((double)day.Profit / day.Revenue) : 0f;
                     room.Business = day;
                 }
             }

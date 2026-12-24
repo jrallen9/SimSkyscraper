@@ -79,3 +79,6 @@ MonoBehaviour:
     GoodsPerVisit: 0
     StockCapacity: 0
     FreightPerHour: 2
+    ProducePerHour: 0
+    SpoilPerDay: 0
+    WasteCapacity: 0

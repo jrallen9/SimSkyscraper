@@ -1133,3 +1133,38 @@ Nothing new is saved: a storage room uses the `Stock` and `OnOrder` every room a
 | Build cost, fixed upkeep per day | 900,000, 9,000 |
 
 Untuned. **Not built.** Goods have no purchase cost yet and do not spoil (S3-07). There is one kind of goods for all shops. A shop splits an order across sources only over successive hours, not within one.
+
+## 37. Production, what goods cost, spoilage and waste as built (milestone 3 step S3-07; 24 December 2026)
+
+Save format 15. Saved: per room `StockInside`, `Waste`, `GoodsCostToday`, `GoodsCostYesterday`; per porter batch `Waste`, `InsideShare`; `Economy.Goods` (the goods ledger); the ledger line `GoodsSales`. An older save has no waste, and its goods ledger starts at what is on shelves and with porters.
+
+**Production.** A room with `ProducePerHour` (the hydroponics bay) adds `min(ProducePerHour, StockCapacity - Stock)` to its own stock each hour while it has access. It never orders. For a shop's or a storage room's order it is a source like a storage room (section 36), limited by its carts per hour and what it holds. It has fixed upkeep whether its goods sell or not.
+
+**Made in the tower.** `StockInside` is the part of a room's stock that was made in the tower. Goods taken off a shelf (sold, spoiled, carted away) take the tower-made part in proportion. A cart load carries the source's share with it (`InsideShare`: 1 from a bay, 0 from a dock, the shelf's mix from a storage room).
+
+**What a shop pays.** When a load reaches a shop: `cost = load × (InsideShare × GoodsInsidePrice + (1 - InsideShare) × GoodsOutsidePrice × max(0, 1 + OutsidePriceCycleGain × cycle))`. The tower-made part is posted to the tower as `GoodsSales` income at once; the rest goes outside. Yesterday's cost shows in the shop's books as goods bought, and `left for the tenant = sales - goods - rent - levy`. The tenant's result is shown and does not yet change the shop's satisfaction or rent.
+
+**Spoilage.** Each hour a room loses `Stock × SpoilPerDay / 24`. Spoiled goods become waste in that room, one for one. A bay composts its own spoilage (counted as made and hauled at once).
+
+**Waste.** A customer who uses `u` units leaves `u × WastePerUnit` waste in the shop. Porters who deliver to a room take up to their load in waste on the empty carts and walk it to the nearest dock or lobby by freight route, where it leaves the tower. With no dock in reach they go back where they came from and put it down there. A shop's `clean = 1 - DirtyMaxPenalty × smoothstep(DirtyStartShare, DirtyFullShare, Waste / WasteCapacity)` multiplies its pull on customers beside the stock factor (section 34), so mess costs custom progressively and is undone by the next carts.
+
+**The goods ledger and its invariant** (`TowerSim.CheckGoodsConservation`, checked in every sanity pass of the tests):
+
+`Bought + Made = Used + Spoiled + stock in rooms + loads with outbound porters`
+`WasteMade = WasteHauled + waste in rooms + waste with porters`
+
+`Bought` counts goods entering through docks and lobbies and the full shelves a new tenant brings; loads that turn back to a dock are subtracted. Loads that turn back to a storage room or bay go back on its shelves; what does not fit, and the stock of a demolished room, is written off as spoiled.
+
+| Constant | Start |
+|---|---|
+| `GoodsOutsidePrice`, `GoodsInsidePrice` | 250, 200 per unit |
+| `WastePerUnit` | 0.5 |
+| `DirtyStartShare`, `DirtyFullShare`, `DirtyMaxPenalty` | 0.5, 1.5, 0.6 |
+| `SpoilPerDay`: food counter, provisions, lounge, storage, bay | 0.10, 0.04, 0.02, 0.02, 0.05 |
+| `WasteCapacity`: food counter, provisions, lounge | 60, 120, 30 |
+| Hydroponics bay: width, capacity, made an hour, carts an hour | 5, 300, 15, 10 |
+| Hydroponics bay: build cost, fixed upkeep a day | 2,500,000, 30,000 |
+
+**Measured** (stress tower, 30 days, no bay): 5,200 units bought, 4,260 used, 685 spoiled (13%); 2,815 waste made, 2,796 hauled; the worst shop held 25% of its waste capacity; the three shops paid 34,216 for goods against 192,022 of sales on the last day. That tower uses about 140 units a day, and a bay makes 360, so one bay earns about 28,000 a day there against 30,000 upkeep: it pays only with more shops. Untuned.
+
+**Not built.** One kind of goods for all shops. A bay needs no inputs, staff, power or water (utilities are S3-08). The makers among the sector businesses (medical devices, vehicles) still do not hold stock. No sanitation or recycling room, and hauling waste out costs nothing. Waste in homes and offices.
