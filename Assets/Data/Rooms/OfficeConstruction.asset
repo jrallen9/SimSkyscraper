@@ -77,3 +77,4 @@ MonoBehaviour:
     InputInsidePerStaff: 700
     InputOutsidePerStaff: 1900
     SupplyPerStaff: 0
+    CycleSensitivity: 0.25

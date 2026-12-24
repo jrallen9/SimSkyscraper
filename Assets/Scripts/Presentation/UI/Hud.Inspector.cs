@@ -88,6 +88,9 @@ namespace Game.Presentation.UI
                     _text.Append(". Cluster +").Append(Percent(biz.Cluster)).Append(" revenue from ").Append(biz.LinkedStaff.ToString("0.#")).Append(" linked staff nearby (best at ")
                          .Append(bb.ClusterFullStaff.ToString("0")).Append(").\n");
                 }
+                if (def.CycleSensitivity > 0f && sim.State.Economy.Outside.Valid)
+                    _text.Append("  Outside economy: its revenue moves ").Append(Percent(def.CycleSensitivity)).Append(" as far as the cycle, which is at ")
+                         .Append(sim.State.Economy.Outside.Cycle.ToString("+0.00;-0.00;0.00")).Append(" now.\n");
                 _text.Append("  Fully hired it would keep ").Append(Percent(biz.FullMargin)).Append(". It hires above ").Append(Percent(bb.MarginHireLow)).Append(" and lets staff go below ")
                      .Append(Percent(bb.MarginFireHigh)).Append(".\n");
             }

@@ -41,6 +41,10 @@ namespace Game.Simulation.Economy
                 outsideJobs += def.OutsideJobPool;
                 capacity += (float)def.ThroughputPerTick * GameClock.TicksPerHour * sim.Balance.CommutePeakHours;
             }
+            // The outside cycle (Formulas.md 31): in a boom there are more jobs outside and fewer people free to come in; in a slump the reverse.
+            float cycle = OutsideCycleModel.Today(sim);
+            supply *= Math.Max(0f, 1f - sim.Balance.SlackCycleGain * cycle);
+            outsideJobs *= Math.Max(0f, 1f + sim.Balance.JobCycleGain * cycle);
             float inbound = Math.Min(supply, capacity);
             float outboundJobs = Math.Min(outsideJobs, capacity);
             LabourMarket m;

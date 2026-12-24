@@ -214,6 +214,8 @@ namespace Game.Simulation.Blueprints
         public long InputOutsidePerStaff;
         /// <summary>How many jobs of a buyer one staffed job of this room can supply with its input (Formulas.md 30).</summary>
         public float SupplyPerStaff;
+        /// <summary>How far this business's revenue follows the outside cycle (Formulas.md 31): revenue is multiplied by 1 + CycleSensitivity * Cycle.</summary>
+        public float CycleSensitivity;
     }
 
     [Serializable]
@@ -473,6 +475,23 @@ namespace Game.Simulation.Blueprints
         /// <summary>Revenue gained by a sector business surrounded by linked staff, and the linked staff within reach at which the whole bonus applies.</summary>
         public float ClusterBonus;
         public float ClusterFullStaff;
+        // 31. The outside cycle (Formulas.md 31)
+        /// <summary>Periods in days of the long and the short wave of the outside economy.</summary>
+        public float CycleLongDays;
+        public float CycleShortDays;
+        /// <summary>The cycle is flat for CycleQuietDays, then grows to CycleAmplitudeMax over CycleRampDays.</summary>
+        public float CycleQuietDays;
+        public float CycleRampDays;
+        public float CycleAmplitudeMax;
+        /// <summary>Outside jobs for residents gain this share at the top of a boom and lose it at the bottom of a slump.</summary>
+        public float JobCycleGain;
+        /// <summary>Outside workers willing to come lose this share at the top of a boom (they have work elsewhere) and gain it in a slump.</summary>
+        public float SlackCycleGain;
+        /// <summary>Outside input prices gain this share at the top of a boom and lose it in a slump. Inside prices do not move.</summary>
+        public float OutsidePriceCycleGain;
+        /// <summary>Days ahead the forecast shows, and how much it can be wrong per day ahead.</summary>
+        public int ForecastDays;
+        public float ForecastErrorPerDay;
         public float OutsidePullBase_R;
         public float OutsidePullBase_W;
         public float OutsidePullBase_C;

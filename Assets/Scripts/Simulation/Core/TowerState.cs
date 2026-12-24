@@ -438,6 +438,43 @@ namespace Game.Simulation.Core
         /// <summary>Levy rate per <see cref="LevyKind"/> (Formulas.md 29). An older save starts every rate at the default.</summary>
         public float[] LevyRates = new float[4];
         public List<LedgerDay> LedgerDays = new List<LedgerDay>();
+        /// <summary>Where in its long and short wave the outside economy started, 0 to 1, fixed by the world seed (Formulas.md 31). An older save reads 0 for both.</summary>
+        public float CyclePhaseLong;
+        public float CyclePhaseShort;
+        /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
+        [NonSerialized] public OutsideEconomy Outside = new OutsideEconomy();
+    }
+
+    public enum CyclePhase
+    {
+        /// <summary>Above the long-run level and still rising.</summary>
+        Expansion = 0,
+        /// <summary>Above the long-run level and falling.</summary>
+        Peak = 1,
+        /// <summary>Below the long-run level and still falling.</summary>
+        Contraction = 2,
+        /// <summary>Below the long-run level and rising.</summary>
+        Trough = 3,
+    }
+
+    /// <summary>The outside economy as the player sees it (Formulas.md 31). All derived from the saved phases and the day.</summary>
+    public sealed class OutsideEconomy
+    {
+        public bool Valid;
+        /// <summary>The day these figures are for.</summary>
+        public int Day;
+        /// <summary>-1 deep slump to 1 high boom; 0 is the long-run level.</summary>
+        public float Cycle;
+        public CyclePhase Phase;
+        /// <summary>The forecast for tomorrow onward and how far off each may be, one entry per day ahead.</summary>
+        public float[] Forecast = new float[0];
+        public float[] ForecastBand = new float[0];
+        /// <summary>Exposure, each 0 to 1: tower jobs done by outside workers, working residents employed outside, and input money spent outside.</summary>
+        public float JobsFilledFromOutside;
+        public float ResidentsWorkingOutside;
+        public float InputsBoughtOutside;
+        /// <summary>The share of revenue that moves with the cycle: the revenue-weighted mean CycleSensitivity of the tower's businesses.</summary>
+        public float RevenueSensitivity;
     }
 
     public sealed class DemandState

@@ -85,7 +85,7 @@ namespace Game.Presentation.UI
         {
             DemandState demand = sim.State.Demand;
             float[] now = { demand.Residential, demand.Commercial, demand.Workplace };
-            RefreshLabour(demand.Labour);
+            RefreshLabour(demand.Labour, sim.State.Economy.Outside);
             for (int c = 0; c < 3; c++)
             {
                 DemandTerms t = demand.Terms[c];
@@ -112,9 +112,10 @@ namespace Game.Presentation.UI
         }
 
         /// <summary>Jobs and workers (Formulas.md 28): who fills the tower's jobs, who works outside, and what limits each flow.</summary>
-        private void RefreshLabour(LabourMarket m)
+        private void RefreshLabour(LabourMarket m, OutsideEconomy outside)
         {
             _text.Length = 0;
+            AppendOutside(outside);
             _text.Append("Jobs and workers\n");
             if (m.Jobs == 0f && m.ResidentWorkers == 0f && m.OutsideSupply == 0f)
             {
@@ -131,6 +132,29 @@ namespace Game.Presentation.UI
                  .Append(doorLimits ? "what the entrances can carry in at the rush (" + Whole(m.CommuteCapacity) + " a day)" : "the people available outside (" + Whole(m.OutsideSupply) + ")").Append(".\n");
             _text.Append("  Outside jobs open to residents: ").Append(Whole(m.OutsideJobs)).Append(" (the entrances carry ").Append(Whole(m.CommuteCapacity)).Append(" a day out).");
             _labourText.text = KeepIndent(_text.ToString());
+        }
+
+        private static readonly string[] PhaseName = { "growing", "boom, starting to cool", "slump, still deepening", "slump, starting to ease" };
+
+        /// <summary>The outside economy (Formulas.md 31): where the cycle is, the week's forecast, and how much the tower leans on the outside.</summary>
+        private void AppendOutside(OutsideEconomy o)
+        {
+            _text.Append("Outside economy\n");
+            if (o == null || !o.Valid) { _text.Append("  available after the next day ends\n"); return; }
+            _text.Append("  Now ").Append(Signed(o.Cycle)).Append(" (").Append(Math.Abs(o.Cycle) < 0.05f ? "steady" : PhaseName[(int)o.Phase])
+                 .Append("). -1 is a deep slump, +1 a high boom.\n");
+            if (o.Forecast.Length > 0)
+            {
+                _text.Append("  Forecast, days ahead:");
+                for (int k = 0; k < o.Forecast.Length; k++)
+                    _text.Append(k == 0 ? " " : ", ").Append(Signed(o.Forecast[k]));
+                _text.Append(". It may be off by ").Append(o.ForecastBand[0].ToString("0.00")).Append(" tomorrow and ")
+                     .Append(o.ForecastBand[o.Forecast.Length - 1].ToString("0.00")).Append(" on the last day.\n");
+            }
+            _text.Append("  In a boom offices earn more, residents find more jobs outside, outside workers are harder to get and outside supplies cost more. A slump is the reverse.\n");
+            _text.Append("  How much the tower leans on the outside: ").Append(Percent(o.JobsFilledFromOutside)).Append(" of its jobs are done by outside workers, ")
+                 .Append(Percent(o.ResidentsWorkingOutside)).Append(" of working residents are employed outside, ").Append(Percent(o.InputsBoughtOutside))
+                 .Append(" of business inputs are bought outside, and revenue moves ").Append(Percent(o.RevenueSensitivity)).Append(" as far as the cycle does.\n");
         }
 
         private static string Whole(float value) { return ((int)Math.Round(value)).ToString(); }

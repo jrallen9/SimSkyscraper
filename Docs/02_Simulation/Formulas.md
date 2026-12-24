@@ -1001,3 +1001,42 @@ The input is always bought: a business with no supplier in the tower, or one too
 All untuned. Margins at full staff and fair rent, measured: construction alone 10 percent; with engineering in reach 22 percent. Engineering alone 15 percent, with software 25 percent. Software 19 percent. Every one stays above the 5 percent hire line even when buying everything outside, so a missing supplier makes a business poorer, not shut.
 
 **Not built in this step.** Worker types (a labour pool per type by home tier) are left for a later step: they need per-type labour pools and housing tiers, and are too large to land together with the supply chain. The common grown-food kitchen is left for the goods step (S3-06/07), when food is a good. The inside price is not booked as the supplier's income: a supplier's revenue is its own flat figure, so the chain's gain is the buyer's lower cost, the cluster, and the demand that follows from margins.
+
+## 31. The outside cycle as built (outside economy spec, step 4; 24 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md` section 4.4. `OutsideCycleModel` is a pure function of two saved phases and the day number; it draws nothing from the simulation's random stream. Save format 13 adds `EconomyState.CyclePhaseLong` and `CyclePhaseShort` (0 to 1, from the world seed when the tower is made; an older save reads 0 for both). Everything else is derived (`EconomyState.Outside`).
+
+```
+Amplitude(day) = CycleAmplitudeMax * Smoothstep(CycleQuietDays, CycleQuietDays + CycleRampDays, day)
+Cycle(day)     = clamp(-1, 1, Amplitude * ( 0.6 * sin(2*pi*(day / CycleLongDays  + PhaseLong))
+                                          + 0.4 * sin(2*pi*(day / CycleShortDays + PhaseShort)) ))
+```
+
+The first `CycleQuietDays` are exactly flat, so the opening is not moved by it, and the swing then grows over `CycleRampDays`. The two waves are smooth, so no separate smoothing (`CycleTauDays` in the spec) is applied. The named phase is Expansion (at or above 0 and rising), Peak (above 0 and falling), Contraction (below 0 and falling) or Trough (below 0 and rising).
+
+**What it moves**, each a smooth function of `Cycle`, read once a day by the labour market (section 28) and the business run (sections 29, 30):
+
+| Effect | Formula |
+|---|---|
+| Outside jobs open to residents | `OutsideJobPool * (1 + JobCycleGain * Cycle)` |
+| Outside workers willing to come | `OutsideWorkerPool * (1 - SlackCycleGain * Cycle)` |
+| A business's revenue | `* (1 + CycleSensitivity_room * Cycle)` |
+| Outside input price | `InputOutsidePerStaff * (1 + OutsidePriceCycleGain * Cycle)`; the inside price does not move |
+
+So a boom pays offices and a residential tower, makes outside workers scarcer and outside supplies dearer; a slump is the reverse. A business with its supplier in the tower is insulated on cost, not on revenue.
+
+**Forecast.** For each of the next `ForecastDays` days, `Forecast_k = Cycle(day + k) + noise(target day) * ForecastErrorPerDay * k`, with `noise` a fixed value in -1 to 1 for each target day. The error belongs to the target day and shrinks as it nears, so the forecast is honest (it is the real future, blurred) and tomorrow is nearly certain. The band shown is `ForecastErrorPerDay * k`.
+
+**Exposure**, shown with the forecast: the share of the tower's filled jobs done by outside workers, the share of working residents employed outside, the share of input money spent outside, and the revenue-weighted mean `CycleSensitivity`.
+
+| Constant | Start |
+|---|---|
+| `CycleLongDays`, `CycleShortDays` | 56, 17 |
+| `CycleQuietDays`, `CycleRampDays`, `CycleAmplitudeMax` | 7, 14, 0.8 |
+| `JobCycleGain`, `SlackCycleGain`, `OutsidePriceCycleGain` | 0.4, 0.3, 0.25 |
+| `ForecastDays`, `ForecastErrorPerDay` | 7, 0.03 |
+| `CycleSensitivity`: office, construction, civil engineering, software | 0.10, 0.25, 0.15, 0.08 |
+
+All untuned. **Measured on the sample towers over 120 days (seed 7):** the cycle ran between -0.75 and +0.53; the mean office margin moved between 8 percent (day 80, cycle -0.75) and 18 percent (day 40, cycle +0.53) and no office let staff go. On the large tower workplace demand moved between 0.18 in booms (outside workers scarce) and 0.43 in slumps. A construction office buying everything outside reaches a negative margin in a deep slump and sheds staff toward half; with an engineering supplier in the tower it holds at least as many.
+
+**Not built in this step.** The cycle does not yet move visitors or shop sales (spec 4.4 last row; it waits for shop kinds in S3-05). There is no alert when the phase turns. Residents working outside do not yet change the tower's income except through spending and demand.
