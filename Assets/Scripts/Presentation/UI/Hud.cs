@@ -118,7 +118,7 @@ namespace Game.Presentation.UI
 
             BuildPalette(middle);
 
-            // Right column: the alert list above the inspector.
+            // Right column: the inspector.
             var right = new VisualElement();
             right.pickingMode = PickingMode.Ignore;
             right.style.alignSelf = Align.FlexStart;
@@ -129,9 +129,15 @@ namespace Game.Presentation.UI
             _alertPanel.style.backgroundColor = Panel;
             _alertPanel.style.paddingLeft = _alertPanel.style.paddingRight = 8;
             _alertPanel.style.paddingTop = _alertPanel.style.paddingBottom = 6;
-            _alertPanel.style.marginBottom = 6;
+            // Alerts float along the bottom, out of the flow, so they never push the inspector up or down
+            // while the player is reaching for its buttons. Their right edge stops just left of the overlay
+            // legend (400 wide, right of the palette's ~250 px even at 1280 wide), so no panel covers another.
+            _alertPanel.style.position = Position.Absolute;
+            _alertPanel.style.bottom = 8;
+            _alertPanel.style.right = OverlayIconRight + 400f + 12f;
+            _alertPanel.style.width = 340;
             _alertPanel.style.display = DisplayStyle.None;
-            right.Add(_alertPanel);
+            root.Add(_alertPanel);
             _alertSummary = Text(_alertPanel, "");
             _alertSummary.style.whiteSpace = WhiteSpace.Normal;
             _alertSummary.style.color = new Color(1f, 0.85f, 0.35f, 1f);
