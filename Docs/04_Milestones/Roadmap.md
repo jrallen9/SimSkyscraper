@@ -57,6 +57,8 @@ Ordering principles:
 
 ## M2. Living Tower
 
+**Closed by the owner on 24 December 2026.** How each exit criterion stood is in [Sprint2.md](Sprint2.md) under "Closing milestone 2". Carried forward: the service elevator, refining noise, and pacing around day 6 ("a little slow"), to revisit once the economy has more in it.
+
 **Goal.** The simulation that makes layout matter beyond elevators: what goes next to what, what is in reach of what, and why some floors command higher rent.
 
 **Scope.**
