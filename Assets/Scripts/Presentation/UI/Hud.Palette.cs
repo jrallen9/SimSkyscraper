@@ -57,6 +57,8 @@ namespace Game.Presentation.UI
             { "room.office_civil_engineering", "A civil engineering firm. Supplies construction, and buys software and systems the same way: cheaper from a software office in the tower, dearer from outside." },
             { "room.office_software", "A software and systems firm. Supplies civil engineering offices within reach, up to what its staff can carry." },
             { "room.food_counter", "A food counter. Workers and residents come to eat here, and it earns rent and sales from the lunch rush." },
+            { "room.shop_provisions", "A provisions shop. Residents stop here for everyday goods. Without one, that spending leaves the tower." },
+            { "room.lounge", "A lounge. People come to relax and spend in the evening and on rest days. It is noisy for its neighbours." },
             { "room.garden", "A garden. Tenants nearby are happier, and people visit on rest days." },
             { "room.security_post", "Security. Covers rooms within walking reach, up to a daily limit of calls." },
             { "room.clinic", "A clinic. Treats tenants within reach, up to a daily limit of patients." },

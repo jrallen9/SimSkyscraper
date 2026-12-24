@@ -97,7 +97,7 @@ namespace Game.Simulation.Population
             float people = b.VisitorBasePerDay +
                            residents * (workDay ? b.VisitorsPerResidentWorkDay : b.VisitorsPerResidentRestDay) +
                            workers * (workDay ? b.VisitorsPerWorkerWorkDay : b.VisitorsPerWorkerRestDay);
-            float variety = 1f + b.VisitorVarietyBonus * (v.ShopKinds - 1);
+            float variety = (1f + b.VisitorVarietyBonus * (v.ShopKinds - 1)) * Math.Max(0f, 1f + b.SpendCycleGain * Game.Simulation.Economy.OutsideCycleModel.Today(sim));
             float connections = 1f + b.VisitorConnectionBonus * (v.Connections - 1);
             return Math.Max(0f, people * variety * connections);
         }

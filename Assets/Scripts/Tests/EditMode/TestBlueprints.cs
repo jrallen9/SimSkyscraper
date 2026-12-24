@@ -23,6 +23,8 @@ namespace Game.Tests
         public const string Clinic = "room.clinic";
         public const string MaintenanceBay = "room.maintenance_bay";
         public const string Garden = "room.garden";
+        public const string Provisions = "room.shop_provisions";
+        public const string Lounge = "room.lounge";
         public const string SkyLobby = "room.sky_lobby";
         public const string Stairs = "transport.stairs";
         public const string Escalator = "transport.escalator";
@@ -151,6 +153,27 @@ namespace Game.Tests
                     Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
                 },
+                new RoomDef
+                {
+                    Id = Provisions, DisplayNameKey = "room.shop_provisions.name", Category = RoomCategory.Commercial,
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 550000, BaseUpkeep = 12000, BaseRent = 40000,
+                    JobSlots = 3, VisitorCapacity = 10, SpendPerVisit = 900, ExpectedVisitsPerDay = 40,
+                    VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Provisions, InteriorStyles = 4, OpenHour = 7, CloseHour = 23,
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.5f,
+                },
+                new RoomDef
+                {
+                    Id = Lounge, DisplayNameKey = "room.lounge.name", Category = RoomCategory.Commercial,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 900000, BaseUpkeep = 18000, BaseRent = 50000,
+                    JobSlots = 4, VisitorCapacity = 16, SpendPerVisit = 1500, ExpectedVisitsPerDay = 30,
+                    VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, InteriorStyles = 4, OpenHour = 12, CloseHour = 24,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.9f, Radius = 8f } },
+                    ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.3f,
+                },
                 SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f, 0.25f),
                 SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f, 0.15f),
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f),
@@ -169,7 +192,7 @@ namespace Game.Tests
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 600000, BaseUpkeep = 15000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
-                    VisitPurpose = TripPurpose.ToFood, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
+                    VisitPurpose = TripPurpose.ToFood, ShopKind = ShopKind.Meals, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
                     Emitters = new List<EmitterDef>
                     {
                         new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.8f, Radius = 8f },
@@ -244,6 +267,8 @@ namespace Game.Tests
                         Curve(TripPurpose.ToFood, DayType.RestDay, 12, 0.15f, 13, 0.1f, 18, 0.15f, 19, 0.1f),
                         Curve(TripPurpose.ToLeisure, DayType.WorkDay, 18, 0.04f, 19, 0.04f),
                         Curve(TripPurpose.ToLeisure, DayType.RestDay, 10, 0.08f, 11, 0.08f, 14, 0.1f, 15, 0.1f, 16, 0.08f),
+                        Curve(TripPurpose.ToShop, DayType.WorkDay, 17, 0.05f, 18, 0.08f, 20, 0.05f),
+                        Curve(TripPurpose.ToShop, DayType.RestDay, 9, 0.08f, 10, 0.1f, 11, 0.08f, 15, 0.06f, 16, 0.06f),
                     },
                 },
                 new CohortArchetypeDef
@@ -305,6 +330,7 @@ namespace Game.Tests
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, CommutePeakHours = 3f, UnemployedSpendShare = 0.4f,
                 MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
+                SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

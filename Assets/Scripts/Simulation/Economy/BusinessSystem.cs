@@ -173,7 +173,7 @@ namespace Game.Simulation.Economy
                 {
                     BusinessDay day = default(BusinessDay);
                     day.Valid = true;
-                    day.Revenue = room.VisitsYesterday * def.SpendPerVisit;
+                    day.Revenue = SimMath.RoundMoney(room.VisitsYesterday * (double)def.SpendPerVisit * Math.Max(0.0, 1.0 + balance.SpendCycleGain * cycle));
                     day.Levy = SimMath.RoundMoney(day.Revenue * (double)levies[(int)def.LevyKind]);
                     room.Business = day;
                 }

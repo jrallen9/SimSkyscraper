@@ -78,3 +78,4 @@ MonoBehaviour:
     InputOutsidePerStaff: 1700
     SupplyPerStaff: 1.5
     CycleSensitivity: 0.15
+    ShopKind: 0

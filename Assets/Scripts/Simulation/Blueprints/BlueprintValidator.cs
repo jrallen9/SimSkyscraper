@@ -72,6 +72,7 @@ namespace Game.Simulation.Blueprints
                 if (balance.ClusterBonus < 0f || balance.ClusterBonus > 1f || balance.ClusterFullStaff <= 0f) errors.Add("Balance: ClusterBonus is a revenue share between 0 and 1 and ClusterFullStaff must be above zero.");
                 if (balance.CycleAmplitudeMax > 1f || balance.JobCycleGain > 1f || balance.SlackCycleGain > 1f || balance.OutsidePriceCycleGain > 1f) errors.Add("Balance: the cycle's amplitude and gains are shares and cannot be above 1.");
                 if (balance.CycleAmplitudeMax > 0f && (balance.CycleLongDays <= 0f || balance.CycleShortDays <= 0f)) errors.Add("Balance: the cycle's periods must be above zero.");
+                if (balance.SpendShare_Meals + balance.SpendShare_Provisions + balance.SpendShare_Leisure > 1.0001f) errors.Add("Balance: the spending shares of the shop kinds add up to more than 1.");
                 if (balance.MinHeadcountShare > 1f) errors.Add("Balance: MinHeadcountShare is a share of job slots and cannot be above 1.");
                 if (balance.LevyDefaultRate > balance.LevyRateMax || balance.LevyFree >= balance.LevyMax) errors.Add("Balance: the levy default rate is above the most a player can set, or LevyFree is not below LevyMax.");
                 if (balance.FairRentFloor > balance.FairRentCeiling) errors.Add("Balance: FairRentFloor is above FairRentCeiling.");

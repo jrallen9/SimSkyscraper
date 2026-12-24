@@ -169,7 +169,7 @@ namespace Game.Simulation.Transport
             int id = b.Returning ? b.OriginRoomId : b.DestinationRoomId;
             RoomState room = sim.FindRoom(id);
             if (room != null) return room;
-            bool wasVisitRoom = (b.Purpose == TripPurpose.ToFood || b.Purpose == TripPurpose.ToLeisure) && !b.Returning;
+            bool wasVisitRoom = (b.Purpose == TripPurpose.ToFood || b.Purpose == TripPurpose.ToLeisure || b.Purpose == TripPurpose.ToShop) && !b.Returning;
             if (wasVisitRoom || (id == b.CohortRoomId && id != VisitorState.OutsideCohort)) return null;
             RoomState best = null;
             float bestCost = float.PositiveInfinity;

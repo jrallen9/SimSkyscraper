@@ -71,7 +71,7 @@ namespace Game.Simulation.Population
         /// <summary>Starts a trip for count people. Returns how many could not start yet because the entrance is at its throughput limit.</summary>
         private static int Emit(TowerSim sim, RoomState room, TripPurpose purpose, int count)
         {
-            if (purpose == TripPurpose.ToFood || purpose == TripPurpose.ToLeisure)
+            if (purpose == TripPurpose.ToFood || purpose == TripPurpose.ToLeisure || purpose == TripPurpose.ToShop)
             {
                 RouteEntry route;
                 RoomState shop = ChooseVisitRoom(sim, room, purpose, out route);
@@ -276,6 +276,18 @@ namespace Game.Simulation.Population
             float dtDays = (float)balance.SatisfactionCadenceTicks / GameClock.TicksPerDay;
             List<RoomState> rooms = sim.State.Rooms;
             sim.Fields.EnsureCurrent();
+            // Variety (Formulas.md 32): the share of everyday spending that has a shop of its kind in the tower.
+            // It counts only once the tower has a shop, so an empty tower is not marked down for it.
+            float variety = 0f;
+            bool anyShop = false;
+            for (int k = 1; k < ShopKinds.Count; k++)
+            {
+                bool has = false;
+                for (int i = 0; i < rooms.Count && !has; i++)
+                    has = (int)rooms[i].Def.ShopKind == k && rooms[i].Occupancy == OccupancyState.Occupied && rooms[i].Reachable;
+                if (has) { variety += balance.SpendShare((ShopKind)k); anyShop = true; }
+            }
+            variety = SimMath.Clamp01(variety);
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
@@ -304,6 +316,9 @@ namespace Game.Simulation.Population
                     float customer = room.HasVisitStats ? SimMath.Clamp01((float)room.VisitsYesterday / def.ExpectedVisitsPerDay) : 1f;
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Customer, Weight = balance.SatWeightCustomer, Value = customer });
                 }
+
+                if (anyShop && balance.SatWeightVariety > 0f && room.Cohort != null && (def.Category == RoomCategory.Residential || def.Category == RoomCategory.Workplace))
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Variety, Weight = balance.SatWeightVariety, Value = variety });
 
                 // The weight grows with the load, so a quiet room is scored exactly as before and the
                 // factor fades in smoothly rather than switching on.

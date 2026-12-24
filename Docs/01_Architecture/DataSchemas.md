@@ -47,6 +47,7 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `InputInsidePerStaff`, `InputOutsidePerStaff` | money per day | Input price per staffed job at tier 1 from a supplier in the tower and from outside (Formulas 30) |
 | `SupplyPerStaff` | buyer jobs | How many buyer jobs one staffed job here can supply (Formulas 30) |
 | `CycleSensitivity` | share | How far a business's revenue follows the outside cycle (Formulas 31) |
+| `ShopKind` | enum `ShopKind` | What a shop sells: meals, everyday goods or leisure (Formulas 32) |
 | `LevyKind` | enum | `Sales`, `Goods`, `Services`, `Subscriptions`: which levy rate applies to the room's revenue (Formulas 29) |
 | `GoodsDemand` | list of `{GoodId, PerDay}` | Milestone 3 (OD-09) |
 | `RecipeId` | string | Production rooms only |

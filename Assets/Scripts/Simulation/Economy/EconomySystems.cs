@@ -80,6 +80,8 @@ namespace Game.Simulation.Economy
 
         // Reused every run so a day boundary allocates nothing.
         private readonly int[] _rooms = new int[3];
+        private readonly float[] _kindCapacity = new float[ShopKinds.Count];
+        private readonly int[] _kindShops = new int[ShopKinds.Count];
         private readonly float[] _satSum = new float[3];
         private readonly int[] _satCount = new int[3];
         private readonly float[] _a1 = new float[3], _a2 = new float[3], _a3 = new float[3], _pullBase = new float[3], _bal = new float[3];
@@ -89,6 +91,8 @@ namespace Game.Simulation.Economy
             BalanceDef balance = sim.Balance;
             float jobs = 0f, residentWorkers = 0f, residentSpending = 0f, otherSpending = 0f, shopCapacity = 0f, marginSum = 0f;
             int businesses = 0;
+            Array.Clear(_kindCapacity, 0, _kindCapacity.Length);
+            Array.Clear(_kindShops, 0, _kindShops.Length);
             int[] rooms = _rooms; float[] satSum = _satSum; int[] satCount = _satCount;
             for (int c = 0; c < 3; c++) { rooms[c] = 0; satSum[c] = 0f; satCount[c] = 0; }
             List<RoomState> all = sim.State.Rooms;
@@ -109,13 +113,38 @@ namespace Game.Simulation.Economy
                 else if (def.Category != RoomCategory.Commercial)
                     otherSpending += room.OccupantCount * balance.SpendingPerOccupantPerDay * balance.TierSpendMult(room.Tier);
                 else
-                    shopCapacity += (float)def.ExpectedVisitsPerDay * def.SpendPerVisit;
+                {
+                    float cap = (float)def.ExpectedVisitsPerDay * def.SpendPerVisit;
+                    shopCapacity += cap;
+                    _kindCapacity[(int)def.ShopKind] += cap;
+                    _kindShops[(int)def.ShopKind]++;
+                }
             }
             LabourMarket labour = LabourMarketModel.Compute(sim, jobs, residentWorkers);
             // Residents of working age with no job anywhere spend less (Formulas.md 28).
             float jobless = labour.ResidentWorkers > 0f ? labour.Unemployed / labour.ResidentWorkers : 0f;
             float spending = otherSpending + residentSpending * (1f - (1f - balance.UnemployedSpendShare) * jobless);
-            float spendBalance = (spending - shopCapacity) / Math.Max(spending + shopCapacity, 1f);
+            // In a boom people spend more, in a slump less (Formulas.md 31, 32).
+            spending *= Math.Max(0f, 1f + balance.SpendCycleGain * OutsideCycleModel.Today(sim));
+            // Spending is split across the shop kinds; what a kind's shops cannot take leaves the tower (Formulas.md 32).
+            float spendBalance = 0f, shares = 0f;
+            ShopKindDay[] kinds = sim.State.Demand.Shops;
+            for (int k = 1; k < ShopKinds.Count; k++)
+            {
+                float share = balance.SpendShare((ShopKind)k);
+                ShopKindDay d;
+                d.Wanted = spending * share;
+                d.Capacity = _kindCapacity[k];
+                d.Leakage = Math.Max(0f, d.Wanted - d.Capacity);
+                d.Shops = _kindShops[k];
+                d.Balance = (d.Wanted - d.Capacity) / Math.Max(d.Wanted + d.Capacity, 1f);
+                kinds[k] = d;
+                spendBalance += share * d.Balance;
+                shares += share;
+            }
+            // Shops with no kind (none today) and a data set with no shares fall back to the single total.
+            if (shares <= 0f) spendBalance = (spending - shopCapacity) / Math.Max(spending + shopCapacity, 1f);
+            else spendBalance /= shares;
 
             DemandState demand = sim.State.Demand;
             demand.Labour = labour;
