@@ -74,19 +74,19 @@ namespace Game.Presentation.UI
             _pickedItem = null;
             BlueprintDatabase blueprints = Runner.Sim.Blueprints;
 
-            var select = new PaletteCategory { Name = "Select / inspect", Glyph = "\u261B", HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = "Click rooms and elevators to see how they are doing." };
-            var structure = new PaletteCategory { Name = "Structure", Glyph = "\u25A4", HotKey = Key.F, HotKeyText = "F", Description = "Floor and lobbies: the space everything else stands on." };
-            var transport = new PaletteCategory { Name = "Transport", Glyph = "\u21C5", HotKey = Key.T, HotKeyText = "T", Description = "Stairs, escalators and elevators that move people between floors." };
-            var homes = new PaletteCategory { Name = "Homes", Glyph = "\u2302", HotKey = Key.H, HotKeyText = "H", Description = "Places to live." };
-            var work = new PaletteCategory { Name = "Offices", Glyph = "\u25A3", HotKey = Key.J, HotKeyText = "J", Description = "Places to work." };
-            var shops = new PaletteCategory { Name = "Shops", Glyph = "\u2615", HotKey = Key.C, HotKeyText = "C", Description = "Places to eat and spend." };
-            var services = new PaletteCategory { Name = "Services", Glyph = "\u271A", HotKey = Key.V, HotKeyText = "V", Description = "Security, medical, maintenance and amenities." };
-            var demolish = new PaletteCategory { Name = "Demolish", Glyph = "\u2716", HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = "Remove rooms, transport and bare floor." };
+            var select = new PaletteCategory { Name = "Select / inspect", Glyph = "*", HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = "Click rooms and elevators to see how they are doing." };
+            var structure = new PaletteCategory { Name = "Structure", Glyph = "*", HotKey = Key.F, HotKeyText = "F", Description = "Floor and lobbies: the space everything else stands on." };
+            var transport = new PaletteCategory { Name = "Transport", Glyph = "*", HotKey = Key.T, HotKeyText = "T", Description = "Stairs, escalators and elevators that move people between floors." };
+            var homes = new PaletteCategory { Name = "Homes", Glyph = "*", HotKey = Key.H, HotKeyText = "H", Description = "Places to live." };
+            var work = new PaletteCategory { Name = "Offices", Glyph = "*", HotKey = Key.J, HotKeyText = "J", Description = "Places to work." };
+            var shops = new PaletteCategory { Name = "Shops", Glyph = "*", HotKey = Key.C, HotKeyText = "C", Description = "Places to eat and spend." };
+            var services = new PaletteCategory { Name = "Services", Glyph = "*", HotKey = Key.V, HotKeyText = "V", Description = "Security, medical, maintenance and amenities." };
+            var demolish = new PaletteCategory { Name = "Demolish", Glyph = "*", HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = "Remove rooms, transport and bare floor." };
             select.Tint = new Color(0.55f, 0.75f, 1f); structure.Tint = new Color(0.8f, 0.8f, 0.85f); transport.Tint = new Color(0.95f, 0.8f, 0.4f);
             homes.Tint = new Color(0.6f, 0.9f, 0.6f); work.Tint = new Color(0.6f, 0.8f, 1f); shops.Tint = new Color(1f, 0.7f, 0.5f);
             services.Tint = new Color(1f, 0.6f, 0.65f); demolish.Tint = new Color(1f, 0.5f, 0.5f);
 
-            structure.Items.Add(new PaletteItem { Name = "Floor", Glyph = "\u25AC", Kind = ToolKind.Floor, Description = "Bare floor, laid by dragging sideways. Rooms and elevators need floor under them." });
+            structure.Items.Add(new PaletteItem { Name = "Floor", Glyph = "Fl", Kind = ToolKind.Floor, Description = "Bare floor, laid by dragging sideways. Rooms and elevators need floor under them." });
             for (int i = 0; i < blueprints.Rooms.Count; i++)
             {
                 RoomDef def = blueprints.Rooms[i];
@@ -128,7 +128,8 @@ namespace Game.Presentation.UI
             for (int i = 0; i < _categories.Count; i++)
             {
                 PaletteCategory category = _categories[i];
-                category.Button = IconButton(rail, category.Glyph, category.Tint, () => OnCategoryClicked(category));
+                category.Button = IconButton(rail, "", category.Tint, () => OnCategoryClicked(category));
+                AttachCategoryIcon(category.Button, category.Name, category.Tint);
                 category.Button.tooltip = category.Name + " (" + category.HotKeyText + ")\n" + category.Description;
             }
 
@@ -184,6 +185,44 @@ namespace Game.Presentation.UI
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
             parent.Add(button);
             return button;
+        }
+
+        /// <summary>
+        /// Category icons are drawn as vector shapes, not font characters. Symbols such as the heavy X or the plus were not in the
+        /// UI font, so they showed as blank buttons, and a fallback glyph once rendered screen-sized.
+        /// </summary>
+        private static void AttachCategoryIcon(Button button, string name, Color tint)
+        {
+            button.generateVisualContent += ctx =>
+            {
+                Painter2D p = ctx.painter2D;
+                float c = IconSize * 0.5f, r = 10f;
+                p.strokeColor = tint;
+                p.fillColor = tint;
+                p.lineWidth = 3f;
+                p.lineJoin = LineJoin.Round;
+                p.lineCap = LineCap.Round;
+                void Line(float x0, float y0, float x1, float y1) { p.BeginPath(); p.MoveTo(new Vector2(c + x0, c + y0)); p.LineTo(new Vector2(c + x1, c + y1)); p.Stroke(); }
+                void Poly(bool fill, params float[] v)
+                {
+                    p.BeginPath();
+                    p.MoveTo(new Vector2(c + v[0], c + v[1]));
+                    for (int i = 2; i < v.Length; i += 2) p.LineTo(new Vector2(c + v[i], c + v[i + 1]));
+                    p.ClosePath();
+                    if (fill) p.Fill(); else p.Stroke();
+                }
+                switch (name)
+                {
+                    case "Demolish": Line(-r, -r, r, r); Line(-r, r, r, -r); break;
+                    case "Services": Line(-r, 0, r, 0); Line(0, -r, 0, r); break;
+                    case "Homes": Poly(false, -r, 0, 0, -r, r, 0, r, r, -r, r); break;
+                    case "Offices": Poly(false, -r, -r, r, -r, r, r, -r, r); Poly(true, -4, -4, 4, -4, 4, 4, -4, 4); break;
+                    case "Shops": Poly(false, -r, -4, r, -4, r, r, -r, r); Line(-r, -4, -r + 3, -r); Line(r, -4, r - 3, -r); Line(-r + 3, -r, r - 3, -r); break;
+                    case "Structure": Line(-r, -6, r, -6); Line(-r, 0, r, 0); Line(-r, 6, r, 6); break;
+                    case "Transport": Poly(true, -6, -1, -2, -1, -2, -r, -10, -r + 1, -6, -r - 3); Poly(true, 6, 1, 2, 1, 2, r, 10, r - 1, 6, r + 3); break;
+                    default: Poly(true, -6, -r, -6, r, 0, 5, 3, r, 6, r - 2, 3, 4, 8, 4); break; // Select / inspect: a pointer
+                }
+            };
         }
 
         private static string Initials(string name)
