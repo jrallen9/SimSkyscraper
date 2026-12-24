@@ -153,6 +153,9 @@ MonoBehaviour:
     LevyFree: 0.05
     LevyMax: 0.25
     aC4: 1
+    InputReachTicks: 220
+    ClusterBonus: 0.1
+    ClusterFullStaff: 24
     OutsidePullBase_R: 0.3
     OutsidePullBase_W: 0.3
     OutsidePullBase_C: 0.1

@@ -72,3 +72,8 @@ MonoBehaviour:
     WagePerStaff: 4000
     SuppliesPerStaff: 1500
     LevyKind: 2
+    Sector: 0
+    InputSector: 0
+    InputInsidePerStaff: 0
+    InputOutsidePerStaff: 0
+    SupplyPerStaff: 0

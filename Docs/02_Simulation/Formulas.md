@@ -968,3 +968,36 @@ What a high rate costs, so that it is a choice and not a free tap:
 All untuned. An office at full staff and fair rent earns 156,000, pays 48,000 wages, 18,000 supplies, 60,000 rent and 7,800 levy, and keeps 22,200 (14.2 percent). A rent slider at 1.6 (rent 96,000) gives a full-staff margin of about -9 percent and the office sheds 5 percent of its jobs a day down to half; at a fair rent again it rehires over about 5 days.
 
 **Measured on the sample towers (60 days).** Every office stays fully hired at the default rates; the mean margin is 14 percent. The levy brings 180,000 a day on the small tower (22 offices, rising to 277,000 once the shops fill) and 1.2 to 1.4 million on the large one, about 12 to 14 percent more daily income than before it. Workplace demand: small 0.95, 0.92, 0.91 at days 1, 3 and 5; large 0.71, 0.47, 0.39. Not built: services and supplies from other businesses (step 3), the cycle (step 4), a levy on goods or subscriptions, and eviction or move-out of a business for losses.
+
+## 30. Linked sectors as built (outside economy spec, step 3; 24 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md` section 4.3a. The owner chose construction, civil engineering and software and systems as the first linked set. Run inside `BusinessSystem` (section 29), so everything here is derived and **nothing new is saved** (no format change).
+
+A sector room is an office (section 29) with a `Sector`. A room may also name an `InputSector` it buys from. The chain is construction buys from civil engineering, civil engineering buys from software and systems, software buys from outside only.
+
+**Supply.** For each buyer `b` with staff `Staffed_b`, its supplier is the room `s` of sector `InputSector_b` with `SupplyPerStaff > 0` that maximises `Reach(s, b)`:
+
+```
+Reach(s, b) = 1 - Smoothstep(ReachSoftStart * InputReachTicks, InputReachTicks, routeCost(s, b))     0 if either room has no access
+Load_s      = sum of Staffed_b over buyers that chose s
+Served_s    = min(1, Staffed_s * SupplyPerStaff_s / Load_s)
+InsideShare_b = Reach(s, b) * Served_s                                                                0 with no supplier
+InputPerStaff = (InsideShare * InputInsidePerStaff + (1 - InsideShare) * InputOutsidePerStaff) * tierMult
+InputCost     = Staffed_b * InputPerStaff        added to Supplies
+```
+
+The input is always bought: a business with no supplier in the tower, or one too far or too busy, buys outside at the higher price. Nothing stops or steps; the margin moves and hiring (section 29) follows it a few days later. Removing software raises engineering's input cost at once, engineering's margin then falls, it hires fewer, its capacity falls, and construction's inside share falls with it.
+
+**Cluster.** `Linked_i = sum over j of Staffed_j * Reach(j, i)` for the rooms `j` whose sector is the input sector of `i` or that buy from `i`'s sector. `Cluster_i = ClusterBonus * Smoothstep(0, ClusterFullStaff, Linked_i)`, and revenue is multiplied by `1 + Cluster_i`. Full margin (the one hiring reads) includes input cost at the current inside share and the cluster.
+
+| Constant | Start |
+|---|---|
+| `InputReachTicks` | 220 |
+| `ClusterBonus`, `ClusterFullStaff` | 0.10, 24 staff |
+| Construction: revenue / wage / supplies per staff; input inside / outside | 14,000 / 4,500 / 500; 700 / 1,900 |
+| Civil engineering: the same; supplies 1.5 buyer staff per staff | 14,500 / 5,000 / 500; 600 / 1,700 |
+| Software and systems: the same; supplies 1.5 buyer staff per staff | 15,000 / 5,500 / 1,500; none |
+
+All untuned. Margins at full staff and fair rent, measured: construction alone 10 percent; with engineering in reach 22 percent. Engineering alone 15 percent, with software 25 percent. Software 19 percent. Every one stays above the 5 percent hire line even when buying everything outside, so a missing supplier makes a business poorer, not shut.
+
+**Not built in this step.** Worker types (a labour pool per type by home tier) are left for a later step: they need per-type labour pools and housing tiers, and are too large to land together with the supply chain. The common grown-food kitchen is left for the goods step (S3-06/07), when food is a good. The inside price is not booked as the supplier's income: a supplier's revenue is its own flat figure, so the chain's gain is the buyer's lower cost, the cluster, and the demand that follows from margins.

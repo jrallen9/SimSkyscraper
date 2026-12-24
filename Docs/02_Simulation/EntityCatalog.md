@@ -15,6 +15,9 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.office_small | Workplace | 4 | 800,000 | 18,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_construction | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_civil_engineering | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_software | Workplace | 4 | 900,000 | 20,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.apartment_small | Residential | 3 | 500,000 | 9,000 | 30,000 | 3 | 0 | 0 | 0 | 3 |
 | room.food_counter | Commercial | 3 | 600,000 | 15,000 | 45,000 | 0 | 4 | 12 | 1,200 | 0 |
 
@@ -31,6 +34,9 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.clinic | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.office_small | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.apartment_small | none | 1, 0.5, 0.5, 0.5 | 1, 1, 2, 1.5, 1 | 1, 1, 0.5 |
 | room.food_counter | Noise 0.8 / 8, Odour 0.5 / 5 | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
 
@@ -197,6 +203,9 @@ The formulas that use them are in `Formulas.md`.
 | LevyFree | 0.05 |
 | LevyMax | 0.25 |
 | aC4 | 1 |
+| InputReachTicks | 220 |
+| ClusterBonus | 0.1 |
+| ClusterFullStaff | 24 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |
 | OutsidePullBase_C | 0.1 |

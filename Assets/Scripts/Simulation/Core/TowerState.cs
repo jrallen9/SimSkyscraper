@@ -498,6 +498,14 @@ namespace Game.Simulation.Core
         public float Margin;
         /// <summary>What the margin would be with every job slot hired and filled as today's labour market fills them. Hiring and workplace demand read this, so a business that has shrunk is not trapped by a rent it can no longer carry (Formulas.md 29).</summary>
         public float FullMargin;
+        /// <summary>Sector input (Formulas.md 30): the share of the business's input that came from a supplier inside the tower, what the input cost, and the supplier's room id (-1 for none).</summary>
+        public float InsideShare;
+        public long InputCost;
+        public int Supplier;
+        /// <summary>Revenue multiplier gained from linked staff nearby, 0 to ClusterBonus.</summary>
+        public float Cluster;
+        /// <summary>Linked staff within reach that earned the cluster bonus.</summary>
+        public float LinkedStaff;
     }
 
     /// <summary>The parts of one category's raw demand (Formulas.md 8); Raw is their sum before the tanh.</summary>

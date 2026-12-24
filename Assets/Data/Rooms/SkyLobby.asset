@@ -69,3 +69,8 @@ MonoBehaviour:
     WagePerStaff: 0
     SuppliesPerStaff: 0
     LevyKind: 0
+    Sector: 0
+    InputSector: 0
+    InputInsidePerStaff: 0
+    InputOutsidePerStaff: 0
+    SupplyPerStaff: 0

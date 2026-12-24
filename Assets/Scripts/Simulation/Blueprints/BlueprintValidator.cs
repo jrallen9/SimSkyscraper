@@ -35,6 +35,9 @@ namespace Game.Simulation.Blueprints
                 if (r.MaxTenantTier > 3) errors.Add(name + ": MaxTenantTier is above 3.");
                 if (r.ProvidesService && (r.ReachTicks <= 0f || r.ServiceCapacity <= 0f)) errors.Add(name + ": a service room needs ReachTicks and ServiceCapacity above zero.");
                 if (r.AmenityValue > 0f && r.AmenityRadius <= 0f) errors.Add(name + ": an amenity needs AmenityRadius above zero.");
+                if (r.InputSector != SectorKind.None && (r.RevenuePerStaff <= 0 || r.InputInsidePerStaff > r.InputOutsidePerStaff || r.InputOutsidePerStaff <= 0))
+                    errors.Add(name + ": a room that buys an input must be a business and the outside price must be set and not below the inside price.");
+                if (r.SupplyPerStaff > 0f && r.Sector == SectorKind.None) errors.Add(name + ": a room that supplies others needs a Sector.");
                 foreach (EmitterDef e in r.Emitters)
                     if (e.Strength > 0f && e.Radius <= 0f) errors.Add(name + ": an emitter needs Radius above zero.");
             }
@@ -65,6 +68,7 @@ namespace Game.Simulation.Blueprints
                 if (balance.RecoverThreshold < balance.MoveOutThreshold) errors.Add("Balance: RecoverThreshold is below MoveOutThreshold, so grievance could build and drain at once.");
                 if (balance.RentSliderMin > balance.RentSliderMax) errors.Add("Balance: RentSliderMin is above RentSliderMax.");
                 if (balance.MarginFireLow >= balance.MarginFireHigh || balance.MarginFireHigh > balance.MarginHireLow || balance.MarginHireLow >= balance.MarginHireHigh) errors.Add("Balance: the hiring margins must run FireLow < FireHigh <= HireLow < HireHigh, with a band between letting go and hiring where nothing changes (hysteresis).");
+                if (balance.ClusterBonus < 0f || balance.ClusterBonus > 1f || balance.ClusterFullStaff <= 0f) errors.Add("Balance: ClusterBonus is a revenue share between 0 and 1 and ClusterFullStaff must be above zero.");
                 if (balance.MinHeadcountShare > 1f) errors.Add("Balance: MinHeadcountShare is a share of job slots and cannot be above 1.");
                 if (balance.LevyDefaultRate > balance.LevyRateMax || balance.LevyFree >= balance.LevyMax) errors.Add("Balance: the levy default rate is above the most a player can set, or LevyFree is not below LevyMax.");
                 if (balance.FairRentFloor > balance.FairRentCeiling) errors.Add("Balance: FairRentFloor is above FairRentCeiling.");
