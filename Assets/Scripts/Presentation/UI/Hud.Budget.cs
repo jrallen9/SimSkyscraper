@@ -47,7 +47,7 @@ namespace Game.Presentation.UI
             "A share of subscriptions. No business sells them yet.",
         };
 
-        private VisualElement _budget;
+        private VisualElement _budget, _levyWindow;
         private Label[,] _budgetCells;
         private Label _budgetNote;
 
@@ -55,6 +55,7 @@ namespace Game.Presentation.UI
         {
             bool show = _budget.style.display == DisplayStyle.None;
             _budget.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show && _levyWindow != null) _levyWindow.style.display = DisplayStyle.None;
             if (show && Runner.Sim != null) RefreshBudget(Runner.Sim);
         }
 
@@ -97,13 +98,25 @@ namespace Game.Presentation.UI
                 {
                     Label cell = Text(row, r == 0 ? (c == 0 ? "" : BudgetColumnNames[c - 1]) : c == 0 ? BudgetRows[r - 1].Label : "");
                     cell.style.width = c == 0 ? 210 : 110;
+                    if (c == 0 && r > 0 && BudgetRows[r - 1].Category == LedgerCategory.BusinessLevy && !BudgetRows[r - 1].IsNet)
+                    {
+                        // A stacked coin icon to the left of the label opens the levies and fees window.
+                        var coin = new Button(ToggleLevyWindow) { tooltip = "Management Levies & Fees" };
+                        coin.style.width = coin.style.height = 22;
+                        coin.style.marginLeft = coin.style.marginRight = coin.style.marginTop = coin.style.marginBottom = 0;
+                        coin.style.paddingLeft = coin.style.paddingRight = coin.style.paddingTop = coin.style.paddingBottom = 0;
+                        coin.style.backgroundColor = Idle;
+                        coin.generateVisualContent += DrawCoinStack;
+                        row.Insert(0, coin);
+                        cell.style.width = 210 - 26;
+                    }
                     cell.style.unityTextAlign = c == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
                     cell.style.marginRight = 6;
                     _budgetCells[r, c] = cell;
                 }
             }
             BuildLedgerCharts(body);
-            BuildLevySliders(body);
+            BuildLevyWindow(root);
             _budgetNote = Text(body, "");
             _budgetNote.style.marginTop = 6;
             _budgetNote.style.fontSize = 11;
@@ -111,12 +124,64 @@ namespace Game.Presentation.UI
             _budgetNote.style.maxWidth = 210 + 3 * 116;
         }
 
-        /// <summary>One slider per kind of business income the tower levies (Formulas.md 29). Goods and subscriptions show only once a room uses them.</summary>
-        private void BuildLevySliders(VisualElement parent)
+        private void ToggleLevyWindow()
         {
-            Label heading = Text(parent, "Levy on business income");
+            bool show = _levyWindow.style.display == DisplayStyle.None;
+            _levyWindow.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (show && Runner.Sim != null) RefreshLevySliders(Runner.Sim);
+        }
+
+        private static void Ellipse(Painter2D p, float cx, float cy, float rx, float ry)
+        {
+            const float k = 0.5523f;
+            p.MoveTo(new Vector2(cx + rx, cy));
+            p.BezierCurveTo(new Vector2(cx + rx, cy + k * ry), new Vector2(cx + k * rx, cy + ry), new Vector2(cx, cy + ry));
+            p.BezierCurveTo(new Vector2(cx - k * rx, cy + ry), new Vector2(cx - rx, cy + k * ry), new Vector2(cx - rx, cy));
+            p.BezierCurveTo(new Vector2(cx - rx, cy - k * ry), new Vector2(cx - k * rx, cy - ry), new Vector2(cx, cy - ry));
+            p.BezierCurveTo(new Vector2(cx + k * rx, cy - ry), new Vector2(cx + rx, cy - k * ry), new Vector2(cx + rx, cy));
+        }
+
+        private static void DrawCoinStack(MeshGenerationContext ctx)
+        {
+            Painter2D p = ctx.painter2D;
+            for (int i = 0; i < 3; i++)
+            {
+                p.BeginPath();
+                Ellipse(p, 11f, 15f - i * 4f, 7f, 3f);
+                p.ClosePath();
+                p.fillColor = new Color(0.95f, 0.78f, 0.25f, 1f);
+                p.strokeColor = new Color(0.45f, 0.3f, 0.05f, 1f);
+                p.lineWidth = 1.2f;
+                p.Fill();
+                p.Stroke();
+            }
+        }
+
+        /// <summary>The Management Levies and Fees window: one slider per kind of business income the tower levies (Formulas.md 29). Goods and subscriptions show only once a room uses them. Fee tick boxes will go below the sliders.</summary>
+        private void BuildLevyWindow(VisualElement root)
+        {
+            _levyWindow = new VisualElement();
+            _levyWindow.style.position = Position.Absolute;
+            _levyWindow.style.top = 80;
+            _levyWindow.style.left = 290;
+            _levyWindow.style.backgroundColor = Window;
+            _levyWindow.style.paddingLeft = _levyWindow.style.paddingRight = 12;
+            _levyWindow.style.paddingTop = _levyWindow.style.paddingBottom = 8;
+            _levyWindow.style.display = DisplayStyle.None;
+            root.Add(_levyWindow);
+            root.RegisterCallback<GeometryChangedEvent>(evt => _levyWindow.style.maxHeight = Mathf.Max(200f, evt.newRect.height - 80f - 34f));
+            var title = new VisualElement();
+            title.style.flexDirection = FlexDirection.Row;
+            title.style.justifyContent = Justify.SpaceBetween;
+            title.style.alignItems = Align.Center;
+            Label heading = Text(title, "Management Levies & Fees");
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            heading.style.marginTop = 8;
+            NewButton(title, "Close", () => ToggleLevyWindow());
+            _levyWindow.Add(title);
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.style.flexShrink = 1;
+            _levyWindow.Add(scroll);
+            VisualElement parent = scroll.contentContainer;
             for (int k = 0; k < _levySliders.Length; k++)
             {
                 int kind = k;
