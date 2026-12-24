@@ -10,6 +10,7 @@ namespace Game.Simulation.Economy
     /// Goods and freight (Formulas.md 34). Once an hour every shop that is running low orders up to its capacity, and porters
     /// set off with carts from the dock that reaches it best. They walk and ride like anyone else, so a crowded elevator delays
     /// the goods, and porters who wait too long turn back with them. A lobby works as a poor dock; a loading dock sends far more.
+    /// A storage room (Formulas.md 36) holds goods inside the tower: it fills from the docks and shops order from it when it is nearer.
     /// </summary>
     internal sealed class FreightSystem : ISimSystem
     {
@@ -30,31 +31,46 @@ namespace Game.Simulation.Economy
             if (_left.Length < _docks.Count) _left = new int[_docks.Count];
             for (int d = 0; d < _docks.Count; d++) _left[d] = _docks[d].Def.FreightPerHour;
 
-            for (int i = 0; i < rooms.Count; i++)
+            // Shops first, then storage rooms: a storage room fills up with whatever carts the docks have left that hour.
+            for (int pass = 0; pass < 2; pass++)
             {
-                RoomState shop = rooms[i];
-                RoomDef def = shop.Def;
-                if (def.GoodsPerVisit <= 0f || def.StockCapacity <= 0f || shop.Occupancy != OccupancyState.Occupied || !shop.HasAccess) continue;
-                float held = shop.Stock + shop.OnOrder;
-                if (held >= balance.ReorderShare * def.StockCapacity) continue;
-                int carts = (int)((def.StockCapacity - held) / balance.CartLoad);
-                if (carts <= 0) continue;
-
-                // The dock with carts left that is nearest by route.
-                int best = -1;
-                RouteEntry bestRoute = null;
-                for (int d = 0; d < _docks.Count; d++)
+                for (int i = 0; i < rooms.Count; i++)
                 {
-                    if (_left[d] <= 0) continue;
-                    RouteEntry route = sim.FreightRoutes.Get(_docks[d], shop);
-                    if (!route.Found) continue;
-                    if (bestRoute == null || route.Cost < bestRoute.Cost) { best = d; bestRoute = route; }
+                    RoomState shop = rooms[i];
+                    RoomDef def = shop.Def;
+                    if (def.StockCapacity <= 0f || !shop.HasAccess) continue;
+                    bool store = def.IsStorage;
+                    if (store != (pass == 1)) continue;
+                    if (!store && (def.GoodsPerVisit <= 0f || shop.Occupancy != OccupancyState.Occupied)) continue;
+                    float held = shop.Stock + shop.OnOrder;
+                    if (held >= balance.ReorderShare * def.StockCapacity) continue;
+                    int carts = (int)((def.StockCapacity - held) / balance.CartLoad);
+                    if (carts <= 0) continue;
+
+                    // The source with carts left that is nearest by route. A storage room is a source only for shops, and only for what it holds.
+                    int best = -1, bestCarts = 0;
+                    RouteEntry bestRoute = null;
+                    for (int d = 0; d < _docks.Count; d++)
+                    {
+                        if (_left[d] <= 0 || _docks[d] == shop) continue;
+                        int can = _left[d];
+                        if (_docks[d].Def.IsStorage)
+                        {
+                            if (store) continue;
+                            can = Math.Min(can, (int)(_docks[d].Stock / balance.CartLoad));
+                            if (can <= 0) continue;
+                        }
+                        RouteEntry route = sim.FreightRoutes.Get(_docks[d], shop);
+                        if (!route.Found) continue;
+                        if (bestRoute == null || route.Cost < bestRoute.Cost) { best = d; bestRoute = route; bestCarts = can; }
+                    }
+                    if (best < 0) continue;
+                    carts = Math.Min(carts, bestCarts);
+                    _left[best] -= carts;
+                    if (_docks[best].Def.IsStorage) _docks[best].Stock = Math.Max(0f, _docks[best].Stock - carts * balance.CartLoad);
+                    shop.OnOrder += carts * balance.CartLoad;
+                    Trips.Spawn(sim, VisitorState.FreightCohort, _docks[best], shop, TripPurpose.ToDeliver, carts, bestRoute.Legs);
                 }
-                if (best < 0) continue;
-                carts = Math.Min(carts, _left[best]);
-                _left[best] -= carts;
-                shop.OnOrder += carts * balance.CartLoad;
-                Trips.Spawn(sim, VisitorState.FreightCohort, _docks[best], shop, TripPurpose.ToDeliver, carts, bestRoute.Legs);
             }
         }
 
@@ -76,8 +92,12 @@ namespace Game.Simulation.Economy
         /// <summary>Porters gave up on the way out: the goods go back with them, so the shop can order again.</summary>
         public static void TurnBack(TowerSim sim, BatchState b)
         {
+            float load = b.Count * sim.Balance.CartLoad;
             RoomState shop = sim.FindRoom(b.DestinationRoomId);
-            if (shop != null) shop.OnOrder = Math.Max(0f, shop.OnOrder - b.Count * sim.Balance.CartLoad);
+            if (shop != null) shop.OnOrder = Math.Max(0f, shop.OnOrder - load);
+            // Goods taken out of a storage room go back onto its shelves. Goods from a dock go back outside.
+            RoomState from = sim.FindRoom(b.OriginRoomId);
+            if (from != null && from.Def.IsStorage) from.Stock = Math.Min(from.Def.StockCapacity, from.Stock + load);
         }
     }
 }

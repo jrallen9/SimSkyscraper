@@ -1118,3 +1118,18 @@ Nothing new is saved. A transport with `ServiceOnly` (the service elevator) is r
 | Upkeep: base + per floor + per car | 12,000 + 1,500 + 6,000 |
 
 All untuned. **Not built.** A freight elevator that takes bigger loads than a porter's cart, and storage rooms. Staff do not use the service elevator. A cart takes one place in a car, the same as a person.
+
+## 36. Storage rooms as built (milestone 3 step S3-06, third part; 24 December 2026)
+
+Nothing new is saved: a storage room uses the `Stock` and `OnOrder` every room already has. A room is a storage room when it has `StockCapacity` and `FreightPerHour` and no `GoodsPerVisit`. It has no tenant, pays fixed upkeep, and starts empty.
+
+**Filling.** The hourly freight run (section 34) now has two passes. Shops order first. Then each storage room below `ReorderShare` of its capacity orders `floor((capacity - stock - on order) / CartLoad)` carts from the nearest dock or lobby that still has carts that hour. A storage room never orders from another storage room. So storage fills with the carts the shops leave over, which is mostly in quiet hours.
+
+**Supplying.** For a shop's order a storage room counts as a source beside the docks, with `min(FreightPerHour left, floor(Stock / CartLoad))` carts. The shop takes the nearest source by freight route cost, so a storage room on the shop's floor wins over a dock many floors down. The goods leave the storage room's `Stock` when the porters set off and reach the shop's shelves when they arrive. If the porters turn back, the goods go back into the storage room (capped at capacity). Nothing is created or lost between the two rooms.
+
+| Constant | Start |
+|---|---|
+| Storage room: width, capacity, carts per hour | 4, 600 units, 12 |
+| Build cost, fixed upkeep per day | 900,000, 9,000 |
+
+Untuned. **Not built.** Goods have no purchase cost yet and do not spoil (S3-07). There is one kind of goods for all shops. A shop splits an order across sources only over successive hours, not within one.
