@@ -179,7 +179,7 @@ FairRentCeiling,1.4
 RentSliderMin,0.5
 RentSliderMax,2
 RentToleranceMax,1.6
-StartingBalance,50000000
+StartingBalance,36000000
 FloorBuildCost,4000
 VacantUpkeepShare,0.4
 StructuralBase,100

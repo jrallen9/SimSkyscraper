@@ -1168,3 +1168,58 @@ Save format 15. Saved: per room `StockInside`, `Waste`, `GoodsCostToday`, `Goods
 **Measured** (stress tower, 30 days, no bay): 5,200 units bought, 4,260 used, 685 spoiled (13%); 2,815 waste made, 2,796 hauled; the worst shop held 25% of its waste capacity; the three shops paid 34,216 for goods against 192,022 of sales on the last day. That tower uses about 140 units a day, and a bay makes 360, so one bay earns about 28,000 a day there against 30,000 upkeep: it pays only with more shops. Untuned.
 
 **Not built.** One kind of goods for all shops. A bay needs no inputs, staff, power or water (utilities are S3-08). The makers among the sector businesses (medical devices, vehicles) still do not hold stock. No sanitation or recycling room, and hauling waste out costs nothing. Waste in homes and offices.
+
+## 38. Tuning pass on the outside economy, sectors and goods (24 December 2026)
+
+Numbers and one formula, from measured runs. No save format change. The runs are in `TuningMeasurement` (Explicit): a tower grown from nothing by a player who builds what demand asks for and spends everything (seeds 7 and 11, 60 days), the two sample towers left alone for 120 days, and towers of homes only. Where this section and an earlier one disagree on a number, this one is current.
+
+**The owner's notes it is held against.** Too little money to build with around days 3 to 10; pacing a little slow by day 6.
+
+**1. Early money.** A room now pays back its build cost from rent less upkeep in 12 to 18 days at tier 1 (was 19 to 28).
+
+| | Before | After |
+|---|---|---|
+| Apartment: build, upkeep, rent | 500,000 / 9,000 / 30,000 | 350,000 / 7,000 / 36,000 |
+| Office: build, upkeep | 800,000 / 18,000 | 560,000 / 14,000 |
+| Sector offices: build, upkeep | 900,000 / 20,000 | 630,000 / 15,000 |
+| Food counter: build, upkeep | 600,000 / 15,000 | 420,000 / 11,000 |
+| Provisions: build, upkeep | 550,000 / 12,000 | 380,000 / 9,000 |
+| Lounge: build, upkeep | 900,000 / 18,000 | 630,000 / 14,000 |
+| `StartingBalance` | 50,000,000 | 36,000,000 (the same first-day tower of about 55 rooms) |
+
+Office and shop rents are unchanged, so tenant margins are unchanged.
+
+**2. Demand for homes.** The jobs balance was 1 until residents of working age outnumbered all work, then -1 at once. It is now
+
+`JobsBalance = (work - residentWorkers) / max(work, residentWorkers, 1)`, with `work = jobs in the tower + outside jobs in reach`
+
+a straight line from 1 with nobody living in the tower to 0 where residents match the work, then on toward -1. Building offices raises `work`, so offices make homes wanted. The lobby's `OutsideJobPool` is 500 (was 600).
+
+**3. The outside cycle.** `CycleSensitivity` of construction 0.4 (was 0.25), marketing and vehicles 0.45 (was 0.3). Before, a deep slump barely moved any business; now the cyclical sectors let staff go in one and hire back after.
+
+**4. Hydroponics bay.** Build 1,500,000 and upkeep 20,000 a day (was 2,500,000 and 30,000).
+
+**Measured, before and after, same player, final code.**
+
+| | Before | After |
+|---|---|---|
+| Grown tower, rooms on day 3 / 6 / 10 (seed 7) | 62 / 69 / 81 | 60 / 73 / 92 |
+| Rooms added from day 3 to day 10 (seed 7; seed 11) | 19; 19 | 32; 28 |
+| Income a day on day 10 (seed 7) | 2.36M | 3.16M |
+| Day the 133-room plot fills (seed 7) | 25 | before 20 |
+| Homes only, demand for homes at 100 / 200 / 300 / 350 homes | 0.93 / 0.92 / 0.92 / -0.69 | 0.84 / 0.62 / 0.27 / 0.08 |
+| Deep slump (cycle -0.8, seed 11, day 25): offices short-staffed, mean full-staff margin | 7 of 60, 0.08 | 20 of 60, 0.02 |
+| Same tower five days later: mean share of jobs unhired | 0.01 | 0.10 (back to 0 by day 60) |
+| Small sample tower, income a day on day 10 / 120 | 1.45M / 1.54M | 1.73M / 2.02M |
+| Large sample tower, income a day on day 10 / 120 | 10.8M / 6.9M | 13.1M / 10.6M |
+| Large sample tower, demand R / C / W on day 60 | 0.91 / 0.82 / 0.24 | 0.87 / 0.82 / 0.24 |
+
+**Measured and left alone.**
+- Shops: mean custom is 0.95 to 1.2 of what a shop expects in every run, and demand for shops falls to about 0 with 7 shops in a 60-room tower and climbs back as it grows. No change.
+- Freight: no shop ran thin in any run. The lobby's 2 carts an hour carry about 960 units a day and the large sample tower uses about 560. Halving the lobby to 1 cart left 3 to 7 of its 12 shops thin and cost 0.05 of mean satisfaction, so the lobby stays at 2 and a dock is needed from about 18 busy shops. Storage has no measurable effect in these towers.
+- Spoilage is 13 to 17 percent of goods bought and made. Waste never passed a quarter of a shop's capacity. No change.
+- Levies at the default 5 percent bring 11 to 13 percent of income. No change.
+- Workplace demand stays at 0.8 or more in the grown tower with 60 offices and one lobby and is 0.2 to 0.45 in the large sample tower. `OutsideWorkerPool` stays at 1,500.
+- With a bay, tower-made goods bring 50,000 to 100,000 a day from ten shops against 20,000 upkeep.
+
+**Still open.** The sample towers are left alone, so their cash piles up; income falls over 120 days as rooms wear with no maintenance bay. The grown tower stops at 133 rooms because the measuring player's plot is full, not because of the economy. A shop tenant's own result still drives nothing. Sliders (rent, levies) were left at their defaults in every run.

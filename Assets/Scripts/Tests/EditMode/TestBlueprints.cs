@@ -87,7 +87,7 @@ namespace Game.Tests
             {
                 Id = id, DisplayNameKey = key + ".name", Category = RoomCategory.Workplace,
                 Width = 4, Depth = 1, Doors = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } },
-                BuildCost = 900000, BaseUpkeep = 20000, BaseRent = 60000,
+                BuildCost = 630000, BaseUpkeep = 15000, BaseRent = 60000,
                 CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
                 RevenuePerStaff = revenue, WagePerStaff = wage, SuppliesPerStaff = supplies, LevyKind = levy,
                 Sector = sector, InputSector = input, InputInsidePerStaff = inside, InputOutsidePerStaff = outside, SupplyPerStaff = supplyPerStaff, CycleSensitivity = cycle,
@@ -111,7 +111,7 @@ namespace Game.Tests
                     Id = Lobby, DisplayNameKey = "room.lobby.name", Category = RoomCategory.Entrance,
                     Width = 8, Depth = 1, MinWidth = 2, MaxWidth = 96, PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 500000, BaseUpkeep = 5000, UpkeepIsFixed = true,
-                    ThroughputPerTick = 20, OutsideWorkerPool = 1500, OutsideJobPool = 600, FreightPerHour = 2,
+                    ThroughputPerTick = 20, OutsideWorkerPool = 1500, OutsideJobPool = 500, FreightPerHour = 2,
                 },
                 new RoomDef
                 {
@@ -149,7 +149,7 @@ namespace Game.Tests
                     // Makes goods in the tower (Formulas.md 37): shops that buy them pay the tower, not the outside. High fixed upkeep whether the goods sell or not.
                     Id = Hydroponics, DisplayNameKey = "room.hydroponics.name", Category = RoomCategory.Structure,
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 2500000, BaseUpkeep = 30000, UpkeepIsFixed = true,
+                    BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true,
                     StockCapacity = 300f, FreightPerHour = 10, ProducePerHour = 15f, SpoilPerDay = 0.05f,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.4f, Radius = 6f } },
                 },
@@ -179,7 +179,7 @@ namespace Game.Tests
                 {
                     Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 800000, BaseUpkeep = 18000, BaseRent = 60000,
+                    BuildCost = 560000, BaseUpkeep = 14000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
                     RevenuePerStaff = 13000, WagePerStaff = 4000, SuppliesPerStaff = 1500, LevyKind = LevyKind.Services, CycleSensitivity = 0.1f,
                     Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
@@ -189,7 +189,7 @@ namespace Game.Tests
                 {
                     Id = Provisions, DisplayNameKey = "room.shop_provisions.name", Category = RoomCategory.Commercial,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 550000, BaseUpkeep = 12000, BaseRent = 40000,
+                    BuildCost = 380000, BaseUpkeep = 9000, BaseRent = 40000,
                     JobSlots = 3, VisitorCapacity = 10, SpendPerVisit = 900, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Provisions, InteriorStyles = 4, OpenHour = 7, CloseHour = 23,
                     GoodsPerVisit = 2f, StockCapacity = 240f, SpoilPerDay = 0.04f, WasteCapacity = 120f,
@@ -200,7 +200,7 @@ namespace Game.Tests
                 {
                     Id = Lounge, DisplayNameKey = "room.lounge.name", Category = RoomCategory.Commercial,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 900000, BaseUpkeep = 18000, BaseRent = 50000,
+                    BuildCost = 630000, BaseUpkeep = 14000, BaseRent = 50000,
                     JobSlots = 4, VisitorCapacity = 16, SpendPerVisit = 1500, ExpectedVisitsPerDay = 30,
                     VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, InteriorStyles = 4, OpenHour = 12, CloseHour = 24,
                     GoodsPerVisit = 0.5f, StockCapacity = 60f, SpoilPerDay = 0.02f, WasteCapacity = 30f,
@@ -208,18 +208,18 @@ namespace Game.Tests
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.3f,
                 },
-                SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f, 0.25f),
+                SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f, 0.4f),
                 SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f, 0.15f),
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
-                SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.3f),
+                SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
                 SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f),
                 SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods),
-                SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.3f, LevyKind.Goods),
+                SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods),
                 new RoomDef
                 {
                     Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 500000, BaseUpkeep = 9000, BaseRent = 30000,
+                    BuildCost = 350000, BaseUpkeep = 7000, BaseRent = 36000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
                     Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f, MaxTenantTier = 3,
                     ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f, AmenityWeight = 1f,
@@ -228,7 +228,7 @@ namespace Game.Tests
                 {
                     Id = FoodCounter, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 600000, BaseUpkeep = 15000, BaseRent = 45000,
+                    BuildCost = 420000, BaseUpkeep = 11000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToFood, ShopKind = ShopKind.Meals, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
                     GoodsPerVisit = 1f, StockCapacity = 120f, SpoilPerDay = 0.1f, WasteCapacity = 60f,
@@ -385,7 +385,7 @@ namespace Game.Tests
 
                 FairRentFloor = 0.6f, FairRentCeiling = 1.4f, RentSliderMin = 0.5f, RentSliderMax = 2f, RentToleranceMax = 1.6f,
 
-                StartingBalance = 50000000, FloorBuildCost = 4000,
+                StartingBalance = 36000000, FloorBuildCost = 4000,
                 VacantUpkeepShare = 0.4f, StructuralBase = 100f, StructuralHeightScale = 60f, StructuralExponent = 1.6f,
                 CharterBase = 20000, CharterPerCell = 50f, DebtInterestPerDay = 0.002f, LedgerDetailDays = 30,
             };

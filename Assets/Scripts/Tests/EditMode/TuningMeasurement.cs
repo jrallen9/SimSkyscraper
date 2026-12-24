@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+using Game.Simulation.Tower;
+using NUnit.Framework;
+
+namespace Game.Tests
+{
+    /// <summary>
+    /// The measured runs behind the milestone 3 tuning pass (Formulas.md 38): a tower grown from nothing by a player who builds
+    /// what demand asks for, and the sample towers left alone. Measurements, not checks (Explicit).
+    /// </summary>
+    public sealed class TuningMeasurement
+    {
+        internal sealed class Grown
+        {
+            public TowerSim Sim;
+            public int Floor, Slot = 2, Elevator, Homes, Offices, Shops, Others;
+            public int OfficeTurn, ShopTurn;
+            public bool Dock, Store, Bay;
+            public float[] Credit = new float[3];
+            public int Pending;
+        }
+
+        private const int Width = 46, PerFloor = 11, TopFloor = 14;
+        private static readonly string[] OfficeKinds = { TestBlueprints.Office, TestBlueprints.Construction, TestBlueprints.CivilEngineering, TestBlueprints.SoftwareSystems, TestBlueprints.Office, TestBlueprints.Marketing, TestBlueprints.Laboratory, TestBlueprints.MedicalDevices, TestBlueprints.Automotive };
+        private static readonly string[] ShopKinds = { TestBlueprints.FoodCounter, TestBlueprints.Provisions, TestBlueprints.Lounge };
+
+        internal static Grown Start(ulong seed)
+        {
+            var g = new Grown { Sim = new TowerSim(TestBlueprints.Build(), SimSettings.Default(seed)) };
+            TowerSim sim = g.Sim;
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, Width, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0, 0, 8));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 1, Width, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 0, 0, 0, 1, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 1, 0, 0, 1));
+            g.Elevator = sim.State.Transports[0].Id;
+            return g;
+        }
+
+        private static bool Try(TowerSim sim, Command c)
+        {
+            if (sim.Validate(c) != RejectReason.None) return false;
+            sim.Enqueue(c); sim.ApplyPendingCommands();
+            return true;
+        }
+
+        /// <summary>One hour's building: whatever demand asks for most, as long as the money lasts. Shops in turn of kind, offices in turn of sector.</summary>
+        internal static void BuildHour(Grown g, bool goodsRooms)
+        {
+            TowerSim sim = g.Sim;
+            for (int tries = 0; tries < 40; tries++)
+            {
+                if (g.Slot >= PerFloor)
+                {
+                    if (g.Floor + 1 >= TopFloor) return;
+                    int up = g.Floor + 1;
+                    if (up > 1)
+                    {
+                        if (sim.State.Economy.Balance < 3000000) return;
+                        Try(sim, Command.PlaceFloor(0, 0, up, Width, 1));
+                        Try(sim, Command.ExtendTransport(g.Elevator, up));
+                        Try(sim, Command.PlaceTransport(TestBlueprints.Stairs, 1, 0, up - 1, up));
+                        if (up % 3 == 0) Try(sim, Command.AddTransportCars(g.Elevator, 1));
+                    }
+                    g.Floor = up; g.Slot = 0;
+                }
+                DemandState d = sim.State.Demand;
+                string blueprint;
+                int kind;
+                if (goodsRooms && g.Floor == 0 && !g.Dock && g.Shops >= 4) { blueprint = TestBlueprints.LoadingDock; kind = 3; }
+                else if (goodsRooms && !g.Bay && g.Shops >= 8) { blueprint = TestBlueprints.Hydroponics; kind = 4; }
+                else if (goodsRooms && !g.Store && g.Shops >= 6 && g.Floor >= 3) { blueprint = TestBlueprints.Storage; kind = 5; }
+                else
+                {
+                    // A mix in step with demand: each kind earns credit at its demand and the one with most credit is built next.
+                    if (g.Credit[0] < 1f && g.Credit[1] < 1f && g.Credit[2] < 1f)
+                    {
+                        g.Credit[0] += Math.Max(0f, d.Residential); g.Credit[1] += Math.Max(0f, d.Workplace); g.Credit[2] += Math.Max(0f, d.Commercial) * 0.5f;
+                    }
+                    kind = g.Credit[0] >= g.Credit[1] && g.Credit[0] >= g.Credit[2] ? 0 : g.Credit[1] >= g.Credit[2] ? 1 : 2;
+                    if (g.Credit[kind] < 1f) { if (d.Residential <= 0.05f && d.Workplace <= 0.05f && d.Commercial <= 0.05f) return; continue; }
+                    g.Pending = kind;
+                    blueprint = kind == 0 ? TestBlueprints.Apartment : kind == 1 ? OfficeKinds[g.OfficeTurn % OfficeKinds.Length] : ShopKinds[g.ShopTurn % ShopKinds.Length];
+                }
+                int column = (g.Floor == 0 ? 10 : 2) + g.Slot * 4;
+                if (column + 5 > Width) { g.Slot = PerFloor; continue; }
+                Command place = Command.PlaceRoom(blueprint, column, 0, g.Floor);
+                RejectReason reason = sim.Validate(place);
+                if (reason == RejectReason.InsufficientFunds) return;
+                if (reason != RejectReason.None)
+                {
+                    if (kind == 3) { g.Dock = true; continue; }
+                    if (kind == 4) { g.Bay = true; continue; }
+                    g.Slot++; continue;
+                }
+                sim.Enqueue(place); sim.ApplyPendingCommands();
+                g.Slot += blueprint == TestBlueprints.LoadingDock || blueprint == TestBlueprints.Hydroponics ? 2 : 1;
+                if (kind <= 2) g.Credit[kind] -= 1f;
+                if (kind == 0) g.Homes++; else if (kind == 1) { g.Offices++; g.OfficeTurn++; } else if (kind == 2) { g.Shops++; g.ShopTurn++; }
+                else { g.Others++; if (kind == 3) g.Dock = true; else if (kind == 4) g.Bay = true; else g.Store = true; }
+            }
+        }
+
+        internal static long Line(TowerSim sim, int day, LedgerCategory c)
+        {
+            foreach (LedgerDay d in sim.State.Economy.LedgerDays) if (d.Day == day) return d.Amounts[(int)c];
+            return 0;
+        }
+
+        internal static long Net(TowerSim sim, int day, bool withConstruction)
+        {
+            foreach (LedgerDay d in sim.State.Economy.LedgerDays)
+                if (d.Day == day)
+                {
+                    long n = 0;
+                    for (int i = 0; i < d.Amounts.Length; i++) if (withConstruction || i != (int)LedgerCategory.Construction) n += d.Amounts[i];
+                    return n;
+                }
+            return 0;
+        }
+
+        internal static string Row(Grown g, int day)
+        {
+            TowerSim sim = g.Sim;
+            DemandState d = sim.State.Demand;
+            int let = 0, rentable = 0, offices = 0, emptyShelves = 0, shops = 0; float margin = 0f, unhired = 0f, sat = 0f, custom = 0f; int people = 0, shedding = 0;
+            foreach (RoomState r in sim.State.Rooms)
+            {
+                if (r.Def.BaseRent <= 0) continue;
+                rentable++;
+                if (r.Occupancy != OccupancyState.Occupied) continue;
+                let++; sat += r.Satisfaction; people += r.OccupantCount;
+                if (r.Def.RevenuePerStaff > 0 && r.Business.Valid) { offices++; margin += r.Business.FullMargin; unhired += r.Unhired; if (r.Unhired > 0.05f) shedding++; }
+                if (r.Def.GoodsPerVisit > 0f) { shops++; custom += (float)r.VisitsYesterday / Math.Max(1, r.Def.ExpectedVisitsPerDay); if (r.StockFactor(sim.Balance) < 0.5f) emptyShelves++; }
+            }
+            int y = day - 1;
+            return "day " + day.ToString().PadLeft(3) + ": cash " + (sim.State.Economy.Balance / 1000000.0).ToString("0.0").PadLeft(6) + "M, rooms " + rentable.ToString().PadLeft(3) + " (H" + g.Homes + " O" + g.Offices + " S" + g.Shops + "), let " + let
+                 + ", people " + people + ", income/day " + (Net(sim, y, false) / 1000.0).ToString("0") + "k (rent " + (Line(sim, y, LedgerCategory.Rent) / 1000.0).ToString("0") + "k levy " + (Line(sim, y, LedgerCategory.BusinessLevy) / 1000.0).ToString("0") + "k goods " + (Line(sim, y, LedgerCategory.GoodsSales) / 1000.0).ToString("0") + "k)"
+                 + ", R " + d.Residential.ToString("0.00") + " C " + d.Commercial.ToString("0.00") + " W " + d.Workplace.ToString("0.00")
+                 + ", office margin " + (offices > 0 ? margin / offices : 0f).ToString("0.00") + " unhired " + (offices > 0 ? unhired / offices : 0f).ToString("0.00")
+                 + " short-staffed " + shedding + "/" + offices + ", sat " + (let > 0 ? sat / let : 0f).ToString("0.00") + ", custom " + (shops > 0 ? custom / shops : 0f).ToString("0.00") + ", thin shelves " + emptyShelves + "/" + shops + ", cycle " + sim.State.Economy.Outside.Cycle.ToString("0.00");
+        }
+
+        internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report)
+        {
+            Grown g = Start(seed);
+            for (int day = 0; day < days; day++)
+            {
+                for (int tick = 0; tick < GameClock.TicksPerDay; tick++)
+                {
+                    if (tick % GameClock.TicksPerHour == 0) BuildHour(g, goodsRooms);
+                    g.Sim.Tick();
+                }
+                int n = day + 1;
+                if (report != null && (n == 1 || n == 3 || n == 6 || n == 10 || n == 20 || n == 25 || n == 30 || n == 60)) report.Append("  ").Append(Row(g, n)).Append('\n');
+            }
+            StressTests.AssertSane(g.Sim);
+            return g;
+        }
+
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureATowerGrownFromNothing()
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+            {
+                report.Append("Grown tower, seed ").Append(seed).Append(", with dock, storage and bay once there are shops:\n");
+                Grown g = Grow(seed, 60, true, report);
+                GoodsLedger books = g.Sim.State.Economy.Goods;
+                report.Append("  goods: bought ").Append(books.Bought.ToString("0")).Append(", made ").Append(books.Made.ToString("0")).Append(", used ").Append(books.Used.ToString("0")).Append(", spoiled ").Append(books.Spoiled.ToString("0")).Append('\n');
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
+
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureHomeDemandInATowerOfHomesOnly()
+        {
+            var report = new StringBuilder("Homes only, all let, one lobby, demand for homes after 12 days:\n");
+            foreach (int homes in new[] { 50, 100, 150, 200, 250, 300, 350, 400 })
+            {
+                TowerSim sim = TestTower.NewSim();
+                TestTower.BuildGround(sim);
+                int floors = (homes + 29) / 30, left = homes;
+                TestTower.Do(sim, Command.PlaceFloor(TestTower.GroundWidth, 0, 0, 96 - TestTower.GroundWidth, 1));
+                for (int f = 1; f <= floors; f++)
+                {
+                    sim.Enqueue(Command.PlaceFloor(0, 0, f, 96, 1));
+                    for (int c = 0; c + 3 <= 96 && left > 0; c += 3)
+                    {
+                        if (c + 3 > TestTower.ElevatorColumn - 1 && c < TestTower.ElevatorColumn + 2) continue;
+                        sim.Enqueue(Command.PlaceRoom(TestBlueprints.Apartment, c, 0, f)); left--;
+                    }
+                    sim.Tick();
+                }
+                TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, 0, 0, floors, 5));
+                TestTower.OccupyAll(sim);
+                TestTower.Run(sim, 12 * GameClock.TicksPerDay);
+                int built = 0; foreach (RoomState r in sim.State.Rooms) if (r.Def.Category == RoomCategory.Residential && r.Occupancy == OccupancyState.Occupied) built++;
+                report.Append("  ").Append(built).Append(" homes: R ").Append(sim.State.Demand.Residential.ToString("0.00")).Append(" (jobs balance ").Append(sim.State.Demand.Labour.JobsBalance.ToString("0.00")).Append(")\n");
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-homes.txt"), report.ToString());
+        }
+
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureTheSampleTowers()
+        {
+            var report = new StringBuilder();
+            foreach (SampleTower kind in new[] { SampleTower.Small, SampleTower.Large })
+            {
+                var g = new Grown { Sim = SampleTowers.Build(kind, TestBlueprints.Build(), 7) };
+                foreach (RoomState r in g.Sim.State.Rooms)
+                {
+                    if (r.Def.Category == RoomCategory.Residential) g.Homes++;
+                    else if (r.Def.Category == RoomCategory.Workplace) g.Offices++;
+                    else if (r.Def.Category == RoomCategory.Commercial) g.Shops++;
+                }
+                report.Append(SampleTowers.DisplayName(kind)).Append(":\n");
+                for (int day = 1; day <= 120; day++)
+                {
+                    TestTower.Run(g.Sim, GameClock.TicksPerDay);
+                    if (day == 3 || day == 10 || day % 30 == 0) report.Append("  ").Append(Row(g, day)).Append('\n');
+                }
+                GoodsLedger books = g.Sim.State.Economy.Goods;
+                report.Append("  goods: bought ").Append(books.Bought.ToString("0")).Append(", used ").Append(books.Used.ToString("0")).Append(", spoiled ").Append(books.Spoiled.ToString("0")).Append('\n');
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
+    }
+}

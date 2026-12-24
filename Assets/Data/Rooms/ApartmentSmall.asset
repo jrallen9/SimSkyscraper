@@ -53,10 +53,10 @@ MonoBehaviour:
     PlacementRules: 0
     MinFloor: 0
     MaxFloor: 0
-    BuildCost: 500000
-    BaseUpkeep: 9000
+    BuildCost: 350000
+    BaseUpkeep: 7000
     UpkeepIsFixed: 0
-    BaseRent: 30000
+    BaseRent: 36000
     CohortArchetypeId: cohort.resident
     OccupantCapacity: 3
     JobSlots: 0

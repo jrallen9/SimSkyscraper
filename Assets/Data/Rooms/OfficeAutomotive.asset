@@ -53,8 +53,8 @@ MonoBehaviour:
     PlacementRules: 0
     MinFloor: 0
     MaxFloor: 0
-    BuildCost: 900000
-    BaseUpkeep: 20000
+    BuildCost: 630000
+    BaseUpkeep: 15000
     UpkeepIsFixed: 0
     BaseRent: 60000
     CohortArchetypeId: cohort.office_worker
@@ -77,7 +77,7 @@ MonoBehaviour:
     InputInsidePerStaff: 700
     InputOutsidePerStaff: 2000
     SupplyPerStaff: 0
-    CycleSensitivity: 0.3
+    CycleSensitivity: 0.45
     ShopKind: 0
     GoodsPerVisit: 0
     StockCapacity: 0

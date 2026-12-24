@@ -202,5 +202,36 @@ namespace Game.Tests
             Assert.AreEqual(Math.Sign(target), Math.Sign(afterOne));
             Assert.Less(Math.Abs(afterOne), Math.Abs(target) + 1e-4f, "It approaches rather than jumps.");
         }
+
+        [Test]
+        public void HomesAreWantedLessStepByStepAsResidentsOutnumberTheWorkThereIs()
+        {
+            // The tuning pass of 24 December 2026 (Formulas.md 38): before it, demand for homes sat at its maximum and then fell off a cliff.
+            float last = 2f;
+            foreach (int homes in new[] { 0, 60, 120, 180 })
+            {
+                TowerSim sim = TestTower.NewSim();
+                TestTower.BuildGround(sim);
+                TestTower.Do(sim, Command.PlaceFloor(TestTower.GroundWidth, 0, 0, 96 - TestTower.GroundWidth, 1));
+                int left = homes;
+                for (int f = 1; left > 0; f++)
+                {
+                    sim.Enqueue(Command.PlaceFloor(0, 0, f, 96, 1));
+                    for (int c = 0; c + 3 <= 96 && left > 0; c += 3)
+                    {
+                        if (c + 3 > TestTower.ElevatorColumn - 1 && c < TestTower.ElevatorColumn + 2) continue;
+                        sim.Enqueue(Command.PlaceRoom(TestBlueprints.Apartment, c, 0, f)); left--;
+                    }
+                    sim.Tick();
+                }
+                TestTower.OccupyAll(sim);
+                TestTower.Run(sim, GameClock.TicksPerDay);
+                float balance = sim.State.Demand.Labour.JobsBalance;
+                Assert.Less(balance, last, homes + " homes");
+                if (homes > 0) Assert.Greater(last - balance, 0.1f, "Each sixty homes moves it by a clear step, not a cliff: " + homes + " homes");
+                Assert.Greater(balance, 0f, "A lobby's outside jobs carry this many homes: " + homes);
+                last = balance + (homes == 0 ? 1f : 0f) * 0f;
+            }
+        }
     }
 }

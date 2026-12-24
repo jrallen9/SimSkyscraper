@@ -211,7 +211,7 @@ namespace Game.Tests
             var later = new TowerSim(TestBlueprints.Build(), SimSettings.Default(7));
             int atThree = RoomsOfASpendEverythingPlayer(early, 3), atTen = RoomsOfASpendEverythingPlayer(later, 10);
             Assert.Greater(atThree, 30, "The starting money builds a tower worth the name.");
-            Assert.GreaterOrEqual(atTen - atThree, 12, "Rent alone adds about two rooms a day or more through the first week: " + atThree + " rooms on day 3, " + atTen + " on day 10.");
+            Assert.GreaterOrEqual(atTen - atThree, 21, "Rent alone adds three rooms a day or more through the first week (Formulas.md 38): " + atThree + " rooms on day 3, " + atTen + " on day 10.");
         }
 
         private static long RentOn(TowerSim sim, int day)
