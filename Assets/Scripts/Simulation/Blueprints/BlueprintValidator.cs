@@ -64,6 +64,9 @@ namespace Game.Simulation.Blueprints
                 CheckNumbers(errors, "Balance", balance);
                 if (balance.RecoverThreshold < balance.MoveOutThreshold) errors.Add("Balance: RecoverThreshold is below MoveOutThreshold, so grievance could build and drain at once.");
                 if (balance.RentSliderMin > balance.RentSliderMax) errors.Add("Balance: RentSliderMin is above RentSliderMax.");
+                if (balance.MarginFireLow >= balance.MarginFireHigh || balance.MarginFireHigh > balance.MarginHireLow || balance.MarginHireLow >= balance.MarginHireHigh) errors.Add("Balance: the hiring margins must run FireLow < FireHigh <= HireLow < HireHigh, with a band between letting go and hiring where nothing changes (hysteresis).");
+                if (balance.MinHeadcountShare > 1f) errors.Add("Balance: MinHeadcountShare is a share of job slots and cannot be above 1.");
+                if (balance.LevyDefaultRate > balance.LevyRateMax || balance.LevyFree >= balance.LevyMax) errors.Add("Balance: the levy default rate is above the most a player can set, or LevyFree is not below LevyMax.");
                 if (balance.FairRentFloor > balance.FairRentCeiling) errors.Add("Balance: FairRentFloor is above FairRentCeiling.");
                 if (balance.TierEntryShare_2 > 1f || balance.TierEntryShare_3 > 1f) errors.Add("Balance: a tier entry share is a share of prospects and cannot be above 1.");
                 if (balance.TierDemandGain > 1f) errors.Add("Balance: TierDemandGain above 1 would make a tier's share negative when demand is sated.");
@@ -75,6 +78,12 @@ namespace Game.Simulation.Blueprints
         public static List<string> Validate(BlueprintDatabase db)
         {
             return Validate(new List<RoomDef>(db.Rooms), new List<TransportDef>(db.Transports), new List<CohortArchetypeDef>(db.Cohorts), db.Balance);
+        }
+
+        /// <summary>Balance constants that are margins: a business can be below break-even, so these may be below zero.</summary>
+        private static bool AllowsNegative(string name)
+        {
+            return name == "MarginFireLow" || name == "MarginFireHigh" || name == "MarginHireLow" || name == "MarginHireHigh" || name == "MarginNeutral";
         }
 
         private static void CheckId(List<string> errors, HashSet<string> seen, string id, string prefix)
@@ -102,7 +111,7 @@ namespace Game.Simulation.Blueprints
             {
                 float f = (float)value;
                 if (float.IsNaN(f) || float.IsInfinity(f)) errors.Add(owner + ": " + name + " is not a finite number.");
-                else if (f < 0f) errors.Add(owner + ": " + name + " is negative (" + f.ToString("R", CultureInfo.InvariantCulture) + ").");
+                else if (f < 0f && !AllowsNegative(name)) errors.Add(owner + ": " + name + " is negative (" + f.ToString("R", CultureInfo.InvariantCulture) + ").");
                 return;
             }
             if (type == typeof(int) || type == typeof(long))

@@ -65,6 +65,24 @@ namespace Game.Presentation.UI
                 _text.Append('\n');
             }
 
+            // Tenant business (Formulas.md 29): yesterday's books, and why it is hiring or letting staff go.
+            if (room.Business.Valid && def.RevenuePerStaff > 0)
+            {
+                BusinessDay biz = room.Business;
+                BalanceDef bb = sim.Balance;
+                _text.Append("Business, yesterday: ").Append(biz.Staffed.ToString("0.#")).Append(" of ").Append(def.JobSlots).Append(" jobs worked, ")
+                     .Append(room.Headcount.ToString("0.#")).Append(" hired\n");
+                _text.Append("  Earned ").Append(biz.Revenue.ToString("N0")).Append(", paid wages ").Append(biz.Wages.ToString("N0")).Append(", supplies ").Append(biz.Supplies.ToString("N0"))
+                     .Append(", rent ").Append(biz.Rent.ToString("N0")).Append(" and levy ").Append(biz.Levy.ToString("N0")).Append(". Kept ").Append(biz.Profit.ToString("N0"))
+                     .Append(" (").Append(Percent(biz.Margin)).Append(")\n");
+                _text.Append("  Fully hired it would keep ").Append(Percent(biz.FullMargin)).Append(". It hires above ").Append(Percent(bb.MarginHireLow)).Append(" and lets staff go below ")
+                     .Append(Percent(bb.MarginFireHigh)).Append(".\n");
+            }
+            else if (room.Business.Valid && room.Business.Revenue > 0)
+            {
+                _text.Append("Sales yesterday ").Append(room.Business.Revenue.ToString("N0")).Append(", levy ").Append(room.Business.Levy.ToString("N0")).Append('\n');
+            }
+
             // Nuisance: how much of each kind reaches the room, and the load that bothers this tenant.
             bool bothered = false;
             for (int k = 0; k < NuisanceKinds.Count; k++) if (def.Sensitivity[k] > 0f) bothered = true;

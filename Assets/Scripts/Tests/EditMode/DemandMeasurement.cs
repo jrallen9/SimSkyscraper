@@ -67,5 +67,35 @@ namespace Game.Tests
             Console.WriteLine(report.ToString());
             TestContext.Out.WriteLine(report.ToString());
         }
+
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureBusinessesOnTheSampleTowers()
+        {
+            var report = new StringBuilder();
+            foreach (SampleTower kind in new[] { SampleTower.Small, SampleTower.Large })
+            {
+                TowerSim sim = SampleTowers.Build(kind, TestBlueprints.Build(), 7);
+                report.Append(SampleTowers.DisplayName(kind)).Append(", businesses by day:\n");
+                long last = sim.State.Economy.Balance;
+                for (int day = 1; day <= 60; day++)
+                {
+                    TestTower.Run(sim, GameClock.TicksPerDay);
+                    if (day != 1 && day != 3 && day != 5 && day != 10 && day != 30 && day != 60) { last = sim.State.Economy.Balance; continue; }
+                    int offices = 0; float unhired = 0f, full = 0f, actual = 0f; long levy = 0;
+                    foreach (RoomState r in sim.State.Rooms)
+                    {
+                        levy += r.Business.Levy;
+                        if (r.Def.RevenuePerStaff <= 0 || !r.Business.Valid) continue;
+                        offices++; unhired += r.Unhired; full += r.Business.FullMargin; actual += r.Business.Margin;
+                    }
+                    report.Append("  day ").Append(day).Append(": ").Append(offices).Append(" offices, mean unhired ").Append((unhired / Math.Max(1, offices)).ToString("0.00"))
+                          .Append(", mean margin ").Append((actual / Math.Max(1, offices)).ToString("0.00")).Append(" actual / ").Append((full / Math.Max(1, offices)).ToString("0.00"))
+                          .Append(" full, levy ").Append(levy).Append(" a day, balance change ").Append(sim.State.Economy.Balance - last).Append(", ").Append(Terms(sim)).Append('\n');
+                    last = sim.State.Economy.Balance;
+                }
+            }
+            Console.WriteLine(report.ToString());
+            TestContext.Out.WriteLine(report.ToString());
+        }
     }
 }

@@ -1,0 +1,33 @@
+# Sprint 3 (Milestone 3, Goods and Utilities, opened with the economy of businesses)
+
+Status (24 December 2026): milestone 2 is closing by the owner's ruling. Economy steps S3-01 and S3-02 are built; the rest is a proposal for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M3. The design behind S3-01 to S3-05 is [FeatureSpec_OutsideEconomyAndOfficeServices.md](../03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md). **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
+
+## Why the economy goes first
+
+The owner's play notes of 24 December 2026: the opening is slow (about day 3 to 10, and "a little slow by day 6" even after the first fix), office demand ran out, shops had little variety, and the tower had no outside economy to lean on or build against. The goods work of milestone 3 needs businesses that buy and sell things, so those businesses, and the money they move, come first. After each economy step, re-run the opening measurement of Formulas.md section 27 and the demand measurement (`DemandMeasurement`) and write the numbers in the step's notes: the owner expects the richer economy, not more tuning of the opening, to fix the pacing.
+
+## Order, each task one pull request
+
+| ID | Task | Status | Exit check |
+|---|---|---|---|
+| S3-01 | Labour market: outside workers fill tower jobs, residents work outside (Formulas 28) | Built (PR 54) | Office demand stays positive past 24 offices on one lobby |
+| S3-02 | Offices as businesses (revenue, wages, supplies, rent, hiring) and a levy per kind of income with sliders (Formulas 29) | Built (this step) | A high services rate lowers margin, hiring and office demand; a high sales rate lowers shop demand |
+| S3-03 | First linked sectors: construction, civil engineering, software and systems, with their rooms, worker types, inputs bought inside or outside, a cluster bonus, and the common grown-food kitchen | Proposed | Removing the software sector raises engineering's cost and then construction's, with no step |
+| S3-04 | The outside cycle: phase, a forecast a week ahead, per-sector sensitivity, exposure shown | Proposed | A tower of supplier sectors and one without behave differently through a slump |
+| S3-05 | More sectors in groups of two or three (marketing, laboratory, medical devices, automotive), more shop kinds with leakage and variety in satisfaction, and the goods and subscriptions levy sliders as those earners appear | Proposed | A sector added in CSV alone works; a missing shop kind is a named reason in the demand window |
+| S3-06 | Goods: stock buffers, reorder, loading dock, storage, freight elevators, freight batches, and the **service elevator** (moved from M2 by the owner, 24 December 2026) | Proposed | Roadmap M3 exit: a shop with no freight route runs down and recovers |
+| S3-07 | One-step production, spoilage, waste and sanitation; sector outputs that are goods become real | Proposed | Goods conservation invariant |
+| S3-08 | Utilities as capacity pools (OD-15) | Proposed | A shortfall slows elevators and lowers satisfaction progressively |
+| S3-09 | **Noise refinement** (moved from M2 by the owner, 24 December 2026): how noise affects satisfaction and move-outs, done after more businesses exist and the faucets and sinks are tuned | Proposed | The bad-neighbour test still passes with the refined numbers |
+| S3-10 | Close the milestone: benchmark, fixtures, balance runs of an import-everything and a produce-some tower | Proposed | Roadmap M3 exit list |
+
+S3-06 to S3-08 can swap order with S3-03 to S3-05 if the owner wants goods sooner; the sectors need goods only from S3-07.
+
+## Known gaps in what is built
+
+- Trips do not follow the labour fill: residents do not yet walk to offices inside the tower, and the number of outside workers does not change how many people arrive (S3-01).
+- Headcount moves jobs, revenue and wages, not the people who walk to an office (S3-02).
+- Jobless residents spend less but are not unhappier (S3-01).
+- A business that loses money keeps its room; there is no move-out for losses yet (S3-02).
+- Every number in Formulas 28 and 29 is untuned: the outside pools (1,500 workers and 600 jobs a lobby), the business revenue per staff, and the levy defaults.
+- Home demand sits at its maximum until about 330 apartments, because open outside jobs outnumber jobless residents (S3-01). Watch it in play.

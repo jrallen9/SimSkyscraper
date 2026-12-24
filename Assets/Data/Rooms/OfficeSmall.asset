@@ -68,3 +68,7 @@ MonoBehaviour:
     ThroughputPerTick: 0
     OutsideWorkerPool: 0
     OutsideJobPool: 0
+    RevenuePerStaff: 13000
+    WagePerStaff: 4000
+    SuppliesPerStaff: 1500
+    LevyKind: 2

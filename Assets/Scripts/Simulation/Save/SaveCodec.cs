@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 11;
+        public const int CurrentFormatVersion = 12;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -100,7 +100,9 @@ namespace Game.Simulation.Save
                 TowerState state = file.State;
                 if (state != null && state.Economy != null)
                 {
-                    if (state.Economy.RentSliders.Length != 4) { error = "The save has a damaged economy section."; return false; }
+                    if (state.Economy.RentSliders.Length != 4 || state.Economy.LevyRates.Length != 4) { error = "The save has a damaged economy section."; return false; }
+                    // Before format 12 there were no levies: start every rate at the default.
+                    if (version < 12) for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = blueprints.Balance.LevyDefaultRate;
                     foreach (LedgerDay day in state.Economy.LedgerDays)
                     {
                         if (day == null || day.Amounts.Length > (int)LedgerCategory.Count || day.Amounts.Length < 7) { error = "The save has a damaged ledger."; return false; }
@@ -176,6 +178,9 @@ namespace Game.Simulation.Save
                     // 10 to 11 (22 December 2026): the Debug ledger line and a command's Amount. An older ledger day
                     // gets the new line at zero when the state is checked after binding.
                     case 10: break;
+                    // 11 to 12 (24 December 2026): each business's unhired share and the Business levy ledger line.
+                    // Older rooms read as fully hired; an older ledger day gets the new line at zero when the state is checked after binding.
+                    case 11: break;
                     default: return false;
                 }
             }

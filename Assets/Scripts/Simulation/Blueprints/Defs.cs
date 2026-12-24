@@ -18,6 +18,18 @@ namespace Game.Simulation.Blueprints
         Structure = 4,
     }
 
+    /// <summary>
+    /// The kinds of business income the tower levies, each with its own rate the player sets (Formulas.md 29).
+    /// Sales and Services earn today; Goods and Subscriptions wait for the businesses that earn them.
+    /// </summary>
+    public enum LevyKind
+    {
+        Sales = 0,
+        Goods = 1,
+        Services = 2,
+        Subscriptions = 3,
+    }
+
     [Flags]
     public enum PlacementRules
     {
@@ -176,6 +188,12 @@ namespace Game.Simulation.Blueprints
         public int OutsideWorkerPool;
         /// <summary>Jobs outside the tower that residents could take, reached through this entrance (Formulas.md 28).</summary>
         public int OutsideJobPool;
+        /// <summary>Business model (Formulas.md 29): what one staffed job earns the tenant, costs in wages and in supplies, per day at tier 1. Zero for rooms that are not businesses.</summary>
+        public long RevenuePerStaff;
+        public long WagePerStaff;
+        public long SuppliesPerStaff;
+        /// <summary>Which levy rate applies to this room's revenue or sales (Formulas.md 29).</summary>
+        public LevyKind LevyKind;
     }
 
     [Serializable]
@@ -406,6 +424,29 @@ namespace Game.Simulation.Blueprints
         public float CommutePeakHours;
         /// <summary>The share of the usual spending that a resident of working age without a job still spends (Formulas.md 28).</summary>
         public float UnemployedSpendShare;
+        // 29. Businesses (Formulas.md 29)
+        /// <summary>Fewest jobs a business keeps, as a share of its job slots, however badly it does.</summary>
+        public float MinHeadcountShare;
+        /// <summary>Share of its job slots a business hires or lets go in a day at the extremes of margin.</summary>
+        public float HireStepPerDay;
+        public float FireStepPerDay;
+        /// <summary>Margin (profit over revenue) at which hiring starts and reaches full speed.</summary>
+        public float MarginHireLow;
+        public float MarginHireHigh;
+        /// <summary>Margin at which letting staff go starts (above it nobody goes) and reaches full speed. Below MarginHireLow so there is a band where nothing changes.</summary>
+        public float MarginFireHigh;
+        public float MarginFireLow;
+        /// <summary>The average office margin that adds nothing to workplace demand.</summary>
+        public float MarginNeutral;
+        /// <summary>Workplace demand gained per unit of average office margin above neutral.</summary>
+        public float aW4;
+        /// <summary>The rate every levy starts at, the most the player can set, and the rates between which a levy presses on demand (Formulas.md 29).</summary>
+        public float LevyDefaultRate;
+        public float LevyRateMax;
+        public float LevyFree;
+        public float LevyMax;
+        /// <summary>Commercial demand lost at the highest levy on sales.</summary>
+        public float aC4;
         public float OutsidePullBase_R;
         public float OutsidePullBase_W;
         public float OutsidePullBase_C;

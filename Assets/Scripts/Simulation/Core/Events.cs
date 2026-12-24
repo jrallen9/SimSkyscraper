@@ -114,5 +114,6 @@ namespace Game.Simulation.Core
 
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
+    public struct LevyRateChanged { public LevyKind Kind; public float Value; }
     public struct RentSliderChanged { public RoomCategory Category; public float Value; }
 }

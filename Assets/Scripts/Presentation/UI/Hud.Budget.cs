@@ -1,3 +1,4 @@
+using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -21,6 +22,7 @@ namespace Game.Presentation.UI
         private readonly BudgetRow[] BudgetRows =
         {
             new BudgetRow { Label = "Income: rent", Category = LedgerCategory.Rent },
+            new BudgetRow { Label = "Income: business levy", Category = LedgerCategory.BusinessLevy },
             new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
             new BudgetRow { Label = "Elevators and stairs upkeep", Category = LedgerCategory.TransportUpkeep },
             new BudgetRow { Label = "Schedule surcharge", Category = LedgerCategory.ScheduleSurcharge },
@@ -32,6 +34,17 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Net for the period", IsNet = true },
             new BudgetRow { Label = "Balance at start", IsStart = true },
             new BudgetRow { Label = "Balance at end", IsEnd = true },
+        };
+
+        private readonly Slider[] _levySliders = new Slider[4];
+        private readonly VisualElement[] _levyRows = new VisualElement[4];
+        private static readonly string[] LevyNames = { "Levy on sales", "Levy on goods", "Levy on services", "Levy on subscriptions" };
+        private static readonly string[] LevyHints =
+        {
+            "A share of what shops take. High rates put shops off.",
+            "A share of goods sold. No business sells goods yet.",
+            "A share of what offices earn. High rates cut the profit offices keep, so they hire less and fewer new offices come.",
+            "A share of subscriptions. No business sells them yet.",
         };
 
         private VisualElement _budget;
@@ -84,11 +97,52 @@ namespace Game.Presentation.UI
                 }
             }
             BuildLedgerCharts(_budget);
+            BuildLevySliders(_budget);
             _budgetNote = Text(_budget, "");
             _budgetNote.style.marginTop = 6;
             _budgetNote.style.fontSize = 11;
             _budgetNote.style.whiteSpace = WhiteSpace.Normal;
             _budgetNote.style.maxWidth = 210 + 3 * 116;
+        }
+
+        /// <summary>One slider per kind of business income the tower levies (Formulas.md 29). Goods and subscriptions show only once a room uses them.</summary>
+        private void BuildLevySliders(VisualElement parent)
+        {
+            Label heading = Text(parent, "Levy on business income");
+            heading.style.unityFontStyleAndWeight = FontStyle.Bold;
+            heading.style.marginTop = 8;
+            for (int k = 0; k < _levySliders.Length; k++)
+            {
+                int kind = k;
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Column;
+                parent.Add(row);
+                _levyRows[k] = row;
+                var slider = new Slider(LevyNames[k], 0f, 0.3f);
+                slider.style.width = 440;
+                slider.RegisterValueChangedCallback(evt => { if (Runner != null) Runner.Enqueue(Command.SetLevyRate((LevyKind)kind, evt.newValue)); });
+                row.Add(slider);
+                _levySliders[k] = slider;
+                Label hint = Text(row, LevyHints[k]);
+                hint.style.fontSize = 11;
+                hint.style.whiteSpace = WhiteSpace.Normal;
+                hint.style.maxWidth = 440;
+            }
+        }
+
+        private void RefreshLevySliders(TowerSim sim)
+        {
+            for (int k = 0; k < _levySliders.Length; k++)
+            {
+                bool used = k == (int)LevyKind.Sales || k == (int)LevyKind.Services;
+                if (!used)
+                    foreach (RoomState room in sim.State.Rooms)
+                        if ((int)room.Def.LevyKind == k && (room.Def.RevenuePerStaff > 0 || room.Def.SpendPerVisit > 0)) { used = true; break; }
+                _levyRows[k].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
+                _levySliders[k].highValue = sim.Balance.LevyRateMax;
+                _levySliders[k].label = LevyNames[k] + " " + Percent(sim.State.Economy.LevyRates[k]);
+                _levySliders[k].SetValueWithoutNotify(sim.State.Economy.LevyRates[k]);
+            }
         }
 
         private static LedgerDay FindDay(TowerSim sim, int day)
@@ -142,6 +196,7 @@ namespace Game.Presentation.UI
                 }
             }
             RefreshLedgerCharts(sim);
+            RefreshLevySliders(sim);
             _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days. In the charts the last day is today so far.";
         }
     }

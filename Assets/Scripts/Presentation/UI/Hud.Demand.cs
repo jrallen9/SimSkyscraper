@@ -102,6 +102,8 @@ namespace Game.Presentation.UI
                 TermLine(SatisfactionName[c], t.Satisfaction, "tenants here are more content than average, which attracts more",
                          "tenants here are unhappy, which puts newcomers off", "no rooms of this kind yet, or tenants are neither content nor unhappy");
                 TermLine("Rent", t.RentPressure, "", "rent is set above what tenants will accept (the rent slider)", "rent is within what tenants accept");
+                if (c == 2) TermLine("Office profit", t.Profit, "offices here keep a healthy margin, which draws more offices", "offices here keep too little after rent, wages, supplies and the levy, so another office would struggle", "offices are at the neutral margin, or there are none yet");
+                if (c == 1) TermLine("Levy on sales", t.Levy, "", "the levy on sales is high enough to put shops off", "the levy on sales is low enough not to matter");
                 TermLine("Pull from outside", t.OutsidePull, "a small steady draw from outside, which fades as the tower grows", "", "none");
                 _text.Append("  Total ").Append(Signed(t.Raw)).Append(", so demand heads toward ").Append(Signed((float)Math.Tanh(t.Raw)));
                 AppendTierRows(sim, c);

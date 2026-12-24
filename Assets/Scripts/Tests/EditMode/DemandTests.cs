@@ -75,7 +75,8 @@ namespace Game.Tests
             for (int i = 0; i < 5; i++) TestTower.Occupy(tight, Place(tight, TestBlueprints.Office, i * 4));
             Day(tight);
             Assert.AreEqual(36f, tight.State.Demand.Labour.FilledByOutside, 1e-3f);
-            Assert.AreEqual(24f, tight.State.Demand.Labour.Vacant, 1e-3f);
+            Assert.AreEqual(tight.State.Demand.Labour.Jobs - 36f, tight.State.Demand.Labour.Vacant, 1e-3f, "Whatever jobs are left, the door carries 36.");
+            Assert.Greater(tight.State.Demand.Labour.Vacant, 15f);
             Assert.Less(tight.State.Demand.Terms[W].Balance, 0f, "Jobs nobody can reach to fill give a business nothing to gain.");
         }
 
@@ -184,7 +185,7 @@ namespace Game.Tests
                 for (int c = 0; c < 3; c++)
                 {
                     DemandTerms t = sim.State.Demand.Terms[c];
-                    Assert.AreEqual(t.Balance + t.Satisfaction + t.RentPressure + t.OutsidePull, t.Raw, 1e-5f);
+                    Assert.AreEqual(t.Balance + t.Satisfaction + t.RentPressure + t.OutsidePull + t.Profit + t.Levy, t.Raw, 1e-5f);
                 }
         }
 
