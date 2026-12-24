@@ -25,7 +25,12 @@ namespace Game.Presentation.Views
     /// </summary>
     public static partial class CelRooms
     {
-        private enum Kind { Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay }
+        private enum Kind
+        {
+            Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
+            ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics,
+            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive,
+        }
 
         /// <summary>The cell the drawn door stands in.</summary>
         public const int DoorColumn = 1;
@@ -72,6 +77,18 @@ namespace Game.Presentation.Views
                 case "room.security_post": kind = Kind.SecurityPost; return true;
                 case "room.clinic": kind = Kind.Clinic; return true;
                 case "room.maintenance_bay": kind = Kind.MaintenanceBay; return true;
+                case "room.shop_provisions": kind = Kind.ProvisionsShop; return true;
+                case "room.lounge": kind = Kind.Lounge; return true;
+                case "room.loading_dock": kind = Kind.LoadingDock; return true;
+                case "room.storage": kind = Kind.Storage; return true;
+                case "room.hydroponics": kind = Kind.Hydroponics; return true;
+                case "room.office_construction": kind = Kind.OfficeConstruction; return true;
+                case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
+                case "room.office_software": kind = Kind.OfficeSoftware; return true;
+                case "room.office_marketing": kind = Kind.OfficeMarketing; return true;
+                case "room.lab": kind = Kind.Lab; return true;
+                case "room.office_medical_devices": kind = Kind.OfficeMedical; return true;
+                case "room.office_automotive": kind = Kind.OfficeAutomotive; return true;
                 default: kind = Kind.Office; return false;
             }
         }
@@ -84,7 +101,16 @@ namespace Game.Presentation.Views
         }
 
         /// <summary>A room the tower runs itself: no tenant, so never bare, and it does not show tenants' activity.</summary>
-        private static bool IsCommon(Kind kind) { return kind != Kind.Office && kind != Kind.Apartment && kind != Kind.FoodCounter; }
+        private static bool IsCommon(Kind kind)
+        {
+            return !IsOffice(kind) && !IsShop(kind) && kind != Kind.Apartment;
+        }
+
+        /// <summary>The small office and the seven sector offices: rooms a firm rents, with workers at desks.</summary>
+        private static bool IsOffice(Kind kind) { return kind == Kind.Office || kind >= Kind.OfficeConstruction || kind == Kind.Lab; }
+
+        /// <summary>The food counter, provisions shop and lounge: rooms a tenant runs, with patrons in front of a counter.</summary>
+        private static bool IsShop(Kind kind) { return kind == Kind.FoodCounter || kind == Kind.ProvisionsShop || kind == Kind.Lounge; }
 
         /// <summary>How many looks each room the tower runs itself has (the ground lobby has one).</summary>
         public const int CommonLooks = 2;
@@ -101,7 +127,7 @@ namespace Game.Presentation.Views
         }
 
         /// <summary>
-        /// Whether a room with no tenant has its lights on. The security post and the clinic never close.
+        /// Whether a room with no tenant has its lights on. The security post, the clinic and the hydroponics bay (its grow lights) never close.
         /// The lobbies and the maintenance bay are lit from 05:00 to 23:00, and the garden by its daylight
         /// lamps from 06:00 to 21:00 or whenever somebody is in it.
         /// </summary>
@@ -112,7 +138,8 @@ namespace Game.Presentation.Views
             switch (kind)
             {
                 case Kind.SecurityPost:
-                case Kind.Clinic: return true;
+                case Kind.Clinic:
+                case Kind.Hydroponics: return true;
                 case Kind.Garden: return visitors > 0 || (hour >= 6 && hour < 21);
                 default: return hour >= 5 && hour < 23;
             }
@@ -145,9 +172,9 @@ namespace Game.Presentation.Views
             bool common = IsCommon(kind);
             if (common) state = kind != Kind.Lobby && kind != Kind.SkyLobby && state == CelState.Unreachable ? CelState.Unreachable : CelState.Occupied;
             bool bare = state == CelState.Vacant || state == CelState.Unreachable;
-            int style = bare ? 0 : Mathf.Clamp(interior, 1, kind == Kind.FoodCounter ? 4 : kind == Kind.Lobby ? 1 : common ? CommonLooks : 6);
+            int style = bare ? 0 : Mathf.Clamp(interior, 1, IsShop(kind) ? 4 : kind == Kind.Lobby ? 1 : common ? CommonLooks : 6);
             bool lit = !bare && occupantsPresent;
-            int key = ((((width * 16 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
+            int key = ((((width * 32 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
             Mesh mesh;
             if (Meshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
 
@@ -208,6 +235,31 @@ namespace Game.Presentation.Views
             {
                 p.Ceiling = new Color32(214, 208, 196, 255); p.Wall = new Color32(158, 150, 136, 255); p.Wainscot = new Color32(112, 106, 98, 255);
                 p.Floor = new Color32(62, 60, 58, 255); p.Desk = new Color32(196, 190, 178, 255);
+            }
+            else if (kind == Kind.ProvisionsShop)
+            {
+                p.Ceiling = new Color32(252, 224, 214, 255); p.Wall = new Color32(226, 134, 128, 255); p.Wainscot = new Color32(176, 92, 96, 255);
+                p.Floor = new Color32(112, 52, 60, 255);
+            }
+            else if (kind == Kind.Lounge)
+            {
+                p.Ceiling = new Color32(232, 214, 250, 255); p.Wall = new Color32(160, 112, 204, 255); p.Wainscot = new Color32(114, 76, 160, 255);
+                p.Floor = new Color32(70, 46, 104, 255);
+            }
+            else if (kind == Kind.LoadingDock)
+            {
+                p.Ceiling = new Color32(214, 214, 206, 255); p.Wall = new Color32(150, 156, 150, 255); p.Wainscot = new Color32(104, 110, 106, 255);
+                p.Floor = new Color32(58, 60, 58, 255); p.Desk = new Color32(190, 194, 188, 255);
+            }
+            else if (kind == Kind.Storage)
+            {
+                p.Ceiling = new Color32(222, 212, 192, 255); p.Wall = new Color32(176, 160, 130, 255); p.Wainscot = new Color32(128, 114, 90, 255);
+                p.Floor = new Color32(66, 58, 48, 255); p.Desk = new Color32(204, 196, 178, 255);
+            }
+            else if (kind == Kind.Hydroponics)
+            {
+                p.Ceiling = new Color32(214, 186, 240, 255); p.Wall = new Color32(70, 128, 120, 255); p.Wainscot = new Color32(44, 88, 90, 255);
+                p.Floor = new Color32(32, 58, 62, 255); p.Desk = new Color32(196, 226, 220, 255); p.Glow = new Color32(214, 140, 255, 255);
             }
             switch (state)
             {
@@ -280,6 +332,18 @@ namespace Game.Presentation.Views
                 case Kind.SecurityPost: SecurityPost(b, p, width, style); break;
                 case Kind.Clinic: Clinic(b, p, width, style); break;
                 case Kind.MaintenanceBay: MaintenanceBay(b, p, width, style); break;
+                case Kind.ProvisionsShop: ProvisionsShop(b, p, style); break;
+                case Kind.Lounge: Lounge(b, p, style); break;
+                case Kind.LoadingDock: LoadingDock(b, p, width, style); break;
+                case Kind.Storage: Storage(b, p, width, style); break;
+                case Kind.Hydroponics: Hydroponics(b, p, width, style); break;
+                case Kind.OfficeConstruction:
+                case Kind.OfficeCivil:
+                case Kind.OfficeSoftware:
+                case Kind.OfficeMarketing:
+                case Kind.Lab:
+                case Kind.OfficeMedical:
+                case Kind.OfficeAutomotive: SectorOffice(b, p, kind, style, right); break;
                 default: Office(b, p, style, right); break;
             }
 
