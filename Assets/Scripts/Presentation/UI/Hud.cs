@@ -25,6 +25,10 @@ namespace Game.Presentation.UI
         public TowerView View;
         public WorldBootstrap World;
 
+        private StatGrid _bizGrid;
+        private Label _inspectorTail;
+        /// <summary>Where in the inspector text the business grid goes; -1 when the room has none.</summary>
+        private int _bizSplit = -1;
         private Label _balance, _clock, _demand, _visitors, _status, _inspector, _toolHint;
         private VisualElement _inspectorPanel;
         private readonly List<Button> _speedButtons = new List<Button>();
@@ -161,6 +165,9 @@ namespace Game.Presentation.UI
             right.Add(_inspectorPanel);
             _inspector = Text(_inspectorPanel, "");
             _inspector.style.whiteSpace = WhiteSpace.Normal;
+            _bizGrid = new StatGrid(_inspectorPanel, 4);
+            _inspectorTail = Text(_inspectorPanel, "");
+            _inspectorTail.style.whiteSpace = WhiteSpace.Normal;
             _extendButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
             _extendDownButton = NewButton(_inspectorPanel, "", () => { TransportState t = Runner.Sim.FindTransport(_selectedTransport); if (t != null) Runner.Enqueue(Command.ExtendTransport(t.Id, t.BottomFloor - 1)); });
             _addCarButton = NewButton(_inspectorPanel, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.AddTransportCars(_selectedTransport, 1)); });
@@ -447,12 +454,26 @@ namespace Game.Presentation.UI
             TowerSim sim = Runner.Sim;
             if (sim == null || _inspector == null) return;
             _text.Length = 0;
+            _bizSplit = -1;
+            _bizGrid.Begin();
             RoomState room = _selectedRoom != 0 ? sim.FindRoom(_selectedRoom) : null;
             TransportState transport = _selectedTransport != 0 ? sim.FindTransport(_selectedTransport) : null;
             if (room != null) DescribeRoom(sim, room);
             else if (transport != null) DescribeTransport(transport);
             _inspectorPanel.style.display = _text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            _inspector.text = KeepIndent(_text.ToString());
+            _bizGrid.End();
+            string all = _text.ToString();
+            if (_bizSplit >= 0)
+            {
+                _inspector.text = KeepIndent(all.Substring(0, _bizSplit));
+                _inspectorTail.text = KeepIndent("\n" + all.Substring(_bizSplit).TrimStart('\n'));
+                _inspectorTail.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                _inspector.text = KeepIndent(all);
+                _inspectorTail.style.display = DisplayStyle.None;
+            }
             RefreshTransportButtons(sim, room == null ? transport : null);
             RefreshSchedule(sim, room == null ? transport : null);
         }
