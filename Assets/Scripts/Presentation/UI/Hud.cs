@@ -116,29 +116,7 @@ namespace Game.Presentation.UI
             middle.style.justifyContent = Justify.SpaceBetween;
             root.Add(middle);
 
-            var tools = new VisualElement();
-            tools.style.backgroundColor = Panel;
-            tools.style.paddingLeft = tools.style.paddingRight = tools.style.paddingTop = tools.style.paddingBottom = 6;
-            tools.style.alignSelf = Align.FlexStart;
-            tools.style.width = 240;
-            middle.Add(tools);
-            NewButton(tools, "Select / inspect", () => Tool.SetTool(ToolKind.Select));
-            NewButton(tools, "Floor (drag)  " + Runner.Sim.Balance.FloorBuildCost.ToString("N0") + " a tile", () => Tool.SetTool(ToolKind.Floor));
-            BlueprintDatabase blueprints = Runner.Sim.Blueprints;
-            for (int i = 0; i < blueprints.Rooms.Count; i++)
-            {
-                RoomDef def = blueprints.Rooms[i];
-                NewButton(tools, PlacementTool.DisplayName(def.Id) + "  " + def.BuildCost.ToString("N0"), () => Tool.SetTool(ToolKind.Room, def.Id));
-            }
-            for (int i = 0; i < blueprints.Transports.Count; i++)
-            {
-                TransportDef def = blueprints.Transports[i];
-                NewButton(tools, PlacementTool.DisplayName(def.Id) + (Runner.Sim.IsUnlocked(def.UnlockId) ? "" : "  (research)"), () => Tool.SetTool(ToolKind.Transport, def.Id));
-            }
-            NewButton(tools, "Demolish (drag)", () => Tool.SetTool(ToolKind.Demolish));
-            _toolHint = Text(tools, "");
-            _toolHint.style.whiteSpace = WhiteSpace.Normal;
-            _toolHint.style.fontSize = 11;
+            BuildPalette(middle);
 
             // Right column: the alert list above the inspector.
             var right = new VisualElement();
@@ -189,12 +167,14 @@ namespace Game.Presentation.UI
             Runner.StateChanged += Refresh;
             Runner.SpeedChanged += OnSpeedChanged;
             Tool.ToolChanged += RefreshToolHint;
+            Tool.ToolChanged += RefreshPalette;
             Tool.RoomSelected += id => { _selectedRoom = id; _selectedTransport = 0; RefreshInspector(); };
             Tool.TransportSelected += id => { _selectedTransport = id; _selectedRoom = 0; RefreshInspector(); };
             Tool.SelectionCleared += () => { _selectedRoom = 0; _selectedTransport = 0; RefreshInspector(); };
 
             OnSpeedChanged(Runner.Speed);
             RefreshToolHint();
+            RefreshPalette();
             Refresh();
         }
 
@@ -284,12 +264,16 @@ namespace Game.Presentation.UI
                 UpdateDebugKeys(keys);
                 if (keys.escapeKey.wasPressedThisFrame) EscapeClosesSchedule();
                 if (keys.spaceKey.wasPressedThisFrame) Runner.SetSpeed(Runner.Speed == 0 ? 1 : 0);
+                HandlePaletteKeys(keys);
+                bool shiftHeld = keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed;
+                if (!shiftHeld) {
                 if (keys.digit1Key.wasPressedThisFrame) Runner.SetSpeed(1);
                 if (keys.digit2Key.wasPressedThisFrame) Runner.SetSpeed(2);
                 if (keys.digit3Key.wasPressedThisFrame) Runner.SetSpeed(4);
                 if (keys.digit4Key.wasPressedThisFrame) Runner.SetSpeed(8);
                 if (keys.digit5Key.wasPressedThisFrame) Runner.SetSpeed(16);
                 if (keys.digit6Key.wasPressedThisFrame) Runner.SetSpeed(32);
+                }
                 if (keys.oKey.wasPressedThisFrame) View.WaitOverlay = !View.WaitOverlay;
             }
 
