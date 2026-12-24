@@ -53,7 +53,7 @@ namespace Game.Presentation.Views
                 uint seed = (uint)roomId * 2654435761u;
                 float w = width;
 
-                if (kind == Kind.Office)
+                if (IsOffice(kind))
                 {
                     int n = Mathf.Clamp(1 + people / 3, 1, 3);
                     for (int i = 0; i < n; i++)
@@ -70,7 +70,7 @@ namespace Game.Presentation.Views
                     for (int i = 0; i < n; i++)
                         Figure(w * (i + 1) / (n + 1), 0.9f, 30f, seed, i, time, false, true);
                 }
-                else // food counter: staff behind the counter, patrons in front of it
+                else // food counter, provisions shop, lounge: staff behind the counter, patrons in front of it
                 {
                     Figure(w * 0.18f, 0f, 1f, seed, 5, time, false, false);
                     int n = Mathf.Min(4, (people + 2) / 3);
@@ -86,7 +86,7 @@ namespace Game.Presentation.Views
 
             /// <summary>
             /// Adds the figures of a room the tower runs itself. The garden shows a sample of the visitors
-            /// the simulation counts in it. The security post, clinic and maintenance bay show one member of
+            /// the simulation counts in it. The security post, clinic, maintenance bay, loading dock, storage room and hydroponics bay show one member of
             /// staff while they are lit; that figure is decoration, as the simulation keeps no staff for them.
             /// The lobbies show nobody: the people crossing them are drawn on the floor in front.
             /// </summary>
@@ -115,6 +115,9 @@ namespace Game.Presentation.Views
                 }
                 else if (kind == Kind.SecurityPost) Figure(2.06f, 0f, 1f, seed, 0, time, true, false); // the guard, at the console
                 else if (kind == Kind.Clinic) Figure(1.98f, Mathf.Min(1.1f, w - 2.9f), 24f, seed, 0, time, false, true); // the nurse, between the door and the bed's head
+                else if (kind == Kind.LoadingDock) Figure(2.0f, Mathf.Min(1.5f, w - 2.6f), 26f, seed, 0, time, false, true); // a porter, between the door and the bay
+                else if (kind == Kind.Storage) Figure(1.98f, Mathf.Min(1.0f, w - 2.9f), 30f, seed, 0, time, false, true); // the stock clerk, in the aisle
+                else if (kind == Kind.Hydroponics) Figure(2.1f, Mathf.Min(2.0f, w - 2.9f), 34f, seed, 0, time, false, true); // the grower, along the racks
                 else Figure(w - 0.75f, Mathf.Min(1.9f, w - 1.35f), 28f, seed, 1, time, false, true); // the technician, between the bench and the tool board
                 _flipWidth = -1f;
                 return true;
