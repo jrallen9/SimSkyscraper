@@ -233,6 +233,18 @@ namespace Game.Presentation.Controllers
                     bool draggable = def.MaxFloorsSpanned > def.MinFloorsSpanned;
                     if (draggable && !_dragging && pressed) { _dragging = true; _dragColumn = column; _dragFloor = floor; }
                     int bottom = floor, top = floor + def.MinFloorsSpanned, at = column;
+                    if (!draggable && def.Kind == TransportKind.Stairs)
+                    {
+                        // Over the landing of a flight that is already built, carry on from it: snap to its column so
+                        // any cell of the landing continues the stairwell, whether it is stairs or an escalator.
+                        for (int i = 0; i < sim.State.Transports.Count; i++)
+                        {
+                            TransportState t = sim.State.Transports[i];
+                            if (t.Def.Kind != TransportKind.Stairs || t.Closing || t.Row != row) continue;
+                            if (column < t.Column || column >= t.Column + t.Def.Width) continue;
+                            if (t.TopFloor == floor || t.BottomFloor == floor + def.MinFloorsSpanned) { at = t.Column; break; }
+                        }
+                    }
                     if (_dragging)
                     {
                         at = _dragColumn;

@@ -222,6 +222,19 @@ namespace Game.Tests
         }
 
         [Test]
+        public void StairsAndEscalatorsStackInAnyMixAndOnAnyCellOfTheLanding()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Escalator, 10, 0, 0, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 11, 0, 1, 2));      // stairs on the right-hand landing cell
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Escalator, 10, 0, 2, 3));   // escalator back on top of the stairs
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Escalator, 11, 0, 3, 4));   // offset by one: still one shared cell
+            Assert.AreEqual(RejectReason.CellsOccupied, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 11, 0, 1, 2)), "The same flight twice.");
+            Assert.AreEqual(4, sim.State.Transports.Count);
+        }
+
+        [Test]
         public void ALobbyCanBeBuiltToAnyWidth()
         {
             TowerSim sim = TestTower.NewSim();

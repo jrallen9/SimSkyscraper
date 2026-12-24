@@ -253,7 +253,8 @@ namespace Game.Simulation.Tower
         {
             TowerGrid grid = sim.Grid;
             plate.Clear();
-            // Another shaft: stairs may meet stairs end to end, sharing one landing, to form a stairwell. Nothing else overlaps.
+            // Another shaft: flights of stairs and escalators may meet end to end, sharing one landing, to form a stairwell
+            // (a flight of one kind can carry on from a flight of the other, and one cell of overlap is enough to share a landing). Nothing else overlaps.
             List<TransportState> transports = sim.State.Transports;
             for (int i = 0; i < transports.Count; i++)
             {
@@ -261,7 +262,7 @@ namespace Game.Simulation.Tower
                 if (t == self || t.Row != row || t.Column + t.Def.Width <= column || column + def.Width <= t.Column) continue;
                 if (t.TopFloor < lo || t.BottomFloor > hi) continue;
                 bool chain = def.Kind == TransportKind.Stairs && t.Def.Kind == TransportKind.Stairs && self == null &&
-                             t.Column == column && t.Def.Width == def.Width && (t.TopFloor == lo || t.BottomFloor == hi) && hi > lo && t.TopFloor > t.BottomFloor;
+                             (t.TopFloor == lo || t.BottomFloor == hi) && hi > lo && t.TopFloor > t.BottomFloor;
                 if (!chain) return RejectReason.CellsOccupied;
             }
             for (int f = lo; f <= hi; f++)
