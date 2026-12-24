@@ -28,6 +28,7 @@ namespace Game.Tests
         public const string MaintenanceBay = "room.maintenance_bay";
         public const string Garden = "room.garden";
         public const string LoadingDock = "room.loading_dock";
+        public const string Storage = "room.storage";
         public const string Provisions = "room.shop_provisions";
         public const string Lounge = "room.lounge";
         public const string SkyLobby = "room.sky_lobby";
@@ -134,6 +135,13 @@ namespace Game.Tests
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true, FreightPerHour = 30,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 8f } },
+                },
+                new RoomDef
+                {
+                    // Holds goods inside the tower (Formulas.md 36). Fills from the docks with the carts shops leave over; shops nearby order from it.
+                    Id = Storage, DisplayNameKey = "room.storage.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 900000, BaseUpkeep = 9000, UpkeepIsFixed = true, StockCapacity = 600f, FreightPerHour = 12,
                 },
                 // Service facilities: no tenant, no rent, upkeep whether used or not (Formulas.md 6 and 21).
                 new RoomDef

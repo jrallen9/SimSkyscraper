@@ -49,7 +49,7 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | `CycleSensitivity` | share | How far a business's revenue follows the outside cycle (Formulas 31) |
 | `ShopKind` | enum `ShopKind` | What a shop sells: meals, everyday goods or leisure (Formulas 32) |
 | `GoodsPerVisit`, `StockCapacity` | units | Goods one customer uses and the most a shop holds (Formulas 34) |
-| `FreightPerHour` | carts | Carts a dock, or a lobby, sends out in an hour (Formulas 34) |
+| `FreightPerHour` | carts | Carts a dock, a lobby or a storage room sends out in an hour (Formulas 34). A room with `StockCapacity` and `FreightPerHour` but no `GoodsPerVisit` is a storage room (Formulas 36) |
 | `LevyKind` | enum | `Sales`, `Goods`, `Services`, `Subscriptions`: which levy rate applies to the room's revenue (Formulas 29) |
 | `GoodsDemand` | list of `{GoodId, PerDay}` | Milestone 3 (OD-09) |
 | `RecipeId` | string | Production rooms only |

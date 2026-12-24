@@ -86,9 +86,22 @@ namespace Game.Presentation.UI
                                  : share < low ? "the shelves are thin, which puts some customers off"
                                  : "enough on the shelves";
                     _bizGrid.Stat(Percent(share), share < low ? -1f : 1f, "Stock", room.Stock.ToString("0") + " of " + def.StockCapacity.ToString("0") + " units; " + state);
-                    _bizGrid.Fact(room.OnOrder.ToString("0"), "On its way", room.OnOrder > 0f ? "units with porters coming from a dock or the lobby"
+                    _bizGrid.Fact(room.OnOrder.ToString("0"), "On its way", room.OnOrder > 0f ? "units with porters coming from a dock, a storage room or the lobby"
                                   : share < sim.Balance.ReorderShare ? "nothing coming: no dock or lobby has carts to spare, or none can reach this shop" : "it orders again below " + Percent(sim.Balance.ReorderShare));
                 }
+                _bizGrid.End();
+            }
+
+            else if (def.IsStorage)
+            {
+                // Storage (Formulas.md 36): what it holds and what is coming up from the docks.
+                _bizSplit = _text.Length;
+                _bizGrid.Begin();
+                float share = room.Stock / def.StockCapacity;
+                _bizGrid.Stat(Percent(share), share <= 0f ? -1f : 1f, "Goods held", room.Stock.ToString("0") + " of " + def.StockCapacity.ToString("0") + " units; shops nearer to this room than to a dock restock from here");
+                _bizGrid.Fact(room.OnOrder.ToString("0"), "On its way", room.OnOrder > 0f ? "units with porters coming up from a dock or the lobby"
+                              : share < sim.Balance.ReorderShare ? "nothing coming: the shops took every cart the docks had this hour, or no dock can reach this room" : "it orders again below " + Percent(sim.Balance.ReorderShare));
+                _bizGrid.Fact(def.FreightPerHour.ToString(), "Carts an hour", "the most it can send out to shops, " + sim.Balance.CartLoad.ToString("0") + " units a cart");
                 _bizGrid.End();
             }
 

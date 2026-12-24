@@ -248,6 +248,8 @@ namespace Game.Simulation.Blueprints
         public float StockCapacity;
         /// <summary>Carts of goods this room can send out in an hour: a loading dock, or the lobby as a poor one. Zero for other rooms.</summary>
         public int FreightPerHour;
+        /// <summary>A storage room (Formulas.md 36): holds goods and sends carts, but sells nothing itself.</summary>
+        public bool IsStorage { get { return StockCapacity > 0f && FreightPerHour > 0 && GoodsPerVisit <= 0f; } }
     }
 
     [Serializable]
