@@ -878,3 +878,38 @@ What changed: the three rented rooms cost 800,000 (office), 500,000 (home) and 6
 
 Seen in the same runs and not changed here: office demand falls to zero or below by day 3 or 4 and stays there for weeks, so the player builds homes. That belongs with the outside economy and office services, which the owner raised in the same note.
 
+
+## 28. The labour market as built (outside economy spec, step 1; 24 December 2026)
+
+Section 8's `jobBalance` is replaced by two balances from a daily labour market, `DemandState.Labour` (derived, not saved, so the save format does not change). Spec: `Docs/03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md` section 4.1. The jobs are still the occupied rooms' `JobSlots`; hiring by profit comes in step 2.
+
+```
+OutsideSupply  = sum over entrances of OutsideWorkerPool
+OutsideJobs    = sum over entrances of OutsideJobPool
+Capacity       = sum over entrances of ThroughputPerTick * TicksPerHour * CommutePeakHours      people a day, each way
+Inbound        = min(OutsideSupply, Capacity)
+FilledByResidents = min(ResidentWorkers, Jobs)
+FilledByOutside   = min(Jobs - FilledByResidents, Inbound)
+Vacant            = Jobs - FilledByResidents - FilledByOutside
+Surplus           = ResidentWorkers - FilledByResidents
+WorkOutside       = min(Surplus, min(OutsideJobs, Capacity))
+Unemployed        = Surplus - WorkOutside
+SpareLabour       = Unemployed + (Inbound - FilledByOutside)
+OpenJobs          = (Jobs - FilledByResidents) + (min(OutsideJobs, Capacity) - WorkOutside)
+
+WorkerBalance = (SpareLabour - Vacant) / max(Jobs + SpareLabour, 1)        feeds workplace demand: rawW gets +aW1 * WorkerBalance
+JobsBalance   = (OpenJobs - Unemployed) / max(OpenJobs + Unemployed, 1)    feeds residential demand: rawR gets +aR1 * JobsBalance
+```
+
+Residents with no job anywhere spend `UnemployedSpendShare` of the usual: residential spending is multiplied by `1 - (1 - UnemployedSpendShare) * Unemployed / ResidentWorkers`. The lobby's old `CatchmentWorkers` (60, and a 0.6 weight, 36 people in all) becomes `OutsideWorkerPool`; `OutsideLabourWeight` and `CommuterShare` are gone.
+
+| Constant | Start |
+|---|---|
+| `OutsideWorkerPool` (lobby) | 1,500 |
+| `OutsideJobPool` (lobby) | 600 |
+| `CommutePeakHours` | 3 (a lobby carries 3,600 a day each way) |
+| `UnemployedSpendShare` | 0.4 |
+
+All four are untuned. What was done and not done: the people who come in to work in offices and the residents who go out to work already walked through the entrance before this change (office workers are a separate cohort that arrives from outside; residents leave in the morning), so trips are unchanged; the labour market decides demand and spending only. Residents walking to jobs inside the tower, and trips that follow `FilledByResidents`, `FilledByOutside` and `WorkOutside`, are not built.
+
+**Measured (the same cases as the step 0 table in the spec, section 10a).** One lobby, an elevator, all let, 10 days. Workplace demand's raw term is positive for every case up to 24 offices (it is 1.5 at 24 offices; it was at or below zero at 10 to 20 offices); it falls as jobs approach the pool. Residential demand's balance sits at its maximum (+1.2) in every case, because open outside jobs (600) outnumber the jobless until about 330 apartments. On the sample towers workplace demand at day 3, 5 and 10 is 0.91, 0.90 and 0.91 (small tower) and 0.43, 0.35 and 0.31 (large tower); before it was 0.01, -0.12 and -0.15, and -0.15, -0.35 and -0.44. The large tower sits close to the 1,500 limit (its balance is +0.04), so the next lobby's pool, not a constant, is what lets it grow.

@@ -28,6 +28,42 @@ namespace Game.Simulation.Economy
         }
     }
 
+    /// <summary>The labour market of Formulas.md section 28: who fills the tower's jobs and who works outside.</summary>
+    internal static class LabourMarketModel
+    {
+        public static LabourMarket Compute(TowerSim sim, float jobs, float residentWorkers)
+        {
+            float supply = 0f, outsideJobs = 0f, capacity = 0f;
+            for (int i = 0; i < sim.Entrances.Count; i++)
+            {
+                RoomDef def = sim.Entrances[i].Def;
+                supply += def.OutsideWorkerPool;
+                outsideJobs += def.OutsideJobPool;
+                capacity += (float)def.ThroughputPerTick * GameClock.TicksPerHour * sim.Balance.CommutePeakHours;
+            }
+            float inbound = Math.Min(supply, capacity);
+            float outboundJobs = Math.Min(outsideJobs, capacity);
+            LabourMarket m;
+            m.Jobs = jobs;
+            m.ResidentWorkers = residentWorkers;
+            m.OutsideSupply = supply;
+            m.OutsideJobs = outsideJobs;
+            m.CommuteCapacity = capacity;
+            m.FilledByResidents = Math.Min(residentWorkers, jobs);
+            m.FilledByOutside = Math.Min(jobs - m.FilledByResidents, inbound);
+            m.Vacant = jobs - m.FilledByResidents - m.FilledByOutside;
+            float surplus = residentWorkers - m.FilledByResidents;
+            m.WorkOutside = Math.Min(surplus, outboundJobs);
+            m.Unemployed = surplus - m.WorkOutside;
+            m.SpareInbound = inbound - m.FilledByOutside;
+            float spare = m.Unemployed + m.SpareInbound;
+            m.WorkerBalance = (spare - m.Vacant) / Math.Max(jobs + spare, 1f);
+            float open = (jobs - m.FilledByResidents) + (outboundJobs - m.WorkOutside);
+            m.JobsBalance = (open - m.Unemployed) / Math.Max(open + m.Unemployed, 1f);
+            return m;
+        }
+    }
+
     /// <summary>
     /// Demand of Formulas.md section 8, without the commerce levy (there is none yet) and without
     /// visitors in the spending (they arrive from the visitor pool, not from demand). Positive
@@ -47,7 +83,7 @@ namespace Game.Simulation.Economy
         public void Run(TowerSim sim)
         {
             BalanceDef balance = sim.Balance;
-            float jobs = 0f, localLabour = 0f, spending = 0f, shopCapacity = 0f;
+            float jobs = 0f, residentWorkers = 0f, residentSpending = 0f, otherSpending = 0f, shopCapacity = 0f;
             int[] rooms = _rooms; float[] satSum = _satSum; int[] satCount = _satCount;
             for (int c = 0; c < 3; c++) { rooms[c] = 0; satSum[c] = 0f; satCount[c] = 0; }
             List<RoomState> all = sim.State.Rooms;
@@ -61,32 +97,30 @@ namespace Game.Simulation.Economy
                 if (cat < 3) { satSum[cat] += room.Satisfaction; satCount[cat]++; }
                 jobs += def.JobSlots;
                 if (def.Category == RoomCategory.Residential && room.Cohort != null)
-                    localLabour += room.OccupantCount * room.Cohort.WorkersPerOccupant;
-                if (def.Category != RoomCategory.Commercial)
-                    spending += room.OccupantCount * balance.SpendingPerOccupantPerDay * balance.TierSpendMult(room.Tier);
+                    residentWorkers += room.OccupantCount * room.Cohort.WorkersPerOccupant;
+                if (def.Category == RoomCategory.Residential)
+                    residentSpending += room.OccupantCount * balance.SpendingPerOccupantPerDay * balance.TierSpendMult(room.Tier);
+                else if (def.Category != RoomCategory.Commercial)
+                    otherSpending += room.OccupantCount * balance.SpendingPerOccupantPerDay * balance.TierSpendMult(room.Tier);
                 else
                     shopCapacity += (float)def.ExpectedVisitsPerDay * def.SpendPerVisit;
             }
-            float catchment = 0f, throughput = 0f;
-            for (int i = 0; i < sim.Entrances.Count; i++)
-            {
-                catchment += sim.Entrances[i].Def.CatchmentWorkers;
-                throughput += (float)sim.Entrances[i].Def.ThroughputPerTick * GameClock.TicksPerDay;
-            }
-            float outsideLabour = Math.Min(catchment, throughput * balance.CommuterShare);
-            float labour = localLabour + balance.OutsideLabourWeight * outsideLabour;
-            float jobBalance = (jobs - labour) / Math.Max(jobs + labour, 1f);
+            LabourMarket labour = LabourMarketModel.Compute(sim, jobs, residentWorkers);
+            // Residents of working age with no job anywhere spend less (Formulas.md 28).
+            float jobless = labour.ResidentWorkers > 0f ? labour.Unemployed / labour.ResidentWorkers : 0f;
+            float spending = otherSpending + residentSpending * (1f - (1f - balance.UnemployedSpendShare) * jobless);
             float spendBalance = (spending - shopCapacity) / Math.Max(spending + shopCapacity, 1f);
 
             DemandState demand = sim.State.Demand;
+            demand.Labour = labour;
             float[] sliders = sim.State.Economy.RentSliders;
             // Residential 0, commercial 1, workplace 2.
             float[] a1 = _a1, a2 = _a2, a3 = _a3, pullBase = _pullBase, bal = _bal;
-            a1[0] = balance.aR1; a1[1] = balance.aC1; a1[2] = -balance.aW1;
+            a1[0] = balance.aR1; a1[1] = balance.aC1; a1[2] = balance.aW1;
             a2[0] = balance.aR2; a2[1] = balance.aC2; a2[2] = balance.aW2;
             a3[0] = balance.aR3; a3[1] = balance.aC3; a3[2] = balance.aW3;
             pullBase[0] = balance.OutsidePullBase_R; pullBase[1] = balance.OutsidePullBase_C; pullBase[2] = balance.OutsidePullBase_W;
-            bal[0] = jobBalance; bal[1] = spendBalance; bal[2] = jobBalance;
+            bal[0] = labour.JobsBalance; bal[1] = spendBalance; bal[2] = labour.WorkerBalance;
             for (int c = 0; c < 3; c++)
             {
                 DemandTerms t;

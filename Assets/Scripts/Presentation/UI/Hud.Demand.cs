@@ -16,20 +16,21 @@ namespace Game.Presentation.UI
     {
         private VisualElement _demandPanel;
         private readonly Label[] _demandText = new Label[3];
+        private Label _labourText;
         private static readonly string[] DemandCategoryNames = { "Homes", "Shops", "Offices" };
         // What a positive and a negative balance term means, by category: homes, shops, offices.
-        private static readonly string[] BalanceName = { "Jobs against people", "Spending against shop space", "Workers against jobs" };
+        private static readonly string[] BalanceName = { "Open jobs against jobless residents", "Spending against shop space", "Workers available against vacant jobs" };
         private static readonly string[] BalanceUp =
         {
-            "more jobs than people to fill them, which pulls new tenants in",
+            "there are open jobs, in the tower or outside, that residents could take, which pulls new tenants in",
             "people want to spend more than the shops can take, which calls for more shops",
-            "more workers than jobs, so businesses want more room",
+            "there are people outside, or without work, ready to staff more offices, so businesses want more room",
         };
         private static readonly string[] BalanceDown =
         {
-            "more people than jobs, which pushes new tenants away",
+            "more residents are without work than there are open jobs, which pushes new tenants away",
             "the shops can take more than people spend, so another shop would sit quiet",
-            "more jobs than workers, so another office would struggle to staff itself",
+            "jobs go unfilled because the entrance cannot carry enough people in or nobody is left outside to come, so another office would struggle to staff itself",
         };
         private static readonly string[] SatisfactionName = { "Tenants' mood", "Shop tenants' mood", "Office tenants' mood" };
 
@@ -58,6 +59,10 @@ namespace Game.Presentation.UI
             Label intro = Text(_demandPanel, "Above zero, vacant rooms of that kind find tenants; below zero, none do. Demand drifts toward the total over about two days, and the terms are worked out once a day.");
             intro.style.fontSize = 11;
             intro.style.whiteSpace = WhiteSpace.Normal;
+            _labourText = Text(_demandPanel, "");
+            _labourText.style.whiteSpace = WhiteSpace.Normal;
+            _labourText.style.fontSize = 12;
+            _labourText.style.marginTop = 8;
             for (int c = 0; c < 3; c++)
             {
                 _demandText[c] = Text(_demandPanel, "");
@@ -80,6 +85,7 @@ namespace Game.Presentation.UI
         {
             DemandState demand = sim.State.Demand;
             float[] now = { demand.Residential, demand.Commercial, demand.Workplace };
+            RefreshLabour(demand.Labour);
             for (int c = 0; c < 3; c++)
             {
                 DemandTerms t = demand.Terms[c];
@@ -102,6 +108,30 @@ namespace Game.Presentation.UI
                 _demandText[c].text = KeepIndent(_text.ToString());
             }
         }
+
+        /// <summary>Jobs and workers (Formulas.md 28): who fills the tower's jobs, who works outside, and what limits each flow.</summary>
+        private void RefreshLabour(LabourMarket m)
+        {
+            _text.Length = 0;
+            _text.Append("Jobs and workers\n");
+            if (m.Jobs == 0f && m.ResidentWorkers == 0f && m.OutsideSupply == 0f)
+            {
+                _text.Append("  available after the next day ends");
+                _labourText.text = KeepIndent(_text.ToString());
+                return;
+            }
+            _text.Append("  Jobs in the tower: ").Append(Whole(m.Jobs)).Append(". Residents fill ").Append(Whole(m.FilledByResidents))
+                 .Append(", workers from outside fill ").Append(Whole(m.FilledByOutside)).Append(", ").Append(Whole(m.Vacant)).Append(" are vacant.\n");
+            _text.Append("  Residents who work: ").Append(Whole(m.ResidentWorkers)).Append(". ").Append(Whole(m.FilledByResidents)).Append(" in the tower, ")
+                 .Append(Whole(m.WorkOutside)).Append(" outside, ").Append(Whole(m.Unemployed)).Append(" without a job.\n");
+            bool doorLimits = m.CommuteCapacity < m.OutsideSupply;
+            _text.Append("  Outside workers who could still come: ").Append(Whole(m.SpareInbound)).Append(". Limit: ")
+                 .Append(doorLimits ? "what the entrances can carry in at the rush (" + Whole(m.CommuteCapacity) + " a day)" : "the people available outside (" + Whole(m.OutsideSupply) + ")").Append(".\n");
+            _text.Append("  Outside jobs open to residents: ").Append(Whole(m.OutsideJobs)).Append(" (the entrances carry ").Append(Whole(m.CommuteCapacity)).Append(" a day out).");
+            _labourText.text = KeepIndent(_text.ToString());
+        }
+
+        private static string Whole(float value) { return ((int)Math.Round(value)).ToString(); }
 
         private static readonly RoomCategory[] DemandCategories = { RoomCategory.Residential, RoomCategory.Commercial, RoomCategory.Workplace };
 

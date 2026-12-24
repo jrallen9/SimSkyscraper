@@ -66,4 +66,5 @@ MonoBehaviour:
     VisitPurpose: 5
     MoveOutGraceDays: 0
     ThroughputPerTick: 0
-    CatchmentWorkers: 0
+    OutsideWorkerPool: 0
+    OutsideJobPool: 0

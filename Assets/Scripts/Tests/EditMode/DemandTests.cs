@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
@@ -26,21 +27,103 @@ namespace Game.Tests
         private const int R = 0, C = 1, W = 2;
 
         [Test]
-        public void UnfilledJobsPullResidentsAndSurplusLabourPullsWorkplaces()
+        public void OutsideWorkersFillJobsSoOfficesKeepGettingTenantsAndHomesStillPullResidents()
         {
             TowerSim sim = Ground();
-            // Five offices make 60 jobs; the lobby's catchment supplies 36 workers (60 at 0.6), so jobs go unfilled.
+            // Five offices make 60 jobs. The lobby supplies 1,500 outside workers, so every job fills and the rest are spare.
             for (int i = 0; i < 5; i++) TestTower.Occupy(sim, Place(sim, TestBlueprints.Office, i * 4));
             Day(sim);
-            DemandTerms r = sim.State.Demand.Terms[R], w = sim.State.Demand.Terms[W];
-            Assert.Greater(r.Balance, 0f, "Jobs with nobody to fill them pull residents.");
-            Assert.Less(w.Balance, 0f, "...and give workplaces nothing to gain.");
+            LabourMarket m = sim.State.Demand.Labour;
+            Assert.AreEqual(60f, m.Jobs, 1e-3f);
+            Assert.AreEqual(0f, m.FilledByResidents, 1e-3f);
+            Assert.AreEqual(60f, m.FilledByOutside, 1e-3f);
+            Assert.AreEqual(0f, m.Vacant, 1e-3f);
+            Assert.Greater(sim.State.Demand.Terms[W].Balance, 0f, "People are there to staff another office.");
+            Assert.Greater(sim.State.Demand.Terms[R].Balance, 0f, "Open outside jobs and no jobless residents pull residents.");
+        }
 
-            TowerSim homes = Ground();
-            for (int i = 0; i < 6; i++) TestTower.Occupy(homes, Place(homes, TestBlueprints.Apartment, i * 3));
-            Day(homes);
-            Assert.Less(homes.State.Demand.Terms[R].Balance, sim.State.Demand.Terms[R].Balance, "Residents with no jobs pull residents less.");
-            Assert.Greater(homes.State.Demand.Terms[W].Balance, 0f, "Surplus labour pulls workplaces.");
+        [Test]
+        public void ResidentsFillJobsBeforeOutsideWorkersAndEveryPersonIsCountedOnce()
+        {
+            TowerSim sim = Ground();
+            for (int i = 0; i < 2; i++) TestTower.Occupy(sim, Place(sim, TestBlueprints.Office, i * 4));
+            for (int i = 0; i < 5; i++) TestTower.Occupy(sim, Place(sim, TestBlueprints.Apartment, 8 + i * 3));
+            Day(sim);
+            LabourMarket m = sim.State.Demand.Labour;
+            Assert.Greater(m.ResidentWorkers, 0f);
+            Assert.AreEqual(Math.Min(m.ResidentWorkers, m.Jobs), m.FilledByResidents, 1e-3f, "Residents first.");
+            Assert.AreEqual(m.Jobs, m.FilledByResidents + m.FilledByOutside + m.Vacant, 1e-3f);
+            Assert.AreEqual(m.ResidentWorkers, m.FilledByResidents + m.WorkOutside + m.Unemployed, 1e-3f);
+        }
+
+        [Test]
+        public void AnEntranceThatCannotCarryEnoughLeavesJobsVacantAndDemandFallsSmoothly()
+        {
+            BlueprintDatabase db = TestBlueprints.BuildRich();
+            db.Balance.CommutePeakHours = 0.05f; // 20 a tick * 60 ticks * 0.05 = 60 people a day each way
+            TowerSim narrow = TestTower.NewSim(1, db);
+            TestTower.BuildGround(narrow);
+            for (int i = 0; i < 5; i++) TestTower.Occupy(narrow, Place(narrow, TestBlueprints.Office, i * 4));
+            Day(narrow);
+            Assert.AreEqual(60f, narrow.State.Demand.Labour.CommuteCapacity, 1e-3f);
+            Assert.AreEqual(60f, narrow.State.Demand.Labour.FilledByOutside, 1e-3f, "Exactly what the door can carry.");
+
+            db = TestBlueprints.BuildRich();
+            db.Balance.CommutePeakHours = 0.03f; // 36 a day: fewer than the 60 jobs
+            TowerSim tight = TestTower.NewSim(1, db);
+            TestTower.BuildGround(tight);
+            for (int i = 0; i < 5; i++) TestTower.Occupy(tight, Place(tight, TestBlueprints.Office, i * 4));
+            Day(tight);
+            Assert.AreEqual(36f, tight.State.Demand.Labour.FilledByOutside, 1e-3f);
+            Assert.AreEqual(24f, tight.State.Demand.Labour.Vacant, 1e-3f);
+            Assert.Less(tight.State.Demand.Terms[W].Balance, 0f, "Jobs nobody can reach to fill give a business nothing to gain.");
+        }
+
+        [Test]
+        public void ResidentsWithNoJobAnywhereAreJoblessAndSpendLess()
+        {
+            List<RoomDef> rooms = TestBlueprints.Rooms();
+            rooms.Find(r => r.Id == TestBlueprints.Lobby).OutsideJobPool = 0;
+            BlueprintDatabase none = new BlueprintDatabase(rooms, TestBlueprints.Transports(), TestBlueprints.Cohorts(), TestBlueprints.Balance());
+            TowerSim jobless = TestTower.NewSim(1, none);
+            TestTower.BuildGround(jobless);
+            TowerSim working = Ground();
+            foreach (TowerSim sim in new[] { jobless, working })
+            {
+                for (int i = 0; i < 6; i++) TestTower.Occupy(sim, Place(sim, TestBlueprints.Apartment, i * 3));
+                TestTower.Occupy(sim, Place(sim, TestBlueprints.FoodCounter, 19));
+                Day(sim);
+            }
+            LabourMarket m = jobless.State.Demand.Labour;
+            Assert.AreEqual(0f, m.WorkOutside, 1e-3f);
+            Assert.AreEqual(m.ResidentWorkers - m.FilledByResidents, m.Unemployed, 1e-3f, "Whoever the shop's jobs could not take has nowhere to work.");
+            Assert.Greater(m.Unemployed, 0f);
+            Assert.AreEqual(0f, working.State.Demand.Labour.Unemployed, 1e-3f);
+            Assert.Less(jobless.State.Demand.Terms[C].Balance, working.State.Demand.Terms[C].Balance, "Less spending, less pull on shops.");
+            Assert.Less(jobless.State.Demand.Terms[R].Balance, working.State.Demand.Terms[R].Balance, "Jobless residents pull fewer residents.");
+        }
+
+        [Test]
+        public void SixteenOfficesAndTenApartmentsNoLongerStallWorkplaceDemand()
+        {
+            // Measured on the first labour model (PR 53): workplace demand was at or below zero at 16 offices with 10 apartments.
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            int homeFloors = 2, top = 6, homes = 10, offices = 16;
+            for (int f = 1; f <= top; f++)
+            {
+                sim.Enqueue(TestTower.UpperFloor(f));
+                if (f <= homeFloors)
+                    for (int c = 0; c < 15 && homes > 0; c += 3, homes--) sim.Enqueue(Command.PlaceRoom(TestBlueprints.Apartment, c, 0, f));
+                else
+                    for (int c = 0; c < 16 && offices > 0; c += 4, offices--) sim.Enqueue(Command.PlaceRoom(TestBlueprints.Office, c, 0, f));
+                sim.Tick();
+            }
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, 0, 0, top, 4));
+            TestTower.OccupyAll(sim);
+            Day(sim, 10);
+            Assert.Greater(sim.State.Demand.Terms[W].Raw, 0.2f);
+            Assert.Greater(sim.State.Demand.Workplace, 0.1f);
         }
 
         [Test]
