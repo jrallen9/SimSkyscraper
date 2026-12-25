@@ -14,6 +14,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.docking_port | Entrance | 12 | 15,000,000 | 150,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.elevated_rail_station | Entrance | 14 | 9,000,000 | 100,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.air_taxi_deck | Entrance | 6 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.skybridge | Entrance | 4 | 5,000,000 | 50,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.sky_lobby | Structure | 16 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -59,6 +60,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.docking_port | Noise 0.8 / 10 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.elevated_rail_station | Noise 0.7 / 9 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.air_taxi_deck | Noise 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.skybridge | Crowd 0.4 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sky_lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -132,6 +134,7 @@ Bought with research points (Formulas.md 53).
 | tech.university | University | 250 | tech.school | 24 staff in Laboratory | unlock.university | room.university |
 | tech.elevated_rail | Elevated rail | 250 | tech.transit | nothing | unlock.elevated_rail | room.elevated_rail_station |
 | tech.air_taxi | Air taxi deck | 300 | tech.transit | nothing | unlock.air_taxi | room.air_taxi_deck |
+| tech.skybridge | Skybridge | 350 | tech.elevated_rail | nothing | unlock.skybridge | room.skybridge |
 | tech.docking_port | Docking port | 400 | tech.transit, tech.freight_elevator | nothing | unlock.docking_port | room.docking_port |
 | tech.vehicles | Vehicle makers | 200 | tech.marketing, tech.freight_elevator | 12 staff in Marketing | unlock.vehicles | room.office_automotive |
 | tech.destination_control | Destination control | 80 | nothing | nothing | unlock.destination_control | a setting, not a room |

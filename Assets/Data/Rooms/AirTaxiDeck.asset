@@ -76,6 +76,7 @@ MonoBehaviour:
     FarePerUse: 400
     ArrivalEveryTicks: 8
     ArrivalSize: 4
+    VisitorDraw: 0
     OutsideWorkerPool: 200
     OutsideJobPool: 100
     ArrivalSkillShare:

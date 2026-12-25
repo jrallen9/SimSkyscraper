@@ -51,6 +51,7 @@ namespace Game.Tests
         public const string University = "room.university";
         public const string ElevatedRail = "room.elevated_rail_station";
         public const string AirTaxiDeck = "room.air_taxi_deck";
+        public const string Skybridge = "room.skybridge";
         public const string Stairs = "transport.stairs";
         public const string Escalator = "transport.escalator";
         public const string Elevator = "transport.elevator_standard";
@@ -137,7 +138,7 @@ namespace Game.Tests
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
-            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
+            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
 
         /// <summary>
@@ -159,6 +160,7 @@ namespace Game.Tests
             { University, UnlockUniversity },
             { ElevatedRail, UnlockElevatedRail },
             { AirTaxiDeck, UnlockAirTaxi },
+            { Skybridge, UnlockSkybridge },
             { FreightElevator, UnlockFreightElevator },
             { RepairTechnicians, UnlockRepairServices },
             { Marketing, UnlockMarketing },
@@ -203,6 +205,7 @@ namespace Game.Tests
                 When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
                 Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
                 Node("tech.air_taxi", "Air taxi deck", "A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.", 300, UnlockAirTaxi, "tech.transit"),
+                Node("tech.skybridge", "Skybridge", "An enclosed walkway to a neighbouring tower, on floors 15 to 60. Its workers and shoppers walk in on that floor, and your residents can take jobs there. No fare, a fixed upkeep.", 350, UnlockSkybridge, "tech.elevated_rail"),
                 Node("tech.docking_port", "Docking port", "A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.", 400, UnlockDockingPort, "tech.transit", "tech.freight_elevator"),
                 When(Node("tech.vehicles", "Vehicle makers", "Offices that turn parts into vehicles for export. They buy from marketing.", 200, UnlockVehicles, "tech.marketing", "tech.freight_elevator"), TechMetric.SectorStaff, 12, SectorKind.Marketing),
                 Node(Game.Simulation.Core.Unlocks.TechDestinationControl, "Destination control", "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.", 80, Game.Simulation.Core.Unlocks.DestinationControl),
@@ -295,6 +298,16 @@ namespace Game.Tests
                     ThroughputPerTick = 1, ArrivalEveryTicks = 8, ArrivalSize = 4, OutsideWorkerPool = 200, OutsideJobPool = 100, FarePerUse = 400,
                     ArrivalSkillShare = new[] { 0f, 0f, 0f, 0.5f, 0.3f },
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f } },
+                },
+                new RoomDef
+                {
+                    // An enclosed walkway to a neighbouring tower (Formulas.md 65): a door people walk through at any moment, with no fare. It brings
+                    // that tower's workers and, above all, its shoppers to this floor, and gives residents its jobs. Small, so a shopping floor can have one.
+                    Id = Skybridge, DisplayNameKey = "room.skybridge.name", Category = RoomCategory.Entrance,
+                    Width = 4, Depth = 1, MinWidth = 4, MaxWidth = 8, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor, MinFloor = 15, MaxFloor = 60,
+                    BuildCost = 5000000, BaseUpkeep = 50000, UpkeepIsFixed = true, PowerDemand = 2f,
+                    ThroughputPerTick = 6, OutsideWorkerPool = 400, OutsideJobPool = 400, VisitorDraw = 3f,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Crowd, Strength = 0.4f, Radius = 5f } },
                 },
                 new RoomDef
                 {

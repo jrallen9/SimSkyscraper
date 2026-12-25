@@ -360,13 +360,13 @@ namespace Game.Tests
 
         /// <summary>
         /// An elevated rail station, then an air taxi deck, on a new top floor of the grown tower, beside the same tower with the
-        /// empty floor alone (Formulas.md 64). The bot's tower stops at floor 14, so the deck's lowest floor is set to 14 here only.
+        /// empty floor alone (Formulas.md 64). The bot's tower stops at floor 14, so the lowest floor of the deck and the skybridge is set to 14 here only.
         /// </summary>
         [Test, Explicit("A measurement, not a check.")]
         public void MeasureTheMidTowerConnections()
         {
             var report = new StringBuilder();
-            string[] rooms = { null, TestBlueprints.ElevatedRail, TestBlueprints.AirTaxiDeck };
+            string[] rooms = { null, TestBlueprints.ElevatedRail, TestBlueprints.AirTaxiDeck, TestBlueprints.Skybridge };
             foreach (ulong seed in new ulong[] { 7, 11 })
                 foreach (int grownDays in new[] { 20, 30 })
                 {
@@ -378,7 +378,7 @@ namespace Game.Tests
                         sim.State.Economy.Balance += 100000000;
                         int floor = AddTopFloor(g);
                         bool placed = rooms[k] == null;
-                        if (rooms[k] == TestBlueprints.AirTaxiDeck) { RoomDef deck; sim.Blueprints.TryGetRoom(rooms[k], out deck); deck.MinFloor = floor; }
+                        RoomDef low; if (rooms[k] != null && sim.Blueprints.TryGetRoom(rooms[k], out low) && low.MinFloor > floor) low.MinFloor = floor;
                         for (int c = 2; c < Width && !placed; c++)
                             if (Try(sim, Command.PlaceRoom(rooms[k], c, 0, floor))) placed = true;
                         long start = sim.State.Economy.Balance;
@@ -401,7 +401,10 @@ namespace Game.Tests
                               .Append(", let ").Append(let)
                               .Append(", trip floors 10+ ").Append((highN > 0 ? highTrip / highN : 0f).ToString("0.0")).Append(" below ").Append((lowN > 0 ? lowTrip / lowN : 0f).ToString("0.0"))
                               .Append(", demand W ").Append(dm.Workplace.ToString("0.00")).Append(" C ").Append(dm.Commercial.ToString("0.00"))
-                              .Append(", research/day ").Append(sim.State.Research.PerDay.ToString("0.0"));
+                              .Append(", research/day ").Append(sim.State.Research.PerDay.ToString("0.0"))
+                              .Append(", visitors/day ").Append(sim.State.Visitors.PoolToday.ToString("0")).Append(" entered ").Append(sim.State.Visitors.EnteredYesterday)
+                              .Append(", rent/day ").Append((sum[(int)LedgerCategory.Rent] / Math.Max(1, days) / 1000).ToString()).Append("k")
+                              .Append(", demand R ").Append(dm.Residential.ToString("0.00"));
                         for (int t = 1; t < WorkerTypes.Count; t++)
                             report.Append(", ").Append((WorkerType)t).Append(" out ").Append(dm.Skills[t].Output.ToString("0.00")).Append(" (").Append(dm.Skills[t].Outside.ToString("0")).Append(" outside, ").Append(dm.Skills[t].Jobs.ToString("0")).Append(" jobs)");
                         report.Append("\n");

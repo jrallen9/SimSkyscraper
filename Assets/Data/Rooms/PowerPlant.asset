@@ -82,6 +82,7 @@ MonoBehaviour:
     FarePerUse: 0
     ArrivalEveryTicks: 0
     ArrivalSize: 0
+    VisitorDraw: 0
     OutsideWorkerPool: 0
     OutsideJobPool: 0
     ArrivalSkillShare:
