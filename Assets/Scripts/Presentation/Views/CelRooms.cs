@@ -31,7 +31,7 @@ namespace Game.Presentation.Views
         {
             Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
             ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant, Pharmacy, Sanitation,
-            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen,
+            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen, TransitStation, DockingPort,
         }
 
         /// <summary>The cell the drawn door stands in.</summary>
@@ -110,6 +110,8 @@ namespace Game.Presentation.Views
                 case "room.shop_pharmacy": kind = Kind.Pharmacy; return true;
                 case "room.sanitation": kind = Kind.Sanitation; return true;
                 case "room.parking_garage": kind = Kind.ParkingGarage; return true;
+                case "room.transit_station": kind = Kind.TransitStation; return true;
+                case "room.docking_port": kind = Kind.DockingPort; return true;
                 case "room.kitchen": kind = Kind.Kitchen; return true;
                 case "room.office_construction": kind = Kind.OfficeConstruction; return true;
                 case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
@@ -319,6 +321,16 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(250, 236, 210, 255); p.Wall = new Color32(214, 168, 112, 255); p.Wainscot = new Color32(166, 116, 72, 255);
                 p.Floor = new Color32(96, 66, 44, 255); p.Desk = new Color32(226, 226, 220, 255); p.Glow = new Color32(255, 196, 110, 255);
             }
+            else if (kind == Kind.DockingPort)
+            {
+                p.Ceiling = new Color32(226, 232, 244, 255); p.Wall = new Color32(140, 154, 190, 255); p.Wainscot = new Color32(94, 106, 146, 255);
+                p.Floor = new Color32(50, 58, 86, 255); p.Glass = new Color32(22, 28, 64, 255); p.Desk = new Color32(210, 218, 232, 255);
+            }
+            else if (kind == Kind.TransitStation)
+            {
+                p.Ceiling = new Color32(236, 240, 244, 255); p.Wall = new Color32(170, 184, 200, 255); p.Wainscot = new Color32(116, 132, 152, 255);
+                p.Floor = new Color32(62, 72, 88, 255); p.Glass = new Color32(28, 36, 70, 255); p.Desk = new Color32(214, 222, 230, 255);
+            }
             else if (kind == Kind.ParkingGarage)
             {
                 p.Ceiling = new Color32(206, 208, 214, 255); p.Wall = new Color32(120, 126, 140, 255); p.Wainscot = new Color32(84, 90, 104, 255);
@@ -406,6 +418,8 @@ namespace Game.Presentation.Views
                 case Kind.Pharmacy: Pharmacy(b, p, style); break;
                 case Kind.Sanitation: Sanitation(b, p, width, style); break;
                 case Kind.ParkingGarage: ParkingGarage(b, p, width, style); break;
+                case Kind.TransitStation: TransitStation(b, p, width, style); break;
+                case Kind.DockingPort: DockingPort(b, p, lit, width, style); break;
                 case Kind.Kitchen: Kitchen(b, p, width, style); break;
                 case Kind.OfficeConstruction:
                 case Kind.OfficeCivil:
@@ -418,10 +432,10 @@ namespace Game.Presentation.Views
                 default: Office(b, p, style, right); break;
             }
 
-            // The two lobbies are open halls; the garden draws its own gate.
+            // The two lobbies, the transit station and the docking port are open halls; the garden draws its own gate.
             int doorColumn = doorStepped ? DoorColumn + 1 : DoorColumn;
             if (doorStepped) b.StepRight(furnitureFrom);
-            if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden) Door(b, p, doorColumn);
+            if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden && kind != Kind.TransitStation && kind != Kind.DockingPort) Door(b, p, doorColumn);
             if (state == CelState.Broken) OutOfOrder(b, width, top, doorColumn);
             return b;
         }

@@ -46,6 +46,7 @@ namespace Game.Tests
         public const string SkyLobby = "room.sky_lobby";
         public const string ParkingGarage = "room.parking_garage";
         public const string TransitStation = "room.transit_station";
+        public const string DockingPort = "room.docking_port";
         public const string Stairs = "transport.stairs";
         public const string Escalator = "transport.escalator";
         public const string Elevator = "transport.elevator_standard";
@@ -132,7 +133,7 @@ namespace Game.Tests
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
-            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
+            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
 
         /// <summary>
@@ -149,6 +150,7 @@ namespace Game.Tests
             { Kitchen, UnlockKitchen },
             { ParkingGarage, UnlockParking },
             { TransitStation, UnlockTransit },
+            { DockingPort, UnlockDockingPort },
             { FreightElevator, UnlockFreightElevator },
             { RepairTechnicians, UnlockRepairServices },
             { Marketing, UnlockMarketing },
@@ -189,6 +191,7 @@ namespace Game.Tests
                 Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
                 When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                Node("tech.docking_port", "Docking port", "A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.", 400, UnlockDockingPort, "tech.transit", "tech.freight_elevator"),
                 When(Node("tech.vehicles", "Vehicle makers", "Offices that turn parts into vehicles for export. They buy from marketing.", 200, UnlockVehicles, "tech.marketing", "tech.freight_elevator"), TechMetric.SectorStaff, 12, SectorKind.Marketing),
                 Node(Game.Simulation.Core.Unlocks.TechDestinationControl, "Destination control", "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.", 80, Game.Simulation.Core.Unlocks.DestinationControl),
                 Node(Game.Simulation.Core.Unlocks.TechExpressElevator, "Express elevator", "A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.", 300, Game.Simulation.Core.Unlocks.ExpressElevator, Game.Simulation.Core.Unlocks.TechDestinationControl),
@@ -248,6 +251,17 @@ namespace Game.Tests
                     BuildCost = 6000000, BaseUpkeep = 70000, UpkeepIsFixed = true, PowerDemand = 6f,
                     ThroughputPerTick = 24, ArrivalEveryTicks = 10, OutsideWorkerPool = 3000, OutsideJobPool = 1500, FarePerUse = 40,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 8f } },
+                },
+                new RoomDef
+                {
+                    // A shuttle dock high in the tower (Formulas.md 62): a second entrance at the far end from the lobby, where people arrive a shuttle at a
+                    // time and pay a landing fee, and a dock for goods whose exports earn more. Very high fixed upkeep: the late-game debt trap.
+                    Id = DockingPort, DisplayNameKey = "room.docking_port.name", Category = RoomCategory.Entrance,
+                    Width = 12, Depth = 1, MinWidth = 10, MaxWidth = 30, PlacementRules = PlacementRules.MinFloor, MinFloor = 10,
+                    BuildCost = 15000000, BaseUpkeep = 150000, UpkeepIsFixed = true, PowerDemand = 10f,
+                    ThroughputPerTick = 4, ArrivalEveryTicks = 30, OutsideWorkerPool = 600, OutsideJobPool = 600, FarePerUse = 150,
+                    FreightPerHour = 20, ExportFeeBonus = 1f,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.8f, Radius = 10f } },
                 },
                 new RoomDef
                 {

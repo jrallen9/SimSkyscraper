@@ -102,6 +102,7 @@ MonoBehaviour:
     InputPerUnit: 1
     InputCapacity: 80
     ExportFeeMult: 1
+    ExportFeeBonus: 0
     WasteCartsPerHour: 0
     PowerDemand: 4
     WaterDemand: 1

@@ -11,6 +11,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.lobby | Entrance | 8 | 500,000 | 5,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.parking_garage | Entrance | 10 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.transit_station | Entrance | 16 | 6,000,000 | 70,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.docking_port | Entrance | 12 | 15,000,000 | 150,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.sky_lobby | Structure | 16 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -51,6 +52,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.parking_garage | Noise 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.transit_station | Noise 0.6 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.docking_port | Noise 0.8 / 10 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sky_lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -118,6 +120,7 @@ Bought with research points (Formulas.md 53).
 | tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | transport.elevator_freight |
 | tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
 | tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
+| tech.docking_port | Docking port | 400 | tech.transit, tech.freight_elevator | nothing | unlock.docking_port | room.docking_port |
 | tech.vehicles | Vehicle makers | 200 | tech.marketing, tech.freight_elevator | 12 staff in Marketing | unlock.vehicles | room.office_automotive |
 | tech.destination_control | Destination control | 80 | nothing | nothing | unlock.destination_control | a setting, not a room |
 | tech.express_elevator | Express elevator | 300 | tech.destination_control | nothing | unlock.express_elevator | transport.elevator_express |

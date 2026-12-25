@@ -28,7 +28,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Income: maintenance fee", Category = LedgerCategory.MaintenanceFee },
             new BudgetRow { Label = "Income: security fee", Category = LedgerCategory.SecurityFee },
             new BudgetRow { Label = "Income: parking fee", Category = LedgerCategory.ParkingFee },
-            new BudgetRow { Label = "Income: transit fares", Category = LedgerCategory.TransitFares },
+            new BudgetRow { Label = "Income: transit and landing fees", Category = LedgerCategory.TransitFares },
             new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
             new BudgetRow { Label = "Clinic and kitchen supplies", Category = LedgerCategory.FacilitySupplies },
             new BudgetRow { Label = "Waste taken away", Category = LedgerCategory.WasteDisposal },
@@ -81,7 +81,7 @@ namespace Game.Presentation.UI
         private static readonly string[] PolicyNames = { "Free transit passes", "Recycling", "Training grant", "Rent control" };
         private static readonly string[] PolicyHints =
         {
-            "Nobody pays a fare at your transit station. You give up the fares, and more workers, visitors and outside jobs come within its reach.",
+            "Nobody pays a fare at your transit station or a landing fee at your docking port. You give up those fees, and more workers, visitors and outside jobs come within their reach.",
             "Sorting and reuse on every let floor. Goods leave less waste, so there is less to cart out and pay to have taken away.",
             "Courses for residents. More of them have the skills your sectors need, so skilled jobs are done better by people who live here.",
             "Homes are let below the going rent. You take less rent from homes, tenants mind the rent less, and more people want to live here.",
@@ -377,8 +377,8 @@ namespace Game.Presentation.UI
         {
             long fare = 0;
             foreach (RoomState room in sim.State.Rooms) if (room.Def.FarePerUse > fare) fare = room.Def.FarePerUse;
-            if (fare <= 0) return "Needs a transit station. With none it does nothing and costs nothing.";
-            return "Gives up the fare of " + fare.ToString("N0") + " on each person who rides in. Workers, visitors and outside jobs in the station's reach: " + SignedPercent(b.FreeTransitPoolGain) + ".";
+            if (fare <= 0) return "Needs a transit station or a docking port. With neither it does nothing and costs nothing.";
+            return "Gives up the fare or landing fee, up to " + fare.ToString("N0") + " a person. Workers, visitors and outside jobs in reach of stations and ports: " + SignedPercent(b.FreeTransitPoolGain) + ".";
         }
 
         private void RefreshLevySliders(TowerSim sim)
