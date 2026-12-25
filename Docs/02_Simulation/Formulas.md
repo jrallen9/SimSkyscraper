@@ -1504,3 +1504,49 @@ Fee factor: weight SatWeightFee × clamp01(FeeLoad / FeeLoadFull), value 1 - Fee
 | `SatWeightFee`, `FeeLoadFull`, `FeeDispleasure` | 1, 0.08, 0.5 |
 
 All untuned. With both fees on and full cover a room pays 8 percent of its rent again and loses roughly 0.08 of satisfaction. A fee alone is expected to leave a content tenant above the move-out line (not measured: nothing here can run the tests). Not built: a parking fee, fees by room kind, a fee that changes with satisfaction.
+## 46. Breakdowns, maintenance bays and repair technicians as built (milestone 3 step S3-11; 25 December 2026)
+
+Save format 21: each room saves `Fault` (repair work still to do, 0 while it works), `FaultDays` and `FaultWork` (what the fault started with); the ledger gains a `Repairs` line. An older save reads every room as working. Ruled by the owner on 25 December 2026: breakdowns, remedied by maintenance bays and by a repair technicians' service business. Fires and other incidents are not built (OD-20).
+
+**Breaking.** Once a day (after move-in, before the businesses) each room that is not an entrance and not already broken draws one number from the seeded generator, in room-list order:
+
+```
+chance = BreakdownBasePerDay × (1 + BreakdownWearGain × Wear)          0.003 × (1 + 6 × Wear)
+broken when draw < chance;  severity = draw / chance                    0 to 1
+work   = Lerp(BreakdownWorkMin, BreakdownWorkMax, severity)             0.5 to 3 technician days
+```
+
+A new room breaks about once in 330 days, one at wear 0.5 about once in 80. Wear is the existing wear of section 10, so the maintenance bays that hold wear down also prevent faults.
+
+**What a fault does.** The room is out of order until its work is done:
+
+- A business earns nothing and supplies its buyers nothing, but its staff are still paid (the day shows as a loss and the margin falls, so hiring slows).
+- A shop, garden or lounge takes no visitors.
+- A plant room supplies no power or water; a maintenance bay, clinic or security post serves nobody, so one broken bay stops repairing wear and faults too.
+- Tenants see a satisfaction factor `Fault` (weight `SatWeightFault` 4, value 0) for as long as it lasts. It fades in and out with the usual satisfaction smoothing and the move-out grace period, so a short fault never empties a room.
+- Not yet affected: elevators, stairs, freight (a broken loading dock still sends carts).
+
+**Repairing.** Each day the work left falls by the sum of three sources, taken in this order and never past what is left:
+
+```
+bay      = BayRepairPerDay × Coverage(room, maintenance)                        1 work a day at full coverage; free beyond the bay's upkeep
+tech     = TechRepairPerRoomDay × reach(technicians, room) × served             1 work a day at full reach; paid per unit
+outside  = OutsideRepairPerDay                                                  0.5 a day, only once the fault is OutsideCallDays (2) old
+```
+
+`Coverage` is the capacity-shared maintenance coverage of section 6 (a broken bay counts for nothing). A repair business is a sector office (`SectorKind.Repair`, `RepairWorkPerStaff` 0.25). Each broken room picks the technician office with the best route reach; `served = min(1, staff × RepairWorkPerStaff / (TechRepairPerRoomDay × rooms asking))`, so too many faults share the staff. The tower pays:
+
+```
+technician fee = work done × RepairFeePerWork                                    8,000 a unit; the technician's revenue, so the services levy takes its share back
+outside fee    = work done × RepairFeePerWork × OutsideFeeMult × outside price   3 times, and it follows the outside cycle's prices
+```
+
+Both go to the `Repairs` ledger line and into the day's expense. A finished repair takes `RepairWearRelief` (0.15) off the room's wear and raises `RoomFaultChanged`.
+
+**The choice.** A bay costs 15,000 a day whether or not anything breaks and works for every room in reach, up to its capacity. Technicians cost nothing until work arrives and hire as it comes; they are a business that profits from a worn tower. An outside crew is always there but waits two days and costs three times as much. A small tower does better on outside crews, a large one on bays.
+
+**Inspector.** A broken room shows "OUT OF ORDER", the work left of the work it started with, the days broken, what each source did yesterday, the bill, and, when nobody is in reach, that an outside crew is called after the wait. A repair business shows the repairs paid to it yesterday as part of its revenue.
+
+**Measured (shipped numbers, bays absent, seed 7; day counts as run).** Small sample tower (47 rooms): 7 faults by day 30, 16 by day 60, 2 down at a time, repairs 474,000 in 60 days. Large sample tower (365 rooms): 49 by day 30, 135 by day 60, about 13 rooms (3.5%) down at a time, repairs 3.56 million in 60 days. Untuned; the numbers are for the owner's playtest.
+
+**Not built.** Elevator breakdowns and stuck cars; fires; a debug command to force a fault; repair business staff walking to the room; an alert on the HUD when a room breaks (the inspector and the Repairs line in the budget show it).

@@ -38,7 +38,7 @@ namespace Game.Simulation.Economy
             {
                 RoomState room = rooms[i];
                 RoomDef def = room.Def;
-                plantPower += def.PowerSupply; plantWater += def.WaterSupply;
+                if (room.Fault <= 0f) { plantPower += def.PowerSupply; plantWater += def.WaterSupply; }
                 if (def.BaseRent > 0 && room.Occupancy != OccupancyState.Occupied) continue;
                 power += def.PowerDemand; water += def.WaterDemand;
             }

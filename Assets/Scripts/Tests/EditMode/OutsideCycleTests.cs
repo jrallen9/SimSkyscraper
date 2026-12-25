@@ -171,7 +171,7 @@ namespace Game.Tests
                 TestTower.Run(inside, GameClock.TicksPerDay);
                 leastAlone = Math.Min(leastAlone, alone.Headcount);
                 leastLinked = Math.Min(leastLinked, linked.Headcount);
-                Assert.IsTrue(alone.Business.Valid && alone.Business.Revenue > 0);
+                Assert.IsTrue(alone.Business.Valid && (alone.Business.Revenue > 0 || alone.Fault > 0f), "Only a breakdown stops a business.");
             }
             Assert.GreaterOrEqual(leastAlone, 12f * outside.Balance.MinHeadcountShare - 1e-3f);
             Assert.GreaterOrEqual(leastLinked, leastAlone - 1e-3f, "The business with a supplier in the tower holds its staff at least as well through the slump.");
