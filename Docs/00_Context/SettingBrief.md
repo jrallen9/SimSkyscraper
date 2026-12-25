@@ -12,7 +12,7 @@ It is the 2180s. The sea took the old shoreline a century ago, and the city now 
 |---|---|---|
 | The city | **Brackwater** | Sunder Bay, Lanternquay |
 | The chartering body | **The Seawall Commission** ("the Commission") | The Delta Compact, the Tideline Authority |
-| The currency | **eddies**: "36,000,000 eddies". The owner's choice of 25 December 2026, replacing tally, which was chosen earlier the same day | tally, crest, delta credit |
+| The currency | **ripples**: "36,000,000 ripples". The owner's choice of 25 December 2026, after tally and then eddies the same day | tally, crest, delta credit |
 | Companies | **A founder's name and a trade**: Ferrow Construction, Quillon Systems, Vantry Medical, Ansel & Roe Civil | guilds and cooperatives, numbered concessions |
 | The player | The charter holder | |
 
@@ -27,7 +27,7 @@ Two companies are named in the game's own text: **Northspan Rail** runs the elev
 
 ## Originality check
 
-Each chosen name was searched on the web on 25 December 2026 (the city and the commission as fictional places and bodies, and the company names as companies). No game, book or company using them came up. **The currency is the exception:** "eddies" is the slang for the money (eurodollars) in the Cyberpunk tabletop games and Cyberpunk 2077, and the owner was told so when he chose it. It is the one name here that another game already uses, so it wants a second look before the game is sold. The name is one constant, `Setting.Currency`, so changing it is a one-line change. That is a search, not a trademark clearance: a clearance by someone qualified is still needed before the game is sold, and belongs with the Steam release tasks.
+Each chosen name was searched on the web on 25 December 2026 (the city and the commission as fictional places and bodies, ripples as a fictional currency, and the company names as companies). No game, book or company using them came up. For "ripples" the search found no game that calls its money that; a few small games are titled Ripple or Ripples, which is a title and not a currency. **One thing to check before release:** Ripple is the name of a cryptocurrency company (its coin is XRP), so the trademark check should look at "ripples" as a name for money in particular. The name is one constant, `Setting.Currency`, so changing it is a one-line change. That is a search, not a trademark clearance: a clearance by someone qualified is still needed before the game is sold, and belongs with the Steam release tasks.
 
 ## Where the names are used
 
