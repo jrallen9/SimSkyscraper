@@ -16,7 +16,7 @@ MonoBehaviour:
     Id: scenario.sky_link
     DisplayNameKey: scenario.sky_link.name
     Title: Sky link
-    Brief: The elevated line is coming past the plot. Build up to meet it, open a station on the line, and fill the floors around it.
+    Brief: Northspan Rail is running its elevated line past the plot. Build up to meet it, open a station on the line, and fill the floors around it.
     Start: 1
     ResearchStart: 0
     StartingBalance: 16000000

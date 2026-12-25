@@ -36,7 +36,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Elevators and stairs upkeep", Category = LedgerCategory.TransportUpkeep },
             new BudgetRow { Label = "Schedule surcharge", Category = LedgerCategory.ScheduleSurcharge },
             new BudgetRow { Label = "Structure upkeep", Category = LedgerCategory.StructuralUpkeep },
-            new BudgetRow { Label = "Charter fee", Category = LedgerCategory.CharterFee },
+            new BudgetRow { Label = "Charter fee to " + Setting.CharterBody, Category = LedgerCategory.CharterFee },
             new BudgetRow { Label = "Construction", Category = LedgerCategory.Construction },
             new BudgetRow { Label = "Policies", Category = LedgerCategory.Policies },
             new BudgetRow { Label = "Interest", Category = LedgerCategory.Interest },

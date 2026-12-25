@@ -195,16 +195,16 @@ namespace Game.Tests
             return new List<ScenarioDef>
             {
                 // Left alone the tower pays back about 60 million in the thirty days of the term; with rents raised by a fifth it clears the 66 million on day 27.
-                Goal(Goal(Scenario(OutOfTheRed, "Out of the red", "You take over a let tower whose last owner borrowed too much. The lender is in, building is on a daily allowance, and the term is running. Clear the loan before the term runs out, and keep the homes let while you do it.",
+                Goal(Goal(Scenario(OutOfTheRed, "Out of the red", "The Seawall Commission has passed you the charter of a let tower whose last holder borrowed too much. The lender is in, building is on a daily allowance, and the term is running. Clear the loan before the term runs out, and keep the homes let while you do it.",
                     ScenarioStart.SmallTower, 500000, 30, loan: 66000000),
                     ScenarioMetric.DebtCleared, 1), ScenarioMetric.Residents, 60),
-                Goal(Goal(Goal(Scenario(ResearchCampus, "Research campus", "A university wants a home for its laboratories. Build the university, staff the laboratories around it, and show the research.",
+                Goal(Goal(Goal(Scenario(ResearchCampus, "Research campus", "Brackwater's university has outgrown the old town and wants a home for its laboratories. Build the university, staff the laboratories around it, and show the research.",
                     ScenarioStart.SmallTower, 30000000, 20),
                     ScenarioMetric.RoomsBuilt, 1, target: University), ScenarioMetric.SectorStaff, 80, sector: SectorKind.Laboratory), ScenarioMetric.ResearchEarned, 1500),
-                Goal(Goal(Goal(Scenario(TradesQuarter, "Trades quarter", "The builders working on the district need somewhere to live and work. Give the trades a quarter of their own, crew quarters beside the construction offices, and have money in hand at the end of it.",
+                Goal(Goal(Goal(Scenario(TradesQuarter, "Trades quarter", "The crews raising the seawall's next section need somewhere to live and work. Give the trades a quarter of their own, crew quarters beside the construction offices, and have money in hand at the end of it.",
                     ScenarioStart.SmallTower, 12000000, 15),
                     ScenarioMetric.ResidentsOfType, 72, type: WorkerType.Trades), ScenarioMetric.SectorStaff, 60, sector: SectorKind.Construction), ScenarioMetric.Balance, 30000000),
-                Goal(Goal(Goal(Scenario(SkyLink, "Sky link", "The elevated line is coming past the plot. Build up to meet it, open a station on the line, and fill the floors around it.",
+                Goal(Goal(Goal(Scenario(SkyLink, "Sky link", "Northspan Rail is running its elevated line past the plot. Build up to meet it, open a station on the line, and fill the floors around it.",
                     ScenarioStart.SmallTower, 16000000, 15),
                     ScenarioMetric.RoomsBuilt, 1, target: ElevatedRail), ScenarioMetric.TopFloor, 10), ScenarioMetric.Residents, 150),
             };

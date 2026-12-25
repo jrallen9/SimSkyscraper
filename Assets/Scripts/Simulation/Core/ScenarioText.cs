@@ -62,7 +62,7 @@ namespace Game.Simulation.Core
                 case ScenarioMetric.ResidentsOfType: return Number(value) + " residents in homes built for " + TypeName(def.GoalType[i]);
                 case ScenarioMetric.SectorStaff: return Number(value) + " staff at work in " + SectorName(def.GoalSector[i]);
                 case ScenarioMetric.Shops: return Number(value) + " let shops";
-                case ScenarioMetric.Balance: return "a balance of " + Number(value);
+                case ScenarioMetric.Balance: return "a balance of " + Setting.Money(value);
                 case ScenarioMetric.ResearchEarned: return Number(value) + " research points earned";
                 case ScenarioMetric.RoomsBuilt: return value == 1 ? Article(RoomName(def.GoalTarget[i])) : Number(value) + " of the " + RoomName(def.GoalTarget[i]);
                 case ScenarioMetric.DebtCleared: return "the receivership loan repaid";
@@ -134,7 +134,7 @@ namespace Game.Simulation.Core
                 long now = sim.ScenarioMetricValue(def, i);
                 bool met = now >= def.GoalValue[i];
                 sb.Append('\n').Append(met ? "[met] " : "[not yet] ").Append(Goal(def, i));
-                if (m == ScenarioMetric.DebtCleared) { if (!met) sb.Append(": ").Append(Number(sim.State.Economy.Solvency.Loan)).Append(" still owed"); }
+                if (m == ScenarioMetric.DebtCleared) { if (!met) sb.Append(": ").Append(Setting.Money(sim.State.Economy.Solvency.Loan)).Append(" still owed"); }
                 else if (m == ScenarioMetric.RoomsBuilt && def.GoalValue[i] == 1) { if (!met) sb.Append(": not built"); }
                 else sb.Append(": now ").Append(Number(now));
             }
@@ -157,8 +157,8 @@ namespace Game.Simulation.Core
             }
             sb.Append(".\n").Append(Days(def.DeadlineDays)).Append(". Starts from ")
               .Append(def.Start == ScenarioStart.EmptyPlot ? "an empty plot" : def.Start == ScenarioStart.SmallTower ? "a let tower of six levels" : "a let tower of thirty-five levels")
-              .Append(" with ").Append(Number(def.StartingBalance > 0 ? def.StartingBalance : balance.StartingBalance)).Append(" in hand");
-            if (def.StartingLoan > 0) sb.Append(" and ").Append(Number(def.StartingLoan)).Append(" owed to the lender");
+              .Append(" with ").Append(Setting.Money(def.StartingBalance > 0 ? def.StartingBalance : balance.StartingBalance)).Append(" in hand");
+            if (def.StartingLoan > 0) sb.Append(" and ").Append(Setting.Money(def.StartingLoan)).Append(" owed to the lender");
             sb.Append(def.ResearchStart ? ". Rooms are earned through research." : ". Every room is open.");
             return sb.ToString();
         }

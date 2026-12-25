@@ -139,7 +139,7 @@ namespace Game.Presentation.UI
             string replaces = TitleOpen ? "" : " (replaces this tower)";
             if (_newGameMode != NewGameMode.Scenarios)
             {
-                Label sandbox = Text(_newGameRows, "Sandbox\nBuild what you like for as long as you like. A sandbox cannot be lost: a tower that cannot pay gets a loan and a way back. Each button below changes one choice.");
+                Label sandbox = Text(_newGameRows, "Sandbox\nA plot in " + Setting.City + ", chartered to you by " + Setting.CharterBody + ". Build what you like for as long as you like. A sandbox cannot be lost: a tower that cannot pay gets a loan and a way back. Each button below changes one choice.");
                 sandbox.style.whiteSpace = WhiteSpace.Normal;
                 sandbox.style.marginBottom = 4;
                 _fundsButton = NewButton(_newGameRows, "", () => { _sandbox.Funds = (SandboxFunds)(((int)_sandbox.Funds + 1) % 3); RefreshSandboxButtons(balance); });
