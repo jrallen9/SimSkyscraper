@@ -7,7 +7,7 @@ using Game.Simulation.Save;
 
 namespace Game.Tests
 {
-    /// <summary>Milestone 3: breakdowns, maintenance bays and repair technicians (Formulas.md 45).</summary>
+    /// <summary>Milestone 3: breakdowns, maintenance bays and repair technicians (Formulas.md 46).</summary>
     public sealed class BreakdownTests
     {
         /// <summary>A ground floor with random breakdowns off, so a test breaks exactly what it means to.</summary>

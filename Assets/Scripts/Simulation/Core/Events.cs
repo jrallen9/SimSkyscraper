@@ -81,7 +81,7 @@ namespace Game.Simulation.Core
         Variety,
         /// <summary>Power and water reaching the room (Formulas.md 39).</summary>
         Utility,
-        /// <summary>The room is out of order (Formulas.md 45).</summary>
+        /// <summary>The room is out of order (Formulas.md 46).</summary>
         Fault,
     }
 
@@ -118,7 +118,7 @@ namespace Game.Simulation.Core
     public struct TripFailed { public int OriginRoomId; public int DestinationRoomId; public int Count; public TripFailReason Reason; }
     public struct QueueOverflow { public int TransportId; public int Floor; public int QueueLength; }
 
-    /// <summary>A room broke down, or was repaired (Formulas.md 45).</summary>
+    /// <summary>A room broke down, or was repaired (Formulas.md 46).</summary>
     public struct RoomFaultChanged { public int RoomId; public bool Broken; public float Work; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }

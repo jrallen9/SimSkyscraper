@@ -104,10 +104,28 @@ namespace Game.Simulation.Save
                         RoomDef def;
                         if (room != null && blueprints.TryGetRoom(room.BlueprintId, out def)) room.Stock = def.StockCapacity;
                     }
+                if (state != null && state.Rooms != null && state.Economy != null && version >= 15 && version < 19)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        // A clinic from before devices existed starts with a full shelf, counted as bought.
+                        RoomDef def;
+                        if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def) || def.GoodsPerHour <= 0f || def.StockCapacity <= room.Stock) continue;
+                        if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.StockCapacity - room.Stock;
+                        room.Stock = def.StockCapacity;
+                    }
+                if (state != null && state.Rooms != null && state.Economy != null && version < 20)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        // A maker from before inputs existed starts with a full input shelf, counted as bought (before format 15 the goods ledger is rebuilt below from what is held).
+                        RoomDef def;
+                        if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def) || !def.NeedsInput || room.Occupancy != OccupancyState.Occupied) continue;
+                        if (state.Economy.Goods != null && version >= 15) state.Economy.Goods.Bought += def.InputCapacity;
+                        room.InputStock = def.InputCapacity;
+                    }
                 if (state != null && state.Economy != null && version < 15)
                 {
                     double held = 0.0;
-                    if (state.Rooms != null) foreach (RoomState room in state.Rooms) if (room != null) held += room.Stock;
+                    if (state.Rooms != null) foreach (RoomState room in state.Rooms) if (room != null) held += room.Stock + room.InputStock;
                     if (state.Batches != null)
                         foreach (BatchState b in state.Batches)
                             if (b != null && b.CohortRoomId == VisitorState.FreightCohort && !b.Returning) held += b.Count * (double)blueprints.Balance.CartLoad;
@@ -213,9 +231,13 @@ namespace Game.Simulation.Save
                     case 15: break;
                     // 16 to 17: floor bands (Formulas.md 40). The floors an older tower already has stay fully reached, set once the tower is rebuilt from the save.
                     case 16: break;
-                    // 17 to 20: the formats of PRs 76, 77 and 80. Placeholders so this branch's chain has no gap until they merge; take their steps when merging main.
-                    case 17: case 18: case 19: break;
-                    // 20 to 21 (25 December 2026): faults in rooms and the Repairs ledger line (Formulas.md 42). An older room reads as working; an older ledger day gets the new line at zero when the state is checked after binding.
+                    // 17 to 18: sanitation rooms and the waste disposal fee (Formulas.md 42). The new fields start at zero and the ledger gains a column on reading.
+                    case 17: break;
+                    // 18 to 19: medical devices as a kind of goods (Formulas.md 43). A facility that now uses goods (a clinic) starts with a full shelf, filled after binding below.
+                    case 18: break;
+                    // 19 to 20: parts, vehicles and food as kinds of goods (Formulas.md 44). A maker that now needs an input starts with a full input shelf, filled below.
+                    case 19: break;
+                    // 20 to 21 (25 December 2026): faults in rooms and the Repairs ledger line (Formulas.md 46). An older room reads as working; an older ledger day gets the new line at zero when the state is checked after binding.
                     case 20: break;
                     default: return false;
                 }

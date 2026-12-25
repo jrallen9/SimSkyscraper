@@ -57,7 +57,7 @@ namespace Game.Presentation.UI
                 }
             }
 
-            // Breakdown (Formulas.md 45): why the room is out of order and what is mending it.
+            // Breakdown (Formulas.md 46): why the room is out of order and what is mending it.
             if (room.Fault > 0f)
             {
                 RepairDay rd = room.Repair;
@@ -80,6 +80,41 @@ namespace Game.Presentation.UI
                 if (room.Wear > b.WearNuisanceStart) _text.Append("  It is lowering the quiet score.");
                 _text.Append('\n');
             }
+
+            // Makers (Formulas.md 43, 44): what a maker makes, holds and sends out, the parts it needs, and what a clinic has to work with.
+            if (def.IsProducer && def.RevenuePerStaff > 0)
+            {
+                BalanceDef b = sim.Balance;
+                string goods = GoodsKindName(def.StockKind);
+                _text.Append("Makes up to ").Append(def.ProducePerHour.ToString("0.#")).Append(' ').Append(goods).Append(" an hour at full staff. On its shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0"))
+                     .Append(def.StockKind == GoodsKind.Devices ? ". Clinics and pharmacies in the tower take them first; what is above " : ". What is above ")
+                     .Append(Percent(b.ExportAboveShare)).Append(" of the shelf goes out through a dock or the lobby");
+                if (room.ExportedYesterday > 0f) _text.Append(" (").Append(room.ExportedYesterday.ToString("0")).Append(" yesterday, earning the tower a handling fee)");
+                _text.Append(".\n");
+                if (def.NeedsInput)
+                {
+                    _text.Append("Parts on hand: ").Append(room.InputStock.ToString("0")).Append(" of ").Append(def.InputCapacity.ToString("0")).Append(", ").Append(def.InputPerUnit.ToString("0.#"))
+                         .Append(" used for each one made. They come in from outside by freight, and it pays for them.\n");
+                    if (room.InputStock < def.InputPerUnit) _text.Append("It is out of parts, so it makes nothing. It needs a freight route from a dock or the lobby with carts to spare.\n");
+                }
+                float output = room.OutputFactor(b);
+                if (room.CouldMakeYesterday > 0f)
+                    _text.Append("Yesterday it made ").Append(room.MadeYesterday.ToString("0")).Append(" of the ").Append(room.CouldMakeYesterday.ToString("0")).Append(" its staff could have.\n");
+                if (output < 1f)
+                    _text.Append("It made less than its staff could, because its shelf was full of unsold ").Append(goods).Append(" or it was short of parts, so it earns ").Append(Percent(output))
+                         .Append(" of what it could. If that goes on it lets staff go. It needs a freight route to a dock or the lobby, both to send goods out and to bring parts in.\n");
+            }
+            if (def.GoodsPerHour > 0f && def.StockCapacity > 0f)
+            {
+                BalanceDef b = sim.Balance;
+                float supplied = SimMath.Lerp(b.ClinicNoDevicesShare, 1f, room.StockFactor(b));
+                _text.Append("Devices on the shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", using ").Append(def.GoodsPerHour.ToString("0.#"))
+                     .Append(" an hour. The tower pays for them: ").Append(b.DevicesInsidePrice).Append(" each from a maker in the tower, ").Append(b.DevicesOutsidePrice).Append(" from outside.");
+                if (supplied < 1f) _text.Append(" It is running short, so it can care for ").Append(Percent(supplied)).Append(" of the people it could. It needs a freight route.");
+                _text.Append('\n');
+            }
+            if (def.IsSanitation)
+                _text.Append("Sends up to ").Append(def.WasteCartsPerHour).Append(" carts an hour to fetch waste from shops and storage rooms it can reach by a freight route. Waste it takes in costs no disposal fee (").Append(sim.Balance.WasteDisposalFee).Append(" a unit through a dock or the lobby).\n");
 
             // Power and water (Formulas.md 39): what the room draws or supplies, and a shortfall when there is one.
             if (def.PowerSupply > 0f || def.WaterSupply > 0f)
@@ -277,6 +312,18 @@ namespace Game.Presentation.UI
             _text.Append("  ").Append(name).Append(' ').Append(Percent(score)).Append("  (weight ").Append(Percent(weight / totalWeight)).Append(")\n");
         }
     
+        private static string GoodsKindName(GoodsKind kind)
+        {
+            switch (kind)
+            {
+                case GoodsKind.Devices: return "devices";
+                case GoodsKind.Parts: return "parts";
+                case GoodsKind.Vehicles: return "vehicles";
+                case GoodsKind.Food: return "food";
+                default: return "goods";
+            }
+        }
+
         private static string SectorName(SectorKind sector)
         {
             switch (sector)

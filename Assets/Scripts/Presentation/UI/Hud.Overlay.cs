@@ -18,13 +18,13 @@ namespace Game.Presentation.UI
         private Label _legendTitle, _legendLow, _legendHigh;
         private readonly List<VisualElement> _legendSwatches = new List<VisualElement>();
         private readonly List<Button> _overlayButtons = new List<Button>();
-        // 0 is Off; 1 to 8 are the FieldLayerId values in order.
+        // 0 is Off; 1 to 9 are the FieldLayerId values in order.
         private int _overlayChoice;
 
-        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction", "Power", "Water" };
+        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction", "Power", "Water", "Stock" };
 
         // The overlay panel is collapsed into a menu icon at the lower right. MinimapSlotWidth is room kept to the
-        // right of the icon for a minimap, which does not exist yet.
+        // right of the icon for the minimap (Hud.Minimap.cs).
         private const float MinimapSlotWidth = 180f, OverlayIconSize = 34f, OverlayIconBottom = 34f;
         private const float OverlayIconRight = 12f + MinimapSlotWidth;
         private VisualElement _overlayPanel;
@@ -150,7 +150,8 @@ namespace Game.Presentation.UI
             bool desirability = layer == FieldLayerId.Desirability;
             bool satisfaction = layer == FieldLayerId.Satisfaction;
             bool utility = layer == FieldLayerId.Power || layer == FieldLayerId.Water;
-            bool redToGreen = desirability || satisfaction || utility;
+            bool stock = layer == FieldLayerId.Stock;
+            bool redToGreen = desirability || satisfaction || utility || stock;
             for (int i = 0; i < _legendSwatches.Count; i++)
             {
                 float t = i / (float)(LegendSwatches - 1);
@@ -167,6 +168,12 @@ namespace Game.Presentation.UI
                 _legendTitle.text = "Tenant satisfaction of each occupied room (vacant rooms untinted). Tenants start warning below 0.45";
                 _legendLow.text = "unhappy";
                 _legendHigh.text = "content";
+            }
+            else if (stock)
+            {
+                _legendTitle.text = "How full the shelves are in each shop, storage room and growing bay. A red shop is running out: check its freight route";
+                _legendLow.text = "empty";
+                _legendHigh.text = "full";
             }
             else if (utility)
             {

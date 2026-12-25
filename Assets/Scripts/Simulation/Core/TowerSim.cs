@@ -73,6 +73,7 @@ namespace Game.Simulation.Core
             // Room-based layers follow room values that change every hour, so repaint when asked.
             if (id == Game.Simulation.Fields.FieldLayerId.Desirability || id == Game.Simulation.Fields.FieldLayerId.Satisfaction) Fields.PaintRoomLayers();
             if (id == Game.Simulation.Fields.FieldLayerId.Power || id == Game.Simulation.Fields.FieldLayerId.Water) Fields.PaintUtilityLayers();
+            if (id == Game.Simulation.Fields.FieldLayerId.Stock) Fields.PaintStockLayer();
             return Fields.Layer(id);
         }
 
@@ -402,17 +403,17 @@ namespace Game.Simulation.Core
             double held = 0.0, waste = 0.0;
             foreach (RoomState r in State.Rooms)
             {
-                held += r.Stock; waste += r.Waste;
+                held += r.Stock + r.InputStock; waste += r.Waste;
                 if (r.Stock < 0f || r.Waste < 0f || r.StockInside < 0f || r.StockInside > r.Stock + 1e-3f || float.IsNaN(r.Stock) || float.IsNaN(r.Waste))
                 { problem = "Room " + r.Id + " has impossible goods: stock " + r.Stock + ", made here " + r.StockInside + ", waste " + r.Waste; return false; }
             }
             foreach (BatchState b in State.Batches)
             {
                 if (b.CohortRoomId != VisitorState.FreightCohort || b.Count <= 0) continue;
-                if (!b.Returning) held += b.Count * (double)Balance.CartLoad;
+                if (!b.Returning && !b.Collecting) held += b.Count * (double)Balance.CartLoad;
                 waste += b.Waste;
             }
-            double goodsIn = g.Bought + g.Made, goodsOut = g.Used + g.Spoiled + held;
+            double goodsIn = g.Bought + g.Made, goodsOut = g.Used + g.Spoiled + g.Exported + held;
             double slack = 1.0 + 1e-4 * Math.Max(goodsIn, goodsOut);
             if (Math.Abs(goodsIn - goodsOut) > slack) { problem = "Goods do not add up: bought and made " + goodsIn + ", used, spoiled and held " + goodsOut; return false; }
             double wasteOut = g.WasteHauled + waste;

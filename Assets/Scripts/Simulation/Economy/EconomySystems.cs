@@ -236,7 +236,7 @@ namespace Game.Simulation.Economy
             sim.Post(LedgerCategory.StructuralUpkeep, -structural);
             sim.Post(LedgerCategory.CharterFee, -charter);
             long interest = 0;
-            // Repairs were posted earlier in the day by the breakdown run (Formulas.md 42).
+            // Repairs were posted earlier in the day by the breakdown run (Formulas.md 46).
             long repairs = -Ledger.Today(sim).Amounts[(int)LedgerCategory.Repairs];
             if (economy.Balance < 0)
             {

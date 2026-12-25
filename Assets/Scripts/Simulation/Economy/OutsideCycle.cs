@@ -68,6 +68,15 @@ namespace Game.Simulation.Economy
                 o.ForecastBand[k] = band;
                 o.Forecast[k] = Math.Max(-1f, Math.Min(1f, Value(sim, target) + noise * band));
             }
+            // The turn ahead, as the player's own forecast shows it: the first day it sits on the other side of the long-run level.
+            o.TurnInDays = 0;
+            for (int k = 0; k < n && o.TurnInDays == 0; k++)
+            {
+                // Past the long-run level by more than the forecast may be off that day, so its own error never announces a turn.
+                float clear = b.CycleTurnDeadband + o.ForecastBand[k];
+                if (o.Cycle >= 0f && o.Forecast[k] < -clear) { o.TurnInDays = k + 1; o.TurnIsDown = true; }
+                else if (o.Cycle < 0f && o.Forecast[k] > clear) { o.TurnInDays = k + 1; o.TurnIsDown = false; }
+            }
         }
     }
 }

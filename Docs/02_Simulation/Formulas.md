@@ -1331,8 +1331,152 @@ The factor still fades in from nothing, so a quiet room is scored exactly as bef
 **Measured (same grown tower, day 30).** Homes with a load over 0.3: 9 of 61 (before: none); their mean satisfaction 0.90 against 0.98 for all homes; highest load 0.51 (before 0.21). Offices: highest load 0.26 (before 0.32). Nobody is under the content line or moving out. The large sample tower: 3 of 204 homes over 0.3, at 0.79 against 0.85. Days 3, 6 and 10 of a grown tower are unchanged (60, 73, 92 rooms).
 
 **Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
+## 42. Finishing goods as built: sanitation, the freight elevator, the stock overlay and the cycle's turn (milestone 3 steps S3-06, S3-07 and S3-10; 25 December 2026)
 
-## 45. Breakdowns, maintenance bays and repair technicians as built (milestone 3 step S3-11; 25 December 2026)
+Save format 18. Saved: `RoomState.WasteOnCall`, `BatchState.Collecting`, and a twelfth ledger column, `WasteDisposal`.
+
+**Waste disposal fee.** Waste that leaves the tower through a dock or the lobby costs `WasteDisposalFee` a unit, posted as it leaves to the ledger line `WasteDisposal` ("Waste taken away" in the budget). Until now it left free, so waste was a nuisance with no cost. A room that makes goods still composts its own spoilage, and the rubble of a demolished room takes its waste with it, both free.
+
+**Sanitation room** (`room.sanitation`, `RoomDef.WasteCartsPerHour` 8). Each hour, after the shelves spoil and before the docks send goods:
+
+```
+for each shop or storage room r with access, in room order:
+    waiting = Waste_r - WasteOnCall_r
+    if waiting < 0.5 × CartLoad: skip
+    carts = ceil(waiting / CartLoad), capped by the carts the nearest sanitation room (by freight route) has left this hour
+    WasteOnCall_r += carts × CartLoad; porters set off from the sanitation room with empty carts
+on arriving: they load min(Waste_r, carts × CartLoad), WasteOnCall_r falls by carts × CartLoad, and they walk back
+on arriving back: the waste is dealt with in the tower, at no fee
+```
+
+The collectors are porters like any others: they need a freight route, share cars and stairs, prefer a service elevator, and split at a full car. No route, no collection. Carts that turn back free the waste to be called for again. Delivery carts still take what is not already called for. Short of power or water the room sends fewer carts in proportion, never fewer than one. The room costs 1,000,000 to build and 12,000 a day whether used or not, and gives off odour (0.5, radius 5).
+
+**Freight elevator** (`transport.elevator_freight`). Goods only, like the service elevator of section 35, two cells wide, 36 carts a car against 12, 1.2 floors a tick, two cars at most, 9 power a car. 2,400,000 plus 320,000 a floor and 1,100,000 a car to build; 26,000 plus 2,500 a floor and 11,000 a car a day.
+
+**Stock overlay.** A ninth layer, `Stock`: the cells of every room that holds goods, by `Stock / StockCapacity`, red (empty) to green (full). Other cells are not drawn.
+
+**The cycle's turn.** The daily readout gains `TurnInDays` and `TurnIsDown`: the first forecast day `k` on the other side of the long-run level by more than `CycleTurnDeadband + ForecastBand[k]`, so the forecast's own error never announces a turn. The alert panel says "the forecast turns down into a slump in N days" (or up into a recovery).
+
+**A fix found on the way.** Porters who split at a full car lost the tower-made share of their load (`InsideShare`), so the shop paid the outside price for goods made in the tower, and all the waste on the carts stayed with one half. `Trips.Split` now copies the load's kind and shares the waste by cart.
+
+| Constant | Start |
+|---|---|
+| `WasteDisposalFee` | 100 a unit |
+| `CycleTurnDeadband` | 0.05 |
+
+**Balance runs (the milestone's exit).** Two towers grown from nothing by the same bot for 40 days, seed 7 (`MeasureImportingAgainstMakingGoods`; the check is `ATowerThatImportsEverythingAndOneThatMakesSomeGoodsAreBothViableWithDifferentCosts`). The bot's ground floor has no room for a loading dock, so both bring goods in through the lobby.
+
+| Day 30 | Imports everything | Growing bay, storage and sanitation |
+|---|---|---|
+| Rooms (shops) | 136 (10) | 135 (10) |
+| Net a day, before construction | 5.77M | 5.67M |
+| Goods bought outside so far | 13,220 | 8,320 |
+| Goods made in the tower so far | 0 | 5,094 |
+| Goods sold to shops, a day | 0 | 59k |
+| Waste taken away, a day | 27k | 2k |
+
+Both are viable. Making goods costs about 100k a day more than it brings at this size: the bay and the sanitation room are fixed upkeep, and ten shops do not use what one bay grows. That is the intended shape (a fixed cost that pays once there are enough shops), but where it crosses over has not been tuned.
+
+**Speed** (headless .NET, this machine): the large sample tower 0.2 to 0.3 ms a tick, the benchmark tower 1.4 to 1.5 ms a tick with a worst tick of 11 ms, against the 4 ms target. Freight costs 4 ms a day and utilities under 1 ms.
+
+**Not built.** Sector makers holding stock and kinds of goods (every shelf would hold several kinds; see Sprint3.md). A dock for waste only. Sanitation as a service with a radius.
+
+## 43. Medical devices, the first kind of goods, as built (25 December 2026)
+
+The owner's ruling of 25 December 2026: the medical devices office makes a physical good, clinics use it in care, residents buy it for general health, and the rest is exported. Save format 19. Saved: `BatchState.Exporting`, `RoomState.ExportedToday/Yesterday`, `RoomState.MadeToday/Yesterday` and `CouldMakeToday/Yesterday`, `GoodsLedger.Exported`, and two ledger columns, `ExportFees` and `FacilitySupplies`.
+
+**Kinds.** `RoomDef.StockKind` is `General` (everything before this section) or `Devices`. A shelf holds one kind. A shelf is only restocked from a shelf of the same kind, or from outside through a dock or the lobby, which bring in any kind. Storage rooms hold general goods (food, from section 44 on). The goods ledger and its conservation check count units of every kind together, with `Exported` on the way out.
+
+**Making.** The medical devices office (`ProducePerHour` 3, shelf 120, 6 carts an hour) makes, each hour it has access:
+
+```
+could = ProducePerHour × Headcount / JobSlots × utilities met
+made  = min(could × (1 − smoothstep(FullShelfStartShare, 1, Stock / StockCapacity)), room left on the shelf)
+```
+
+No tenant, no devices. All of it counts as made in the tower. `could` and `made` are summed over the day and kept for yesterday.
+
+**Using.**
+
+- **Clinic** (shelf 40, `GoodsPerHour` 0.5). It is built with a full shelf, uses half a unit an hour, and orders like a shop below `ReorderShare`. Its capacity is `ServiceCapacity × lerp(ClinicNoDevicesShare, 1, StockFactor)`: full until the shelf is thin, down smoothly to 60% with none. What it uses leaves waste. The tower pays for its deliveries on the ledger line `FacilitySupplies` ("Clinic supplies").
+- **Pharmacy** (`room.shop_pharmacy`, a new shop of kind `Health`, 0.5 units a visit, shelf 60). Residents and workers shop there like any shop; the tenant pays for its deliveries. `Health` takes 10% of everyday spending (`SpendShare_Health`), and the other three kinds became 45%, 27% and 18%, so a tower with no pharmacy loses that tenth to the outside and scores a tenth lower on variety.
+
+A delivery costs `DevicesInsidePrice` a unit for the part made in the tower and `DevicesOutsidePrice × (1 + OutsidePriceCycleGain × cycle)` for the rest. Devices are a tenant's goods, so that money does not come to the tower (general goods grown in the tower's own bay still do); the tower's share is the goods levy on the maker's revenue.
+
+**Exporting.** After the hour's orders, a maker with carts left sends whole carts of what is on its shelf above `ExportAboveShare` to the nearest dock or lobby by freight route. The porters walk and ride like any others. When they arrive the goods leave the tower and the tower earns
+
+```
+ExportFeePerUnit × units × max(0, 1 + ExportCycleGain × cycle)
+```
+
+on the ledger line `ExportFees` ("Income: export handling"). No route, no export; porters who turn back put the goods back on the maker's shelf.
+
+**Unsold stock, a halt, and staffing** (the owner's ruling of 25 December 2026: "Producing businesses should have a stock level that builds when goods aren't sold and this could lead to declines in staffing when production has to halt"). What is not sold or exported stays on the maker's shelf. From `FullShelfStartShare` of a full shelf production slows smoothly, and with the shelf full it halts. The maker earns by what it makes:
+
+```
+OutputFactor = lerp(HaltedRevenueShare, 1, MadeYesterday / CouldMakeYesterday)        1 when it has not yet run a day
+Revenue      = (section 29's revenue) × OutputFactor
+```
+
+A day with nothing made leaves it half its revenue. Its margin at full staff falls with that, so the hiring rule of section 29 lets staff go, 5% of its jobs a day, down to the core staff (`MinHeadcountShare`). It never shuts. Once goods leave again it makes again, earns again and hires back. The inspector shows yesterday's made against could, and says why it is letting staff go. The tower's own growing bay has no staff and no revenue: it still simply stops at a full shelf.
+
+**Older saves.** A clinic in a save from format 15 to 18 is given a full shelf, counted as bought.
+
+| Constant | Start |
+|---|---|
+| `SpendShare_Health` | 0.10 (meals 0.45, everyday goods 0.27, leisure 0.18) |
+| `DevicesOutsidePrice`, `DevicesInsidePrice` | 600, 400 |
+| `ClinicNoDevicesShare` | 0.6 |
+| `ExportAboveShare` | 0.5 |
+| `ExportFeePerUnit`, `ExportCycleGain` | 150, 0.5 |
+| `FullShelfStartShare`, `HaltedRevenueShare` | 0.8, 0.5 |
+
+**Measured.** A tower grown from nothing (section 38's bot, now also building pharmacies): days 3, 6 and 10 at 60, 73 and 92 rooms, unchanged. By day 30 its medical offices have made about 10,200 devices and exported about 9,400, and export handling brings 47k a day against a net of 5.9M.
+
+**Decided by the owner:** devices as a good, clinics, residents, exports, and stock that builds until production halts and staff are let go. **My choices, not ruled:** the handling fee on exports, the tower paying for the clinic's devices, the pharmacy as the way residents buy, and every number. **Not built:** parts brought in as an input (proposed, not answered), and the same pattern for vehicles and for food from the growing bay.
+
+## 44. Parts, vehicles and food as kinds of goods, as built (25 December 2026)
+
+The owner's rulings of 25 December 2026: parts delivered from outside are an input for medical devices; vehicles (parts in, vehicles out) and food from the growing bay follow the pattern of section 43. Save format 20. Saved: `RoomState.InputStock` and `InputOnOrder`, and `BatchState.ForInput`. The numbers are first guesses.
+
+**Kinds.** `GoodsKind` is now `General`, `Devices`, `Parts`, `Vehicles`, `Food`. The rule of section 43 is unchanged: a shelf holds one kind and is restocked only from a shelf of the same kind in the tower, or from outside.
+
+| Kind | Made in the tower by | Held and used by | From outside |
+|---|---|---|---|
+| Food | the hydroponics bay | food counter, provisions shop, storage room | yes, `GoodsOutsidePrice` |
+| General | nothing | lounge | yes, `GoodsOutsidePrice` |
+| Devices | medical devices office | clinic, pharmacy | yes, `DevicesOutsidePrice` |
+| Parts | nothing | the input shelf of the medical devices and vehicle offices | only from outside, `PartsOutsidePrice` 100 |
+| Vehicles | vehicle office | nobody in the tower: all exported | no |
+
+Food and general goods made in the tower are the tower's own, so the shop's payment for that part comes to the tower (`GoodsSales`). Devices and vehicles are a tenant's. Because the lounge's goods are not food, it no longer restocks from the bay or a storage room, only from outside.
+
+**The input shelf.** A maker with `InputCapacity > 0` has a second shelf for its `InputKind` (medical devices: 80 parts, 1 a device; vehicles: 120 parts, 3 a vehicle). A new tenant arrives with it full. Each hour, after shops and storage rooms have ordered, a maker whose parts held and on order are below `ReorderShare` of the shelf orders whole carts from the dock or lobby nearest by freight route with carts left. The porters carry them like any delivery (`BatchState.ForInput`). When they arrive the parts go on the input shelf and the maker pays
+
+```
+units × PartsOutsidePrice × max(0, 1 + OutsidePriceCycleGain × cycle)
+```
+
+which joins that day's supplies in its books (section 29), so parts lower its profit and its hiring. Porters who cannot get there take the parts back outside.
+
+**Making with parts.** Section 43's rule gains one limit:
+
+```
+made = min(section 43's made, InputStock / InputPerUnit)
+InputStock −= made × InputPerUnit            counted as used in the goods ledger
+```
+
+With no parts nothing is made, and section 43's `OutputFactor` does the rest: revenue falls toward `HaltedRevenueShare`, and the maker lets staff go down to its core staff until parts arrive again. So a maker with no freight route, or one that loses the race for carts hour after hour, shrinks; it never shuts. The inspector shows parts on hand and says when it is out.
+
+**Vehicles.** The vehicle office (`ProducePerHour` 1, shelf 60, 4 carts an hour) makes vehicles from parts. Nothing in the tower takes them, so everything above `ExportAboveShare` of the shelf is exported, and the tower earns `ExportFeePerUnit × ExportFeeMult` (4 for vehicles, 1 for devices) a unit, moved by the cycle as in section 43.
+
+**Conservation.** The goods ledger's held total includes input shelves. Parts are bought when ordered and used when made into something; what is made counts as made. A maker that is demolished sends its parts out with its stock as waste.
+
+**Older saves.** An occupied maker in a save before format 20 is given a full input shelf, counted as bought.
+
+**Not built.** Parts made in the tower; vehicles sold or used inside the tower; more than one input per maker; separate storage for kinds other than food.
+
+## 46. Breakdowns, maintenance bays and repair technicians as built (milestone 3 step S3-11; 25 December 2026)
 
 Save format 21: each room saves `Fault` (repair work still to do, 0 while it works), `FaultDays` and `FaultWork` (what the fault started with); the ledger gains a `Repairs` line. An older save reads every room as working. Ruled by the owner on 25 December 2026: breakdowns, remedied by maintenance bays and by a repair technicians' service business. Fires and other incidents are not built (OD-20).
 

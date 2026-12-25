@@ -81,11 +81,19 @@ MonoBehaviour:
     CycleSensitivity: 0
     ShopKind: 0
     GoodsPerVisit: 0
-    StockCapacity: 0
+    StockCapacity: 40
     FreightPerHour: 0
     ProducePerHour: 0
     SpoilPerDay: 0
     WasteCapacity: 0
+    StockKind: 1
+    GoodsPerHour: 0.5
+    ExportsSurplus: 0
+    InputKind: 0
+    InputPerUnit: 0
+    InputCapacity: 0
+    ExportFeeMult: 0
+    WasteCartsPerHour: 0
     PowerDemand: 3
     WaterDemand: 2
     PowerSupply: 0

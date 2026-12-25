@@ -7,7 +7,7 @@ using Game.Simulation.Transport;
 namespace Game.Simulation.Economy
 {
     /// <summary>
-    /// Breakdowns and repairs (Formulas.md 45), worked out once a day before the businesses. A worn room can break down; while it does it is
+    /// Breakdowns and repairs (Formulas.md 46), worked out once a day before the businesses. A worn room can break down; while it does it is
     /// out of order. Maintenance bays in reach repair it for nothing beyond their upkeep, repair technicians in reach repair it for a fee that
     /// is their revenue, and an outside crew comes for a higher fee once the fault has waited. Nothing is lost for good: a fault only costs
     /// output, custom and satisfaction until it is mended.

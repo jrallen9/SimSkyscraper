@@ -3,4 +3,5 @@ transport.stairs,transport.stairs.name,Stairs,1,1,1,0,0,0,0,0,6,2,2,300000,10000
 transport.escalator,transport.escalator.name,Stairs,2,1,1,0,0,0,0,0,12,1,4,1200000,400000,0,8000,2000,0,0,false,
 transport.elevator_standard,transport.elevator_standard.name,Elevator,1,30,0,5,5,20,2,0.5,0,0,1,2000000,300000,1000000,20000,2000,10000,0,false,
 transport.elevator_service,transport.elevator_service.name,Elevator,1,30,0,2,4,12,1.5,0.75,0,0,1,1200000,200000,600000,12000,1500,6000,0,true,
+transport.elevator_freight,transport.elevator_freight.name,Elevator,2,30,0,2,9,36,1.2,1,0,0,1,2400000,320000,1100000,26000,2500,11000,0,true,
 transport.elevator_express,transport.elevator_express.name,Elevator,1,100,0,4,10,50,4,0.75,0,0,1,6000000,900000,3000000,60000,6000,30000,30,false,unlock.express_elevator
