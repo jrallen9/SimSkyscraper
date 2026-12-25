@@ -89,6 +89,17 @@ namespace Game.Presentation.UI
             }
         }
 
+        private static string ConditionText(TechConditionDef condition)
+        {
+            switch (condition.Metric)
+            {
+                case TechMetric.Residents: return condition.Value + " residents";
+                case TechMetric.SectorStaff: return condition.Value + " staff in " + SectorName(condition.Sector);
+                case TechMetric.Shops: return condition.Value + " let shops";
+                default: return condition.Metric + " " + condition.Value;
+            }
+        }
+
         private void RefreshResearch(TowerSim sim)
         {
             EnsureResearchRows(sim);
@@ -116,6 +127,20 @@ namespace Game.Presentation.UI
                         TechNodeDef needed;
                         if (!first) _text.Append(", ");
                         _text.Append(sim.Blueprints.TryGetTech(node.Prerequisites[p], out needed) ? needed.Title : node.Prerequisites[p]);
+                        first = false;
+                    }
+                }
+                else if (why == RejectReason.ConditionNotMet)
+                {
+                    _text.Append("\nThe tower needs: ");
+                    bool first = true;
+                    for (int c = 0; c < node.Conditions.Count; c++)
+                    {
+                        TechConditionDef condition = node.Conditions[c];
+                        int now = sim.TechMetricValue(condition);
+                        if (now >= condition.Value) continue;
+                        if (!first) _text.Append("; ");
+                        _text.Append(ConditionText(condition)).Append(" (now ").Append(now).Append(')');
                         first = false;
                     }
                 }

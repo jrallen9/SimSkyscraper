@@ -96,10 +96,20 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 
 Bought with research points (Formulas.md 53).
 
-| Id | Name | Cost (points) | Needs | Grants |
-|---|---|---|---|---|
-| tech.destination_control | Destination control | 80 | nothing | unlock.destination_control |
-| tech.express_elevator | Express elevator | 300 | tech.destination_control | unlock.express_elevator |
+| Id | Name | Cost (points) | Needs | The tower must have | Grants | Rooms and transport it opens |
+|---|---|---|---|---|---|---|
+| tech.leisure | Leisure rooms | 30 | nothing | nothing | unlock.leisure | room.garden, room.lounge |
+| tech.repair_services | Repair services | 40 | nothing | nothing | unlock.repair_services | room.office_repair |
+| tech.health | Health care | 60 | nothing | 60 residents | unlock.health | room.clinic, room.shop_pharmacy |
+| tech.growing | Growing bay | 60 | nothing | 4 shops | unlock.growing | room.hydroponics |
+| tech.parking | Parking garage | 60 | nothing | 90 residents | unlock.parking | room.parking_garage |
+| tech.kitchen | Shared kitchen | 80 | tech.growing | nothing | unlock.kitchen | room.kitchen |
+| tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | a setting, not a room |
+| tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
+| tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
+| tech.vehicles | Vehicle makers | 200 | tech.marketing, tech.freight_elevator | 12 staff in Marketing | unlock.vehicles | room.office_automotive |
+| tech.destination_control | Destination control | 80 | nothing | nothing | unlock.destination_control | a setting, not a room |
+| tech.express_elevator | Express elevator | 300 | tech.destination_control | nothing | unlock.express_elevator | transport.elevator_express |
 
 ## Balance constants
 

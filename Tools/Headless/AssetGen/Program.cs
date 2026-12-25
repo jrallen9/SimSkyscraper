@@ -146,11 +146,13 @@ internal static class Program
               .Append(" | ").Append(Money(t.BuildCostBase)).Append(" + ").Append(Money(t.BuildCostPerFloor)).Append(" + ").Append(Money(t.BuildCostPerCar))
               .Append(" | ").Append(Money(t.UpkeepBase)).Append(" + ").Append(Money(t.UpkeepPerFloor)).Append(" + ").Append(Money(t.UpkeepPerCar)).Append(" |\n");
 
-        sb.Append("\n## Research tree\n\nBought with research points (Formulas.md 53).\n\n| Id | Name | Cost (points) | Needs | Grants |\n|---|---|---|---|---|\n");
+        sb.Append("\n## Research tree\n\nBought with research points (Formulas.md 53).\n\n| Id | Name | Cost (points) | Needs | The tower must have | Grants | Rooms and transport it opens |\n|---|---|---|---|---|---|---|\n");
         foreach (TechNodeDef n in tech)
             sb.Append("| ").Append(n.Id).Append(" | ").Append(n.Title).Append(" | ").Append(n.ResearchCost)
               .Append(" | ").Append(n.Prerequisites.Count == 0 ? "nothing" : string.Join(", ", n.Prerequisites))
-              .Append(" | ").Append(string.Join(", ", n.Unlocks)).Append(" |\n");
+              .Append(" | ").Append(Conditions(n))
+              .Append(" | ").Append(string.Join(", ", n.Unlocks))
+              .Append(" | ").Append(Opens(n, rooms, transports)).Append(" |\n");
 
         sb.Append("\n## Balance constants\n\nThe formulas that use them are in `Formulas.md`.\n\n| Constant | Value |\n|---|---|\n");
         List<List<string>> rows = BlueprintCsv.Parse(BlueprintCsv.ExportSingle(balance));
@@ -165,6 +167,22 @@ internal static class Program
         var parts = new List<string>();
         foreach (float v in values) parts.Add(Num(v));
         return string.Join(", ", parts);
+    }
+
+    private static string Conditions(TechNodeDef n)
+    {
+        var parts = new List<string>();
+        foreach (TechConditionDef c in n.Conditions)
+            parts.Add(c.Metric == TechMetric.SectorStaff ? c.Value + " staff in " + c.Sector : c.Value + " " + c.Metric.ToString().ToLowerInvariant());
+        return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
+    }
+
+    private static string Opens(TechNodeDef n, List<RoomDef> rooms, List<TransportDef> transports)
+    {
+        var parts = new List<string>();
+        foreach (RoomDef r in rooms) if (n.Unlocks.Contains(r.UnlockId)) parts.Add(r.Id);
+        foreach (TransportDef t in transports) if (n.Unlocks.Contains(t.UnlockId)) parts.Add(t.Id);
+        return parts.Count == 0 ? "a setting, not a room" : string.Join(", ", parts);
     }
 
     private static string PascalName(string id)

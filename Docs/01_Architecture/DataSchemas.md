@@ -133,7 +133,7 @@ Who lives or works in a room and how they move. CSV: `Cohorts.csv` plus `Schedul
 
 ### 1.6 TechNodeBlueprint and PolicyBlueprint (milestone 4, OD-11)
 
-`TechNodeBlueprint`: `Id` (`tech.*`), `DisplayNameKey`, `ResearchCost`, `Prerequisites` (list of tech IDs), `Conditions` (list of `{Metric, Comparison, Value}`), `Unlocks` (list of blueprint IDs). As built (S4-02, Formulas.md 53): `Id`, `DisplayNameKey`, `Title`, `Summary`, `ResearchCost`, `Prerequisites`, `Unlocks` (unlock ids that rooms and transports name in `UnlockId`); `Conditions` come with S4-03. Save data: `Research {Points, PerDay, Earned}` beside `Unlocked` (save format 27).
+`TechNodeBlueprint`: `Id` (`tech.*`), `DisplayNameKey`, `ResearchCost`, `Prerequisites` (list of tech IDs), `Conditions` (list of `{Metric, Comparison, Value}`), `Unlocks` (list of blueprint IDs). As built (S4-02, Formulas.md 53): `Id`, `DisplayNameKey`, `Title`, `Summary`, `ResearchCost`, `Prerequisites`, `Unlocks` (unlock ids that rooms and transports name in `UnlockId`); `Conditions` (list of `{Metric: Residents | SectorStaff | Shops, Sector, Value}`) and `RoomDef.UnlockId` came with S4-03 (Formulas.md 54, save format 28). Save data: `Research {Points, PerDay, Earned}` beside `Unlocked` (save format 27).
 
 `PolicyBlueprint`: `Id` (`policy.*`), `DisplayNameKey`, `CostPerDay`, `Modifiers` (list of `{Target, Operation, Value}`). Every modifier must name a constant or factor that appears in Formulas.md, so its effect can be shown in the inspector.
 

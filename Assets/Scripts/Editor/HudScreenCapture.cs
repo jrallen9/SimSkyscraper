@@ -152,6 +152,9 @@ namespace Game.Editor
             TowerSim sim = world.Runner.Sim;
             Place(world, Command.PlaceFloor(30, 0, 0, 20, 1));
             yield return Frames(3);
+            // The screens show every room, so everything research would grant is handed out first.
+            foreach (string unlock in ResearchRoster.Everything(sim.Blueprints)) world.Runner.Enqueue(Command.Unlock(unlock));
+            yield return Frames(3);
             Place(world, Command.PlaceRoom("room.garden", 30, 0, 0));
             Place(world, Command.PlaceRoom("room.security_post", 36, 0, 0));
             Place(world, Command.PlaceRoom("room.clinic", 39, 0, 0));

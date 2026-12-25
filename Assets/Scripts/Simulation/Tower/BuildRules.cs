@@ -57,6 +57,8 @@ namespace Game.Simulation.Tower
             if (sim.State.Unlocked.Contains(node.Id)) return RejectReason.InvalidValue;
             for (int i = 0; i < node.Prerequisites.Count; i++)
                 if (!sim.State.Unlocked.Contains(node.Prerequisites[i])) return RejectReason.Locked;
+            for (int i = 0; i < node.Conditions.Count; i++)
+                if (sim.TechMetricValue(node.Conditions[i]) < node.Conditions[i].Value) return RejectReason.ConditionNotMet;
             return sim.State.Research.Points + 1e-3f < node.ResearchCost ? RejectReason.NotEnoughResearch : RejectReason.None;
         }
 
@@ -115,6 +117,7 @@ namespace Game.Simulation.Tower
             cost = 0;
             RoomDef def;
             if (!sim.Blueprints.TryGetRoom(c.BlueprintId, out def)) return RejectReason.UnknownBlueprint;
+            if (!sim.IsUnlocked(def.UnlockId)) return RejectReason.Locked;
             if (c.Rotation < 0 || c.Rotation > 3) return RejectReason.InvalidRotation;
             int w, d;
             Footprint.Size(def, c.Rotation, out w, out d);

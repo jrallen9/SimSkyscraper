@@ -45,8 +45,21 @@ namespace Game.Simulation.Blueprints
                     stack.AddRange(p.Prerequisites);
                 }
             }
+            foreach (TechNodeDef n in tech)
+                foreach (TechConditionDef c in n.Conditions)
+                {
+                    if (c.Value <= 0) errors.Add("Tech node '" + n.Id + "': a condition needs a Value above zero.");
+                    if (c.Metric == TechMetric.SectorStaff && c.Sector == SectorKind.None) errors.Add("Tech node '" + n.Id + "': a sector staff condition needs a Sector.");
+                }
             if (tech.Count > 0)
             {
+                bool canResearch = false;
+                foreach (RoomDef r in rooms)
+                {
+                    if (!string.IsNullOrEmpty(r.UnlockId) && !granted.Contains(r.UnlockId)) errors.Add("Room '" + r.Id + "': no tech node grants '" + r.UnlockId + "'.");
+                    if (r.ResearchPerStaff > 0f && string.IsNullOrEmpty(r.UnlockId)) canResearch = true;
+                }
+                if (!canResearch) errors.Add("No room a new tower starts with earns research points, so research could never begin.");
                 foreach (TransportDef t in transports)
                     if (!string.IsNullOrEmpty(t.UnlockId) && !granted.Contains(t.UnlockId)) errors.Add("Transport '" + t.Id + "': no tech node grants '" + t.UnlockId + "'.");
             }

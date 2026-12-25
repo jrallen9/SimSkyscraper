@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 27;
+        public const int CurrentFormatVersion = 28;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -174,6 +174,8 @@ namespace Game.Simulation.Save
                 // A tower from before power and water existed gets a connection sized to it, so nothing in it goes short (Formulas.md 39).
                 if (version < 16) Game.Simulation.Economy.UtilitySystem.GrantForExistingTower(sim);
                 else if (version < 17) Game.Simulation.Economy.UtilitySystem.KeepExistingFloorsReached(sim);
+                // A tower from before rooms were earned through research keeps every room it could build (Formulas.md 54).
+                if (version < 28) ResearchRoster.GrantRooms(blueprints, sim.State.Unlocked);
                 return true;
             }
             catch (SaveFormatException e)
@@ -259,6 +261,8 @@ namespace Game.Simulation.Save
                     case 25: break;
                     // 26 to 27 (25 December 2026): research points (Formulas.md 53). An older save has none, and keeps whatever it had unlocked.
                     case 26: break;
+                    // 27 to 28 (25 December 2026): rooms earned through research (Formulas.md 54). A tower from before keeps every room it could build: it is handed their unlocks once rebuilt from the save.
+                    case 27: break;
                     default: return false;
                 }
             }

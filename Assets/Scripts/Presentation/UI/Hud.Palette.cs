@@ -346,6 +346,7 @@ namespace Game.Presentation.UI
                 sb.Append('\n');
                 if (r.OccupantCapacity > 0) sb.Append("Holds ").Append(r.OccupantCapacity).Append(" people\n");
                 if (r.JobSlots > 0) sb.Append("Jobs: ").Append(r.JobSlots).Append('\n');
+                if (!string.IsNullOrEmpty(r.UnlockId) && Runner.Sim != null && !Runner.Sim.IsUnlocked(r.UnlockId)) sb.Append("Locked: needs research. Open the Research window.\n");
             }
             else if (item.Transport != null)
             {

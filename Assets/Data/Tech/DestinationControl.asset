@@ -21,3 +21,4 @@ MonoBehaviour:
     Prerequisites: []
     Unlocks:
     - unlock.destination_control
+    Conditions: []

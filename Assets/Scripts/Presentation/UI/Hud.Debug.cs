@@ -55,6 +55,12 @@ namespace Game.Presentation.UI
             buttons.style.flexDirection = FlexDirection.Row;
             buttons.style.marginTop = 4;
             _debugPanel.Add(buttons);
+            Button unlockAll = NewButton(buttons, "Unlock all research", () =>
+            {
+                if (Runner.Sim == null) return;
+                foreach (string unlock in ResearchRoster.Everything(Runner.Sim.Blueprints)) Runner.Enqueue(Command.Unlock(unlock));
+            });
+            unlockAll.tooltip = "Hands the tower every room and upgrade on the research tree. It takes effect on the next tick, so not while paused.";
             _debugTimerButton = NewButton(buttons, "Time each system: off", () =>
             {
                 TowerSim sim = Runner.Sim;

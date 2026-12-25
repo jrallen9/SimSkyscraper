@@ -107,43 +107,10 @@ namespace Game.Tests
             Assert.AreNotEqual(RejectReason.Locked, sim.Validate(Command.PlaceTransport(TestBlueprints.ExpressElevator, 3, 0, 0, 30, 1)));
         }
 
-        [Test]
-        public void ASandboxTowerWithLaboratoriesReachesTheEndOfTheTreeAndEveryNodeCanBeReached()
+        private static TechNodeDef Find(List<TechNodeDef> tech, string id)
         {
-            // Four laboratories, nothing else done for them: how long the whole tree takes.
-            TowerSim sim = Tower(TestBlueprints.Laboratory, 4);
-            int days = 0;
-            var left = new List<TechNodeDef>(sim.Blueprints.Tech);
-            Assert.Greater(left.Count, 0);
-            while (left.Count > 0 && days < 200)
-            {
-                for (int i = left.Count - 1; i >= 0; i--)
-                    if (sim.Validate(Command.Research(left[i].Id)) == RejectReason.None) { TestTower.Do(sim, Command.Research(left[i].Id)); left.RemoveAt(i); }
-                if (left.Count > 0) { Days(sim, 1); days++; }
-            }
-            Assert.AreEqual(0, left.Count, "Every node was researched.");
-            Assert.GreaterOrEqual(days, 5, "The tree is not finished in the first few days.");
-            Assert.LessOrEqual(days, 60, "Nor does it take a season with four laboratories.");
-            foreach (TransportDef t in sim.Blueprints.Transports) Assert.IsTrue(sim.IsUnlocked(t.UnlockId), t.Id);
-            StressTests.AssertSane(sim);
-        }
-
-        [Test]
-        public void NothingANewTowerCouldBuildBeforeNeedsResearch()
-        {
-            // The ruling: unlocks only add. The only things held for research are the two that were already held before the tree existed.
-            BlueprintDatabase db = TestBlueprints.Build();
-            var held = new List<string>();
-            foreach (TransportDef t in db.Transports) if (!string.IsNullOrEmpty(t.UnlockId)) held.Add(t.Id);
-            CollectionAssert.AreEquivalent(new[] { TestBlueprints.ExpressElevator }, held);
-            TowerSim sim = TestTower.NewSim(1, db);
-            TestTower.BuildGround(sim);
-            TestTower.Do(sim, TestTower.UpperFloor(1));
-            foreach (RoomDef r in db.Rooms)
-            {
-                if (r.Category == RoomCategory.Entrance) continue;
-                Assert.AreNotEqual(RejectReason.Locked, sim.Validate(Command.PlaceRoom(r.Id, 0, 0, 1)), r.Id);
-            }
+            foreach (TechNodeDef n in tech) if (n.Id == id) return n;
+            return null;
         }
 
         [Test]
@@ -152,16 +119,28 @@ namespace Game.Tests
             Assert.IsEmpty(BlueprintValidator.ValidateTech(TestBlueprints.Tech(), TestBlueprints.Rooms(), TestBlueprints.Transports()));
 
             List<TechNodeDef> loop = TestBlueprints.Tech();
-            loop[0].Prerequisites.Add(loop[1].Id);
+            Find(loop, Unlocks.TechDestinationControl).Prerequisites.Add(Unlocks.TechExpressElevator);
             Assert.IsNotEmpty(BlueprintValidator.ValidateTech(loop, TestBlueprints.Rooms(), TestBlueprints.Transports()), "A loop of prerequisites.");
 
             List<TechNodeDef> missing = TestBlueprints.Tech();
-            missing[1].Prerequisites.Add("tech.nothing");
+            missing[0].Prerequisites.Add("tech.nothing");
             Assert.IsNotEmpty(BlueprintValidator.ValidateTech(missing, TestBlueprints.Rooms(), TestBlueprints.Transports()), "An unknown prerequisite.");
 
             List<TechNodeDef> ungranted = TestBlueprints.Tech();
-            ungranted[1].Unlocks.Clear();
+            Find(ungranted, Unlocks.TechExpressElevator).Unlocks.Clear();
             Assert.IsNotEmpty(BlueprintValidator.ValidateTech(ungranted, TestBlueprints.Rooms(), TestBlueprints.Transports()), "The express elevator could never be unlocked.");
+
+            List<TechNodeDef> noRoom = TestBlueprints.Tech();
+            Find(noRoom, "tech.health").Unlocks.Clear();
+            Assert.IsNotEmpty(BlueprintValidator.ValidateTech(noRoom, TestBlueprints.Rooms(), TestBlueprints.Transports()), "The clinic could never be unlocked.");
+
+            List<RoomDef> lockedLab = TestBlueprints.Rooms();
+            foreach (RoomDef r in lockedLab) if (r.Id == TestBlueprints.Laboratory) r.UnlockId = TestBlueprints.UnlockHealth;
+            Assert.IsNotEmpty(BlueprintValidator.ValidateTech(TestBlueprints.Tech(), lockedLab, TestBlueprints.Transports()), "Research could never begin.");
+
+            List<TechNodeDef> badCondition = TestBlueprints.Tech();
+            badCondition[0].Conditions.Add(new TechConditionDef { Metric = TechMetric.SectorStaff, Value = 5 });
+            Assert.IsNotEmpty(BlueprintValidator.ValidateTech(badCondition, TestBlueprints.Rooms(), TestBlueprints.Transports()), "A sector condition with no sector.");
         }
 
         [Test]

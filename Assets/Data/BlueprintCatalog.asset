@@ -53,5 +53,15 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4741a30f4712da82250b2dd0bf4647c1, type: 2}
   Balance: {fileID: 11400000, guid: fe47f0edb398a65d39dcf937b45b3c36, type: 2}
   Tech:
+  - {fileID: 11400000, guid: ee133d92ff8861816a1ab1ff1e66658c, type: 2}
+  - {fileID: 11400000, guid: 97cfb7ec946e70c80227b9055b90f359, type: 2}
+  - {fileID: 11400000, guid: b9b8118b6844814ce0c1f548411fd3f7, type: 2}
+  - {fileID: 11400000, guid: 8f661ac2e77e6f81865c0abee5538bef, type: 2}
+  - {fileID: 11400000, guid: d2bdb6cff96379bfaf02e41512ea879c, type: 2}
+  - {fileID: 11400000, guid: 205f985803f3ec18d0174b5583c3e992, type: 2}
+  - {fileID: 11400000, guid: b4f2cec270c8feef46a247d1b9569e45, type: 2}
+  - {fileID: 11400000, guid: 9c0e33aa5aa8e32c50cb7bea5327f811, type: 2}
+  - {fileID: 11400000, guid: 2c9ad19fd601a3f34aa02667fc511b22, type: 2}
+  - {fileID: 11400000, guid: 95d14e61f2f0e1808d0e8529e7cf1994, type: 2}
   - {fileID: 11400000, guid: e05ebc38b321a58ede9ff36f92cc64a8, type: 2}
   - {fileID: 11400000, guid: 91fe08cd3e81bcfc1baf4d39a79452dc, type: 2}

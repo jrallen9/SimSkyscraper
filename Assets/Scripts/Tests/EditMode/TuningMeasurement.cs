@@ -30,9 +30,11 @@ namespace Game.Tests
         private static readonly string[] OfficeKinds = { TestBlueprints.Office, TestBlueprints.Construction, TestBlueprints.CivilEngineering, TestBlueprints.SoftwareSystems, TestBlueprints.Office, TestBlueprints.Marketing, TestBlueprints.Laboratory, TestBlueprints.MedicalDevices, TestBlueprints.Automotive };
         private static readonly string[] ShopKinds = { TestBlueprints.FoodCounter, TestBlueprints.Provisions, TestBlueprints.Lounge, TestBlueprints.Pharmacy };
 
-        internal static Grown Start(ulong seed)
+        internal static Grown Start(ulong seed, bool researchStart = false)
         {
-            var g = new Grown { Sim = new TowerSim(TestBlueprints.Build(), SimSettings.Default(seed)) };
+            SimSettings settings = SimSettings.Default(seed);
+            settings.ResearchStart = researchStart;
+            var g = new Grown { Sim = new TowerSim(TestBlueprints.Build(), settings) };
             TowerSim sim = g.Sim;
             TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, Width, 1));
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0, 0, 8));
@@ -63,6 +65,9 @@ namespace Game.Tests
         internal static void BuildHour(Grown g, bool goodsRooms)
         {
             TowerSim sim = g.Sim;
+            // A player on research buys each node as soon as the tower can (Formulas.md 54).
+            foreach (TechNodeDef node in sim.Blueprints.Tech)
+                if (!sim.IsUnlocked(node.Id)) Try(sim, Command.Research(node.Id));
             for (int tries = 0; tries < 40; tries++)
             {
                 if (g.Slot >= PerFloor)
@@ -83,7 +88,7 @@ namespace Game.Tests
                 string blueprint;
                 int kind;
                 if (goodsRooms && g.Floor == 0 && !g.Dock && g.Shops >= 4) { blueprint = TestBlueprints.LoadingDock; kind = 3; }
-                else if (goodsRooms && !g.ImportOnly && !g.Bay && g.Shops >= 8) { blueprint = TestBlueprints.Hydroponics; kind = 4; }
+                else if (goodsRooms && !g.ImportOnly && !g.Bay && g.Shops >= 8 && sim.IsUnlocked(TestBlueprints.UnlockGrowing)) { blueprint = TestBlueprints.Hydroponics; kind = 4; }
                 else if (goodsRooms && !g.Store && g.Shops >= 6 && g.Floor >= 3) { blueprint = TestBlueprints.Storage; kind = 5; }
                 else if (goodsRooms && !g.ImportOnly && !g.Sanitation && g.Bay && g.Store) { blueprint = TestBlueprints.Sanitation; kind = 7; }
                 else if (Short(sim, 0)) { blueprint = TestBlueprints.PowerPlant; kind = 6; }
@@ -105,6 +110,12 @@ namespace Game.Tests
                 Command place = Command.PlaceRoom(blueprint, column, 0, g.Floor);
                 RejectReason reason = sim.Validate(place);
                 if (reason == RejectReason.InsufficientFunds) return;
+                if (reason == RejectReason.Locked)
+                {
+                    // Not researched yet: the next kind in turn takes the slot instead.
+                    if (kind == 1) { g.OfficeTurn++; continue; }
+                    if (kind == 2) { g.ShopTurn++; continue; }
+                }
                 if (reason != RejectReason.None)
                 {
                     if (kind == 3) { g.Dock = true; continue; }
@@ -174,9 +185,9 @@ namespace Game.Tests
                  + ", power " + sim.State.Economy.Utilities.Demand[0].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[0].ToString("0") + " water " + sim.State.Economy.Utilities.Demand[1].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[1].ToString("0") + " met " + Math.Min(sim.State.Economy.Utilities.Ratio[0], sim.State.Economy.Utilities.Ratio[1]).ToString("0.00");
         }
 
-        internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report, bool importOnly = false)
+        internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report, bool importOnly = false, bool researchStart = false)
         {
-            Grown g = Start(seed);
+            Grown g = Start(seed, researchStart);
             g.ImportOnly = importOnly;
             for (int day = 0; day < days; day++)
             {
@@ -190,6 +201,21 @@ namespace Game.Tests
             }
             StressTests.AssertSane(g.Sim);
             return g;
+        }
+
+        /// <summary>The same bot on a tower that starts with only the starting rooms and researches the rest (Formulas.md 54), beside one with everything open.</summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureATowerThatStartsOnResearch()
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+                foreach (bool research in new[] { false, true })
+                {
+                    report.Append("Seed ").Append(seed).Append(research ? ", starts on research:\n" : ", everything open:\n");
+                    Grown g = Grow(seed, 30, true, report, false, research);
+                    report.Append("  research: ").Append(g.Sim.State.Research.Earned.ToString("0")).Append(" points earned, unlocked: ").Append(string.Join(", ", g.Sim.State.Unlocked)).Append("\n");
+                }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
 
         [Test, Explicit("A measurement, not a check.")]
