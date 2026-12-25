@@ -17,7 +17,7 @@ It also has to answer the owner's play notes that are still open: the opening is
 | Levies and fees | Four levy sliders and two fee switches (maintenance, security) are in the "Management Levies & Fees" window. They are the first policies in all but name. |
 | Outside economy | The cycle, its forecast and the turn alert are built. Sector focus has no lock-in: a player can build any sector at any time. |
 | Sectors and goods | Eight sectors, four worker types (proposed in PR 86), five kinds of goods, a shared kitchen (proposed in PR 88). |
-| Entrances | The lobby and the loading dock. No garage (the parking work is in another thread), no transit station, no docking port. |
+| Entrances | The lobby and the loading dock. No garage (the parking work is in another thread), no transit station, no docking port. (Since built: the garage, Formulas 49, and the transit station, Formulas 57.) |
 | Laboratory | A sector office that sells laboratory work. It produces no research. |
 
 ## Order, each step one pull request
@@ -29,7 +29,7 @@ It also has to answer the owner's play notes that are still open: the opening is
 | S4-03 | **Built.** Unlock conditions and the first gated rooms (Formulas 54) | Some nodes also need a tower condition (a number of residents, a working sector, a freight route). The roster is split into what a new tower has and what it earns | Every gated room states its condition in the build menu; no room is gated by a hidden rule |
 | S4-04 | **Built (first four).** Policies (Formulas 55) | Budget-for-modifier trades beside the levies and fees: for example free transit, recycling, an industry subsidy, a training grant that raises homes' skilled shares | Every policy has a measurable downside in a test |
 | S4-05 | **Built (soft form).** Sector focus as a commitment (Formulas 56) | Choosing a sector to lead with gives it a bonus and costs something to change, so "outside or inside" is a strategy | A tower focused on one chain beats an unfocused one at that chain and loses elsewhere, in scripted runs |
-| S4-06 | Special entrances: transit station, then docking port | Scheduled batch arrivals, fees, high fixed upkeep, and a second entrance at the far end from the lobby | The docking port changes traffic in the upper tower; unlocking it too early gives a visible, recoverable cash problem |
+| S4-06 | **Transit station built (Formulas 57); docking port not yet.** Special entrances: transit station, then docking port | Scheduled batch arrivals, fees, high fixed upkeep, and a second entrance at the far end from the lobby | The docking port changes traffic in the upper tower; unlocking it too early gives a visible, recoverable cash problem |
 | S4-07 | High fixed-upkeep civic and education rooms | A school, a university, a transit depot: expensive whatever their use, with payoffs through tiers, skills and research | The debt-trap test of the roadmap passes |
 | S4-08 | Scenario framework and first scenarios; sandbox start options | A start condition, a goal and a fail condition; a handful of scenarios; choices at the start of a sandbox | Each scenario can be won and lost by a scripted player |
 | S4-09 | Setting brief, applied to names and text | Invented names for the city, the charter, the currency and the companies | Reviewed for originality; no borrowed names or terms |

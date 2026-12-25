@@ -117,13 +117,13 @@ namespace Game.Simulation.Economy
             for (int i = 0; i < sim.Entrances.Count; i++)
             {
                 RoomDef def = sim.Entrances[i].Def;
-                supply += def.OutsideWorkerPool * FeeSystem.Welcome(sim, def);
-                outsideJobs += def.OutsideJobPool;
+                // Free transit (Formulas.md 57): with fares paid, more people will ride in through a station, and more outside jobs are worth the ride out.
+                float reach = FeeSystem.TransitReach(sim, def);
+                supply += def.OutsideWorkerPool * FeeSystem.Welcome(sim, def) * reach;
+                outsideJobs += def.OutsideJobPool * reach;
                 capacity += (float)def.ThroughputPerTick * GameClock.TicksPerHour * sim.Balance.CommutePeakHours;
             }
             // The outside cycle (Formulas.md 31): in a boom there are more jobs outside and fewer people free to come in; in a slump the reverse.
-            // Free transit (Formulas.md 55): with fares paid, more people outside will make the trip in, and more outside jobs are worth the trip out.
-            if (sim.PolicyOn(PolicyKind.FreeTransit)) { supply *= 1f + sim.Balance.FreeTransitPoolGain; outsideJobs *= 1f + sim.Balance.FreeTransitPoolGain; }
             float cycle = OutsideCycleModel.Today(sim);
             supply *= Math.Max(0f, 1f - sim.Balance.SlackCycleGain * cycle);
             outsideJobs *= Math.Max(0f, 1f + sim.Balance.JobCycleGain * cycle);
@@ -365,11 +365,14 @@ namespace Game.Simulation.Economy
             for (int i = 0; i < rooms.Count; i++)
                 if (rooms[i].Business.Valid && rooms[i].Occupancy == OccupancyState.Occupied) levy += rooms[i].Business.Levy;
             long maintenanceFee = FeeSystem.Collect(sim, FeeKind.Maintenance), securityFee = FeeSystem.Collect(sim, FeeKind.Security), parkingFee = FeeSystem.Collect(sim, FeeKind.Parking);
+            // A transit station's fares (Formulas.md 57): kept by the tower, or given up while free transit is on.
+            long fares = FeeSystem.Fares(sim), faresKept = sim.PolicyOn(PolicyKind.FreeTransit) ? 0 : fares;
             FeeSystem.EndOfDay(sim);
             sim.Post(LedgerCategory.Rent, rent);
             sim.Post(LedgerCategory.MaintenanceFee, maintenanceFee);
             sim.Post(LedgerCategory.SecurityFee, securityFee);
             sim.Post(LedgerCategory.ParkingFee, parkingFee);
+            if (faresKept != 0) sim.Post(LedgerCategory.TransitFares, faresKept);
             if (levy != 0) sim.Post(LedgerCategory.BusinessLevy, levy);
             sim.Post(LedgerCategory.Upkeep, -upkeep);
             sim.Post(LedgerCategory.TransportUpkeep, -transportUpkeep);
@@ -379,11 +382,12 @@ namespace Game.Simulation.Economy
             // Policies (Formulas.md 55): each one that is on is paid for today, on its own ledger line.
             LabourMarket labour = sim.State.Demand.Labour;
             long[] policyCost = economy.PolicyCost;
-            policyCost[(int)PolicyKind.FreeTransit] = sim.PolicyOn(PolicyKind.FreeTransit) ? SimMath.RoundMoney((double)balance.FreeTransitFarePerCommuter * (labour.FilledByOutside + labour.WorkOutside)) : 0;
+            // Free transit and rent control cost what the tower does not take, so they are not posted: they show as fares and rent that are missing.
+            policyCost[(int)PolicyKind.FreeTransit] = fares - faresKept;
             policyCost[(int)PolicyKind.Recycling] = sim.PolicyOn(PolicyKind.Recycling) ? balance.RecyclingCostPerRoom * letRooms : 0;
             policyCost[(int)PolicyKind.TrainingGrant] = sim.PolicyOn(PolicyKind.TrainingGrant) ? SimMath.RoundMoney((double)balance.TrainingCostPerWorker * labour.ResidentWorkers) : 0;
             policyCost[(int)PolicyKind.RentControl] = rentForgone;
-            long policies = policyCost[(int)PolicyKind.FreeTransit] + policyCost[(int)PolicyKind.Recycling] + policyCost[(int)PolicyKind.TrainingGrant];
+            long policies = policyCost[(int)PolicyKind.Recycling] + policyCost[(int)PolicyKind.TrainingGrant];
             if (policies != 0) sim.Post(LedgerCategory.Policies, -policies);
             long interest = 0;
             // Repairs were posted earlier in the day by the breakdown run (Formulas.md 46).
@@ -397,7 +401,7 @@ namespace Game.Simulation.Economy
             sim.Events.Raise(new DaySettled
             {
                 Day = sim.CurrentDay,
-                Income = rent + levy + maintenanceFee + securityFee + parkingFee,
+                Income = rent + levy + maintenanceFee + securityFee + parkingFee + faresKept,
                 Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest + repairs,
                 Balance = economy.Balance,
             });

@@ -15,6 +15,7 @@ MonoBehaviour:
   Rooms:
   - {fileID: 11400000, guid: a0eccc22d2eed83715b6d49c4a10a338, type: 2}
   - {fileID: 11400000, guid: c7445fcc68f6d933b576703c2885b353, type: 2}
+  - {fileID: 11400000, guid: ca759413a34d426d2fb4ee93b9695df6, type: 2}
   - {fileID: 11400000, guid: c30a8ad984166fbfaa93e9829cfc5a54, type: 2}
   - {fileID: 11400000, guid: 3ce81105d55b62bb9e2f1cbc9c87a2ac, type: 2}
   - {fileID: 11400000, guid: d17caf9ebfaed33b9d93bf6c85a127a7, type: 2}
@@ -57,6 +58,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 97cfb7ec946e70c80227b9055b90f359, type: 2}
   - {fileID: 11400000, guid: b9b8118b6844814ce0c1f548411fd3f7, type: 2}
   - {fileID: 11400000, guid: 8f661ac2e77e6f81865c0abee5538bef, type: 2}
+  - {fileID: 11400000, guid: 44eabf4143cf9515ce34fa2b0d105c2d, type: 2}
   - {fileID: 11400000, guid: d2bdb6cff96379bfaf02e41512ea879c, type: 2}
   - {fileID: 11400000, guid: 205f985803f3ec18d0174b5583c3e992, type: 2}
   - {fileID: 11400000, guid: b4f2cec270c8feef46a247d1b9569e45, type: 2}
