@@ -1,0 +1,65 @@
+# Sprint 4 (Milestone 4, Progression and Setting): a proposal
+
+Status (25 December 2026): **proposal, not started.** Nothing here is decided and nothing is being built. It is written for the owner to change. Scope and exit criteria come from [Roadmap.md](Roadmap.md) section M4; the open choices are in [OpenDecisions.md](../00_Context/OpenDecisions.md). Milestone 3 is not yet closed by the owner: what is left of it is in [Sprint3.md](Sprint3.md) under "Closing milestone 3".
+
+## What milestone 4 is for
+
+Milestones 1 to 3 built a tower that works: people, rent, demand, businesses, goods, utilities. A game started today has every room from the first minute, no goal, no end and no way to fail. Milestone 4 gives it a beginning, a middle and reasons to keep going: things to unlock, commitments that cost money, a way to get into trouble and out of it, and the setting's own pieces.
+
+It also has to answer the owner's play notes that are still open: the opening is "a little slow by day 6", and the choice between leaning on the outside economy and building the tower's own should be a strategy the player commits to.
+
+## What exists already that milestone 4 builds on
+
+| Piece | Where it stands |
+|---|---|
+| Unlocks | `TowerState.Unlocked` and the `Unlock` command exist; destination control and the express elevator are held behind them (Formulas 25). Nothing grants an unlock in play. |
+| Debt | A negative balance pays interest (`DebtInterestPerDay`). The solvency states of Formulas 13 (warning, receivership, recovery) are specified and not built. |
+| Levies and fees | Four levy sliders and two fee switches (maintenance, security) are in the "Management Levies & Fees" window. They are the first policies in all but name. |
+| Outside economy | The cycle, its forecast and the turn alert are built. Sector focus has no lock-in: a player can build any sector at any time. |
+| Sectors and goods | Eight sectors, four worker types (proposed in PR 86), five kinds of goods, a shared kitchen (proposed in PR 88). |
+| Entrances | The lobby and the loading dock. No garage (the parking work is in another thread), no transit station, no docking port. |
+| Laboratory | A sector office that sells laboratory work. It produces no research. |
+
+## Proposed order, each step one pull request
+
+| ID | Step | What the player gets | Exit check |
+|---|---|---|---|
+| S4-01 | Solvency: warning, receivership and recovery (Formulas 13) | Running out of money is a state with a way back, not a number below zero: a warning, then a forced loan with spending limits and a recovery target | Insolvency follows the grace and hysteresis rules; a scripted tower in receivership recovers; one that does not ends as OD-11 decides |
+| S4-02 | Research points and the tech tree | Laboratories (or a research room) earn points; points buy unlocks in a tree; the first rooms need none | A sandbox run can reach the end of the tree; the opening is no slower than today |
+| S4-03 | Unlock conditions and the first gated rooms | Some nodes also need a tower condition (a number of residents, a working sector, a freight route). The roster is split into what a new tower has and what it earns | Every gated room states its condition in the build menu; no room is gated by a hidden rule |
+| S4-04 | Policies | Budget-for-modifier trades beside the levies and fees: for example free transit, recycling, an industry subsidy, a training grant that raises homes' skilled shares | Every policy has a measurable downside in a test |
+| S4-05 | Sector focus as a commitment | Choosing a sector to lead with gives it a bonus and costs something to change, so "outside or inside" is a strategy | A tower focused on one chain beats an unfocused one at that chain and loses elsewhere, in scripted runs |
+| S4-06 | Special entrances: transit station, then docking port | Scheduled batch arrivals, fees, high fixed upkeep, and a second entrance at the far end from the lobby | The docking port changes traffic in the upper tower; unlocking it too early gives a visible, recoverable cash problem |
+| S4-07 | High fixed-upkeep civic and education rooms | A school, a university, a transit depot: expensive whatever their use, with payoffs through tiers, skills and research | The debt-trap test of the roadmap passes |
+| S4-08 | Scenario framework and first scenarios; sandbox start options | A start condition, a goal and a fail condition; a handful of scenarios; choices at the start of a sandbox | Each scenario can be won and lost by a scripted player |
+| S4-09 | Setting brief, applied to names and text | Invented names for the city, the charter, the currency and the companies | Reviewed for originality; no borrowed names or terms |
+| S4-10 | Close milestone 4 | Balance runs and a fixture save | No point where income outruns costs without player action; earlier fixture saves load |
+
+Why this order: solvency first, because every later step adds a way to spend more than the tower earns, and today nothing happens when it does. Research and unlocks next, because they change what a new game looks like and everything after them is content behind an unlock. Policies and sector focus use systems that exist. Entrances and civic rooms are the largest new content and want unlocks to sit behind. Scenarios come last because they are built out of everything else. The setting brief can be written at any time and is listed late only because it blocks nothing.
+
+## Choices only the owner can make
+
+Each has a recommendation. None is needed before S4-01 except the first.
+
+1. **Is milestone 3 closed?** What is left is listed in Sprint3.md: incidents as service demand (OD-20), noise by time of day and whether noise alone can empty a room, visitors following the cycle, a business that loses money leaving its room, and tuning. Recommended: close it and carry those into milestone 4 as tuning, as milestone 2 was closed.
+2. **How a game is structured (OD-11).** (A) A research-driven sandbox with separate scenarios (recommended). (B) A ladder of tiers gated on population. (C) A pure sandbox with everything unlocked.
+3. **What ends a game.** (A) Nothing in the sandbox; receivership that is not recovered ends a scenario only (recommended). (B) Failing receivership ends a sandbox game too. (C) No fail state anywhere.
+4. **Where research comes from.** (A) The laboratory sector earns research points as well as revenue, so a research tower needs tier 3 homes and researchers (recommended; it uses worker types). (B) A separate research room the tower owns, with upkeep and no tenant. (C) Points simply accrue with time and population.
+5. **What a new tower starts with.** A proposed split: lobby, stairs, elevator, plain office, apartment, food counter, provisions shop and the first three sectors from the start; everything else earned. The owner's own list is wanted here, because it sets the first hour.
+6. **Whether sector focus locks in, and how hard.** (A) A soft commitment: a bonus that grows with time in a focus and is lost on changing (recommended). (B) A hard choice at the start of a game. (C) No lock-in.
+7. **How much of the forecast the player sees.** Today the seven-day forecast is free. (A) Keep it free (recommended for now). (B) Make a better forecast something to unlock or pay for.
+8. **Depth of the docking port (OD-10).** (A) An entrance and trade interface at the top of the tower (recommended). (B) A plus off-map contracts. (C) A second play space.
+9. **The setting (OD-19).** (A) Earth, a coastal megacity, shuttles to orbit from the upper levels (recommended). (B) Off-world, with life support as a core system. (C) An orbital habitat. The names themselves are also the owner's.
+10. **Incidents (OD-20).** Breakdowns are built. Fire, medical emergencies and security incidents are not. Whether they belong in milestone 4, later, or not at all.
+11. **Which policies.** A first list to react to: free transit, recycling, an industry subsidy by sector, a training grant, rent control, a visitor promotion.
+12. **Pacing.** Whether unlocks are allowed to slow the first ten days at all, or whether they must only add to what a new tower can already do. Recommended: they only add.
+
+## What is deliberately not in this proposal
+
+The full room roster, production art, audio, the tutorial and localization are milestone 5. Performance work is milestone 6. Moving prices beyond the outside cycle, multi-step recipes and the spec's other common services (fabrication, data links, brokerage) are not placed in any milestone yet.
+
+## Risks
+
+- **Unlocks can make the opening slower**, which is the owner's standing complaint. Every step measures days 3, 6 and 10 of a new tower, as milestone 3 did.
+- **Save format.** Solvency, research and policies all add saved state. Other threads are changing the format in parallel; steps should merge one at a time.
+- **Screens written in the cloud have not been seen in the game.** Milestone 4 adds at least three new windows (tech tree, policies, scenario goals). They need the owner's look early.
