@@ -558,6 +558,8 @@ namespace Game.Simulation.Population
                     room.GoodsCostToday = 0;
                     room.ExportedYesterday = room.ExportedToday;
                     room.ExportedToday = 0f;
+                    room.MadeYesterday = room.MadeToday; room.MadeToday = 0f;
+                    room.CouldMakeYesterday = room.CouldMakeToday; room.CouldMakeToday = 0f;
                     room.VisitsToday = 0;
                     room.HasVisitStats = true;
                     if (room.Cohort != null && room.Cohort.Role == CohortRole.Worker && wasWorkDay && room.OccupantCount > 0)

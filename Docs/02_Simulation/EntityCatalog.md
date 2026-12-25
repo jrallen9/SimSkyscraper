@@ -276,8 +276,8 @@ The formulas that use them are in `Formulas.md`.
 | ExportAboveShare | 0.5 |
 | ExportFeePerUnit | 150 |
 | ExportCycleGain | 0.5 |
-| FullShelfRevenuePenalty | 0.3 |
 | FullShelfStartShare | 0.8 |
+| HaltedRevenueShare | 0.5 |
 | CycleTurnDeadband | 0.05 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |

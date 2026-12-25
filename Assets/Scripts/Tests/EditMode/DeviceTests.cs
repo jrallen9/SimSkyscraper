@@ -145,18 +145,48 @@ namespace Game.Tests
             Assert.AreEqual((long)System.Math.Round(exported * sim.Balance.ExportFeePerUnit), Line(sim, LedgerCategory.ExportFees), 2, "The outside is steady in the first week, so the fee is the plain rate.");
             Assert.Greater(office.ExportedToday + office.ExportedYesterday, 0f);
             StressTests.AssertSane(sim);
+        }
 
-            // Upstairs with no way down: nothing leaves, the shelf fills, and it earns less.
-            TowerSim cut = Ground();
-            TestTower.Do(cut, TestTower.UpperFloor(1));
-            TestTower.Do(cut, Command.PlaceRoom(TestBlueprints.MedicalDevices, 2, 0, 1));
-            RoomState stuck = TestTower.LastRoom(cut);
-            TestTower.Occupy(cut, stuck);
-            stuck.Stock = stuck.StockInside = stuck.Def.StockCapacity; cut.State.Economy.Goods.Made += stuck.Def.StockCapacity;
-            TestTower.Run(cut, 3 * GameClock.TicksPerHour);
-            Assert.AreEqual(0.0, cut.State.Economy.Goods.Exported);
-            Assert.AreEqual(1f - cut.Balance.FullShelfRevenuePenalty, stuck.OutputFactor(cut.Balance), 1e-4f);
-            Assert.AreEqual(1f, office.OutputFactor(sim.Balance), 1e-4f, "Half a shelf costs nothing: the loss starts near full, smoothly.");
+        [Test]
+        public void UnsoldDevicesBuildUpProductionSlowsThenHaltsAndTheMakerLetsStaffGoUntilTheyCanLeave()
+        {
+            // Nobody in the tower buys devices and, to begin with, nothing is exported.
+            TowerSim sim = Ground();
+            RoomState maker = Place(sim, TestBlueprints.MedicalDevices, 2, true);
+            BalanceDef b = sim.Balance;
+            float exportAbove = b.ExportAboveShare;
+            b.ExportAboveShare = 2f;
+            float full = maker.Def.StockCapacity, last = 0f, lastGain = float.MaxValue;
+            bool slowed = false;
+            for (int hour = 0; hour < 5 * GameClock.HoursPerDay; hour++)
+            {
+                TestTower.Run(sim, GameClock.TicksPerHour);
+                float gain = maker.Stock - last;
+                Assert.GreaterOrEqual(gain, -1e-3f, "Stock only builds: nothing is sold.");
+                if (maker.Stock > b.FullShelfStartShare * full && gain < lastGain - 1e-4f) slowed = true;
+                last = maker.Stock; lastGain = gain;
+            }
+            Assert.IsTrue(slowed, "It slowed as the shelf filled, with no step.");
+            Assert.Greater(maker.Stock, 0.97f * full, "And all but halted with the shelf full.");
+            Assert.AreEqual(0.0, sim.State.Economy.Goods.Exported);
+            Assert.Less(maker.MadeYesterday, 0.1f * maker.CouldMakeYesterday);
+            Assert.Less(maker.OutputFactor(b), b.HaltedRevenueShare + 0.1f, "A day with next to nothing made leaves it the halted share of its revenue.");
+
+            float staffBefore = maker.Headcount;
+            TestTower.Run(sim, 6 * GameClock.TicksPerDay);
+            Assert.Less(maker.Headcount, staffBefore - 1f, "With production halted it lets staff go, a few a day.");
+            Assert.GreaterOrEqual(maker.Headcount, b.MinHeadcountShare * maker.Def.JobSlots - 1e-3f, "Never below the core staff.");
+            Assert.AreEqual(OccupancyState.Occupied, maker.Occupancy, "It does not shut.");
+
+            // Exports open: the surplus leaves, production starts again and it hires back.
+            b.ExportAboveShare = exportAbove;
+            float low = maker.Headcount;
+            TestTower.Run(sim, 8 * GameClock.TicksPerDay);
+            Assert.Greater(sim.State.Economy.Goods.Exported, 0.0);
+            Assert.Greater(maker.MadeYesterday, 0.9f * maker.CouldMakeYesterday);
+            Assert.AreEqual(1f, maker.OutputFactor(b), 0.05f);
+            Assert.Greater(maker.Headcount, low + 1f, "And it hires again.");
+            StressTests.AssertSane(sim);
         }
 
         [Test]

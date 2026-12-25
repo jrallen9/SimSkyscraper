@@ -116,11 +116,25 @@ namespace Game.Simulation.Core
             if (Def.GoodsPerVisit > 0f && Stock < Def.GoodsPerVisit) return 0f;
             return SimMath.Smoothstep(0f, balance.LowStockShare, Stock / Def.StockCapacity);
         }
-        /// <summary>A maker with a nearly full shelf has nowhere to put what it makes and earns less (Formulas.md 43): 1 down to 1 less FullShelfRevenuePenalty.</summary>
+        /// <summary>A tenant maker: what it made, and what its staff could have made with room on the shelf, today and yesterday (Formulas.md 43).</summary>
+        public float MadeToday;
+        public float MadeYesterday;
+        public float CouldMakeToday;
+        public float CouldMakeYesterday;
+        /// <summary>
+        /// A maker earns by what it makes (Formulas.md 43). Unsold goods build up on its shelf, production slows as the shelf fills and
+        /// halts when it is full, and revenue falls with it: 1 when it made all it could yesterday, down to HaltedRevenueShare when it made nothing.
+        /// </summary>
         public float OutputFactor(BalanceDef balance)
         {
-            if (!Def.IsProducer || Def.RevenuePerStaff <= 0) return 1f;
-            return 1f - balance.FullShelfRevenuePenalty * SimMath.Smoothstep(balance.FullShelfStartShare, 1f, Stock / Def.StockCapacity);
+            if (!Def.IsProducer || Def.RevenuePerStaff <= 0 || CouldMakeYesterday <= 0f) return 1f;
+            return SimMath.Lerp(balance.HaltedRevenueShare, 1f, SimMath.Clamp01(MadeYesterday / CouldMakeYesterday));
+        }
+        /// <summary>How fast a tenant maker works for the room left on its shelf: full speed until FullShelfStartShare, slowing smoothly to a halt when full.</summary>
+        public float ShelfRoomFactor(BalanceDef balance)
+        {
+            if (Def.StockCapacity <= 0f) return 1f;
+            return 1f - SimMath.Smoothstep(balance.FullShelfStartShare, 1f, Stock / Def.StockCapacity);
         }
         /// <summary>The part of Stock that was made in the tower (Formulas.md 37). It moves with the goods.</summary>
         public float StockInside;

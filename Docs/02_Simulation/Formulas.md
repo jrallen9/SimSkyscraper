@@ -1383,17 +1383,18 @@ Both are viable. Making goods costs about 100k a day more than it brings at this
 
 ## 43. Medical devices, the first kind of goods, as built (25 December 2026)
 
-The owner's ruling of 25 December 2026: the medical devices office makes a physical good, clinics use it in care, residents buy it for general health, and the rest is exported. Save format 19. Saved: `BatchState.Exporting`, `RoomState.ExportedToday/Yesterday`, `GoodsLedger.Exported`, and two ledger columns, `ExportFees` and `FacilitySupplies`.
+The owner's ruling of 25 December 2026: the medical devices office makes a physical good, clinics use it in care, residents buy it for general health, and the rest is exported. Save format 19. Saved: `BatchState.Exporting`, `RoomState.ExportedToday/Yesterday`, `RoomState.MadeToday/Yesterday` and `CouldMakeToday/Yesterday`, `GoodsLedger.Exported`, and two ledger columns, `ExportFees` and `FacilitySupplies`.
 
 **Kinds.** `RoomDef.StockKind` is `General` (everything before this section) or `Devices`. A shelf holds one kind. A shelf is only restocked from a shelf of the same kind, or from outside through a dock or the lobby, which bring in any kind. Storage rooms hold general goods. The goods ledger and its conservation check count units of every kind together, with `Exported` on the way out.
 
 **Making.** The medical devices office (`ProducePerHour` 3, shelf 120, 6 carts an hour) makes, each hour it has access:
 
 ```
-made = min(ProducePerHour × Headcount / JobSlots × utilities met, room left on the shelf)
+could = ProducePerHour × Headcount / JobSlots × utilities met
+made  = min(could × (1 − smoothstep(FullShelfStartShare, 1, Stock / StockCapacity)), room left on the shelf)
 ```
 
-No tenant, no devices. All of it counts as made in the tower.
+No tenant, no devices. All of it counts as made in the tower. `could` and `made` are summed over the day and kept for yesterday.
 
 **Using.**
 
@@ -1410,7 +1411,14 @@ ExportFeePerUnit × units × max(0, 1 + ExportCycleGain × cycle)
 
 on the ledger line `ExportFees` ("Income: export handling"). No route, no export; porters who turn back put the goods back on the maker's shelf.
 
-**A full shelf.** A maker's revenue is multiplied by `1 − FullShelfRevenuePenalty × smoothstep(FullShelfStartShare, 1, Stock / StockCapacity)`: nothing lost up to 80% full, 30% lost when full. So a maker with no freight route earns less, hires less, and says why in the inspector. It never shuts.
+**Unsold stock, a halt, and staffing** (the owner's ruling of 25 December 2026: "Producing businesses should have a stock level that builds when goods aren't sold and this could lead to declines in staffing when production has to halt"). What is not sold or exported stays on the maker's shelf. From `FullShelfStartShare` of a full shelf production slows smoothly, and with the shelf full it halts. The maker earns by what it makes:
+
+```
+OutputFactor = lerp(HaltedRevenueShare, 1, MadeYesterday / CouldMakeYesterday)        1 when it has not yet run a day
+Revenue      = (section 29's revenue) × OutputFactor
+```
+
+A day with nothing made leaves it half its revenue. Its margin at full staff falls with that, so the hiring rule of section 29 lets staff go, 5% of its jobs a day, down to the core staff (`MinHeadcountShare`). It never shuts. Once goods leave again it makes again, earns again and hires back. The inspector shows yesterday's made against could, and says why it is letting staff go. The tower's own growing bay has no staff and no revenue: it still simply stops at a full shelf.
 
 **Older saves.** A clinic in a save from format 15 to 18 is given a full shelf, counted as bought.
 
@@ -1421,8 +1429,8 @@ on the ledger line `ExportFees` ("Income: export handling"). No route, no export
 | `ClinicNoDevicesShare` | 0.6 |
 | `ExportAboveShare` | 0.5 |
 | `ExportFeePerUnit`, `ExportCycleGain` | 150, 0.5 |
-| `FullShelfRevenuePenalty`, `FullShelfStartShare` | 0.3, 0.8 |
+| `FullShelfStartShare`, `HaltedRevenueShare` | 0.8, 0.5 |
 
 **Measured.** A tower grown from nothing (section 38's bot, now also building pharmacies): days 3, 6 and 10 at 60, 73 and 92 rooms, unchanged. By day 30 its medical offices have made about 10,200 devices and exported about 9,400, and export handling brings 47k a day against a net of 5.9M.
 
-**Decided by the owner:** devices as a good, clinics, residents, exports. **My choices, not ruled:** the handling fee on exports, the full-shelf revenue loss, the tower paying for the clinic's devices, the pharmacy as the way residents buy, and every number. **Not built:** parts brought in as an input (proposed, not answered), and the same pattern for vehicles and for food from the growing bay.
+**Decided by the owner:** devices as a good, clinics, residents, exports, and stock that builds until production halts and staff are let go. **My choices, not ruled:** the handling fee on exports, the tower paying for the clinic's devices, the pharmacy as the way residents buy, and every number. **Not built:** parts brought in as an input (proposed, not answered), and the same pattern for vehicles and for food from the growing bay.

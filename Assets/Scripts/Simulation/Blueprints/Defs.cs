@@ -617,9 +617,9 @@ namespace Game.Simulation.Blueprints
         public float ExportAboveShare;
         public int ExportFeePerUnit;
         public float ExportCycleGain;
-        /// <summary>A maker whose shelf is nearly full earns less: the most revenue it loses, and the share of the shelf where the loss starts.</summary>
-        public float FullShelfRevenuePenalty;
+        /// <summary>A tenant maker slows from this share of a full shelf and halts when full; a day in which it made nothing leaves it this share of its revenue.</summary>
         public float FullShelfStartShare;
+        public float HaltedRevenueShare;
         /// <summary>A forecast day closer to the long-run level than this is not counted as a turn of the outside cycle.</summary>
         public float CycleTurnDeadband;
 

@@ -75,7 +75,9 @@ namespace Game.Presentation.UI
                 if (room.ExportedYesterday > 0f) _text.Append(" (").Append(room.ExportedYesterday.ToString("0")).Append(" yesterday, earning the tower a handling fee)");
                 _text.Append(".\n");
                 float output = room.OutputFactor(b);
-                if (output < 1f) _text.Append("Its shelf is nearly full and nothing is leaving, so it earns ").Append(Percent(output)).Append(" of what it could. It needs a freight route to a dock or the lobby.\n");
+                if (room.CouldMakeYesterday > 0f)
+                    _text.Append("Yesterday it made ").Append(room.MadeYesterday.ToString("0")).Append(" of the ").Append(room.CouldMakeYesterday.ToString("0")).Append(" its staff could have.\n");
+                if (output < 1f) _text.Append("Unsold devices filled its shelf, so production slowed or stopped and it earns ").Append(Percent(output)).Append(" of what it could. If that goes on it lets staff go. It needs buyers in the tower or a freight route to a dock or the lobby.\n");
             }
             if (def.GoodsPerHour > 0f && def.StockCapacity > 0f)
             {

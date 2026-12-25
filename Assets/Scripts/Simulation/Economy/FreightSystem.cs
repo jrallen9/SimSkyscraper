@@ -196,8 +196,12 @@ namespace Game.Simulation.Economy
                 if (def.IsProducer && room.HasAccess)
                 {
                     // Short of power or water it makes less in proportion (Formulas.md 39). A tenant maker makes in proportion to its staff (Formulas.md 43).
-                    float staff = def.RevenuePerStaff > 0 ? (room.Occupancy == OccupancyState.Occupied && def.JobSlots > 0 ? SimMath.Clamp01(room.Headcount / (float)def.JobSlots) : 0f) : 1f;
-                    float made = Math.Min(def.ProducePerHour * staff * sim.State.Economy.Utilities.RatioFor(def, room.Floor, sim.Balance), def.StockCapacity - room.Stock);
+                    bool tenant = def.RevenuePerStaff > 0;
+                    float staff = tenant ? (room.Occupancy == OccupancyState.Occupied && def.JobSlots > 0 ? SimMath.Clamp01(room.Headcount / (float)def.JobSlots) : 0f) : 1f;
+                    float could = def.ProducePerHour * staff * sim.State.Economy.Utilities.RatioFor(def, room.Floor, sim.Balance);
+                    // A tenant maker slows as unsold goods fill its shelf and halts when it is full (the owner's ruling of 25 December 2026).
+                    float made = Math.Min(could * (tenant ? room.ShelfRoomFactor(sim.Balance) : 1f), def.StockCapacity - room.Stock);
+                    if (tenant) { room.CouldMakeToday += could; room.MadeToday += Math.Max(0f, made); }
                     if (made > 0f) { room.Stock += made; room.StockInside += made; books.Made += made; }
                 }
             }
