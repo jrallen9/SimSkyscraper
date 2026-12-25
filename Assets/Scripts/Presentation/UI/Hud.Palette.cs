@@ -11,6 +11,7 @@ namespace Game.Presentation.UI
     /// <summary>
     /// The build palette: a narrow column of category icons. One click opens a category's flyout of icons, a second click
     /// picks the thing to build, and an info panel then shows what it is, what it costs, and the keys that go with it.
+    /// Every button carries a drawn picture from <see cref="BuildIcons"/>, in the cel look of the room art.
     /// It replaces a long list of text buttons that ran off the bottom of small screens (1280 x 800).
     /// </summary>
     public sealed partial class Hud
@@ -20,7 +21,10 @@ namespace Game.Presentation.UI
 
         private sealed class PaletteItem
         {
-            public string Name, Glyph, Description;
+            public string Name, Description;
+            /// <summary>The picture on the button, and whether it was drawn for this item or stands in for its whole group.</summary>
+            public string IconId;
+            public bool OwnIcon = true;
             public ToolKind Kind;
             public string BlueprintId;
             public RoomDef Room;
@@ -30,7 +34,7 @@ namespace Game.Presentation.UI
 
         private sealed class PaletteCategory
         {
-            public string Name, Glyph, Description;
+            public string Name, IconId, Description;
             public Key HotKey;
             public string HotKeyText;
             public Color Tint;
@@ -105,20 +109,20 @@ namespace Game.Presentation.UI
             _lockedItem = null;
             BlueprintDatabase blueprints = Runner.Sim.Blueprints;
 
-            var select = new PaletteCategory { Name = "Select / inspect", Glyph = "*", HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = "Click rooms and elevators to see how they are doing." };
-            var structure = new PaletteCategory { Name = "Infrastructure", Glyph = "*", HotKey = Key.F, HotKeyText = "F", Description = "Floor, lobbies and the ways in: the space everything else stands on." };
-            var transport = new PaletteCategory { Name = "Transport", Glyph = "*", HotKey = Key.T, HotKeyText = "T", Description = "Stairs, escalators and elevators that move people between floors." };
-            var homes = new PaletteCategory { Name = "Homes", Glyph = "*", HotKey = Key.H, HotKeyText = "H", Description = "Places to live." };
-            var work = new PaletteCategory { Name = "Offices", Glyph = "*", HotKey = Key.J, HotKeyText = "J", Description = "Places to work." };
-            var shops = new PaletteCategory { Name = "Shops", Glyph = "*", HotKey = Key.C, HotKeyText = "C", Description = "Places to eat and spend." };
-            var services = new PaletteCategory { Name = "Services", Glyph = "*", HotKey = Key.V, HotKeyText = "V", Description = "Rooms that serve the tower: security, medical, maintenance, goods handling and amenities." };
-            var utilities = new PaletteCategory { Name = "Utilities", Glyph = "*", HotKey = Key.U, HotKeyText = "U", Description = "Power and water plants." };
-            var demolish = new PaletteCategory { Name = "Demolish", Glyph = "*", HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = "Remove rooms, transport and bare floor." };
+            var select = new PaletteCategory { Name = "Select / inspect", IconId = BuildIcons.Select, HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = "Click rooms and elevators to see how they are doing." };
+            var structure = new PaletteCategory { Name = "Infrastructure", IconId = BuildIcons.Infrastructure, HotKey = Key.F, HotKeyText = "F", Description = "Floor, lobbies and the ways in: the space everything else stands on." };
+            var transport = new PaletteCategory { Name = "Transport", IconId = BuildIcons.Transport, HotKey = Key.T, HotKeyText = "T", Description = "Stairs, escalators and elevators that move people between floors." };
+            var homes = new PaletteCategory { Name = "Homes", IconId = BuildIcons.Homes, HotKey = Key.H, HotKeyText = "H", Description = "Places to live." };
+            var work = new PaletteCategory { Name = "Offices", IconId = BuildIcons.Offices, HotKey = Key.J, HotKeyText = "J", Description = "Places to work." };
+            var shops = new PaletteCategory { Name = "Shops", IconId = BuildIcons.Shops, HotKey = Key.C, HotKeyText = "C", Description = "Places to eat and spend." };
+            var services = new PaletteCategory { Name = "Services", IconId = BuildIcons.Services, HotKey = Key.V, HotKeyText = "V", Description = "Rooms that serve the tower: security, medical, maintenance, goods handling and amenities." };
+            var utilities = new PaletteCategory { Name = "Utilities", IconId = BuildIcons.Utilities, HotKey = Key.U, HotKeyText = "U", Description = "Power and water plants." };
+            var demolish = new PaletteCategory { Name = "Demolish", IconId = BuildIcons.Demolish, HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = "Remove rooms, transport and bare floor." };
             select.Tint = new Color(0.55f, 0.75f, 1f); structure.Tint = new Color(0.8f, 0.8f, 0.85f); transport.Tint = new Color(0.95f, 0.8f, 0.4f);
             homes.Tint = new Color(0.6f, 0.9f, 0.6f); work.Tint = new Color(0.6f, 0.8f, 1f); shops.Tint = new Color(1f, 0.7f, 0.5f);
             services.Tint = new Color(1f, 0.6f, 0.65f); utilities.Tint = new Color(1f, 0.9f, 0.35f); demolish.Tint = new Color(1f, 0.5f, 0.5f);
 
-            structure.Items.Add(new PaletteItem { Name = "Floor", Glyph = "Fl", Kind = ToolKind.Floor, Description = "Bare floor, laid by dragging sideways. Rooms and elevators need floor under them." });
+            structure.Items.Add(new PaletteItem { Name = "Floor", IconId = BuildIcons.Floor, Kind = ToolKind.Floor, Description = "Bare floor, laid by dragging sideways. Rooms and elevators need floor under them." });
             for (int i = 0; i < blueprints.Rooms.Count; i++)
             {
                 RoomDef def = blueprints.Rooms[i];
@@ -133,13 +137,13 @@ namespace Game.Presentation.UI
                     default: home = services; break;
                 }
                 string name = PlacementTool.DisplayName(def.Id);
-                home.Items.Add(new PaletteItem { Name = name, Glyph = Initials(name), Kind = ToolKind.Room, BlueprintId = def.Id, Room = def });
+                home.Items.Add(new PaletteItem { Name = name, IconId = BuildIcons.IconIdFor(def), OwnIcon = BuildIcons.HasOwnIcon(def.Id), Kind = ToolKind.Room, BlueprintId = def.Id, Room = def });
             }
             for (int i = 0; i < blueprints.Transports.Count; i++)
             {
                 TransportDef def = blueprints.Transports[i];
                 string name = PlacementTool.DisplayName(def.Id);
-                transport.Items.Add(new PaletteItem { Name = name, Glyph = Initials(name), Kind = ToolKind.Transport, BlueprintId = def.Id, Transport = def });
+                transport.Items.Add(new PaletteItem { Name = name, IconId = BuildIcons.IconIdFor(def), OwnIcon = BuildIcons.HasOwnIcon(def.Id), Kind = ToolKind.Transport, BlueprintId = def.Id, Transport = def });
             }
             _categories.Add(select);
             foreach (PaletteCategory c in new[] { structure, transport, homes, work, shops, services, utilities }) if (c.Items.Count > 0) _categories.Add(c);
@@ -165,7 +169,7 @@ namespace Game.Presentation.UI
             {
                 PaletteCategory category = _categories[i];
                 category.Button = IconButton(rail, "", category.Tint, () => OnCategoryClicked(category));
-                AttachCategoryIcon(category.Button, category.Name, category.Tint);
+                AttachIcon(category.Button, category.IconId, category.Tint, false);
                 category.Button.tooltip = category.Name + " (" + category.HotKeyText + ")\n" + category.Description;
             }
 
@@ -224,82 +228,122 @@ namespace Game.Presentation.UI
         }
 
         /// <summary>
-        /// Category icons are drawn as vector shapes, not font characters. Symbols such as the heavy X or the plus were not in the
-        /// UI font, so they showed as blank buttons, and a fallback glyph once rendered screen-sized.
+        /// Draws a toolbar picture on a button. Icons are vector shapes, not font characters or image files: symbols such as
+        /// the heavy X were not in the UI font and showed as blank buttons, and shapes stay sharp at any screen scale.
+        /// A locked item keeps its picture, greyed out, with a laboratory flask in the corner to say research opens it.
         /// </summary>
-        private static void AttachCategoryIcon(Button button, string name, Color tint)
+        private static void AttachIcon(Button button, string iconId, Color tint, bool locked)
         {
+            IReadOnlyList<IconShape> shapes = BuildIcons.Shapes(iconId);
+            var accent = new IconColour((byte)(Mathf.Clamp01(tint.r) * 255f), (byte)(Mathf.Clamp01(tint.g) * 255f), (byte)(Mathf.Clamp01(tint.b) * 255f));
             button.generateVisualContent += ctx =>
             {
                 Painter2D p = ctx.painter2D;
-                float c = IconSize * 0.5f, r = 10f;
-                p.strokeColor = tint;
-                p.fillColor = tint;
-                p.lineWidth = 3f;
+                float k = IconSize / BuildIcons.GridSize;
+                Color ink = IconColor(BuildIcons.Ink, false);
                 p.lineJoin = LineJoin.Round;
                 p.lineCap = LineCap.Round;
-                void Line(float x0, float y0, float x1, float y1) { p.BeginPath(); p.MoveTo(new Vector2(c + x0, c + y0)); p.LineTo(new Vector2(c + x1, c + y1)); p.Stroke(); }
-                void Poly(bool fill, params float[] v)
+                for (int i = 0; i < shapes.Count; i++)
                 {
+                    IconShape shape = shapes[i];
+                    float[] v = shape.Points;
+                    Color colour = IconColor(BuildIcons.ColourOf(shape.ColourKey, accent), locked && shape.ColourKey != 'K');
                     p.BeginPath();
-                    p.MoveTo(new Vector2(c + v[0], c + v[1]));
-                    for (int i = 2; i < v.Length; i += 2) p.LineTo(new Vector2(c + v[i], c + v[i + 1]));
-                    p.ClosePath();
-                    if (fill) p.Fill(); else p.Stroke();
+                    if (shape.Kind == IconShapeKind.Circle)
+                    {
+                        p.Arc(new Vector2(v[0] * k, v[1] * k), v[2] * k, Angle.Degrees(0f), Angle.Degrees(360f));
+                        p.ClosePath();
+                    }
+                    else
+                    {
+                        p.MoveTo(new Vector2(v[0] * k, v[1] * k));
+                        for (int n = 2; n < v.Length; n += 2) p.LineTo(new Vector2(v[n] * k, v[n + 1] * k));
+                        if (shape.Kind == IconShapeKind.Polygon) p.ClosePath();
+                    }
+                    if (shape.Kind == IconShapeKind.Line)
+                    {
+                        p.strokeColor = colour;
+                        p.lineWidth = shape.Width * k;
+                        p.Stroke();
+                        continue;
+                    }
+                    p.fillColor = colour;
+                    p.Fill();
+                    if (!shape.Outlined) continue;
+                    p.strokeColor = ink;
+                    p.lineWidth = BuildIcons.OutlineWidth * k;
+                    p.Stroke();
                 }
-                switch (name)
-                {
-                    case "Demolish": Line(-r, -r, r, r); Line(-r, r, r, -r); break;
-                    case "Services": Line(-r, 0, r, 0); Line(0, -r, 0, r); break;
-                    case "Homes": Poly(false, -r, 0, 0, -r, r, 0, r, r, -r, r); break;
-                    case "Offices": Poly(false, -r, -r, r, -r, r, r, -r, r); Poly(true, -4, -4, 4, -4, 4, 4, -4, 4); break;
-                    case "Shops": Poly(false, -r, -4, r, -4, r, r, -r, r); Line(-r, -4, -r + 3, -r); Line(r, -4, r - 3, -r); Line(-r + 3, -r, r - 3, -r); break;
-                    case "Utilities": Poly(true, 2, -r - 1, -7, 2, -1, 2, -3, r + 1, 7, -3, 1, -3); break; // a lightning bolt
-                    case "Infrastructure": Line(-r, -6, r, -6); Line(-r, 0, r, 0); Line(-r, 6, r, 6); break;
-                    case "Transport": Poly(true, -6, -1, -2, -1, -2, -r, -10, -r + 1, -6, -r - 3); Poly(true, 6, 1, 2, 1, 2, r, 10, r - 1, 6, r + 3); break;
-                    default: Poly(true, -6, -r, -6, r, 0, 5, 3, r, 6, r - 2, 3, 4, 8, 4); break; // Select / inspect: a pointer
-                }
+                if (locked) DrawFlaskBadge(p, k);
             };
         }
 
-        /// <summary>
-        /// The mark of a room that research has not opened yet: a laboratory flask, drawn as a vector shape for the same reason
-        /// as the category icons. It takes the place of the item's initials until the research is bought.
-        /// </summary>
-        private static void AttachFlaskIcon(Button button, Color tint)
+        /// <summary>An icon colour as Unity sees it. A locked item's colours are drained to a dim grey.</summary>
+        private static Color IconColor(IconColour c, bool drained)
         {
-            button.generateVisualContent += ctx =>
-            {
-                Painter2D p = ctx.painter2D;
-                float c = IconSize * 0.5f;
-                p.strokeColor = tint;
-                p.fillColor = tint;
-                p.lineWidth = 2.5f;
-                p.lineJoin = LineJoin.Round;
-                p.lineCap = LineCap.Round;
-                // The outline: a narrow neck that widens to a flat base.
-                p.BeginPath();
-                p.MoveTo(new Vector2(c - 4, c - 12));
-                p.LineTo(new Vector2(c - 4, c - 3));
-                p.LineTo(new Vector2(c - 11, c + 10));
-                p.LineTo(new Vector2(c + 11, c + 10));
-                p.LineTo(new Vector2(c + 4, c - 3));
-                p.LineTo(new Vector2(c + 4, c - 12));
-                p.Stroke();
-                // The rim.
-                p.BeginPath();
-                p.MoveTo(new Vector2(c - 7, c - 12));
-                p.LineTo(new Vector2(c + 7, c - 12));
-                p.Stroke();
-                // The liquid in the bottom half.
-                p.BeginPath();
-                p.MoveTo(new Vector2(c - 7.5f, c + 3.5f));
-                p.LineTo(new Vector2(c + 7.5f, c + 3.5f));
-                p.LineTo(new Vector2(c + 11, c + 10));
-                p.LineTo(new Vector2(c - 11, c + 10));
-                p.ClosePath();
-                p.Fill();
-            };
+            if (!drained) return new Color32(c.R, c.G, c.B, 255);
+            float grey = (0.3f * c.R + 0.59f * c.G + 0.11f * c.B) * 0.55f + 38f;
+            return new Color(grey / 255f, grey / 255f, Mathf.Min(1f, grey * 1.06f / 255f), 1f);
+        }
+
+        /// <summary>
+        /// The mark of an item that research has not opened yet: a small laboratory flask on a dark disc in the lower right
+        /// corner of its greyed picture.
+        /// </summary>
+        private static void DrawFlaskBadge(Painter2D p, float k)
+        {
+            var c = new Vector2(25.5f * k, 25.5f * k);
+            p.fillColor = new Color(0.08f, 0.09f, 0.12f, 1f);
+            p.BeginPath();
+            p.Arc(c, 6.2f * k, Angle.Degrees(0f), Angle.Degrees(360f));
+            p.ClosePath();
+            p.Fill();
+            p.strokeColor = LockedTint;
+            p.fillColor = LockedTint;
+            p.lineWidth = 1f * k;
+            // The outline: a narrow neck that widens to a flat base.
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-1.2f, -3.6f) * k);
+            p.LineTo(c + new Vector2(-1.2f, -1f) * k);
+            p.LineTo(c + new Vector2(-3.4f, 3f) * k);
+            p.LineTo(c + new Vector2(3.4f, 3f) * k);
+            p.LineTo(c + new Vector2(1.2f, -1f) * k);
+            p.LineTo(c + new Vector2(1.2f, -3.6f) * k);
+            p.Stroke();
+            // The rim.
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-2.2f, -3.6f) * k);
+            p.LineTo(c + new Vector2(2.2f, -3.6f) * k);
+            p.Stroke();
+            // The liquid in the bottom half.
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-2.4f, 1.2f) * k);
+            p.LineTo(c + new Vector2(2.4f, 1.2f) * k);
+            p.LineTo(c + new Vector2(3.4f, 3f) * k);
+            p.LineTo(c + new Vector2(-3.4f, 3f) * k);
+            p.ClosePath();
+            p.Fill();
+        }
+
+        /// <summary>
+        /// A room with no picture of its own shows its group's picture. Its initials go in the corner so that two such rooms
+        /// in one group can still be told apart.
+        /// </summary>
+        private static void AttachInitials(Button button, string name)
+        {
+            var label = new Label(Initials(name));
+            label.pickingMode = PickingMode.Ignore;
+            label.style.position = Position.Absolute;
+            label.style.left = 1;
+            label.style.top = 0;
+            label.style.fontSize = 10;
+            label.style.color = Color.white;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            label.style.backgroundColor = new Color(0.08f, 0.09f, 0.12f, 0.85f);
+            label.style.paddingLeft = label.style.paddingRight = 2;
+            label.style.paddingTop = label.style.paddingBottom = 0;
+            label.style.marginLeft = label.style.marginRight = label.style.marginTop = label.style.marginBottom = 0;
+            button.Add(label);
         }
 
         private static readonly Color LockedTint = new Color(0.62f, 0.66f, 0.74f, 1f);
@@ -357,13 +401,11 @@ namespace Game.Presentation.UI
             {
                 PaletteItem item = _openCategory.Items[i];
                 bool locked = IsLocked(item);
-                item.Button = IconButton(_flyout, locked ? "" : item.Glyph, locked ? LockedTint : _openCategory.Tint, () => PickItem(item));
+                item.Button = IconButton(_flyout, "", locked ? LockedTint : _openCategory.Tint, () => PickItem(item));
+                AttachIcon(item.Button, item.IconId, locked ? LockedTint : _openCategory.Tint, locked);
+                if (!item.OwnIcon) AttachInitials(item.Button, item.Name);
                 string hot = i < 9 ? "  (Shift+" + (i + 1) + ")" : "";
-                if (locked)
-                {
-                    AttachFlaskIcon(item.Button, LockedTint);
-                    item.Button.tooltip = item.Name + "\n" + LockLine(item) + "\n" + CostLine(item);
-                }
+                if (locked) item.Button.tooltip = item.Name + "\n" + LockLine(item) + "\n" + CostLine(item);
                 else item.Button.tooltip = item.Name + hot + "\n" + CostLine(item);
             }
         }
