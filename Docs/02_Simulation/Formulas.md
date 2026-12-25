@@ -1889,7 +1889,7 @@ A policy is a switch with a cost every day it is on and one effect on a number t
 |---|---|---|
 | Free transit passes | `FreeTransitFarePerCommuter` (60) × (outside workers employed here + residents working outside) | Outside worker pool and outside job pool × (1 + `FreeTransitPoolGain` 0.25), before the cycle and the entrances' limit (section 28) |
 | Recycling | `RecyclingCostPerRoom` (60) × let rooms | Waste from goods used × (1 − `RecyclingWasteCut` 0.4) (section 37). Waste from spoiled goods is not changed |
-| Training grant | `TrainingCostPerWorker` (80) × working residents | Every skilled share of homes (section 50) × (1 + `TrainingSkillGain` 0.5), scaled back together where that would make more skilled residents than residents |
+| Training grant | `TrainingCostPerWorker` (500) × working residents | Every skilled share of homes (section 50) × (1 + `TrainingSkillGain` 0.5), scaled back together where that would make more skilled residents than residents |
 | Rent control | Nothing paid out: home rent × `RentControlCut` (0.15) is not taken | Homes are charged slider × (1 − cut) everywhere the charged rent is used (rent, the rent satisfaction factor, the rent demand term), and demand for homes gains `RentControlDemand` (0.15) on its rent term |
 
 `Economy.PolicyCost` holds what each cost at the last daily run (for rent control, the rent not taken) so the window can show it. Costs use the day's labour market, worked out earlier in the same daily run.
@@ -1912,6 +1912,8 @@ So on a full, healthy tower every policy is a cost, as it should be: each is wor
 **Save format 29.** `Economy.PoliciesOn`, `Economy.PolicyCost`, the `Policies` ledger line.
 
 **Not built.** Policies as blueprints with a list of modifiers (DataSchemas 1.6); policies gated by research; an industry subsidy by sector; a policy's effect shown in the inspector of each room it touches (the window shows the tower-wide figure).
+
+**Changed at the close of milestone 4 (S4-10).** `TrainingCostPerWorker` was 80. On a full tower with homes beside their work the grant then earned more than it cost (51k a day on the 180-room tower of Sprint4.md, "Closing milestone 4"), because skilled residents raise the rent of homes near matching work (section 59). At 500 it is a small net cost where jobs are already filled, and pays where skilled jobs go unfilled. The measured table above is from before the change.
 
 ## 56. Sector focus as built (milestone 4 step S4-05; 25 December 2026)
 

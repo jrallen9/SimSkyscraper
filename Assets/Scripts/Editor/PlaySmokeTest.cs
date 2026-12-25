@@ -88,9 +88,6 @@ namespace Game.Editor
             File.Delete(BusyPath);
 
             EditorSceneManager.OpenScene("Assets/Scenes/World.unity", OpenSceneMode.Single);
-            // These scripts drive the game itself, so they start on the empty plot, not on the title screen.
-            WorldBootstrap bootstrap = UnityEngine.Object.FindAnyObjectByType<WorldBootstrap>();
-            if (bootstrap != null) bootstrap.ShowTitle = false;
             var gameView = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
             if (gameView != null) EditorWindow.GetWindow(gameView).Focus();
 

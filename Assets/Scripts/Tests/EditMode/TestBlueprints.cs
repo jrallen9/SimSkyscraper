@@ -752,7 +752,7 @@ namespace Game.Tests
                 CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
                 FocusBonusMax = 0.2f, FocusRampDays = 30, FocusLinkedShare = 0.5f, FocusOtherCut = 0.25f,
                 FreeTransitPoolGain = 0.25f, RecyclingCostPerRoom = 60, RecyclingWasteCut = 0.4f,
-                TrainingCostPerWorker = 80, TrainingSkillGain = 0.5f, RentControlCut = 0.15f, RentControlDemand = 0.15f,
+                TrainingCostPerWorker = 500, TrainingSkillGain = 0.5f, RentControlCut = 0.15f, RentControlDemand = 0.15f,
                 DebtLimitBase = 3000000, DebtLimitPerCell = 10000, InsolvencyGraceDays = 7, SolvencyRecoverBalance = 500000,
                 ReceivershipSpendPerDay = 700000, ReceivershipTermDays = 30, LoanInterestPerDay = 0.004f, LoanInterestStep = 0.5f,
                 SandboxFundsLean = 0.6f, SandboxFundsGenerous = 1.75f, SandboxCycleCalm = 0.5f, SandboxCycleStormy = 1.5f,

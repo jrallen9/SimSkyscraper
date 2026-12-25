@@ -75,7 +75,7 @@ namespace Game.Presentation.UI
                 _speedButtons.Add(NewButton(top, speed == 0 ? "Pause" : speed + "x", () => Runner.SetSpeed(speed)));
             }
             NewButton(top, "Waits", () => View.WaitOverlay = !View.WaitOverlay);
-            NewButton(top, "Save", () => { string saved; if (World.TryQuickSave(out saved)) _unsaved.MarkSaved(Runner.Sim); Flash(saved); });
+            NewButton(top, "Save", () => Flash(World.QuickSave()));
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
             NewButton(top, "Budget", () => ToggleBudget());
             NewButton(top, "Research", () => ToggleResearch());
@@ -85,10 +85,10 @@ namespace Game.Presentation.UI
             _goalsButton.style.display = DisplayStyle.None;
             NewButton(top, "Test towers", () => _sampleMenu.style.display = _sampleMenu.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
             NewButton(top, "Rebuild view", () => View.Rebuild());
-            // Leave: light red with a cross. It opens a menu that says whether anything is unsaved and offers
-            // Exit to Menu, Save and Main Menu, and Save and Exit Game, so a stray click cannot throw away a tower.
-            _quitButton = NewButton(top, QuitSymbol, OpenLeave);
-            _quitButton.tooltip = "Leave this tower: the menu or the desktop";
+            // Quit: light red with a cross. The first click arms it, a second within a few seconds quits,
+            // so a stray click cannot throw away an unsaved tower.
+            _quitButton = NewButton(top, QuitSymbol, QuitClicked);
+            _quitButton.tooltip = "Quit the game";
             _quitButton.style.backgroundColor = QuitColour;
             _quitButton.style.color = new Color(0.25f, 0.05f, 0.05f);
             _quitButton.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -188,7 +188,6 @@ namespace Game.Presentation.UI
             _status = Text(bottom, "");
             BuildOverlay(root);
             BuildMinimap(root);
-            BuildTitle(root);
 
             Runner.StateChanged += Refresh;
             Runner.SpeedChanged += OnSpeedChanged;
@@ -216,8 +215,26 @@ namespace Game.Presentation.UI
         }
 
         private const string QuitSymbol = "\u00D7";
+        private const float QuitConfirmSeconds = 4f;
         private static readonly Color QuitColour = new Color(0.96f, 0.62f, 0.62f);
         private Button _quitButton;
+        private float _quitArmedUntil;
+
+        private void QuitClicked()
+        {
+            if (Time.unscaledTime > _quitArmedUntil)
+            {
+                _quitArmedUntil = Time.unscaledTime + QuitConfirmSeconds;
+                _quitButton.text = QuitSymbol + " Quit? Click again";
+                Flash("Click the red button again to quit. Unsaved changes will be lost.");
+                return;
+            }
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
 
         private static Label Text(VisualElement parent, string text)
         {
@@ -259,9 +276,14 @@ namespace Game.Presentation.UI
             Tool.PointerInWorld = inWorld;
             Rig.PointerInWorld = inWorld;
 
+            if (_quitButton != null && _quitArmedUntil > 0f && Time.unscaledTime > _quitArmedUntil)
+            {
+                _quitArmedUntil = 0f;
+                _quitButton.text = QuitSymbol;
+            }
+
             Keyboard keys = Keyboard.current;
-            // The title screen and the leave menu take the keyboard: none of the game's keys act under them.
-            if (keys != null && !UpdateMenuKeys(keys))
+            if (keys != null)
             {
                 if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
                 if (keys.escapeKey.wasPressedThisFrame && DemandPanelOpen) ToggleDemand();
@@ -331,7 +353,6 @@ namespace Game.Presentation.UI
         {
             TowerSim sim = Runner.Sim;
             if (sim == null || _balance == null) return;
-            _unsaved.Unsaved(sim); // a new or loaded game is noted here as the saved state
             RefreshPaletteLocks();
             if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
             if (DemandPanelOpen) RefreshDemand(sim);

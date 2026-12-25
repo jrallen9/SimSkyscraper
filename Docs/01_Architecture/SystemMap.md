@@ -127,7 +127,7 @@ Proposed in [ADR006](ADRs/ADR006_SaveModel.md).
 
 ## 7. Scenes and boot
 
-- `Boot`: loads `World`. There is no `MainMenu` scene: the title screen is a layer of the HUD drawn over the world, with a ready-made tower running behind it (ADR009). `World` bakes the `BlueprintDatabase`.
+- `Boot`: loads settings and blueprints, bakes the `BlueprintDatabase`, then loads `MainMenu`.
 - `World`: camera, runner, view roots and UI. Loaded additively. It holds no tower content; the tower is built from state.
 - `_Sandbox`: prototyping scene, tracked in git, excluded from builds (OD-22).
 

@@ -26,7 +26,7 @@ namespace Game.Tests
             public int Pending;
         }
 
-        private const int Width = 46, PerFloor = 11, TopFloor = 14;
+        internal const int Width = 46, PerFloor = 11, TopFloor = 14;
         private static readonly string[] OfficeKinds = { TestBlueprints.Office, TestBlueprints.Construction, TestBlueprints.CivilEngineering, TestBlueprints.SoftwareSystems, TestBlueprints.Office, TestBlueprints.Marketing, TestBlueprints.Laboratory, TestBlueprints.MedicalDevices, TestBlueprints.Automotive };
         private static readonly string[] ShopKinds = { TestBlueprints.FoodCounter, TestBlueprints.Provisions, TestBlueprints.Lounge, TestBlueprints.Pharmacy };
 
@@ -54,7 +54,7 @@ namespace Game.Tests
             return TopFloor;
         }
 
-        private static bool Try(TowerSim sim, Command c)
+        internal static bool Try(TowerSim sim, Command c)
         {
             if (sim.Validate(c) != RejectReason.None) return false;
             sim.Enqueue(c); sim.ApplyPendingCommands();

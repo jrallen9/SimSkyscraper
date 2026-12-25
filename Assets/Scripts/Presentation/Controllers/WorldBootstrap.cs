@@ -21,11 +21,6 @@ namespace Game.Presentation.Controllers
         public BlueprintCatalog Catalog;
         public PanelSettings Panel;
         public ulong Seed = 1;
-        /// <summary>
-        /// True opens the game on the title screen, over a ready-made tower that runs behind it. The editor's capture and
-        /// smoke scripts set it false before they press Play, so they start on the empty plot as they always did.
-        /// </summary>
-        public bool ShowTitle = true;
 
         public SimulationRunner Runner { get; private set; }
         public TowerView View { get; private set; }
@@ -36,9 +31,6 @@ namespace Game.Presentation.Controllers
         public RoomActivityView Activity { get; private set; }
         public ShaftLabelsView ShaftLabels { get; private set; }
 
-        /// <summary>The tower that runs behind the title screen, while it is the one on screen. It is never a game in progress.</summary>
-        public TowerSim Backdrop { get; private set; }
-
         private BlueprintDatabase _blueprints;
 
         private void Start()
@@ -48,9 +40,7 @@ namespace Game.Presentation.Controllers
             // A new game starts with the starting rooms and earns the rest through research (Formulas.md 54).
             SimSettings settings = SimSettings.Default(Seed);
             settings.ResearchStart = true;
-            TowerSim sim = ShowTitle && Panel != null ? BuildBackdrop() : null;
-            Backdrop = sim;
-            if (sim == null) sim = new TowerSim(_blueprints, settings);
+            var sim = new TowerSim(_blueprints, settings);
 
             Camera cam = Camera.main;
             if (cam == null)
@@ -97,8 +87,7 @@ namespace Game.Presentation.Controllers
             Runner.SimChanged += OnSimChanged;
             Runner.Ticked += View.RefreshMoving;
             Runner.SetSim(sim);
-            Runner.SetSpeed(Backdrop != null ? BackdropSpeed : 0);
-            if (Backdrop != null) Rig.Frame(sim);
+            Runner.SetSpeed(0);
 
             if (Panel != null)
             {
@@ -114,7 +103,6 @@ namespace Game.Presentation.Controllers
                 hud.View = View;
                 hud.World = this;
                 hud.Build();
-                if (Backdrop != null) hud.ShowTitle();
             }
             else Debug.LogWarning("WorldBootstrap has no PanelSettings assigned, so there is no HUD. Run Game > Setup > Build World Scene.");
         }
@@ -126,33 +114,8 @@ namespace Game.Presentation.Controllers
             return go.AddComponent<T>();
         }
 
-        /// <summary>The speed the tower behind the title screen runs at: enough for people and elevators to be seen moving.</summary>
-        private const int BackdropSpeed = 2;
-
-        private TowerSim BuildBackdrop()
-        {
-            try { return SampleTowers.Build(SampleTower.Large, _blueprints, Seed); }
-            catch (Exception e) { Debug.LogException(e); return null; }
-        }
-
-        /// <summary>
-        /// Leaves the game on screen and puts the title screen's tower in its place, running. Returns false, and changes
-        /// nothing, if that tower cannot be built. Never touches the quick save.
-        /// </summary>
-        public bool ShowBackdrop()
-        {
-            TowerSim sim = BuildBackdrop();
-            if (sim == null) return false;
-            Backdrop = sim;
-            Runner.SetSim(sim);
-            Runner.SetSpeed(BackdropSpeed);
-            Rig.Frame(sim);
-            return true;
-        }
-
         private void OnSimChanged(TowerSim sim)
         {
-            if (!ReferenceEquals(sim, Backdrop)) Backdrop = null;
             View.Bind(sim);
             Rig.Configure(sim.Grid.MinFloor, sim.Grid.MaxFloor, sim.Grid.Columns);
             Plot.Configure(sim.Grid.Columns, sim.Grid.MinFloor, sim.Grid.MaxFloor);
@@ -160,42 +123,19 @@ namespace Game.Presentation.Controllers
 
         private static string QuickSavePath { get { return Path.Combine(Application.persistentDataPath, "QuickSave.sav"); } }
 
-        /// <summary>True when there is a quick save to load.</summary>
-        public bool HasQuickSave { get { try { return File.Exists(QuickSavePath); } catch (Exception) { return false; } } }
-
-        /// <summary>When the quick save was written, in the player's own time, for the title screen. Empty when there is none.</summary>
-        public string QuickSaveTime
-        {
-            get
-            {
-                try { return File.Exists(QuickSavePath) ? File.GetLastWriteTime(QuickSavePath).ToString("d MMM yyyy, HH:mm") : ""; }
-                catch (Exception) { return ""; }
-            }
-        }
-
         /// <summary>Writes the quick save. Returns a line for the status bar.</summary>
         public string QuickSave()
-        {
-            string message;
-            TryQuickSave(out message);
-            return message;
-        }
-
-        /// <summary>Writes the quick save and says whether it was written, so a menu that saves and then leaves can stop when it was not.</summary>
-        public bool TryQuickSave(out string message)
         {
             try
             {
                 string json = SaveCodec.Save(Runner.Sim, Application.version, "Tower", DateTime.UtcNow.ToString("o"));
                 SaveCodec.WriteFile(QuickSavePath, json);
-                message = "Saved.";
-                return true;
+                return "Saved.";
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                message = "Could not save: " + e.Message;
-                return false;
+                return "Could not save: " + e.Message;
             }
         }
 
@@ -259,37 +199,20 @@ namespace Game.Presentation.Controllers
         /// <summary>Loads the quick save and rebuilds the picture from the loaded state.</summary>
         public string QuickLoad()
         {
-            string message;
-            TryQuickLoad(out message);
-            return message;
-        }
-
-        /// <summary>
-        /// Loads the quick save and says whether it was loaded. Over a game in progress the speed is kept; from the title
-        /// screen the loaded tower starts paused and is framed, because the camera was on the title screen's tower.
-        /// </summary>
-        public bool TryQuickLoad(out string message)
-        {
             try
             {
-                if (!File.Exists(QuickSavePath)) { message = "There is no quick save yet."; return false; }
+                if (!File.Exists(QuickSavePath)) return "There is no quick save yet.";
                 TowerSim sim; SaveHeader header; string error;
-                if (!SaveCodec.TryLoad(SaveCodec.ReadFile(QuickSavePath), _blueprints, out sim, out header, out error)) { message = "Could not load: " + error; return false; }
-                if (Backdrop != null) Swap(sim);
-                else
-                {
-                    int speed = Runner.Speed;
-                    Runner.SetSim(sim);
-                    Runner.SetSpeed(speed);
-                }
-                message = "Loaded.";
-                return true;
+                if (!SaveCodec.TryLoad(SaveCodec.ReadFile(QuickSavePath), _blueprints, out sim, out header, out error)) return "Could not load: " + error;
+                int speed = Runner.Speed;
+                Runner.SetSim(sim);
+                Runner.SetSpeed(speed);
+                return "Loaded.";
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                message = "Could not load: " + e.Message;
-                return false;
+                return "Could not load: " + e.Message;
             }
         }
     }
