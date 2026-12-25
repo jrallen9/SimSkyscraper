@@ -428,6 +428,18 @@ namespace Game.Simulation.Core
             return true;
         }
 
+        public bool PolicyOn(PolicyKind kind) { return State.Economy.PoliciesOn[(int)kind]; }
+
+        /// <summary>The rent multiplier a category is charged at: its slider, and for homes under rent control the cut (Formulas.md 55).</summary>
+        public float RentFactor(RoomCategory category)
+        {
+            float slider = State.Economy.RentSliders[(int)category];
+            return category == RoomCategory.Residential && PolicyOn(PolicyKind.RentControl) ? slider * (1f - Balance.RentControlCut) : slider;
+        }
+
+        /// <summary>The share of waste that is left after recycling (Formulas.md 55): 1 with the policy off.</summary>
+        public float WasteFactor { get { return PolicyOn(PolicyKind.Recycling) ? 1f - Balance.RecyclingWasteCut : 1f; } }
+
         /// <summary>What a tech condition measures in this tower now (Formulas.md 54).</summary>
         public int TechMetricValue(TechConditionDef condition)
         {

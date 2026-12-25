@@ -229,6 +229,8 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 
 `Solvency` (as built, save format 26, Formulas.md 52): `{Status: Solvent | Warning | Receivership | Failed, DaysOverLimit, Loan, TermDay, FailedTerms, SpentToday, FailureEnds, DebtLimit}`. `FailureEnds` is false in a sandbox and set by a scenario.
 
+`Policies` (as built, save format 29, Formulas.md 55): `PoliciesOn` and `PolicyCost`, one entry per `PolicyKind` (FreeTransit, Recycling, TrainingGrant, RentControl).
+
 `LedgerDay`: `{Day, Entries: [{Category, Amount}]}`. Categories: `Rent`, `Levy`, `Fees`, `Upkeep`, `TransportUpkeep`, `StructuralUpkeep`, `Wages`, `CharterFee`, `GoodsImport`, `Construction`, `Demolition`, `Policy`, `Interest`. Old days are rolled up into monthly totals after `LedgerDetailDays`.
 
 ## 3. Versioning

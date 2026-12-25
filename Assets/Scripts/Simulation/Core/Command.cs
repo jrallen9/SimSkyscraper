@@ -22,6 +22,7 @@ namespace Game.Simulation.Core
         SetLevyRate = 15,
         SetFee = 16,
         Research = 17,
+        SetPolicy = 18,
     }
 
     /// <summary>
@@ -46,6 +47,7 @@ namespace Game.Simulation.Core
         public LevyKind Levy;
         /// <summary>Which fee, for SetFee. Scheduled says whether it is on.</summary>
         public FeeKind Fee;
+        public PolicyKind Policy;
         public float Value;
         /// <summary>Money, for the debug cash command. Negative takes cash away.</summary>
         public long Amount;
@@ -171,6 +173,12 @@ namespace Game.Simulation.Core
         public static Command SetLevyRate(LevyKind kind, float rate)
         {
             return new Command { Kind = CommandKind.SetLevyRate, Levy = kind, Value = rate };
+        }
+
+        /// <summary>Switches a policy on or off (Formulas.md 55).</summary>
+        public static Command SetPolicy(PolicyKind policy, bool on)
+        {
+            return new Command { Kind = CommandKind.SetPolicy, Policy = policy, Scheduled = on };
         }
 
         public static Command SetFee(FeeKind fee, bool on)

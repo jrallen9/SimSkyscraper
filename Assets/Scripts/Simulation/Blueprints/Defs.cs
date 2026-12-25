@@ -195,6 +195,27 @@ namespace Game.Simulation.Blueprints
         Parking = 2,
     }
 
+    /// <summary>
+    /// A policy the player can switch on or off (Formulas.md 55): each costs the tower something every day it is on and
+    /// changes one thing that the formulas name. The first four are the coordinator's pick, not yet the owner's ruling.
+    /// </summary>
+    public enum PolicyKind
+    {
+        /// <summary>The tower pays commuters' fares: more people outside will come to work here, and more outside jobs are in residents' reach.</summary>
+        FreeTransit = 0,
+        /// <summary>Sorting and reuse: less waste from every unit of goods used.</summary>
+        Recycling = 1,
+        /// <summary>Courses for residents: more of them have the skills the tower's sectors need.</summary>
+        TrainingGrant = 2,
+        /// <summary>Homes are let below the going rent: the tower takes less rent and more people want to live here.</summary>
+        RentControl = 3,
+    }
+
+    public static class PolicyKinds
+    {
+        public const int Count = 4;
+    }
+
     public static class FeeKinds
     {
         public const int Count = 3;
@@ -826,6 +847,20 @@ namespace Game.Simulation.Blueprints
         public long CharterBase;
         public float CharterPerCell;
         public float DebtInterestPerDay;
+        /// <summary>
+        /// Policies (Formulas.md 55). Free transit: a fare a day for each commuter in either direction, and the gain on the
+        /// outside worker and outside job pools. Recycling: a cost a day for each let room, and the share of waste it removes.
+        /// Training grant: a cost a day for each working resident, and the gain on residents' skilled shares. Rent control:
+        /// the cut in home rent, and what it adds to demand for homes.
+        /// </summary>
+        public long FreeTransitFarePerCommuter;
+        public float FreeTransitPoolGain;
+        public long RecyclingCostPerRoom;
+        public float RecyclingWasteCut;
+        public long TrainingCostPerWorker;
+        public float TrainingSkillGain;
+        public float RentControlCut;
+        public float RentControlDemand;
         /// <summary>
         /// Solvency (Formulas.md 52). The debt limit is DebtLimitBase + DebtLimitPerCell × built cells. Past it for
         /// InsolvencyGraceDays the tower goes into receivership: a loan lifts the balance to SolvencyRecoverBalance, building is

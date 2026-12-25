@@ -377,7 +377,7 @@ namespace Game.Simulation.Transport
                 // Customers use goods and leave waste (Formulas.md 37).
                 float used = Math.Min(place.Stock, n * place.Def.GoodsPerVisit);
                 place.TakeStock(used);
-                float waste = used * sim.Balance.WastePerUnit;
+                float waste = used * sim.Balance.WastePerUnit * sim.WasteFactor;
                 place.Waste += waste;
                 sim.State.Economy.Goods.Used += used;
                 sim.State.Economy.Goods.WasteMade += waste;

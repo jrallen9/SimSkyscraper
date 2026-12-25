@@ -41,6 +41,8 @@ namespace Game.Simulation.Tower
                     return (int)c.Levy >= 0 && (int)c.Levy < sim.State.Economy.LevyRates.Length && c.Value >= 0f && c.Value <= sim.Balance.LevyRateMax ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetFee:
                     return (int)c.Fee >= 0 && (int)c.Fee < FeeKinds.Count ? RejectReason.None : RejectReason.InvalidValue;
+                case CommandKind.SetPolicy:
+                    return (int)c.Policy >= 0 && (int)c.Policy < PolicyKinds.Count ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetRentSlider:
                     bool rentable = c.Category == RoomCategory.Residential || c.Category == RoomCategory.Commercial || c.Category == RoomCategory.Workplace;
                     bool inRange = c.Value >= sim.Balance.RentSliderMin && c.Value <= sim.Balance.RentSliderMax;
@@ -102,6 +104,9 @@ namespace Game.Simulation.Tower
                     break;
                 case CommandKind.SetFee:
                     sim.State.Economy.FeesOn[(int)c.Fee] = c.Scheduled;
+                    break;
+                case CommandKind.SetPolicy:
+                    sim.State.Economy.PoliciesOn[(int)c.Policy] = c.Scheduled;
                     break;
                 case CommandKind.SetRentSlider:
                     sim.State.Economy.RentSliders[(int)c.Category] = c.Value;

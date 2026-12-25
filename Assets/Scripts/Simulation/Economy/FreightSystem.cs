@@ -231,7 +231,7 @@ namespace Game.Simulation.Economy
                     float rate = def.IsKitchen ? def.GoodsPerHour * SimMath.Clamp01(room.MealsYesterday / def.MealsPerDay) : def.GoodsPerHour;
                     float used = Math.Min(room.Stock, rate);
                     room.TakeStock(used);
-                    float waste = used * sim.Balance.WastePerUnit;
+                    float waste = used * sim.Balance.WastePerUnit * sim.WasteFactor;
                     room.Waste += waste;
                     books.Used += used;
                     books.WasteMade += waste;
