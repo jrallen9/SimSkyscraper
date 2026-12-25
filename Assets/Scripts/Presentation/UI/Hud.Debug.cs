@@ -86,6 +86,16 @@ namespace Game.Presentation.UI
             AddCashButton(cash, "+100M", 100000000L);
             AddCashButton(cash, "-10M", -10000000L);
 
+            Button skyline = null;
+            skyline = NewButton(cash, "Skyline: follows research", () =>
+            {
+                Views.SkylineView view = World != null ? World.Skyline : null;
+                if (view == null) return;
+                view.ForceEra = view.ForceEra >= SkylineProgress.MaxEra ? -1 : view.ForceEra + 1;
+                skyline.text = view.ForceEra < 0 ? "Skyline: follows research" : "Skyline: " + SkylineProgress.EraName(view.ForceEra);
+            });
+            skyline.tooltip = "Steps the city behind the tower through its five eras, to look at each. It changes nothing in the tower and is not saved.";
+
             _debugTable = new VisualElement();
             _debugTable.style.marginTop = 4;
             _debugPanel.Add(_debugTable);
