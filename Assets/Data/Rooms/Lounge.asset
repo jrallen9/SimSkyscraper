@@ -88,6 +88,7 @@ MonoBehaviour:
     ProducePerHour: 0
     SpoilPerDay: 0.02
     WasteCapacity: 30
+    WasteCartsPerHour: 0
     PowerDemand: 3
     WaterDemand: 2
     PowerSupply: 0

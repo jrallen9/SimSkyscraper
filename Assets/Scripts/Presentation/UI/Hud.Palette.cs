@@ -66,6 +66,7 @@ namespace Game.Presentation.UI
             { "room.power_plant", "A power plant. It adds power beyond what the site's mains give. Build one when the demand window shows power nearly all in use, or on a high floor the mains do not reach: it serves 15 floors above and below it. It is noisy and shakes its neighbours, so keep it away from homes." },
             { "room.water_plant", "A water plant. It adds water beyond what the site's mains give. Build one when the demand window shows water nearly all in use, or on a high floor the mains do not reach: it serves 15 floors above and below it. It smells, so keep it away from homes and shops." },
             { "room.hydroponics", "A hydroponics bay. It grows goods in the tower every hour. Shops and storage rooms nearby take them, and the shops pay the tower instead of an outside supplier. Its upkeep is high whether the goods sell or not, so build it once there are shops enough to buy them." },
+            { "room.sanitation", "A sanitation room. Its carts fetch waste from shops and storage rooms and deal with it in the tower, so you pay no fee to have it taken away and shops stay clean between deliveries. It smells, so keep it away from homes." },
             { "room.storage", "A storage room. It fills with goods from the docks in quiet hours, and nearby shops restock from it instead of waiting for carts from the ground floor. It starts empty." },
             { "room.loading_dock", "A loading dock. Goods for the shops come in here and porters cart them through the tower. It sends many more carts an hour than the lobby can. Ground floor only." },
             { "room.garden", "A garden. Tenants nearby are happier, and people visit on rest days." },
@@ -75,6 +76,7 @@ namespace Game.Presentation.UI
             { "transport.stairs", "One flight of stairs. Slow, free of queues and good for a floor or two. Stack flights to make a stairwell." },
             { "transport.escalator", "An escalator. Faster than stairs for one or two floors and carries a steady stream." },
             { "transport.elevator_standard", "An elevator. Cars carry people between any floors it spans. Add cars and set its schedule to cut waits." },
+            { "transport.elevator_freight", "A freight elevator. Goods only, two cells wide, with cars three times the size of a service elevator's. Slow and costly to run: for a tower with many shops above the ground." },
             { "transport.elevator_service", "A service elevator. Only porters carrying goods ride it, so deliveries stop crowding the passenger cars. It opens on every floor, the ground included." },
             { "transport.elevator_express", "An express elevator. Stops only at certain floors, such as sky lobbies. Fast over long climbs." },
         };

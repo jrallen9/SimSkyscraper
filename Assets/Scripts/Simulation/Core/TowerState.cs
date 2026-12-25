@@ -120,6 +120,8 @@ namespace Game.Simulation.Core
         public float StockInside;
         /// <summary>Waste waiting to be carted out, in units (Formulas.md 37).</summary>
         public float Waste;
+        /// <summary>Of that waste, what collection carts already on their way will take (Formulas.md 42).</summary>
+        public float WasteOnCall;
         /// <summary>What the shop paid for goods delivered today and yesterday.</summary>
         public long GoodsCostToday;
         public long GoodsCostYesterday;
@@ -403,6 +405,8 @@ namespace Game.Simulation.Core
         /// <summary>Porters only: waste they are carting out, in units, and the share of their load that was made in the tower (Formulas.md 37).</summary>
         public float Waste;
         public float InsideShare;
+        /// <summary>Porters from a sanitation room, out to fetch waste: they carry no goods (Formulas.md 42).</summary>
+        public bool Collecting;
     }
 
     /// <summary>
@@ -460,7 +464,9 @@ namespace Game.Simulation.Core
         BusinessLevy = 9,
         /// <summary>What shops pay the tower for goods made in the tower (Formulas.md 37).</summary>
         GoodsSales = 10,
-        Count = 11,
+        /// <summary>What the tower pays to have waste taken away through a dock or the lobby (Formulas.md 42).</summary>
+        WasteDisposal = 11,
+        Count = 12,
     }
 
     public sealed class LedgerDay
@@ -579,6 +585,9 @@ namespace Game.Simulation.Core
         /// <summary>The forecast for tomorrow onward and how far off each may be, one entry per day ahead.</summary>
         public float[] Forecast = new float[0];
         public float[] ForecastBand = new float[0];
+        /// <summary>Days until the forecast crosses the long-run level, 0 if it does not within the forecast, and whether it crosses downward (Formulas.md 42).</summary>
+        public int TurnInDays;
+        public bool TurnIsDown;
         /// <summary>Exposure, each 0 to 1: tower jobs done by outside workers, working residents employed outside, and input money spent outside.</summary>
         public float JobsFilledFromOutside;
         public float ResidentsWorkingOutside;

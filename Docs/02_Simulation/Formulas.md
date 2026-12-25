@@ -1331,3 +1331,52 @@ The factor still fades in from nothing, so a quiet room is scored exactly as bef
 **Measured (same grown tower, day 30).** Homes with a load over 0.3: 9 of 61 (before: none); their mean satisfaction 0.90 against 0.98 for all homes; highest load 0.51 (before 0.21). Offices: highest load 0.26 (before 0.32). Nobody is under the content line or moving out. The large sample tower: 3 of 204 homes over 0.3, at 0.79 against 0.85. Days 3, 6 and 10 of a grown tower are unchanged (60, 73, 92 rooms).
 
 **Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
+## 42. Finishing goods as built: sanitation, the freight elevator, the stock overlay and the cycle's turn (milestone 3 steps S3-06, S3-07 and S3-10; 25 December 2026)
+
+Save format 18. Saved: `RoomState.WasteOnCall`, `BatchState.Collecting`, and a twelfth ledger column, `WasteDisposal`.
+
+**Waste disposal fee.** Waste that leaves the tower through a dock or the lobby costs `WasteDisposalFee` a unit, posted as it leaves to the ledger line `WasteDisposal` ("Waste taken away" in the budget). Until now it left free, so waste was a nuisance with no cost. A room that makes goods still composts its own spoilage, and the rubble of a demolished room takes its waste with it, both free.
+
+**Sanitation room** (`room.sanitation`, `RoomDef.WasteCartsPerHour` 8). Each hour, after the shelves spoil and before the docks send goods:
+
+```
+for each shop or storage room r with access, in room order:
+    waiting = Waste_r - WasteOnCall_r
+    if waiting < 0.5 × CartLoad: skip
+    carts = ceil(waiting / CartLoad), capped by the carts the nearest sanitation room (by freight route) has left this hour
+    WasteOnCall_r += carts × CartLoad; porters set off from the sanitation room with empty carts
+on arriving: they load min(Waste_r, carts × CartLoad), WasteOnCall_r falls by carts × CartLoad, and they walk back
+on arriving back: the waste is dealt with in the tower, at no fee
+```
+
+The collectors are porters like any others: they need a freight route, share cars and stairs, prefer a service elevator, and split at a full car. No route, no collection. Carts that turn back free the waste to be called for again. Delivery carts still take what is not already called for. Short of power or water the room sends fewer carts in proportion, never fewer than one. The room costs 1,000,000 to build and 12,000 a day whether used or not, and gives off odour (0.5, radius 5).
+
+**Freight elevator** (`transport.elevator_freight`). Goods only, like the service elevator of section 35, two cells wide, 36 carts a car against 12, 1.2 floors a tick, two cars at most, 9 power a car. 2,400,000 plus 320,000 a floor and 1,100,000 a car to build; 26,000 plus 2,500 a floor and 11,000 a car a day.
+
+**Stock overlay.** A ninth layer, `Stock`: the cells of every room that holds goods, by `Stock / StockCapacity`, red (empty) to green (full). Other cells are not drawn.
+
+**The cycle's turn.** The daily readout gains `TurnInDays` and `TurnIsDown`: the first forecast day `k` on the other side of the long-run level by more than `CycleTurnDeadband + ForecastBand[k]`, so the forecast's own error never announces a turn. The alert panel says "the forecast turns down into a slump in N days" (or up into a recovery).
+
+**A fix found on the way.** Porters who split at a full car lost the tower-made share of their load (`InsideShare`), so the shop paid the outside price for goods made in the tower, and all the waste on the carts stayed with one half. `Trips.Split` now copies the load's kind and shares the waste by cart.
+
+| Constant | Start |
+|---|---|
+| `WasteDisposalFee` | 100 a unit |
+| `CycleTurnDeadband` | 0.05 |
+
+**Balance runs (the milestone's exit).** Two towers grown from nothing by the same bot for 40 days, seed 7 (`MeasureImportingAgainstMakingGoods`; the check is `ATowerThatImportsEverythingAndOneThatMakesSomeGoodsAreBothViableWithDifferentCosts`). The bot's ground floor has no room for a loading dock, so both bring goods in through the lobby.
+
+| Day 30 | Imports everything | Growing bay, storage and sanitation |
+|---|---|---|
+| Rooms (shops) | 136 (10) | 135 (10) |
+| Net a day, before construction | 5.77M | 5.67M |
+| Goods bought outside so far | 13,220 | 8,320 |
+| Goods made in the tower so far | 0 | 5,094 |
+| Goods sold to shops, a day | 0 | 59k |
+| Waste taken away, a day | 27k | 2k |
+
+Both are viable. Making goods costs about 100k a day more than it brings at this size: the bay and the sanitation room are fixed upkeep, and ten shops do not use what one bay grows. That is the intended shape (a fixed cost that pays once there are enough shops), but where it crosses over has not been tuned.
+
+**Speed** (headless .NET, this machine): the large sample tower 0.2 to 0.3 ms a tick, the benchmark tower 1.4 to 1.5 ms a tick with a worst tick of 11 ms, against the 4 ms target. Freight costs 4 ms a day and utilities under 1 ms.
+
+**Not built.** Sector makers holding stock and kinds of goods (every shelf would hold several kinds; see Sprint3.md). A dock for waste only. Sanitation as a service with a radius.

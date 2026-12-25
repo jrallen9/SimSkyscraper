@@ -423,7 +423,10 @@ namespace Game.Presentation.UI
                 });
             }
 
-            bool any = crowded + unhappy + leaving + left > 0;
+            // The outside economy is about to turn, by the forecast (Formulas.md 42): time to lean in or brace.
+            OutsideEconomy outside = sim.State.Economy.Outside;
+            bool turning = outside != null && outside.Valid && outside.TurnInDays > 0;
+            bool any = crowded + unhappy + leaving + left > 0 || turning;
             _alertPanel.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
             if (!any) return;
             _text.Length = 0;
@@ -431,6 +434,9 @@ namespace Game.Presentation.UI
             if (crowded > 0) _text.Append("\nCrowded elevators: ").Append(crowded);
             if (unhappy > 0) _text.Append("\nTenants thinking of leaving: ").Append(unhappy).Append(" (yellow rooms)");
             if (leaving > 0) _text.Append("\nTenants moving out: ").Append(leaving).Append(" (orange rooms)");
+            if (turning)
+                _text.Append("\nOutside economy: the forecast turns ").Append(outside.TurnIsDown ? "down into a slump" : "up into a recovery").Append(" in ")
+                     .Append(outside.TurnInDays).Append(outside.TurnInDays == 1 ? " day" : " days").Append(". See the demand window.");
             if (left > 0) _text.Append("\nRooms a tenant has left: ").Append(left).Append(". Click one to see why.");
             _alertSummary.text = _text.ToString();
             for (int i = 0; i < _alertRows.Count; i++)

@@ -1,6 +1,6 @@
 # Sprint 3 (Milestone 3, Goods and Utilities, opened with the economy of businesses)
 
-Status (24 December 2026): milestone 2 is closing by the owner's ruling. Economy steps S3-01 and S3-02 are built; the rest is a proposal for the owner's review. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M3. The design behind S3-01 to S3-05 is [FeatureSpec_OutsideEconomyAndOfficeServices.md](../03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md). **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status (25 December 2026): every step from S3-01 to S3-10 is built except the items listed under "Closing milestone 3"; closing the milestone is the owner's call. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M3. The design behind S3-01 to S3-05 is [FeatureSpec_OutsideEconomyAndOfficeServices.md](../03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md). **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 ## Why the economy goes first
 
@@ -15,14 +15,37 @@ The owner's play notes of 24 December 2026: the opening is slow (about day 3 to 
 | S3-03 | First linked sectors: construction, civil engineering, software and systems, with their rooms, worker types, inputs bought inside or outside, a cluster bonus, and the common grown-food kitchen | Built (this step), except worker types and the kitchen, which move to later steps | Removing the software sector raises engineering's cost and then construction's, with no step |
 | S3-04 | The outside cycle: phase, a forecast a week ahead, per-sector sensitivity, exposure shown | Built (this step; save format 13). Visitors and shop sales do not follow the cycle yet | A tower of supplier sectors and one without behave differently through a slump |
 | S3-05 | More sectors in groups of two or three (marketing, laboratory, medical devices, automotive), more shop kinds with leakage and variety in satisfaction, and the goods and subscriptions levy sliders as those earners appear | Shop kinds, leakage and variety built (Formulas 32); more sectors and the two levy sliders still to do | A sector added in CSV alone works; a missing shop kind is a named reason in the demand window |
-| S3-06 | Goods: stock buffers, reorder, loading dock, storage, freight elevators, freight batches, and the **service elevator** (moved from M2 by the owner, 24 December 2026) | Part built (Formulas 34, save format 14): shop stock, reorder, loading dock, porters as freight batches. The service elevator is built (Formulas 35). Storage rooms are built (Formulas 36). Still to do: bigger freight elevators | Roadmap M3 exit: a shop with no freight route runs down and recovers |
-| S3-07 | One-step production, spoilage, waste and sanitation; sector outputs that are goods become real | Part built (Formulas 37, save format 15): hydroponics bay, goods prices and tower sales, spoilage, waste carted out, goods ledger and invariant. Still to do: a sanitation room, sector makers holding stock, kinds of goods | Goods conservation invariant |
+| S3-06 | Goods: stock buffers, reorder, loading dock, storage, freight elevators, freight batches, and the **service elevator** (moved from M2 by the owner, 24 December 2026) | Part built (Formulas 34, save format 14): shop stock, reorder, loading dock, porters as freight batches. The service elevator is built (Formulas 35). Storage rooms are built (Formulas 36). The freight elevator is built (Formulas 42) | Roadmap M3 exit: a shop with no freight route runs down and recovers |
+| S3-07 | One-step production, spoilage, waste and sanitation; sector outputs that are goods become real | Part built (Formulas 37, save format 15): hydroponics bay, goods prices and tower sales, spoilage, waste carted out, goods ledger and invariant. The sanitation room and the waste disposal fee are built (Formulas 42, save format 18). Left out: sector makers holding stock and kinds of goods (see below) | Goods conservation invariant |
 | S3-06a | Tuning pass on S3-01 to S3-07 (asked for by the owner, 24 December 2026) | Built (Formulas 38): early money, gradual demand for homes, cycle bite on cyclical sectors, bay cost | Before and after numbers in Formulas 38 |
 | S3-08 | Utilities as capacity pools (OD-15) | Part built (Formulas 39, save format 16): power and water pools, free mains, plant rooms, buffer, progressive shortfall, a grant for older towers. Floor bands and the power and water overlays are built (Formulas 40, save format 17) | A shortfall slows elevators and lowers satisfaction progressively |
 | S3-09 | **Noise refinement** (moved from M2 by the owner, 24 December 2026): how noise affects satisfaction and move-outs, done after more businesses exist and the faucets and sinks are tuned | Built (Formulas 41, no save change): one loud neighbour counts in full, a higher tier minds more, the inspector names the sources. Noise alone still does not empty a room; that ruling is the owner's | The bad-neighbour test still passes with the refined numbers |
-| S3-10 | Close the milestone: benchmark, fixtures, balance runs of an import-everything and a produce-some tower | Proposed | Roadmap M3 exit list |
+| S3-10 | Close the milestone: benchmark, fixtures, balance runs of an import-everything and a produce-some tower | Built (Formulas 42): the two balance runs as a test, the `M3GoodsTower.sav` reference save, benchmark numbers, the stock overlay, the cycle-turn alert. Closing the milestone is the owner's call | Roadmap M3 exit list |
 
 S3-06 to S3-08 can swap order with S3-03 to S3-05 if the owner wants goods sooner; the sectors need goods only from S3-07.
+
+## Closing milestone 3
+
+How each exit criterion of [Roadmap.md](Roadmap.md) section M3 stands on 25 December 2026.
+
+| Exit criterion | Where it is checked |
+|---|---|
+| A shop with no freight route runs down, sells proportionally less, and recovers when a route is built; nothing is delivered without a route | `GoodsTests` (stock run-down and recovery), `MilestoneThreeTests.NothingIsFetchedWithoutARoute...` for waste |
+| Passenger and freight traffic compete only where they share transport, and the player can separate them | `ServiceElevatorTests`, `MilestoneThreeTests.TheFreightElevatorCarriesGoodsOnly...` |
+| A power shortfall slows elevators and lowers satisfaction progressively; no room vacates before the grace period | `UtilityTests` |
+| Goods conservation invariant passes in the stress test | `TowerSim.CheckGoodsConservation` inside `StressTests.AssertSane`, on every stress and balance run |
+| A tower that imports everything and one that produces some goods are both viable, with different cost profiles | `MilestoneThreeTests.ATowerThatImportsEverything...`; numbers in Formulas 42 |
+| M1 and M2 fixture saves load | `SaveFixtureTests`, `InvariantTests.TheMilestoneTwoReferenceSaveStillLoadsAndRuns`; milestone 3 adds `M3GoodsTower.sav` |
+
+**Left out of milestone 3, and why.**
+
+- **Sector makers holding stock, and kinds of goods.** Today a unit of goods is one thing and every shop sells it. Kinds would put several stocks on every shelf, change every order, the goods ledger, the save and the inspector, and need the owner's choice of which kinds exist and which sector makes what. It is a design step of its own, not a finish. The roadmap already defers multi-step recipes.
+- **Incidents as service demand.** Waits on OD-20.
+- **Worker types** and the **common grown-food kitchen** (from S3-03). Worker types need trips to follow the labour fill, which is in the gaps below; the kitchen is a second producer and waits on kinds of goods.
+- **Noise by time of day, and whether noise alone can empty a room.** The owner will review noise and move-outs later (25 December 2026).
+- **Visitors following the cycle** beyond shop sales, and a business that loses money leaving its room: listed in the gaps below, both change how hard a slump bites and want a playtest of the cycle first.
+- **Tuning.** Every number from Formulas 39 to 42 is a starting value. Making goods does not yet pay at ten shops (Formulas 42).
+- **Seen on screen.** The HUD parts of milestone 3 written in the cloud (overlays, inspector lines, alerts, budget rows) are compiled by Unity CI and have not been looked at in the game. Art for the plant rooms, the sanitation room and the freight elevator is with the art thread.
 
 ## Known gaps in what is built
 

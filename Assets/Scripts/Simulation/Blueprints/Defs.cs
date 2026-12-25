@@ -257,6 +257,9 @@ namespace Game.Simulation.Blueprints
         public float SpoilPerDay;
         /// <summary>Waste the room can hold before it starts to put customers off, in units (Formulas.md 37). 0: waste never bothers it.</summary>
         public float WasteCapacity;
+        /// <summary>A sanitation room (Formulas.md 42): collection carts it can send out an hour to fetch waste from shops and storage rooms. What it brings back is dealt with in the tower, at no disposal fee.</summary>
+        public int WasteCartsPerHour;
+        public bool IsSanitation { get { return WasteCartsPerHour > 0; } }
         /// <summary>Power and water the room draws while it is let (a room with no tenant to find draws them always), and what a plant room supplies (Formulas.md 39).</summary>
         public float PowerDemand;
         public float WaterDemand;
@@ -583,6 +586,10 @@ namespace Game.Simulation.Blueprints
         public float DirtyStartShare;
         public float DirtyFullShare;
         public float DirtyMaxPenalty;
+        /// <summary>What the tower pays per unit of waste that leaves through a dock or the lobby (Formulas.md 42). Waste a sanitation room takes in costs nothing here.</summary>
+        public int WasteDisposalFee;
+        /// <summary>A forecast day closer to the long-run level than this is not counted as a turn of the outside cycle.</summary>
+        public float CycleTurnDeadband;
 
         public float SpendShare(ShopKind kind)
         {
