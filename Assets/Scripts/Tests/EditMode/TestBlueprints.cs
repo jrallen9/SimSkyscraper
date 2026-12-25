@@ -161,14 +161,14 @@ namespace Game.Tests
                 {
                     Id = PowerPlant, DisplayNameKey = "room.power_plant.name", Category = RoomCategory.Structure,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 2000000, BaseUpkeep = 60000, UpkeepIsFixed = true, PowerSupply = 300f, WaterDemand = 2f,
+                    BuildCost = 2000000, BaseUpkeep = 60000, UpkeepIsFixed = true, PowerSupply = 300f, WaterDemand = 2f, UtilityReachFloors = 15,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 7f }, new EmitterDef { Kind = NuisanceKind.Vibration, Strength = 0.5f, Radius = 5f } },
                 },
                 new RoomDef
                 {
                     Id = WaterPlant, DisplayNameKey = "room.water_plant.name", Category = RoomCategory.Structure,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 1500000, BaseUpkeep = 40000, UpkeepIsFixed = true, WaterSupply = 220f, PowerDemand = 6f,
+                    BuildCost = 1500000, BaseUpkeep = 40000, UpkeepIsFixed = true, WaterSupply = 220f, PowerDemand = 6f, UtilityReachFloors = 15,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.5f, Radius = 6f } },
                 },
                 // Service facilities: no tenant, no rent, upkeep whether used or not (Formulas.md 6 and 21).
@@ -396,7 +396,7 @@ namespace Game.Tests
                 MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
                 SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
-                MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, UtilityGrantHeadroom = 0.1f,
+                MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, UtilityGrantHeadroom = 0.1f, MainsReachFloors = 20, BandBlendFloors = 5, OutOfBandShare = 0.5f,
                 GoodsOutsidePrice = 250, GoodsInsidePrice = 200, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,

@@ -144,6 +144,28 @@ namespace Game.Simulation.Fields
             PaintSatisfaction();
         }
 
+        /// <summary>Repaints the power and water layers: on every built cell, the share met on that floor.</summary>
+        public void PaintUtilityLayers()
+        {
+            UtilityState u = _sim.State.Economy.Utilities;
+            for (int k = 0; k < UtilityState.Count; k++)
+            {
+                FieldLayer layer = _layers[(int)FieldLayerId.Power + k];
+                Array.Clear(layer.Values, 0, layer.Values.Length);
+                Array.Clear(layer.Valid, 0, layer.Valid.Length);
+                List<int> cells = _sim.State.FloorCells;
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    int column, row, floor;
+                    _sim.Grid.Decompose(cells[i], out column, out row, out floor);
+                    if (!layer.InBounds(column, floor)) continue;
+                    int idx = layer.Index(column, floor);
+                    layer.Values[idx] = u.Met(k, floor, _sim.Balance);
+                    layer.Valid[idx] = true;
+                }
+            }
+        }
+
         private void PaintSatisfaction()
         {
             FieldLayer layer = _layers[(int)FieldLayerId.Satisfaction];

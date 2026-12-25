@@ -18,10 +18,10 @@ namespace Game.Presentation.UI
         private Label _legendTitle, _legendLow, _legendHigh;
         private readonly List<VisualElement> _legendSwatches = new List<VisualElement>();
         private readonly List<Button> _overlayButtons = new List<Button>();
-        // 0 is Off; 1 to 6 are the FieldLayerId values in order.
+        // 0 is Off; 1 to 8 are the FieldLayerId values in order.
         private int _overlayChoice;
 
-        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction" };
+        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction", "Power", "Water" };
 
         // The overlay panel is collapsed into a menu icon at the lower right. MinimapSlotWidth is room kept to the
         // right of the icon for a minimap, which does not exist yet.
@@ -149,7 +149,8 @@ namespace Game.Presentation.UI
             var layer = (FieldLayerId)(_overlayChoice - 1);
             bool desirability = layer == FieldLayerId.Desirability;
             bool satisfaction = layer == FieldLayerId.Satisfaction;
-            bool redToGreen = desirability || satisfaction;
+            bool utility = layer == FieldLayerId.Power || layer == FieldLayerId.Water;
+            bool redToGreen = desirability || satisfaction || utility;
             for (int i = 0; i < _legendSwatches.Count; i++)
             {
                 float t = i / (float)(LegendSwatches - 1);
@@ -166,6 +167,12 @@ namespace Game.Presentation.UI
                 _legendTitle.text = "Tenant satisfaction of each occupied room (vacant rooms untinted). Tenants start warning below 0.45";
                 _legendLow.text = "unhappy";
                 _legendHigh.text = "content";
+            }
+            else if (utility)
+            {
+                _legendTitle.text = OverlayNames[_overlayChoice] + " reaching each floor, as a share of what a room there draws. The mains reach up from the ground and each plant room reaches a band of floors around it";
+                _legendLow.text = "short";
+                _legendHigh.text = "full";
             }
             else
             {
