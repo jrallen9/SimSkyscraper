@@ -24,6 +24,8 @@ namespace Game.Presentation.Controllers
 
         /// <summary>When false, keyboard and mouse are ignored (pointer is over the UI).</summary>
         public bool PointerInWorld = true;
+        /// <summary>False while a screen that is not the game has the keyboard (the title screen), so its keys do not move the camera.</summary>
+        public bool KeysEnabled = true;
 
         public void Configure(int minFloor, int maxFloor, int columns)
         {
@@ -86,7 +88,7 @@ namespace Game.Presentation.Controllers
             if (Camera == null) return;
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (keys != null)
+            if (keys != null && KeysEnabled)
             {
                 Vector2 move = Vector2.zero;
                 if (keys.wKey.isPressed || keys.upArrowKey.isPressed) move.y += 1f;
