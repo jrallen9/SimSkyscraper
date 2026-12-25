@@ -60,6 +60,12 @@ namespace Game.Simulation.Core
         internal int RoomSetVersion;
         internal int ClosingTransports;
 
+        /// <summary>The rooms the nuisance reaching a room comes from, strongest first (Formulas.md 41), for the inspector.</summary>
+        public void NuisanceSources(RoomState room, System.Collections.Generic.List<Game.Simulation.Fields.NuisanceSource> into)
+        {
+            Fields.Sources(room, into);
+        }
+
         /// <summary>A per-cell value layer for overlays (S2-01). Brought up to date with the current layout before it is returned.</summary>
         public Game.Simulation.Fields.FieldLayer GetLayer(Game.Simulation.Fields.FieldLayerId id)
         {

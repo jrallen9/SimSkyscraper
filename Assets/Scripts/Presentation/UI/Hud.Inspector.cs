@@ -155,7 +155,7 @@ namespace Game.Presentation.UI
                     _text.Append('\n');
                 }
                 // Where it comes from, strongest first, so the player knows what to move.
-                sim.Fields.Sources(room, _nuisanceSources);
+                sim.NuisanceSources(room, _nuisanceSources);
                 for (int i = 0; i < _nuisanceSources.Count && i < 3; i++)
                 {
                     NuisanceSource source = _nuisanceSources[i];
