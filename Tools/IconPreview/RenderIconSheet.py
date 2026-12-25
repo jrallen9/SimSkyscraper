@@ -60,7 +60,7 @@ def draw_icon(spec, accent, px, locked=False, bg=IDLE):
     return im.resize((px, px), Image.LANCZOS)
 TINT = dict(select=(140,191,255), infrastructure=(204,204,217), transport=(242,204,102), homes=(153,230,153), offices=(153,204,255),
             shops=(255,179,128), services=(255,153,166), utilities=(255,230,89), demolish=(255,128,128))
-def name(i): return i.split('.',1)[1].replace('office_','').replace('shop_','').replace('elevator_','').replace('_',' ')
+def name(i): return i.split('.',1)[1].replace('office_','').replace('shop_','').replace('elevator_','').replace('_station','').replace('_',' ') if 'elevated' in i else i.split('.',1)[1].replace('office_','').replace('shop_','').replace('elevator_','').replace('_',' ')
 groups = [
  ('Toolbar categories', None, ['toolbar.select','toolbar.infrastructure','toolbar.transport','toolbar.homes','toolbar.offices','toolbar.shops','toolbar.services','toolbar.utilities','toolbar.demolish']),
  ('Infrastructure', 'infrastructure', ['toolbar.floor','room.lobby','room.sky_lobby','room.parking_garage','room.transit_station']),
@@ -70,7 +70,7 @@ groups = [
  ('Shops', 'shops', ['room.food_counter','room.shop_provisions','room.lounge','room.shop_pharmacy']),
  ('Services', 'services', ['room.garden','room.security_post','room.clinic','room.maintenance_bay','room.hydroponics','room.kitchen','room.sanitation','room.storage','room.loading_dock','room.docking_port']),
  ('Utilities', 'utilities', ['room.power_plant','room.water_plant']),
- ('Ready for rooms still being built', 'services', ['room.school','room.university','room.elevated_rail','room.air_taxi_deck']),
+ ('Ready for rooms still being built', 'services', ['room.school','room.university','room.elevated_rail_station','room.air_taxi_deck']),
  ('Locked by research (grey, with the flask)', 'offices', ['L:room.office_marketing','L:room.office_automotive','L:room.clinic','L:room.docking_port','L:transport.elevator_express','L:room.lounge']),
 ]
 listed = set(i.replace('L:','') for _,_,ids in groups for i in ids)
