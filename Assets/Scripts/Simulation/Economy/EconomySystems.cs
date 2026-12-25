@@ -71,6 +71,46 @@ namespace Game.Simulation.Economy
     }
 
     /// <summary>
+    /// The labour market by worker type (Formulas.md section 50). The market of section 28 still decides how many jobs are
+    /// filled. This decides how many of each type's jobs are done by someone with the skill: residents who have it first,
+    /// then people from outside who have it. The rest are done by people without it, at UnskilledOutput of the usual.
+    /// </summary>
+    internal static class SkillMarketModel
+    {
+        public static SkillMarket[] Compute(TowerSim sim, LabourMarket labour, SkillMarket[] into)
+        {
+            if (into == null || into.Length != WorkerTypes.Count) into = new SkillMarket[WorkerTypes.Count];
+            Array.Clear(into, 0, into.Length);
+            BalanceDef balance = sim.Balance;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Occupancy != OccupancyState.Occupied) continue;
+                into[(int)room.Def.WorkerType].Jobs += room.Headcount;
+                if (room.Def.Category == RoomCategory.Residential && room.Cohort != null)
+                {
+                    float workers = room.OccupantCount * room.Cohort.WorkersPerOccupant;
+                    for (int k = 1; k < WorkerTypes.Count; k++) into[k].Residents += workers * balance.HomeSkillShare((WorkerType)k, room.Tier);
+                }
+            }
+            float inbound = Math.Min(labour.OutsideSupply, labour.CommuteCapacity);
+            float fill = labour.Jobs > 0f ? (labour.FilledByResidents + labour.FilledByOutside) / labour.Jobs : 0f;
+            into[0].Output = 1f;
+            into[0].Matched = into[0].Jobs * fill;
+            for (int k = 1; k < WorkerTypes.Count; k++)
+            {
+                into[k].Outside = inbound * balance.OutsideSkillShare((WorkerType)k);
+                float worked = into[k].Jobs * fill;
+                into[k].Matched = Math.Min(worked, into[k].Residents + into[k].Outside);
+                float share = worked > 0f ? into[k].Matched / worked : 1f;
+                into[k].Output = SimMath.Lerp(balance.UnskilledOutput, 1f, share);
+            }
+            return into;
+        }
+    }
+
+    /// <summary>
     /// Demand of Formulas.md section 8, without the commerce levy (there is none yet) and without
     /// visitors in the spending (they arrive from the visitor pool, not from demand). Positive
     /// demand lets vacant rooms of that category fill. Every term is kept in

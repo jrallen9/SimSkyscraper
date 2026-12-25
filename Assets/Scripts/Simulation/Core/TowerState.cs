@@ -668,6 +668,8 @@ namespace Game.Simulation.Core
         [NonSerialized] public DemandTerms[] Terms = new DemandTerms[3];
         /// <summary>Derived, for the player to read: who fills the jobs and who works outside (Formulas.md 28). Refreshed daily with <see cref="Terms"/>.</summary>
         [NonSerialized] public LabourMarket Labour;
+        /// <summary>The labour market by worker type (Formulas.md 50), indexed by <see cref="WorkerType"/>. Derived each day, not saved; null until the first daily run.</summary>
+        [NonSerialized] public SkillMarket[] Skills;
         /// <summary>Derived, for the player to read: by <see cref="ShopKind"/>, what people want to spend, what the tower's shops can take, and what leaves the tower (Formulas.md 32). Refreshed daily.</summary>
         [NonSerialized] public ShopKindDay[] Shops = new ShopKindDay[ShopKinds.Count];
     }
@@ -716,6 +718,21 @@ namespace Game.Simulation.Core
     }
 
     /// <summary>One day of a tenant business (Formulas.md 29): what it earned and paid, and who was there to do the work.</summary>
+    /// <summary>One worker type's side of the labour market for a day (Formulas.md 50). People, not shares, except Output.</summary>
+    public struct SkillMarket
+    {
+        /// <summary>Hired jobs in occupied rooms that need this type.</summary>
+        public float Jobs;
+        /// <summary>Working residents with this skill.</summary>
+        public float Residents;
+        /// <summary>People with this skill who can come in from outside today.</summary>
+        public float Outside;
+        /// <summary>Jobs done by someone with the skill.</summary>
+        public float Matched;
+        /// <summary>What a job of this type earns against a job done by the right person: 1 with enough skilled people, down to UnskilledOutput with none.</summary>
+        public float Output;
+    }
+
     public struct BusinessDay
     {
         /// <summary>False until the daily run has worked the room out, and after a load.</summary>
@@ -742,6 +759,8 @@ namespace Game.Simulation.Core
         public float Cluster;
         /// <summary>Linked staff within reach that earned the cluster bonus.</summary>
         public float LinkedStaff;
+        /// <summary>Revenue multiplier from how many of its jobs were done by people with the skill they need (Formulas.md 50), UnskilledOutput to 1.</summary>
+        public float SkillOutput;
     }
 
     /// <summary>One day of repair work on a broken room (Formulas.md 46), worked out by the daily run.</summary>

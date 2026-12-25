@@ -90,6 +90,7 @@ MonoBehaviour:
     StockKind: 3
     GoodsPerHour: 0
     ExportsSurplus: 1
+    WorkerType: 2
     InputKind: 2
     InputPerUnit: 3
     InputCapacity: 120

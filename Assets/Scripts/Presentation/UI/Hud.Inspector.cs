@@ -254,6 +254,15 @@ namespace Game.Presentation.UI
             g.Begin();
             g.Heading("", 0f, "Business, yesterday");
             g.Fact(biz.Staffed.ToString("0.#") + " / " + def.JobSlots, "Jobs worked", room.Headcount.ToString("0.#") + " hired");
+            // Worker types (Formulas.md 50): who its jobs need, and what it loses when others do them.
+            if (def.WorkerType != WorkerType.General)
+            {
+                string type = WorkerTypeName(def.WorkerType);
+                if (biz.SkillOutput < 0.995f)
+                    g.Stat(SignedPercent(biz.SkillOutput - 1f), biz.SkillOutput - 1f, "Short of " + type, "its jobs need " + type + "; the tower and the outside have too few, so others do some of the work at " + Percent(bb.UnskilledOutput) + " of the output. " + WorkerTypeRemedy(def.WorkerType));
+                else
+                    g.Fact("All", "Jobs done by " + type, "its jobs need " + type + ", and enough live in the tower or come in from outside");
+            }
 
             g.Heading("", 0f, "Inside the tower");
             g.Stat(SignedMoney(biz.Revenue), biz.Revenue, "Earned", "what the business took in");
@@ -312,6 +321,28 @@ namespace Game.Presentation.UI
             _text.Append("  ").Append(name).Append(' ').Append(Percent(score)).Append("  (weight ").Append(Percent(weight / totalWeight)).Append(")\n");
         }
     
+        internal static string WorkerTypeName(WorkerType type)
+        {
+            switch (type)
+            {
+                case WorkerType.Trades: return "tradespeople";
+                case WorkerType.Technical: return "technicians";
+                case WorkerType.Professional: return "professionals";
+                case WorkerType.Research: return "researchers";
+                default: return "general staff";
+            }
+        }
+
+        private static string WorkerTypeRemedy(WorkerType type)
+        {
+            switch (type)
+            {
+                case WorkerType.Trades: return "More of them live in plain homes.";
+                case WorkerType.Technical: return "More of them live in mid-tier homes.";
+                default: return "More of them live in higher-tier homes.";
+            }
+        }
+
         private static string GoodsKindName(GoodsKind kind)
         {
             switch (kind)

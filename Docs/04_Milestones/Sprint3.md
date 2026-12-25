@@ -43,7 +43,7 @@ How each exit criterion of [Roadmap.md](Roadmap.md) section M3 stands on 25 Dece
 
 - **More kinds of goods.** Medical devices are built (Formulas 43), by the owner's ruling of 25 December 2026: made by the medical devices office, used by clinics, sold to residents by a pharmacy, and exported. Parts as an input to makers, vehicles, and food from the growing bay are built too (Formulas 44), by the owner's rulings of the same day. Not built: parts made in the tower, vehicles used inside the tower, more than one input per maker. The roadmap already defers multi-step recipes.
 - **Incidents as service demand.** Waits on OD-20.
-- **Worker types** and the **common grown-food kitchen** (from S3-03). Worker types need trips to follow the labour fill, which is in the gaps below; the kitchen is a second producer and waits on kinds of goods.
+- **Worker types** are built after the close-out list was written (Formulas 50): each sector's jobs need a kind of worker, homes supply them by tier, and jobs done by others earn half. Trips still do not follow who fills which job. The **common grown-food kitchen** (from S3-03) follows as its own step.
 - **Noise by time of day, and whether noise alone can empty a room.** The owner will review noise and move-outs later (25 December 2026).
 - **Visitors following the cycle** beyond shop sales, and a business that loses money leaving its room: listed in the gaps below, both change how hard a slump bites and want a playtest of the cycle first.
 - **Tuning.** Every number from Formulas 39 to 42 is a starting value. A first goods tuning pass (Formulas 47) makes a growing bay and a sanitation room pay back in 11 to 19 days at ten shops; numbers from Formulas 39 to 44 are otherwise starting values.

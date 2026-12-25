@@ -1647,3 +1647,53 @@ It is posted as `LedgerCategory.ParkingFee` (budget row "Income: parking fee", c
 All untuned. **Switch:** the third tick box in the Management Levies & Fees window (section 45), shown once a room with a `FeePerUse` exists.
 
 **Not built.** Cars as a kind of traffic, parking spaces with a limited number of bays, a fee that varies by hour, fees at a transit station or docking port, the people who leave being charged.
+
+## 50. Worker types as built (25 December 2026)
+
+From the outside economy spec (section 4.3a, "worker types") and milestone 3 step S3-03, where they were left out. Built on the coordinator's call; the types, which sector needs which, and every share are first guesses for the owner to change. Nothing is saved: the market is worked out each day by `BusinessSystem` into `DemandState.Skills`, and the save format does not change. (Sections 48 and 49 are taken by work in other threads.)
+
+**Types.** `RoomDef.WorkerType`: `General`, `Trades`, `Technical`, `Professional`, `Research`.
+
+| Type | Rooms whose jobs need it |
+|---|---|
+| General (anyone) | plain office, shops, civic rooms |
+| Trades | construction |
+| Technical | medical devices, vehicles, repair technicians |
+| Professional | civil engineering, software and systems, marketing |
+| Research | laboratory |
+
+**Who has a skill.** Of the people who can come in from outside today (section 28's inbound: the outside pool after the cycle, capped by what the entrances carry), a fixed share has each skill. Of the working residents of a home, a share has each skill by the home's tier; the rest are general.
+
+| Share with the skill | Outside | Tier 1 home | Tier 2 home | Tier 3 home |
+|---|---|---|---|---|
+| Trades | 0.30 | 0.45 | 0.20 | 0.05 |
+| Technical | 0.20 | 0.20 | 0.30 | 0.20 |
+| Professional | 0.20 | 0.10 | 0.30 | 0.45 |
+| Research | 0.05 | 0.01 | 0.05 | 0.20 |
+
+With one lobby (1,500 people outside) that is 450 tradespeople, 300 technicians, 300 professionals and 75 researchers from outside.
+
+**The market, per skilled type k, each day.** Section 28 still decides how many jobs are filled, and by whom in total. This section decides how many of a type's jobs are done by someone who has the skill:
+
+```
+Jobs_k      = hired jobs in occupied rooms of type k
+Worked_k    = Jobs_k × fill                                   fill is section 29's tower-wide fill
+Residents_k = sum over homes of working residents × HomeSkillShare(k, tier)
+Outside_k   = Inbound × OutsideSkillShare_k
+Matched_k   = min(Worked_k, Residents_k + Outside_k)
+Output_k    = lerp(UnskilledOutput, 1, Matched_k / Worked_k)   1 when no job of the type is worked
+```
+
+`UnskilledOutput` is 0.5: a job done by someone without the skill earns half. General jobs always have `Output` 1.
+
+**Effect.** A business's revenue (section 29) is multiplied by its type's `Output`, alongside the cluster, the cycle and section 43's output factor; wages and supplies are unchanged, because the people still come to work. The same factor is in the full-staff margin, so a sector short of its workers sheds staff by section 29's hiring rule, 5% of its jobs a day down to its core staff, until the skilled people it has cover more of the jobs left. It never shuts from this alone. There is no cliff: each job beyond the skilled people available takes the same small step off.
+
+So a tower with more than about six laboratories needs tier 3 homes for the researchers the outside does not have, and a tower of construction firms does well with plain homes. Demand (section 8) and the labour balances of section 28 are unchanged.
+
+**Seen by the player.** The room inspector's business grid says which workers the room's jobs need and, when short, what it loses and which homes house them. The demand window lists, for each skilled type with jobs, the jobs against the residents and outside workers who have the skill.
+
+**Measured.** A tower grown from nothing has 60, 73 to 74 and 89 to 91 rooms on days 3, 6 and 10, the same as before: a young tower's skilled jobs are well inside the outside shares. The grown tower at day 30 and day 60 (59 offices, seven of them laboratories) still nets 5.5M to 5.8M a day.
+
+**Tests.** `WorkerTypeTests`: each sector's type; a few labs earn in full; more labs than researchers lose output step by step and never below the floor; tier 3 homes raise it; a short sector sheds staff and recovers; a load recomputes the same market.
+
+**Not built.** Trips that follow who fills which job (section 28's gap stays); wages by type; residents preferring jobs that match their skill over outside jobs; an outside cycle per type; schools or training that raise a home's shares.
