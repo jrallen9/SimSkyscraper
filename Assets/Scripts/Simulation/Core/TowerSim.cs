@@ -271,6 +271,9 @@ namespace Game.Simulation.Core
             return BuildRules.Validate(this, command, out cost);
         }
 
+        /// <summary>How well the best working maintenance bay reaches a room for repairs, 0 to 1, and that bay's room id (-1 for none). For the inspector (Formulas.md 46).</summary>
+        public float MaintenanceReach(RoomState room, out int bayId) { return Game.Simulation.Economy.BreakdownSystem.BayReach(this, room, out bayId); }
+
         public RoomState FindRoom(int id)
         {
             RoomState room;

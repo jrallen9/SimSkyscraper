@@ -63,11 +63,20 @@ namespace Game.Presentation.UI
                 RepairDay rd = room.Repair;
                 _text.Append("OUT OF ORDER  ").Append(room.Fault.ToString("0.0")).Append(" of ").Append(room.FaultWork.ToString("0.0")).Append(" days of repair work left, broken ").Append(room.FaultDays.ToString("0")).Append(room.FaultDays == 1f ? " day\n" : " days\n");
                 _text.Append("  It earns and supplies nothing, sells nothing and counts against the tenants' satisfaction until it is mended.\n");
-                if (rd.FromBay > 0f) _text.Append("  Maintenance bay: ").Append(rd.FromBay.ToString("0.0")).Append(" yesterday\n");
-                if (rd.FromTech > 0f) _text.Append("  Repair technicians: ").Append(rd.FromTech.ToString("0.0")).Append(" yesterday\n");
-                if (rd.FromOutside > 0f) _text.Append("  Outside crew: ").Append(rd.FromOutside.ToString("0.0")).Append(" yesterday\n");
+                // Who can mend it, in the order they are used, so the player knows what to build (Formulas.md 46).
+                int bayId;
+                float bayReach = sim.MaintenanceReach(room, out bayId);
+                RoomState bay = bayId > 0 ? sim.FindRoom(bayId) : null;
+                if (bay != null && bayReach >= 0.999f) _text.Append("  Maintenance bay on floor ").Append(bay.Floor).Append(" is mending it: up to ").Append(sim.Balance.BayRepairPerDay.ToString("0.#")).Append(" days of work a day, free\n");
+                else if (bay != null) _text.Append("  Maintenance bay on floor ").Append(bay.Floor).Append(" is far away and works at ").Append(Percent(bayReach)).Append(" speed. Build one nearer.\n");
+                else _text.Append("  No working maintenance bay reaches this room. A bay within reach mends it in about a day, free.\n");
+                RoomState tech = rd.Technician > 0 ? sim.FindRoom(rd.Technician) : null;
+                if (tech != null) _text.Append("  Repair technicians on floor ").Append(tech.Floor).Append(" are helping, for a fee\n");
+                if (rd.FromBay > 0f) _text.Append("  Maintenance bay did ").Append(rd.FromBay.ToString("0.0")).Append(" yesterday\n");
+                if (rd.FromTech > 0f) _text.Append("  Repair technicians did ").Append(rd.FromTech.ToString("0.0")).Append(" yesterday\n");
+                if (rd.FromOutside > 0f) _text.Append("  Outside crew did ").Append(rd.FromOutside.ToString("0.0")).Append(" yesterday\n");
                 if (rd.Fee > 0) _text.Append("  Repair bill yesterday: ").Append(SignedMoney(-rd.Fee)).Append('\n');
-                if (rd.FromBay <= 0f && rd.FromTech <= 0f && rd.FromOutside <= 0f) _text.Append("  Nobody in reach is mending it; an outside crew is called after ").Append(sim.Balance.OutsideCallDays).Append(" days.\n");
+                if (bay == null && tech == null && rd.FromOutside <= 0f) _text.Append("  An outside crew comes ").Append(sim.Balance.OutsideCallDays).Append(sim.Balance.OutsideCallDays == 1 ? " day" : " days").Append(" after the fault and charges ").Append(sim.Balance.OutsideFeeMult.ToString("0.#")).Append(" times the technicians' fee.\n");
             }
             if (def.RepairWorkPerStaff > 0f && room.Occupancy == OccupancyState.Occupied)
                 _text.Append("Repairs paid by the tower yesterday ").Append(SignedMoney(room.Business.Repairs)).Append(" (part of its revenue)\n");
@@ -78,6 +87,7 @@ namespace Game.Presentation.UI
                 BalanceDef b = sim.Balance;
                 _text.Append("Wear ").Append(Percent(room.Wear)).Append("  (upkeep +").Append(Percent(b.WearUpkeepFactor * room.Wear)).Append(')');
                 if (room.Wear > b.WearNuisanceStart) _text.Append("  It is lowering the quiet score.");
+                if (room.Fault <= 0f && room.Wear >= b.BreakdownWearStart) _text.Append("  Worn enough to break down. A maintenance bay in reach brings wear down.");
                 _text.Append('\n');
             }
 
