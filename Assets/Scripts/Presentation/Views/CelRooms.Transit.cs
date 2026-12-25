@@ -210,5 +210,35 @@ namespace Game.Presentation.Views
             // A second taxi coming in, small and high, where the deck is long enough to see it.
             if (w1 - padEnd > 1.4f) AirTaxi(b, p, (padEnd + w1) * 0.5f + 0.2f, 0.7f, 0.6f, body);
         }
+
+        // ---- The skybridge (four to eight cells, high in the tower): a glass tube toward the next tower. One long pane of
+        //      sky with the far tower in it, mullions and a handrail in front, an arched truss over, guide lights in the floor. ----
+
+        private static void Skybridge(Builder b, Palette p, bool lit, int cells, int style)
+        {
+            float width = cells * WorldSpace.CellSize, g0 = 0.16f, g1 = width - 0.16f;
+            Color32 sky = lit ? new Color32(150, 208, 236, 255) : p.Glass;
+            Color32 far = lit ? new Color32(112, 170, 206, 255) : new Color32(44, 56, 96, 255);
+            b.Panel(g0, 0.11f, g1, 1.12f, 0.1f, sky);
+            // The neighbouring tower the bridge leads to, at the far end, and lower roofs before it.
+            b.Rect(g1 - 0.7f, 0.13f, g1 - 0.06f, 1.08f, far);
+            for (int i = 0; i < 5; i++) b.Rect(g1 - 0.6f + (i % 2) * 0.28f, 0.24f + i * 0.16f, g1 - 0.44f + (i % 2) * 0.28f, 0.3f + i * 0.16f, lit ? sky : new Color32(255, 236, 160, 255));
+            int n = 0;
+            for (float x = g0 + 0.2f; x + 0.5f < g1 - 0.8f; x += 0.62f, n++) b.Rect(x, 0.13f, x + 0.5f, 0.3f + ((n * 5) % 4) * 0.09f, far);
+            if (lit) b.Panel(g0 + 0.5f, 0.86f, g0 + 1.3f, 0.95f, 0.04f, new Color32(226, 242, 250, 255));
+            // The tube: an arched truss overhead, mullions every cell, a handrail.
+            Color32 frame = style == 2 ? HazardOrange : SteelGrey;
+            float mid = width * 0.5f;
+            Strip(b, g0, 0.9f, mid, 1.08f, 0.025f, frame);
+            Strip(b, mid, 1.08f, g1, 0.9f, 0.025f, frame);
+            for (float x = 1f; x < width - 0.5f; x += 1f)
+            {
+                b.Rect(x - 0.02f, 0.11f, x + 0.02f, 1.1f, Ink);
+                b.Rect(x - 0.008f, 0.11f, x + 0.008f, 1.1f, frame);
+            }
+            b.Rect(g0, 0.44f, g1, 0.47f, Ink);
+            b.Rect(g0, 0.11f, g1, 0.16f, p.Wainscot);
+            for (float x = 0.5f; x < width - 0.2f; x += 0.5f) b.Rect(x - 0.08f, 0.125f, x + 0.08f, 0.145f, On(p, new Color32(130, 220, 255, 255)));
+        }
     }
 }

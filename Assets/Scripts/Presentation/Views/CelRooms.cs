@@ -31,7 +31,7 @@ namespace Game.Presentation.Views
         {
             Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
             ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant, Pharmacy, Sanitation,
-            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen, TransitStation, DockingPort, ElevatedRail, AirTaxiDeck, TradeSchool, University,
+            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen, TransitStation, DockingPort, ElevatedRail, AirTaxiDeck, TradeSchool, University, Skybridge,
             HomeCrew, HomeStudio, HomeSuite, HomeResidence,
         }
 
@@ -119,6 +119,7 @@ namespace Game.Presentation.Views
                 case "room.docking_port": kind = Kind.DockingPort; return true;
                 case "room.elevated_rail_station": kind = Kind.ElevatedRail; return true;
                 case "room.air_taxi_deck": kind = Kind.AirTaxiDeck; return true;
+                case "room.skybridge": kind = Kind.Skybridge; return true;
                 case "room.school": kind = Kind.TradeSchool; return true;
                 case "room.university": kind = Kind.University; return true;
                 case "room.kitchen": kind = Kind.Kitchen; return true;
@@ -348,6 +349,11 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(240, 244, 240, 255); p.Wall = new Color32(184, 200, 196, 255); p.Wainscot = new Color32(120, 146, 144, 255);
                 p.Floor = new Color32(60, 80, 82, 255); p.Glass = new Color32(28, 36, 70, 255); p.Desk = new Color32(214, 226, 226, 255);
             }
+            else if (kind == Kind.Skybridge)
+            {
+                p.Ceiling = new Color32(236, 244, 248, 255); p.Wall = new Color32(170, 196, 214, 255); p.Wainscot = new Color32(110, 136, 160, 255);
+                p.Floor = new Color32(56, 72, 96, 255); p.Glass = new Color32(24, 30, 66, 255);
+            }
             else if (kind == Kind.AirTaxiDeck)
             {
                 p.Ceiling = new Color32(244, 236, 222, 255); p.Wall = new Color32(196, 176, 150, 255); p.Wainscot = new Color32(140, 118, 100, 255);
@@ -481,6 +487,7 @@ namespace Game.Presentation.Views
                 case Kind.TradeSchool: TradeSchool(b, p, width, style); break;
                 case Kind.University: University(b, p, width, style); break;
                 case Kind.ElevatedRail: ElevatedRail(b, p, lit, width, style); break;
+                case Kind.Skybridge: Skybridge(b, p, lit, width, style); break;
                 case Kind.AirTaxiDeck: AirTaxiDeck(b, p, lit, width, style); break;
                 case Kind.Kitchen: Kitchen(b, p, width, style); break;
                 case Kind.OfficeConstruction:
@@ -497,7 +504,7 @@ namespace Game.Presentation.Views
             // The two lobbies, the transit station and the docking port are open halls; the garden draws its own gate.
             int doorColumn = doorStepped ? DoorColumn + 1 : DoorColumn;
             if (doorStepped) b.StepRight(furnitureFrom);
-            if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden && kind != Kind.TransitStation && kind != Kind.DockingPort && kind != Kind.ElevatedRail && kind != Kind.AirTaxiDeck) Door(b, p, doorColumn);
+            if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden && kind != Kind.TransitStation && kind != Kind.DockingPort && kind != Kind.ElevatedRail && kind != Kind.AirTaxiDeck && kind != Kind.Skybridge) Door(b, p, doorColumn);
             if (state == CelState.Broken) OutOfOrder(b, width, top, doorColumn);
             return b;
         }
