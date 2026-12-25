@@ -30,7 +30,10 @@ namespace Game.Tests
             var balance = Asset<BalanceConstantsBlueprint>();
             balance.Constants = TestBlueprints.Balance();
 
-            BlueprintDatabase baked = BlueprintBaker.Bake(rooms, transports, cohorts, balance);
+            var tech = new List<TechNodeBlueprint>();
+            foreach (TechNodeDef def in TestBlueprints.Tech()) { var a = Asset<TechNodeBlueprint>(); a.Definition = def; tech.Add(a); }
+
+            BlueprintDatabase baked = BlueprintBaker.Bake(rooms, transports, cohorts, balance, tech);
             BlueprintDatabase coded = TestBlueprints.Build();
             Assert.AreEqual(coded.ContentHash, baked.ContentHash);
 
@@ -47,7 +50,7 @@ namespace Game.Tests
 
         private static string StateHasherOf(BlueprintDatabase db)
         {
-            return new BlueprintDatabase(db.Rooms, db.Transports, db.Cohorts, db.Balance).ContentHash;
+            return new BlueprintDatabase(db.Rooms, db.Transports, db.Cohorts, db.Balance, db.Tech).ContentHash;
         }
 
 #if UNITY_EDITOR

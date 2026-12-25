@@ -32,6 +32,17 @@ namespace Game.Simulation.Core
         public List<Command> PendingCommands = new List<Command>();
         /// <summary>Unlocks granted so far (see <see cref="Unlocks"/>).</summary>
         public List<string> Unlocked = new List<string>();
+        /// <summary>Research points (Formulas.md 53). An older save reads as none.</summary>
+        public ResearchState Research = new ResearchState();
+    }
+
+    /// <summary>Research points (Formulas.md 53): earned by the day from staffed research rooms, spent on tech nodes.</summary>
+    public sealed class ResearchState
+    {
+        public float Points;
+        /// <summary>What was earned at the last daily run, and in all since the tower began.</summary>
+        public float PerDay;
+        public float Earned;
     }
 
     public sealed class ClockState
@@ -267,11 +278,13 @@ namespace Game.Simulation.Core
         public bool Overflowing;
     }
 
-    /// <summary>Ids of the unlocks the research milestones (M4) will grant. Until that system exists a debug command grants them.</summary>
+    /// <summary>Ids of the unlocks research grants (Formulas.md 53), and of the tech nodes that grant them. A debug command grants them too.</summary>
     public static class Unlocks
     {
         public const string DestinationControl = "unlock.destination_control";
         public const string ExpressElevator = "unlock.express_elevator";
+        public const string TechDestinationControl = "tech.destination_control";
+        public const string TechExpressElevator = "tech.express_elevator";
     }
 
     /// <summary>How a scheduled car answers calls in an hour (OD-18). Selective collective is what Automatic does.</summary>
@@ -800,6 +813,8 @@ namespace Game.Simulation.Core
         public float LinkedStaff;
         /// <summary>Revenue multiplier from how many of its jobs were done by people with the skill they need (Formulas.md 50), UnskilledOutput to 1.</summary>
         public float SkillOutput;
+        /// <summary>Research points the room earned today (Formulas.md 53).</summary>
+        public float Research;
         /// <summary>Staff meals (Formulas.md 51): the share of the business's staff fed by a shared kitchen in the tower, what that saved it, and the kitchen's room id (-1: none).</summary>
         public float Catered;
         public long CateringSaved;

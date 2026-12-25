@@ -268,6 +268,7 @@ namespace Game.Presentation.UI
             if (def.WorkerType != WorkerType.General)
             {
                 string type = WorkerTypeName(def.WorkerType);
+                if (biz.Research > 0f || def.ResearchPerStaff > 0f) g.Fact(biz.Research.ToString("0.#"), "Research points earned today", "from its staff at work; spend them in the Research window");
                 if (biz.SkillOutput < 0.995f)
                     g.Stat(SignedPercent(biz.SkillOutput - 1f), biz.SkillOutput - 1f, "Short of " + type, "its jobs need " + type + "; the tower and the outside have too few, so others do some of the work at " + Percent(bb.UnskilledOutput) + " of the output. " + WorkerTypeRemedy(def.WorkerType));
                 else

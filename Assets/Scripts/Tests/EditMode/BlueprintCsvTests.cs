@@ -9,7 +9,7 @@ namespace Game.Tests
     {
         private static string Hash(List<RoomDef> rooms, List<TransportDef> transports, List<CohortArchetypeDef> cohorts, BalanceDef balance)
         {
-            return new BlueprintDatabase(rooms, transports, cohorts, balance).ContentHash;
+            return new BlueprintDatabase(rooms, transports, cohorts, balance, TestBlueprints.Tech()).ContentHash;
         }
 
         [Test]

@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 26;
+        public const int CurrentFormatVersion = 27;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -257,6 +257,8 @@ namespace Game.Simulation.Save
                     case 24: break;
                     // 25 to 26 (25 December 2026): solvency and the Loan ledger line (Formulas.md 52). An older save reads as solvent with no loan; an older ledger day gets the new line at zero on reading.
                     case 25: break;
+                    // 26 to 27 (25 December 2026): research points (Formulas.md 53). An older save has none, and keeps whatever it had unlocked.
+                    case 26: break;
                     default: return false;
                 }
             }

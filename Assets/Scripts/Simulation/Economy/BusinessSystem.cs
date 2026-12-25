@@ -151,6 +151,7 @@ namespace Game.Simulation.Economy
             float cycle = outside.Cycle;
             double outsidePrice = 1.0 + balance.OutsidePriceCycleGain * cycle;
             double inputOutside = 0.0, inputAll = 0.0, revenueAll = 0.0, revenueSwing = 0.0, mealIncome = 0.0;
+            float researchToday = 0f;
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -200,6 +201,9 @@ namespace Game.Simulation.Economy
                     day.Supplier = _supplier[i] >= 0 ? rooms[_supplier[i]].Id : -1;
                     day.Cluster = _cluster[i];
                     day.SkillOutput = skillOutput;
+                    // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
+                    day.Research = staffed * def.ResearchPerStaff * skillOutput;
+                    researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
                     day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category]);
                     day.Levy = SimMath.RoundMoney(day.Revenue * (double)levies[(int)def.LevyKind]);
@@ -231,6 +235,10 @@ namespace Game.Simulation.Economy
                 }
             }
             // What the businesses paid the tower's kitchens for their staff's meals: the tower's own goods, sold.
+            ResearchState research = sim.State.Research;
+            research.PerDay = researchToday;
+            research.Points += researchToday;
+            research.Earned += researchToday;
             long meals = SimMath.RoundMoney(mealIncome);
             if (meals > 0) sim.Post(LedgerCategory.GoodsSales, meals);
             float filled = labour.FilledByResidents + labour.FilledByOutside;

@@ -52,3 +52,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f150b1a66bb7e04e8f4fa56f5a3d3af6, type: 2}
   - {fileID: 11400000, guid: 4741a30f4712da82250b2dd0bf4647c1, type: 2}
   Balance: {fileID: 11400000, guid: fe47f0edb398a65d39dcf937b45b3c36, type: 2}
+  Tech:
+  - {fileID: 11400000, guid: e05ebc38b321a58ede9ff36f92cc64a8, type: 2}
+  - {fileID: 11400000, guid: 91fe08cd3e81bcfc1baf4d39a79452dc, type: 2}

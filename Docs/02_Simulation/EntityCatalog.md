@@ -92,6 +92,15 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | transport.elevator_freight | Elevator | 0 to 30 | 2 | 36 | 2,400,000 + 320,000 + 1,100,000 | 26,000 + 2,500 + 11,000 |
 | transport.elevator_express | Elevator | 0 to 100 | 4 | 50 | 6,000,000 + 900,000 + 3,000,000 | 60,000 + 6,000 + 30,000 |
 
+## Research tree
+
+Bought with research points (Formulas.md 53).
+
+| Id | Name | Cost (points) | Needs | Grants |
+|---|---|---|---|---|
+| tech.destination_control | Destination control | 80 | nothing | unlock.destination_control |
+| tech.express_elevator | Express elevator | 300 | tech.destination_control | unlock.express_elevator |
+
 ## Balance constants
 
 The formulas that use them are in `Formulas.md`.

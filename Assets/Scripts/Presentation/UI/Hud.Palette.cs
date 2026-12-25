@@ -356,7 +356,7 @@ namespace Game.Presentation.UI
                 sb.Append("Operating cost: ").Append(t.UpkeepBase.ToString("N0")).Append(" + ").Append(t.UpkeepPerFloor.ToString("N0")).Append(" a floor");
                 if (t.UpkeepPerCar > 0) sb.Append(" + ").Append(t.UpkeepPerCar.ToString("N0")).Append(" a car");
                 sb.Append('\n');
-                if (!string.IsNullOrEmpty(t.UnlockId) && !Runner.Sim.IsUnlocked(t.UnlockId)) sb.Append("Locked: held for a research milestone\n");
+                if (!string.IsNullOrEmpty(t.UnlockId) && !Runner.Sim.IsUnlocked(t.UnlockId)) sb.Append("Locked: needs research. Open the Research window.\n");
             }
             else
             {

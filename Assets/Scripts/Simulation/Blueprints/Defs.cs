@@ -341,6 +341,8 @@ namespace Game.Simulation.Blueprints
         public bool ExportsSurplus;
         /// <summary>The kind of worker this room's jobs need (Formulas.md 50).</summary>
         public WorkerType WorkerType;
+        /// <summary>Research points a day for each member of staff at work (Formulas.md 53). Zero for a room that does no research.</summary>
+        public float ResearchPerStaff;
         /// <summary>A shared kitchen (Formulas.md 51): the meals a day it can cook for the staff of businesses within reach. Zero: not a kitchen.</summary>
         public int MealsPerDay;
         public bool IsKitchen { get { return MealsPerDay > 0; } }
@@ -872,5 +874,22 @@ namespace Game.Simulation.Blueprints
         public float FaultSpeedShare;
         /// <summary>Ticks a floor counts for when a bay or technicians reach a shaft.</summary>
         public float ElevatorServiceFloorTicks;
+    }
+
+    /// <summary>
+    /// One node of the research tree (Formulas.md 53): bought with research points once its prerequisites are held. It grants its
+    /// own id and every id in Unlocks, which is what a room or a transport names in its UnlockId.
+    /// </summary>
+    [Serializable]
+    public sealed class TechNodeDef
+    {
+        public string Id = "";
+        public string DisplayNameKey = "";
+        /// <summary>Plain words for the research window: the name, and what the player gets.</summary>
+        public string Title = "";
+        public string Summary = "";
+        public int ResearchCost;
+        public List<string> Prerequisites = new List<string>();
+        public List<string> Unlocks = new List<string>();
     }
 }

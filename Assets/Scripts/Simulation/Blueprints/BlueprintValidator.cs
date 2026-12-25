@@ -12,6 +12,47 @@ namespace Game.Simulation.Blueprints
     /// </summary>
     public static class BlueprintValidator
     {
+        /// <summary>The research tree (Formulas.md 53): ids, costs, known prerequisites, no cycle, and nothing held for research that no node grants.</summary>
+        public static List<string> ValidateTech(IList<TechNodeDef> tech, IList<RoomDef> rooms, IList<TransportDef> transports)
+        {
+            var errors = new List<string>();
+            var byId = new Dictionary<string, TechNodeDef>();
+            var ids = new HashSet<string>();
+            var granted = new HashSet<string>();
+            foreach (TechNodeDef n in tech)
+            {
+                CheckId(errors, ids, n.Id, "tech.");
+                byId[n.Id] = n;
+                granted.Add(n.Id);
+                foreach (string u in n.Unlocks) granted.Add(u);
+                if (n.ResearchCost < 0) errors.Add("Tech node '" + n.Id + "': ResearchCost is negative.");
+                if (string.IsNullOrEmpty(n.Title)) errors.Add("Tech node '" + n.Id + "': Title is empty.");
+            }
+            foreach (TechNodeDef n in tech)
+            {
+                foreach (string p in n.Prerequisites)
+                    if (!byId.ContainsKey(p)) errors.Add("Tech node '" + n.Id + "': unknown prerequisite '" + p + "'.");
+                // A cycle: walking the prerequisites from a node must never come back to it.
+                var seen = new HashSet<string>();
+                var stack = new List<string>(n.Prerequisites);
+                while (stack.Count > 0)
+                {
+                    string id = stack[stack.Count - 1];
+                    stack.RemoveAt(stack.Count - 1);
+                    if (id == n.Id) { errors.Add("Tech node '" + n.Id + "': its prerequisites lead back to itself."); break; }
+                    TechNodeDef p;
+                    if (!seen.Add(id) || !byId.TryGetValue(id, out p)) continue;
+                    stack.AddRange(p.Prerequisites);
+                }
+            }
+            if (tech.Count > 0)
+            {
+                foreach (TransportDef t in transports)
+                    if (!string.IsNullOrEmpty(t.UnlockId) && !granted.Contains(t.UnlockId)) errors.Add("Transport '" + t.Id + "': no tech node grants '" + t.UnlockId + "'.");
+            }
+            return errors;
+        }
+
         public static List<string> Validate(IList<RoomDef> rooms, IList<TransportDef> transports, IList<CohortArchetypeDef> cohorts, BalanceDef balance)
         {
             var errors = new List<string>();

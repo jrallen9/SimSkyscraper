@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 774e5bbfd6ef43c486c005b232f8ac3d, type: 3}
+  m_Name: DestinationControl
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: tech.destination_control
+    DisplayNameKey: tech.destination_control.name
+    Title: Destination control
+    Summary: Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.
+    ResearchCost: 80
+    Prerequisites: []
+    Unlocks:
+    - unlock.destination_control
