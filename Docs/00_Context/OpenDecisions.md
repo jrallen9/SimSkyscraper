@@ -266,6 +266,8 @@ Note: these options were written for a one-room-deep tower. With the OD-07 decis
 - B. Linear tier ladder gated on population.
 - C. Pure sandbox, everything unlocked.
 
+**Decided 25 December 2026 (owner): A.** A sandbox where research unlocks things, plus separate scenarios with goals. A game is lost only in scenarios; in the sandbox a tower that cannot pay gets a forced loan and a way back (built as Formulas.md 52). Research comes from the laboratories. Unlocks only add to what a new tower can do in its first ten days; they must not slow the opening. Still open under this heading: which rooms a new tower starts with (Sprint4.md choice 5).
+
 **Recommendation: A.** It makes research space a real part of the economy (a room with upkeep whose payoff is unlocks), it suits the setting, and it is structurally different from a rating ladder. A capstone project at the end of the tree is desirable; what it is depends on OD-19. The first unlocks should not need research, so the opening minutes are not gated behind a room the player has not learned yet.
 
 ---

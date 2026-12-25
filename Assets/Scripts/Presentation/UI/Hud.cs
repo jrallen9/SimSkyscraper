@@ -457,11 +457,41 @@ namespace Game.Presentation.UI
             // The outside economy is about to turn, by the forecast (Formulas.md 42): time to lean in or brace.
             OutsideEconomy outside = sim.State.Economy.Outside;
             bool turning = outside != null && outside.Valid && outside.TurnInDays > 0;
-            bool any = crowded + unhappy + leaving + left + brokenRooms + brokenCars > 0 || turning;
+            // Solvency (Formulas.md 52): say where the tower stands and what happens next, before it happens.
+            SolvencyState solvency = sim.State.Economy.Solvency;
+            bool inDebt = solvency != null && solvency.Status != SolvencyStatus.Solvent;
+            bool any = crowded + unhappy + leaving + left + brokenRooms + brokenCars > 0 || turning || inDebt;
             _alertPanel.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
             if (!any) return;
             _text.Length = 0;
             _text.Append("ALERTS");
+            if (inDebt)
+            {
+                BalanceDef rules = sim.Balance;
+                if (solvency.Status == SolvencyStatus.Warning)
+                {
+                    long balanceNow = sim.State.Economy.Balance;
+                    _text.Append("\nIn debt: the tower pays interest until the balance is back above ").Append(rules.SolvencyRecoverBalance.ToString("N0")).Append('.');
+                    if (balanceNow < -solvency.DebtLimit || solvency.DaysOverLimit > 0)
+                    {
+                        int daysLeft = Mathf.Max(0, rules.InsolvencyGraceDays - solvency.DaysOverLimit);
+                        _text.Append("\nPast the debt limit of ").Append(solvency.DebtLimit.ToString("N0")).Append(": receivership in ")
+                             .Append(daysLeft).Append(daysLeft == 1 ? " day" : " days").Append(" unless the debt comes back inside it.");
+                    }
+                    else _text.Append(" Debt limit: ").Append(solvency.DebtLimit.ToString("N0")).Append('.');
+                }
+                else if (solvency.Status == SolvencyStatus.Receivership)
+                {
+                    long allowance = rules.ReceivershipSpendPerDay - solvency.SpentToday;
+                    _text.Append("\nRECEIVERSHIP: the lender is owed ").Append(solvency.Loan.ToString("N0")).Append(". Earnings above ")
+                         .Append(rules.SolvencyRecoverBalance.ToString("N0")).Append(" repay it. Building is limited to ")
+                         .Append(rules.ReceivershipSpendPerDay.ToString("N0")).Append(" a day (").Append((allowance > 0 ? allowance : 0).ToString("N0")).Append(" left today).")
+                         .Append("\nDay ").Append(solvency.TermDay).Append(" of ").Append(rules.ReceivershipTermDays).Append(" of the term");
+                    if (solvency.FailedTerms > 0) _text.Append(", ").Append(solvency.FailedTerms).Append(solvency.FailedTerms == 1 ? " term" : " terms").Append(" already missed, so the loan costs more");
+                    _text.Append(solvency.FailureEnds ? ". If the loan is not repaid by the end, the tower is closed." : ". If the loan is not repaid by the end, the term starts again at a higher rate.");
+                }
+                else _text.Append("\nTHE TOWER IS CLOSED: the receivership loan was not repaid in time. Nothing more can be built.");
+            }
             if (crowded > 0) _text.Append("\nCrowded elevators: ").Append(crowded);
             if (brokenRooms + brokenCars > 0) _text.Append("\nOut of order: ").Append(brokenRooms).Append(brokenRooms == 1 ? " room" : " rooms").Append(", ").Append(brokenCars).Append(brokenCars == 1 ? " elevator car" : " elevator cars");
             if (unhappy > 0) _text.Append("\nTenants thinking of leaving: ").Append(unhappy).Append(" (yellow rooms)");

@@ -421,9 +421,20 @@ namespace Game.Simulation.Core
             return true;
         }
 
+        /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
+        public RejectReason CanSpend(long cost)
+        {
+            SolvencyState solvency = State.Economy.Solvency;
+            if (solvency.Status == SolvencyStatus.Failed) return RejectReason.TowerClosed;
+            if (cost > State.Economy.Balance) return RejectReason.InsufficientFunds;
+            if (solvency.Status == SolvencyStatus.Receivership && cost > 0 && solvency.SpentToday + cost > Balance.ReceivershipSpendPerDay) return RejectReason.Receivership;
+            return RejectReason.None;
+        }
+
         internal void Post(LedgerCategory category, long amount)
         {
             if (amount == 0) return;
+            if (category == LedgerCategory.Construction && amount < 0) State.Economy.Solvency.SpentToday -= amount;
             LedgerDay day = Ledger.Today(this);
             day.Amounts[(int)category] += amount;
             State.Economy.Balance += amount;

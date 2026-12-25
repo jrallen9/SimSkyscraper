@@ -1,6 +1,6 @@
 # Sprint 3 (Milestone 3, Goods and Utilities, opened with the economy of businesses)
 
-Status (25 December 2026): every step from S3-01 to S3-10 is built except the items listed under "Closing milestone 3"; closing the milestone is the owner's call. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M3. The design behind S3-01 to S3-05 is [FeatureSpec_OutsideEconomyAndOfficeServices.md](../03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md). **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status: **closed by the owner on 25 December 2026** ("Close milestone 3 and carry forward tuning. Proceed into milestone 4"). Tuning and the items listed under "Closing milestone 3" as left out carry forward into milestone 4 ([Sprint4.md](Sprint4.md)). Before the close: every step from S3-01 to S3-10 is built except the items listed under "Closing milestone 3"; closing the milestone is the owner's call. Scope and exit criteria are in [Roadmap.md](Roadmap.md) section M3. The design behind S3-01 to S3-05 is [FeatureSpec_OutsideEconomyAndOfficeServices.md](../03_Workflows/Specs/FeatureSpec_OutsideEconomyAndOfficeServices.md). **(OD-nn)** refers to [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 ## Why the economy goes first
 

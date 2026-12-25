@@ -227,7 +227,7 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 
 `Sliders`: `{RentResidential, RentCommercial, RentWorkplace, LevyCommercial}` as multipliers or rates (OD-12).
 
-`Solvency`: `{State: Solvent | Warning | Receivership, DaysInState, DebtLimit}`.
+`Solvency` (as built, save format 26, Formulas.md 52): `{Status: Solvent | Warning | Receivership | Failed, DaysOverLimit, Loan, TermDay, FailedTerms, SpentToday, FailureEnds, DebtLimit}`. `FailureEnds` is false in a sandbox and set by a scenario.
 
 `LedgerDay`: `{Day, Entries: [{Category, Amount}]}`. Categories: `Rent`, `Levy`, `Fees`, `Upkeep`, `TransportUpkeep`, `StructuralUpkeep`, `Wages`, `CharterFee`, `GoodsImport`, `Construction`, `Demolition`, `Policy`, `Interest`. Old days are rolled up into monthly totals after `LedgerDetailDays`.
 

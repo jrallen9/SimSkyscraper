@@ -116,7 +116,7 @@ namespace Game.Simulation.Tower
             // If the usual door cell is covered, the room is built flipped when that clears the door.
             if (DoorBlocked(sim, def, c, false) && DoorBlocked(sim, def, c, true)) return RejectReason.BlocksDoor;
             cost = w != def.Width && def.Width > 0 ? def.BuildCost * w / def.Width : def.BuildCost;
-            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+            return sim.CanSpend(cost);
         }
 
         private static bool DoorBlocked(TowerSim sim, RoomDef def, Command c, bool mirrored)
@@ -237,7 +237,7 @@ namespace Game.Simulation.Tower
             if (unsupported) return RejectReason.Unsupported;
             if (BlockNeedingSkyLobby(sim, c.Floor) > 0) return RejectReason.NeedsSkyLobby;
             cost = added * sim.Balance.FloorBuildCost;
-            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+            return sim.CanSpend(cost);
         }
 
         private static void ApplyFloor(TowerSim sim, Command c, long cost)
@@ -375,7 +375,7 @@ namespace Game.Simulation.Tower
             if (shaft != RejectReason.None) return shaft;
             if (GatedPlate(sim, plate) > 0) return RejectReason.NeedsSkyLobby;
             cost = def.BuildCostBase + def.BuildCostPerFloor * (top - bottom + 1) + def.BuildCostPerCar * cars + plate.Count * sim.Balance.FloorBuildCost;
-            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+            return sim.CanSpend(cost);
         }
 
         private static void ApplyTransport(TowerSim sim, Command c, long cost)
@@ -444,7 +444,7 @@ namespace Game.Simulation.Tower
             if (shaft != RejectReason.None) return shaft;
             if (GatedPlate(sim, plate) > 0) return RejectReason.NeedsSkyLobby;
             cost = def.BuildCostPerFloor * (hi - lo + 1) + plate.Count * sim.Balance.FloorBuildCost;
-            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+            return sim.CanSpend(cost);
         }
 
         private static void ApplyExtend(TowerSim sim, Command c, long cost)
@@ -481,7 +481,7 @@ namespace Game.Simulation.Tower
             if (!sim.TransportsById.TryGetValue(c.TargetId, out t) || t.Closing) return RejectReason.UnknownTarget;
             if (t.Def.Kind != TransportKind.Elevator || c.Cars < 1 || t.CarCount + c.Cars > t.Def.MaxCars) return RejectReason.InvalidCarCount;
             cost = t.Def.BuildCostPerCar * c.Cars;
-            return cost > sim.State.Economy.Balance ? RejectReason.InsufficientFunds : RejectReason.None;
+            return sim.CanSpend(cost);
         }
 
         private static void ApplyAddCars(TowerSim sim, Command c, long cost)

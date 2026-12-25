@@ -822,6 +822,20 @@ namespace Game.Simulation.Blueprints
         public long CharterBase;
         public float CharterPerCell;
         public float DebtInterestPerDay;
+        /// <summary>
+        /// Solvency (Formulas.md 52). The debt limit is DebtLimitBase + DebtLimitPerCell × built cells. Past it for
+        /// InsolvencyGraceDays the tower goes into receivership: a loan lifts the balance to SolvencyRecoverBalance, building is
+        /// limited to ReceivershipSpendPerDay, the loan costs LoanInterestPerDay (more by LoanInterestStep for each failed
+        /// term), and a term lasts ReceivershipTermDays.
+        /// </summary>
+        public long DebtLimitBase;
+        public long DebtLimitPerCell;
+        public int InsolvencyGraceDays;
+        public long SolvencyRecoverBalance;
+        public long ReceivershipSpendPerDay;
+        public int ReceivershipTermDays;
+        public float LoanInterestPerDay;
+        public float LoanInterestStep;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)

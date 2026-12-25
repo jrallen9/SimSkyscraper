@@ -524,7 +524,7 @@ Warning      -> Receivership  when Balance < -DebtLimit for InsolvencyGraceDays 
 Receivership -> Solvent       when Balance >= SolvencyRecoverBalance and the recovery target is met
 ```
 
-`DebtLimit = DebtLimitBase + DebtLimitPerCell * builtCells`, so a larger tower can carry more debt. What receivership does (forced loan, build restrictions, scenario failure) depends on OD-11.
+`DebtLimit = DebtLimitBase + DebtLimitPerCell * builtCells`, so a larger tower can carry more debt. What receivership does was decided with OD-11 on 25 December 2026 and is built: see section 52, which replaces the outline here.
 
 | Constant | Start |
 |---|---|
@@ -1726,3 +1726,60 @@ tower:     + Staffed × Catered × CateringInsidePerStaff       on the ledger li
 **Tests.** `KitchenTests`: nothing changes without a kitchen; a kitchen in reach feeds staff, the business saves and the tower is paid; meals are shared when too many ask and fall with thin food; the bay's food makes the tower pay itself; the size at which it pays; save and older saves.
 
 **Not built.** Meals for residents or shop staff; satisfaction from being fed; a kitchen run by a tenant; the other common services of the spec (fabrication, data links, brokerage).
+
+## 52. Solvency as built: warning, receivership and recovery (milestone 4 step S4-01; 25 December 2026)
+
+Section 13 was the outline. The owner ruled on 25 December 2026 that a game is lost only in scenarios; the sandbox gets a forced loan and a way back. This is what is built. The numbers are first guesses, not yet tuned in play.
+
+Settled once a day, after everything else is posted (`SolvencyModel.Settle`, called from the economy run). State is `Economy.Solvency`.
+
+```
+DebtLimit = DebtLimitBase + DebtLimitPerCell × builtCells
+
+Solvent      -> Warning       Balance < 0
+Warning      -> Solvent       Balance >= SolvencyRecoverBalance                 (a cushion above zero, so it does not flicker)
+Warning:     a day with Balance < -DebtLimit adds one to DaysOverLimit; a day inside the limit takes one off (never below 0)
+Warning      -> Receivership  DaysOverLimit reaches InsolvencyGraceDays
+Receivership -> Solvent       Loan is repaid and Balance >= SolvencyRecoverBalance
+Receivership -> (term failed) TermDay reaches ReceivershipTermDays with the loan unpaid
+```
+
+**Warning.** Nothing is restricted. Debt costs `DebtInterestPerDay` as before. The alert panel says the tower is in debt, gives the debt limit, and once the debt is past the limit counts down the days to receivership. The count falls by one for each day back inside the limit instead of clearing, so one good day does not reset a tower that is sinking, and one bad day does not undo a recovery.
+
+**Entering receivership.** The lender lends `SolvencyRecoverBalance - Balance`: the debt is cleared and the tower is left with the cushion. The loan is posted on its own ledger line, `Loan` (lent positive, repaid negative), which is not income.
+
+**In receivership, each day:**
+
+```
+interest   = Loan × LoanInterestPerDay × (1 + LoanInterestStep × FailedTerms)        posted on Interest; ordinary debt interest is not charged as well
+if Balance < 0:                       Loan += -Balance, Balance = 0                 the lender covers the day's shortfall
+else if Balance > SolvencyRecoverBalance:  repay min(Loan, Balance - SolvencyRecoverBalance)
+```
+
+So everything the tower earns above the cushion goes to the loan, and the tower leaves receivership by earning, not by waiting. Building is limited: the cost of everything built in a day may not pass `ReceivershipSpendPerDay` (reject reason `Receivership`), which is about one ordinary room a day. Demolishing, rents, levies, fees and schedules are all still the player's. `TowerSim.CanSpend(cost)` is the one check every build rule uses.
+
+**When a term runs out** with the loan unpaid, `FailedTerms` goes up by one and what happens next is one switch, `Solvency.FailureEnds`:
+
+- `false` (a sandbox, the default): the term starts again and the loan costs more by `LoanInterestStep` for each failed term. The tower is never closed and the player can always act. `FailedTerms` returns to zero when the tower is solvent again.
+- `true` (to be set by a scenario, step S4-08): the status becomes `Failed`, every build is refused (reject reason `TowerClosed`), and nothing more is lent or charged. What the screen does with a failed scenario belongs to S4-08.
+
+`SolvencyChanged {From, To, Loan, FailedTerms}` is raised on every change of status and on every failed term.
+
+| Constant | Value | |
+|---|---|---|
+| `DebtLimitBase` | 3,000,000 | |
+| `DebtLimitPerCell` | 10,000 | a 100-room tower of 4-wide rooms may owe about 7M |
+| `InsolvencyGraceDays` | 7 | |
+| `SolvencyRecoverBalance` | 500,000 | the cushion |
+| `ReceivershipSpendPerDay` | 700,000 | |
+| `ReceivershipTermDays` | 30 | |
+| `LoanInterestPerDay` | 0.004 | twice ordinary debt interest |
+| `LoanInterestStep` | 0.5 | each failed term adds half the base rate |
+
+**Save format 26.** `Economy.Solvency` and the `Loan` ledger line. An older save reads as solvent with no loan.
+
+**Measured.** A tower grown from nothing by the building bot is unchanged at days 3, 6 and 10 (60, 74 and 91 to 93 rooms): the bot cannot build into debt, and a warning restricts nothing.
+
+**Also fixed here.** The outside repair crew's price read the outside-economy readout, which is not saved and is filled later in the day's run, so on the first day after a load it was priced as if the cycle were level and a loaded game ran apart from the saved one by a few hundred in repairs. The breakdown run now works the cycle out itself.
+
+**Not built.** A recovery target beyond repaying the loan; selling rooms back for cash; a choice of lenders; the failed-scenario screen (S4-08). The player cannot yet take a loan by choice.
