@@ -143,7 +143,8 @@ namespace Game.Simulation.Economy
                     day.Revenue = SimMath.RoundMoney(staffed * (double)def.RevenuePerStaff * tier * clusterMult);
                     day.Wages = SimMath.RoundMoney(staffed * (double)def.WagePerStaff * tier);
                     day.InputCost = SimMath.RoundMoney(staffed * inputPerStaff);
-                    day.Supplies = SimMath.RoundMoney(staffed * (double)def.SuppliesPerStaff * tier) + day.InputCost;
+                    // A maker also pays for the parts delivered to it that day (Formulas.md 44).
+                    day.Supplies = SimMath.RoundMoney(staffed * (double)def.SuppliesPerStaff * tier) + day.InputCost + room.GoodsCostYesterday;
                     if (def.InputSector != SectorKind.None)
                     {
                         inputAll += staffed * inputPerStaff;

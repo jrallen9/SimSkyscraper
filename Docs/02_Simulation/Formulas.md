@@ -1385,7 +1385,7 @@ Both are viable. Making goods costs about 100k a day more than it brings at this
 
 The owner's ruling of 25 December 2026: the medical devices office makes a physical good, clinics use it in care, residents buy it for general health, and the rest is exported. Save format 19. Saved: `BatchState.Exporting`, `RoomState.ExportedToday/Yesterday`, `RoomState.MadeToday/Yesterday` and `CouldMakeToday/Yesterday`, `GoodsLedger.Exported`, and two ledger columns, `ExportFees` and `FacilitySupplies`.
 
-**Kinds.** `RoomDef.StockKind` is `General` (everything before this section) or `Devices`. A shelf holds one kind. A shelf is only restocked from a shelf of the same kind, or from outside through a dock or the lobby, which bring in any kind. Storage rooms hold general goods. The goods ledger and its conservation check count units of every kind together, with `Exported` on the way out.
+**Kinds.** `RoomDef.StockKind` is `General` (everything before this section) or `Devices`. A shelf holds one kind. A shelf is only restocked from a shelf of the same kind, or from outside through a dock or the lobby, which bring in any kind. Storage rooms hold general goods (food, from section 44 on). The goods ledger and its conservation check count units of every kind together, with `Exported` on the way out.
 
 **Making.** The medical devices office (`ProducePerHour` 3, shelf 120, 6 carts an hour) makes, each hour it has access:
 
@@ -1434,3 +1434,44 @@ A day with nothing made leaves it half its revenue. Its margin at full staff fal
 **Measured.** A tower grown from nothing (section 38's bot, now also building pharmacies): days 3, 6 and 10 at 60, 73 and 92 rooms, unchanged. By day 30 its medical offices have made about 10,200 devices and exported about 9,400, and export handling brings 47k a day against a net of 5.9M.
 
 **Decided by the owner:** devices as a good, clinics, residents, exports, and stock that builds until production halts and staff are let go. **My choices, not ruled:** the handling fee on exports, the tower paying for the clinic's devices, the pharmacy as the way residents buy, and every number. **Not built:** parts brought in as an input (proposed, not answered), and the same pattern for vehicles and for food from the growing bay.
+
+## 44. Parts, vehicles and food as kinds of goods, as built (25 December 2026)
+
+The owner's rulings of 25 December 2026: parts delivered from outside are an input for medical devices; vehicles (parts in, vehicles out) and food from the growing bay follow the pattern of section 43. Save format 20. Saved: `RoomState.InputStock` and `InputOnOrder`, and `BatchState.ForInput`. The numbers are first guesses.
+
+**Kinds.** `GoodsKind` is now `General`, `Devices`, `Parts`, `Vehicles`, `Food`. The rule of section 43 is unchanged: a shelf holds one kind and is restocked only from a shelf of the same kind in the tower, or from outside.
+
+| Kind | Made in the tower by | Held and used by | From outside |
+|---|---|---|---|
+| Food | the hydroponics bay | food counter, provisions shop, storage room | yes, `GoodsOutsidePrice` |
+| General | nothing | lounge | yes, `GoodsOutsidePrice` |
+| Devices | medical devices office | clinic, pharmacy | yes, `DevicesOutsidePrice` |
+| Parts | nothing | the input shelf of the medical devices and vehicle offices | only from outside, `PartsOutsidePrice` 100 |
+| Vehicles | vehicle office | nobody in the tower: all exported | no |
+
+Food and general goods made in the tower are the tower's own, so the shop's payment for that part comes to the tower (`GoodsSales`). Devices and vehicles are a tenant's. Because the lounge's goods are not food, it no longer restocks from the bay or a storage room, only from outside.
+
+**The input shelf.** A maker with `InputCapacity > 0` has a second shelf for its `InputKind` (medical devices: 80 parts, 1 a device; vehicles: 120 parts, 3 a vehicle). A new tenant arrives with it full. Each hour, after shops and storage rooms have ordered, a maker whose parts held and on order are below `ReorderShare` of the shelf orders whole carts from the dock or lobby nearest by freight route with carts left. The porters carry them like any delivery (`BatchState.ForInput`). When they arrive the parts go on the input shelf and the maker pays
+
+```
+units × PartsOutsidePrice × max(0, 1 + OutsidePriceCycleGain × cycle)
+```
+
+which joins that day's supplies in its books (section 29), so parts lower its profit and its hiring. Porters who cannot get there take the parts back outside.
+
+**Making with parts.** Section 43's rule gains one limit:
+
+```
+made = min(section 43's made, InputStock / InputPerUnit)
+InputStock −= made × InputPerUnit            counted as used in the goods ledger
+```
+
+With no parts nothing is made, and section 43's `OutputFactor` does the rest: revenue falls toward `HaltedRevenueShare`, and the maker lets staff go down to its core staff until parts arrive again. So a maker with no freight route, or one that loses the race for carts hour after hour, shrinks; it never shuts. The inspector shows parts on hand and says when it is out.
+
+**Vehicles.** The vehicle office (`ProducePerHour` 1, shelf 60, 4 carts an hour) makes vehicles from parts. Nothing in the tower takes them, so everything above `ExportAboveShare` of the shelf is exported, and the tower earns `ExportFeePerUnit × ExportFeeMult` (4 for vehicles, 1 for devices) a unit, moved by the cycle as in section 43.
+
+**Conservation.** The goods ledger's held total includes input shelves. Parts are bought when ordered and used when made into something; what is made counts as made. A maker that is demolished sends its parts out with its stock as waste.
+
+**Older saves.** An occupied maker in a save before format 20 is given a full input shelf, counted as bought.
+
+**Not built.** Parts made in the tower; vehicles sold or used inside the tower; more than one input per maker; separate storage for kinds other than food.

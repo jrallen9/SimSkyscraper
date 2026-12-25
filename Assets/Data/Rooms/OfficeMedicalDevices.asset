@@ -88,6 +88,10 @@ MonoBehaviour:
     StockKind: 1
     GoodsPerHour: 0
     ExportsSurplus: 1
+    InputKind: 2
+    InputPerUnit: 1
+    InputCapacity: 80
+    ExportFeeMult: 1
     WasteCartsPerHour: 0
     PowerDemand: 4
     WaterDemand: 1

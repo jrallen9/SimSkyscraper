@@ -402,7 +402,7 @@ namespace Game.Simulation.Core
             double held = 0.0, waste = 0.0;
             foreach (RoomState r in State.Rooms)
             {
-                held += r.Stock; waste += r.Waste;
+                held += r.Stock + r.InputStock; waste += r.Waste;
                 if (r.Stock < 0f || r.Waste < 0f || r.StockInside < 0f || r.StockInside > r.Stock + 1e-3f || float.IsNaN(r.Stock) || float.IsNaN(r.Waste))
                 { problem = "Room " + r.Id + " has impossible goods: stock " + r.Stock + ", made here " + r.StockInside + ", waste " + r.Waste; return false; }
             }
