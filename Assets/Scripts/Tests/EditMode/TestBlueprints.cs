@@ -18,6 +18,7 @@ namespace Game.Tests
         public const string CivilEngineering = "room.office_civil_engineering";
         public const string SoftwareSystems = "room.office_software";
         public const string Marketing = "room.office_marketing";
+        public const string RepairTechnicians = "room.office_repair";
         public const string Laboratory = "room.lab";
         public const string MedicalDevices = "room.office_medical_devices";
         public const string Automotive = "room.office_automotive";
@@ -80,6 +81,14 @@ namespace Game.Tests
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
             return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
+        }
+
+        /// <summary>Repair technicians (Formulas.md 42): a sector office that also sells repairs to the tower, paid by the unit of work.</summary>
+        private static RoomDef RepairOffice()
+        {
+            RoomDef def = SectorOffice(RepairTechnicians, "room.office_repair", SectorKind.Repair, SectorKind.None, 10000, 4500, 800, 0, 0, 0f, 0.1f);
+            def.RepairWorkPerStaff = 0.25f;
+            return def;
         }
 
         /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
@@ -229,6 +238,7 @@ namespace Game.Tests
                 SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f, 0.4f),
                 SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f, 0.15f),
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
+                RepairOffice(),
                 SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
                 SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f),
                 SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods),
@@ -386,6 +396,8 @@ namespace Game.Tests
                 FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
                 DesirabilityTauDays = 3f, SatWeightQuiet = 6f, ReachSoftStart = 0.6f,
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
+                BreakdownBasePerDay = 0.003f, BreakdownWearGain = 6f, BreakdownWorkMin = 0.5f, BreakdownWorkMax = 3f, BayRepairPerDay = 1f, TechRepairPerRoomDay = 1f,
+                OutsideRepairPerDay = 0.5f, OutsideCallDays = 2, RepairFeePerWork = 8000, OutsideFeeMult = 3f, RepairWearRelief = 0.15f, SatWeightFault = 4f,
                 TierUp_1 = 0.7f, TierUp_2 = 0.85f, TierDown_2 = 0.62f, TierDown_3 = 0.78f, TierDwellDays = 10,
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.4f, TierRentMult_3 = 2f,
                 TierSpendMult_1 = 1f, TierSpendMult_2 = 1.4f, TierSpendMult_3 = 2f,

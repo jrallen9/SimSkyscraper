@@ -29,7 +29,7 @@ namespace Game.Presentation.Views
         {
             Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
             ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant,
-            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive,
+            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair,
         }
 
         /// <summary>The cell the drawn door stands in.</summary>
@@ -91,6 +91,7 @@ namespace Game.Presentation.Views
                 case "room.lab": kind = Kind.Lab; return true;
                 case "room.office_medical_devices": kind = Kind.OfficeMedical; return true;
                 case "room.office_automotive": kind = Kind.OfficeAutomotive; return true;
+                case "room.office_repair": kind = Kind.OfficeRepair; return true;
                 default: kind = Kind.Office; return false;
             }
         }
@@ -359,7 +360,8 @@ namespace Game.Presentation.Views
                 case Kind.OfficeMarketing:
                 case Kind.Lab:
                 case Kind.OfficeMedical:
-                case Kind.OfficeAutomotive: SectorOffice(b, p, kind, style, right); break;
+                case Kind.OfficeAutomotive:
+                case Kind.OfficeRepair: SectorOffice(b, p, kind, style, right); break;
                 default: Office(b, p, style, right); break;
             }
 

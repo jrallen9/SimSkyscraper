@@ -335,6 +335,10 @@ namespace Game.Simulation.Population
                 if (utilityShort > 0f)
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Utility, Weight = balance.SatWeightUtility * utilityShort, Value = 1f - utilityShort });
 
+                // A room out of order is a plain fault the tenant sees every day it lasts (Formulas.md 42).
+                if (room.Fault > 0f && balance.SatWeightFault > 0f)
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Fault, Weight = balance.SatWeightFault, Value = 0f });
+
                 float sum = 0f, weights = 0f, worst = 0f;
                 FactorId top = FactorId.None;
                 for (int f = 0; f < room.LastBreakdown.Count; f++)

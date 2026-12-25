@@ -25,6 +25,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.office_construction | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_civil_engineering | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_software | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_repair | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_marketing | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.lab | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_medical_devices | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
@@ -55,6 +56,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.office_repair | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_marketing | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.lab | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_medical_devices | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -286,3 +288,15 @@ The formulas that use them are in `Formulas.md`.
 | CharterPerCell | 50 |
 | DebtInterestPerDay | 0.002 |
 | LedgerDetailDays | 30 |
+| BreakdownBasePerDay | 0.003 |
+| BreakdownWearGain | 6 |
+| BreakdownWorkMin | 0.5 |
+| BreakdownWorkMax | 3 |
+| BayRepairPerDay | 1 |
+| TechRepairPerRoomDay | 1 |
+| OutsideRepairPerDay | 0.5 |
+| OutsideCallDays | 2 |
+| RepairFeePerWork | 8000 |
+| OutsideFeeMult | 3 |
+| RepairWearRelief | 0.15 |
+| SatWeightFault | 4 |

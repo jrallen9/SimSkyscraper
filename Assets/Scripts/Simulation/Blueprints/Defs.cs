@@ -44,6 +44,8 @@ namespace Game.Simulation.Blueprints
         Laboratory = 5,
         MedicalDevices = 6,
         Automotive = 7,
+        /// <summary>Repair technicians (Formulas.md 42): a business that sells repairs to the tower.</summary>
+        Repair = 8,
     }
 
     [Flags]
@@ -239,6 +241,8 @@ namespace Game.Simulation.Blueprints
         public long InputOutsidePerStaff;
         /// <summary>How many jobs of a buyer one staffed job of this room can supply with its input (Formulas.md 30).</summary>
         public float SupplyPerStaff;
+        /// <summary>Repair technicians (Formulas.md 42): work a staffed job of this room does in a day when a broken room asks for all of it. Zero for rooms that are not repair businesses.</summary>
+        public float RepairWorkPerStaff;
         /// <summary>How far this business's revenue follows the outside cycle (Formulas.md 31): revenue is multiplied by 1 + CycleSensitivity * Cycle.</summary>
         public float CycleSensitivity;
         /// <summary>What this shop sells (Formulas.md 32); None for rooms that are not shops.</summary>
@@ -623,5 +627,27 @@ namespace Game.Simulation.Blueprints
         public float CharterPerCell;
         public float DebtInterestPerDay;
         public int LedgerDetailDays;
+
+        // 42. Breakdowns and repairs (Formulas.md 42)
+        /// <summary>Chance in a day that a room which has not worn at all breaks down; wear multiplies it by 1 + BreakdownWearGain * Wear.</summary>
+        public float BreakdownBasePerDay;
+        public float BreakdownWearGain;
+        /// <summary>The work a repair takes, in technician days, for the mildest and the worst fault.</summary>
+        public float BreakdownWorkMin;
+        public float BreakdownWorkMax;
+        /// <summary>Work a maintenance bay's coverage does on a broken room in a day at full coverage.</summary>
+        public float BayRepairPerDay;
+        /// <summary>Most work one repair business can do on one broken room in a day, at full reach and with staff to spare.</summary>
+        public float TechRepairPerRoomDay;
+        /// <summary>Work an outside crew does in a day once it has been called, and the days a fault waits before it is called.</summary>
+        public float OutsideRepairPerDay;
+        public int OutsideCallDays;
+        /// <summary>What a unit of repair work costs the tower from a repair business, and the multiple an outside crew charges (times the outside price level).</summary>
+        public long RepairFeePerWork;
+        public float OutsideFeeMult;
+        /// <summary>Wear taken off a room when a repair is finished.</summary>
+        public float RepairWearRelief;
+        /// <summary>Weight of a fault in a room's satisfaction while it is out of order.</summary>
+        public float SatWeightFault;
     }
 }

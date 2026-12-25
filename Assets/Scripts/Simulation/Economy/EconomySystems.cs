@@ -236,6 +236,8 @@ namespace Game.Simulation.Economy
             sim.Post(LedgerCategory.StructuralUpkeep, -structural);
             sim.Post(LedgerCategory.CharterFee, -charter);
             long interest = 0;
+            // Repairs were posted earlier in the day by the breakdown run (Formulas.md 42).
+            long repairs = -Ledger.Today(sim).Amounts[(int)LedgerCategory.Repairs];
             if (economy.Balance < 0)
             {
                 interest = SimMath.RoundMoney(-economy.Balance * (double)balance.DebtInterestPerDay);
@@ -245,7 +247,7 @@ namespace Game.Simulation.Economy
             {
                 Day = sim.CurrentDay,
                 Income = rent + levy,
-                Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest,
+                Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest + repairs,
                 Balance = economy.Balance,
             });
         }

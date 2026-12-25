@@ -36,6 +36,7 @@ namespace Game.Presentation.Views
                 case Kind.OfficeMarketing: if (second) MoodBoard(b, p); else AdBillboards(b, p); break;
                 case Kind.Lab: if (second) Analyser(b, p); else ReactorBench(b, p); break;
                 case Kind.OfficeMedical: if (second) ScanRing(b, p); else ProstheticBench(b, p); break;
+                // Repair technicians share the vehicle makers' parts rack and hover car until they have a bench of their own.
                 default: if (second) PartsRack(b, p); else HoverCar(b, p); break;
             }
         }

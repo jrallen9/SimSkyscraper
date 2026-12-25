@@ -77,6 +77,7 @@ MonoBehaviour:
     InputInsidePerStaff: 0
     InputOutsidePerStaff: 0
     SupplyPerStaff: 1.5
+    RepairWorkPerStaff: 0
     CycleSensitivity: 0.08
     ShopKind: 0
     GoodsPerVisit: 0

@@ -418,6 +418,8 @@ Consequences to work through in the revised spec: the plot grows from 40 floors 
 - B. A plus large set-piece disasters.
 - C. None.
 
+**Partly ruled (25 December 2026):** the owner asked for breakdowns remedied by maintenance bays and a repair technicians' business, built as milestone 3 step S3-10 (Formulas 42). Fires and medical calls are still open; the rest of A stands.
+
 **Recommendation: A, after milestone 2.** It gives security, medical and maintenance rooms a visible job. B is out of scope for 1.0.
 
 ---
