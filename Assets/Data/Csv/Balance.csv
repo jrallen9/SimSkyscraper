@@ -227,3 +227,10 @@ RepairFeePerWork,8000
 OutsideFeeMult,3
 RepairWearRelief,0.15
 SatWeightFault,4
+ElevatorBreakdownPerDay,0.002
+ElevatorBreakdownWearGain,6
+ElevatorWearPerDay,0.003
+ElevatorWearUsageFactor,1
+ElevatorBusyRidersPerCar,120
+FaultSpeedShare,0.35
+ElevatorServiceFloorTicks,4
