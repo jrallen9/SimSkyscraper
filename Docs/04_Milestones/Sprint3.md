@@ -44,7 +44,7 @@ How each exit criterion of [Roadmap.md](Roadmap.md) section M3 stands on 25 Dece
 - **Worker types** and the **common grown-food kitchen** (from S3-03). Worker types need trips to follow the labour fill, which is in the gaps below; the kitchen is a second producer and waits on kinds of goods.
 - **Noise by time of day, and whether noise alone can empty a room.** The owner will review noise and move-outs later (25 December 2026).
 - **Visitors following the cycle** beyond shop sales, and a business that loses money leaving its room: listed in the gaps below, both change how hard a slump bites and want a playtest of the cycle first.
-- **Tuning.** Every number from Formulas 39 to 42 is a starting value. A first goods tuning pass (Formulas 45) makes a growing bay and a sanitation room pay back in 11 to 19 days at ten shops; numbers from Formulas 39 to 44 are otherwise starting values.
+- **Tuning.** Every number from Formulas 39 to 42 is a starting value. A first goods tuning pass (Formulas 46) makes a growing bay and a sanitation room pay back in 11 to 19 days at ten shops; numbers from Formulas 39 to 44 are otherwise starting values.
 - **Seen on screen.** The HUD parts of milestone 3 written in the cloud (overlays, inspector lines, alerts, budget rows) are compiled by Unity CI and have not been looked at in the game. Art for the plant rooms, the sanitation room and the freight elevator is with the art thread.
 
 ## Known gaps in what is built

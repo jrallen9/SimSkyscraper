@@ -25,6 +25,8 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Income: business levy", Category = LedgerCategory.BusinessLevy },
             new BudgetRow { Label = "Income: goods sold to shops", Category = LedgerCategory.GoodsSales },
             new BudgetRow { Label = "Income: export handling", Category = LedgerCategory.ExportFees },
+            new BudgetRow { Label = "Income: maintenance fee", Category = LedgerCategory.MaintenanceFee },
+            new BudgetRow { Label = "Income: security fee", Category = LedgerCategory.SecurityFee },
             new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
             new BudgetRow { Label = "Clinic supplies", Category = LedgerCategory.FacilitySupplies },
             new BudgetRow { Label = "Waste taken away", Category = LedgerCategory.WasteDisposal },
@@ -52,6 +54,14 @@ namespace Game.Presentation.UI
         };
 
         private VisualElement _budget, _levyWindow;
+        private readonly Toggle[] _feeToggles = new Toggle[FeeKinds.Count];
+        private readonly VisualElement[] _feeRows = new VisualElement[FeeKinds.Count];
+        private static readonly string[] FeeNames = { "Maintenance fee", "Security fee" };
+        private static readonly string[] FeeHints =
+        {
+            "Tenants pay a share of their rent for the upkeep cover they get from maintenance bays. Costs a little satisfaction. Rooms no bay reaches pay nothing.",
+            "Tenants pay a share of their rent for the guard cover they get from security posts. Costs a little satisfaction. Rooms no post reaches pay nothing.",
+        };
         private Label[,] _budgetCells;
         private Label _budgetNote;
 
@@ -132,7 +142,7 @@ namespace Game.Presentation.UI
         {
             bool show = _levyWindow.style.display == DisplayStyle.None;
             _levyWindow.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (show && Runner.Sim != null) RefreshLevySliders(Runner.Sim);
+            if (show && Runner.Sim != null) { RefreshLevySliders(Runner.Sim); RefreshFeeToggles(Runner.Sim); }
         }
 
         private static void Ellipse(Painter2D p, float cx, float cy, float rx, float ry)
@@ -161,7 +171,7 @@ namespace Game.Presentation.UI
             }
         }
 
-        /// <summary>The Management Levies and Fees window: one slider per kind of business income the tower levies (Formulas.md 29). Goods and subscriptions show only once a room uses them. Fee tick boxes will go below the sliders.</summary>
+        /// <summary>The Management Levies and Fees window: one slider per kind of business income the tower levies (Formulas.md 29). Goods and subscriptions show only once a room uses them. The fee tick boxes sit below the sliders (Formulas.md 45).</summary>
         private void BuildLevyWindow(VisualElement root)
         {
             _levyWindow = new VisualElement();
@@ -203,6 +213,26 @@ namespace Game.Presentation.UI
                 hint.style.whiteSpace = WhiteSpace.Normal;
                 hint.style.maxWidth = 440;
             }
+
+            Label feeHeading = Text(parent, "Fees");
+            feeHeading.style.unityFontStyleAndWeight = FontStyle.Bold;
+            feeHeading.style.marginTop = 8;
+            for (int k = 0; k < FeeKinds.Count; k++)
+            {
+                FeeKind fee = (FeeKind)k;
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Column;
+                parent.Add(row);
+                _feeRows[k] = row;
+                var toggle = new Toggle(FeeNames[k]);
+                toggle.RegisterValueChangedCallback(evt => { if (Runner != null) Runner.Enqueue(Command.SetFee(fee, evt.newValue)); });
+                row.Add(toggle);
+                _feeToggles[k] = toggle;
+                Label hint = Text(row, FeeHints[k]);
+                hint.style.fontSize = 11;
+                hint.style.whiteSpace = WhiteSpace.Normal;
+                hint.style.maxWidth = 440;
+            }
         }
 
         private void RefreshLevySliders(TowerSim sim)
@@ -217,6 +247,21 @@ namespace Game.Presentation.UI
                 _levySliders[k].highValue = sim.Balance.LevyRateMax;
                 _levySliders[k].label = LevyNames[k] + " " + Percent(sim.State.Economy.LevyRates[k]);
                 _levySliders[k].SetValueWithoutNotify(sim.State.Economy.LevyRates[k]);
+            }
+        }
+
+        /// <summary>A fee shows once the facility that provides its service exists, so the player is not offered a charge for nothing.</summary>
+        private void RefreshFeeToggles(TowerSim sim)
+        {
+            for (int k = 0; k < FeeKinds.Count; k++)
+            {
+                ServiceKind service = FeeKinds.Service((FeeKind)k);
+                bool offered = sim.State.Economy.FeesOn[k];
+                if (!offered)
+                    foreach (RoomState room in sim.State.Rooms)
+                        if (room.Def.ProvidesService && room.Def.Service == service) { offered = true; break; }
+                _feeRows[k].style.display = offered ? DisplayStyle.Flex : DisplayStyle.None;
+                _feeToggles[k].SetValueWithoutNotify(sim.State.Economy.FeesOn[k]);
             }
         }
 
@@ -272,6 +317,7 @@ namespace Game.Presentation.UI
             }
             RefreshLedgerCharts(sim);
             RefreshLevySliders(sim);
+            RefreshFeeToggles(sim);
             _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days. In the charts the last day is today so far.";
         }
     }

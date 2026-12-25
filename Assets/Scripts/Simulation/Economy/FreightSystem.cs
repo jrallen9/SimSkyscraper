@@ -53,7 +53,7 @@ namespace Game.Simulation.Economy
                     if (carts <= 0) continue;
 
                     // A shelf in the tower with carts and goods to spare comes first, because its goods are cheaper than those from outside
-                    // (Formulas.md 45); among shelves, and among docks and lobbies, the nearest by route. A storage room is a source only for shops.
+                    // (Formulas.md 46); among shelves, and among docks and lobbies, the nearest by route. A storage room is a source only for shops.
                     int best = -1, bestCarts = 0;
                     bool bestInside = false;
                     RouteEntry bestRoute = null;

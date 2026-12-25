@@ -1476,7 +1476,36 @@ With no parts nothing is made, and section 43's `OutputFactor` does the rest: re
 
 **Not built.** Parts made in the tower; vehicles sold or used inside the tower; more than one input per maker; separate storage for kinds other than food.
 
-## 45. Goods tuning: making food in the tower pays, as built (25 December 2026)
+
+## 45. Service fees as built (milestone 3, fee switches; 25 December 2026)
+
+Save: no format change. `EconomyState.FeesOn` is one flag per `FeeKind`; a save without it reads every fee off. (Main is at format 20; no reference save was made for this change.)
+
+**The fees.** Two, switched on and off with the `SetFee` command from tick boxes under the levy sliders in the Management Levies & Fees window (the coin icon in the budget panel): `Maintenance` (pays for maintenance bay cover) and `Security` (pays for security post cover). All are off in a new tower, so nothing changes until the player ticks one. A tick box shows once a room that provides its service exists. **Parking is not built:** the game has no parking room to charge for. `FeeKind` has room to add it with that room.
+
+**Charge.** Daily, for each occupied room, per fee that is on:
+
+```
+Fee_r,k = round(BaseRent × TierRentMult[tier] × RentSlider[category] × FeeShare_k × Coverage_r,k)
+```
+
+`Coverage` is the service coverage of section 6, so a room no facility reaches pays nothing, and an overloaded facility earns less. Posted as `LedgerCategory.MaintenanceFee` and `SecurityFee` (budget rows "Income: maintenance fee" and "Income: security fee") and counted as income in `DaySettled`.
+
+**Satisfaction.** A room paying fees gets a `Fee` factor in the breakdown. As with quiet and utilities it fades in, so a room that pays nothing is scored exactly as before:
+
+```
+FeeLoad = sum over fees on of FeeShare_k × Coverage_r,k
+Fee factor: weight SatWeightFee × clamp01(FeeLoad / FeeLoadFull), value 1 - FeeDispleasure
+```
+
+| Constant | Start |
+|---|---|
+| `FeeShare_Maintenance`, `FeeShare_Security` | 0.04, 0.04 of rent |
+| `SatWeightFee`, `FeeLoadFull`, `FeeDispleasure` | 1, 0.08, 0.5 |
+
+All untuned. With both fees on and full cover a room pays 8 percent of its rent again and loses roughly 0.08 of satisfaction. A fee alone is expected to leave a content tenant above the move-out line (not measured: nothing here can run the tests). Not built: a parking fee, fees by room kind, a fee that changes with satisfaction.
+
+## 46. Goods tuning: making food in the tower pays, as built (25 December 2026)
 
 The coordinator's call, not the owner's ruling. Measured before: at ten shops the growing bay stood full and sold about 215 units a day of the 360 it grows, earning about 43,000 a day against 20,000 upkeep on a 1.5M room, and a sanitation room saved about 22,000 a day against 12,000 upkeep. Neither was worth building.
 

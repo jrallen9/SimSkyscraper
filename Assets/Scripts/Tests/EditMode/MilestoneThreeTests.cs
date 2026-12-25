@@ -252,7 +252,7 @@ namespace Game.Tests
         }
 
         /// <summary>
-        /// The tuning of Formulas.md 45: the same importing tower, once left alone and once given a growing bay and a sanitation
+        /// The tuning of Formulas.md 46: the same importing tower, once left alone and once given a growing bay and a sanitation
         /// room on a new floor, so that no rent room is displaced. The two rooms must earn their cost back in about a month from
         /// food sold to the tower's shops and the disposal fees saved, and the importing tower must stay comfortably profitable.
         /// </summary>
