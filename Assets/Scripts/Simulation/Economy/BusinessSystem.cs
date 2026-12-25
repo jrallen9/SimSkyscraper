@@ -43,7 +43,7 @@ namespace Game.Simulation.Economy
             {
                 RoomState r = rooms[i];
                 _inside[i] = 0f; _cluster[i] = 0f; _linked[i] = 0f; _supplier[i] = -1; _load[i] = 0f;
-                _staffed[i] = r.Occupancy == OccupancyState.Occupied && r.Def.RevenuePerStaff > 0 && r.HasAccess ? r.Headcount * fill : 0f;
+                _staffed[i] = r.Occupancy == OccupancyState.Occupied && r.Def.RevenuePerStaff > 0 && r.HasAccess && r.Fault <= 0f ? r.Headcount * fill : 0f;
             }
             // Which supplier each buyer uses, and how much each supplier is asked to supply.
             for (int i = 0; i < n; i++)
@@ -87,7 +87,7 @@ namespace Game.Simulation.Economy
             }
         }
 
-        private static float Reach(TowerSim sim, RoomState from, RoomState to)
+        internal static float Reach(TowerSim sim, RoomState from, RoomState to)
         {
             float reachTicks = sim.Balance.InputReachTicks;
             if (!from.HasAccess || !to.HasAccess || reachTicks <= 0f) return 0f;
@@ -130,7 +130,9 @@ namespace Game.Simulation.Economy
                 if (def.RevenuePerStaff > 0)
                 {
                     double tier = balance.TierRentMult(room.Tier);
-                    float staffed = room.Headcount * fill;
+                    // A room out of order earns nothing, but its staff are still paid (Formulas.md 42).
+                    float paid = room.Headcount * fill;
+                    float staffed = room.Fault > 0f ? 0f : paid;
                     float inside = _inside[i];
                     double inputPerStaff = def.InputSector == SectorKind.None ? 0.0
                         : (inside * def.InputInsidePerStaff + (1f - inside) * def.InputOutsidePerStaff * outsidePrice) * tier;
@@ -140,8 +142,9 @@ namespace Game.Simulation.Economy
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;
-                    day.Revenue = SimMath.RoundMoney(staffed * (double)def.RevenuePerStaff * tier * clusterMult);
-                    day.Wages = SimMath.RoundMoney(staffed * (double)def.WagePerStaff * tier);
+                    day.Repairs = room.Repair.Earned;
+                    day.Revenue = SimMath.RoundMoney(staffed * (double)def.RevenuePerStaff * tier * clusterMult) + day.Repairs;
+                    day.Wages = SimMath.RoundMoney(paid * (double)def.WagePerStaff * tier);
                     day.InputCost = SimMath.RoundMoney(staffed * inputPerStaff);
                     // A maker also pays for the parts delivered to it that day (Formulas.md 44).
                     day.Supplies = SimMath.RoundMoney(staffed * (double)def.SuppliesPerStaff * tier) + day.InputCost + room.GoodsCostYesterday;

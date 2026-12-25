@@ -341,6 +341,10 @@ namespace Game.Simulation.Population
                 if (feeLoad > 0f)
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Fee, Weight = balance.SatWeightFee * SimMath.Clamp01(feeLoad / balance.FeeLoadFull), Value = 1f - balance.FeeDispleasure });
 
+                // A room out of order is a plain fault the tenant sees every day it lasts (Formulas.md 46).
+                if (room.Fault > 0f && balance.SatWeightFault > 0f)
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Fault, Weight = balance.SatWeightFault, Value = 0f });
+
                 float sum = 0f, weights = 0f, worst = 0f;
                 FactorId top = FactorId.None;
                 for (int f = 0; f < room.LastBreakdown.Count; f++)

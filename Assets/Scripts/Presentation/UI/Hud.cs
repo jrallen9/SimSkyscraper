@@ -618,6 +618,7 @@ namespace Game.Presentation.UI
                 case FactorId.Variety: return "Variety of shops";
                 case FactorId.Utility: return "Power and water";
                 case FactorId.Fee: return "Service fees";
+                case FactorId.Fault: return "Out of order";
                 default: return factor.ToString();
             }
         }

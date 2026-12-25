@@ -88,7 +88,7 @@ namespace Game.Simulation.Fields
 
         private float Reach(TowerSim sim, RoomState facility, RoomState room)
         {
-            if (!facility.HasAccess || !room.HasAccess || facility.Def.ReachTicks <= 0f) return 0f;
+            if (!facility.HasAccess || !room.HasAccess || facility.Def.ReachTicks <= 0f || facility.Fault > 0f) return 0f;
             RouteEntry route = sim.Routes.Get(facility, room);
             if (!route.Found) return 0f;
             float reachTicks = facility.Def.ReachTicks;

@@ -57,6 +57,21 @@ namespace Game.Presentation.UI
                 }
             }
 
+            // Breakdown (Formulas.md 46): why the room is out of order and what is mending it.
+            if (room.Fault > 0f)
+            {
+                RepairDay rd = room.Repair;
+                _text.Append("OUT OF ORDER  ").Append(room.Fault.ToString("0.0")).Append(" of ").Append(room.FaultWork.ToString("0.0")).Append(" days of repair work left, broken ").Append(room.FaultDays.ToString("0")).Append(room.FaultDays == 1f ? " day\n" : " days\n");
+                _text.Append("  It earns and supplies nothing, sells nothing and counts against the tenants' satisfaction until it is mended.\n");
+                if (rd.FromBay > 0f) _text.Append("  Maintenance bay: ").Append(rd.FromBay.ToString("0.0")).Append(" yesterday\n");
+                if (rd.FromTech > 0f) _text.Append("  Repair technicians: ").Append(rd.FromTech.ToString("0.0")).Append(" yesterday\n");
+                if (rd.FromOutside > 0f) _text.Append("  Outside crew: ").Append(rd.FromOutside.ToString("0.0")).Append(" yesterday\n");
+                if (rd.Fee > 0) _text.Append("  Repair bill yesterday: ").Append(SignedMoney(-rd.Fee)).Append('\n');
+                if (rd.FromBay <= 0f && rd.FromTech <= 0f && rd.FromOutside <= 0f) _text.Append("  Nobody in reach is mending it; an outside crew is called after ").Append(sim.Balance.OutsideCallDays).Append(" days.\n");
+            }
+            if (def.RepairWorkPerStaff > 0f && room.Occupancy == OccupancyState.Occupied)
+                _text.Append("Repairs paid by the tower yesterday ").Append(SignedMoney(room.Business.Repairs)).Append(" (part of its revenue)\n");
+
             // Wear (Formulas.md 24): what it is, and what it costs.
             if (room.Wear > 0.0005f)
             {
@@ -320,6 +335,7 @@ namespace Game.Presentation.UI
                 case SectorKind.Laboratory: return "laboratory work";
                 case SectorKind.MedicalDevices: return "medical devices";
                 case SectorKind.Automotive: return "vehicles";
+                case SectorKind.Repair: return "repairs";
                 default: return "none";
             }
         }
