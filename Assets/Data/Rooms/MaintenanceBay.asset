@@ -89,6 +89,7 @@ MonoBehaviour:
     StockKind: 0
     GoodsPerHour: 0
     ExportsSurplus: 0
+    WorkerType: 0
     InputKind: 0
     InputPerUnit: 0
     InputCapacity: 0

@@ -112,6 +112,7 @@ namespace Game.Simulation.Economy
             LabourMarket labour = LabourMarketModel.Compute(sim, jobs, residentWorkers);
             // Jobs that nobody comes to do earn nothing, and the business still pays its rent.
             float fill = jobs > 0f ? (labour.FilledByResidents + labour.FilledByOutside) / jobs : 0f;
+            SkillMarket[] skills = sim.State.Demand.Skills = SkillMarketModel.Compute(sim, labour, sim.State.Demand.Skills);
             float[] sliders = sim.State.Economy.RentSliders;
             float[] levies = sim.State.Economy.LevyRates;
             ComputeSectors(sim, fill);
@@ -139,6 +140,9 @@ namespace Game.Simulation.Economy
                     // The cluster and the outside cycle both scale what a staffed job earns (Formulas.md 30, 31).
                     // A maker with nowhere to put its goods earns less (Formulas.md 43).
                     double clusterMult = (1.0 + _cluster[i]) * Math.Max(0.0, 1.0 + def.CycleSensitivity * cycle) * room.OutputFactor(balance);
+                    // Jobs done by people without the skill they need earn less (Formulas.md 50).
+                    float skillOutput = skills[(int)def.WorkerType].Output;
+                    clusterMult *= skillOutput;
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;
@@ -158,6 +162,7 @@ namespace Game.Simulation.Economy
                     day.InsideShare = inside;
                     day.Supplier = _supplier[i] >= 0 ? rooms[_supplier[i]].Id : -1;
                     day.Cluster = _cluster[i];
+                    day.SkillOutput = skillOutput;
                     day.LinkedStaff = _linked[i];
                     day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category]);
                     day.Levy = SimMath.RoundMoney(day.Revenue * (double)levies[(int)def.LevyKind]);
