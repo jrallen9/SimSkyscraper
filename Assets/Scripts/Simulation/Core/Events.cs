@@ -136,6 +136,8 @@ namespace Game.Simulation.Core
     public struct SolvencyChanged { public SolvencyStatus From; public SolvencyStatus To; public long Loan; public int FailedTerms; }
     /// <summary>A tech node was researched (Formulas.md 53).</summary>
     public struct TechResearched { public string TechId; public int Cost; }
+    /// <summary>The scenario was won or lost (Formulas.md 66).</summary>
+    public struct ScenarioEnded { public string ScenarioId; public ScenarioStatus Status; public ScenarioLoss Loss; public int DaysPlayed; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
     public struct LevyRateChanged { public LevyKind Kind; public float Value; }

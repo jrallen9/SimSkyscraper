@@ -1028,6 +1028,14 @@ namespace Game.Simulation.Blueprints
         public int ReceivershipTermDays;
         public float LoanInterestPerDay;
         public float LoanInterestStep;
+        /// <summary>
+        /// Sandbox start options (Formulas.md 66): the starting balance is multiplied by SandboxFundsLean or
+        /// SandboxFundsGenerous, and the outside cycle's swing by SandboxCycleCalm or SandboxCycleStormy.
+        /// </summary>
+        public float SandboxFundsLean;
+        public float SandboxFundsGenerous;
+        public float SandboxCycleCalm;
+        public float SandboxCycleStormy;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)
@@ -1107,5 +1115,76 @@ namespace Game.Simulation.Blueprints
         /// <summary>For SectorStaff: which sector.</summary>
         public SectorKind Sector;
         public int Value;
+    }
+    /// <summary>What a scenario starts from (Formulas.md 66).</summary>
+    public enum ScenarioStart
+    {
+        /// <summary>An empty plot, like a sandbox.</summary>
+        EmptyPlot = 0,
+        /// <summary>The six-level let tower.</summary>
+        SmallTower = 1,
+        /// <summary>The thirty-five-level let tower.</summary>
+        LargeTower = 2,
+    }
+
+    /// <summary>What a scenario goal measures (Formulas.md 66). Each is a number the player can read in the game.</summary>
+    public enum ScenarioMetric
+    {
+        /// <summary>An empty goal slot.</summary>
+        None = 0,
+        /// <summary>People living in the tower: the places in its let homes.</summary>
+        Residents = 1,
+        /// <summary>The places in let homes built for one worker type (the goal's Type).</summary>
+        ResidentsOfType = 2,
+        /// <summary>Staff hired by the tower's businesses of one sector (the goal's Sector).</summary>
+        SectorStaff = 3,
+        /// <summary>Let shops.</summary>
+        Shops = 4,
+        /// <summary>The balance, in money.</summary>
+        Balance = 5,
+        /// <summary>Research points earned since the scenario began.</summary>
+        ResearchEarned = 6,
+        /// <summary>Rooms of one kind standing in the tower (the goal's Target is the room id).</summary>
+        RoomsBuilt = 7,
+        /// <summary>1 while the tower is solvent and owes nothing on a receivership loan, otherwise 0.</summary>
+        DebtCleared = 8,
+        /// <summary>The highest floor with anything built on it.</summary>
+        TopFloor = 9,
+    }
+
+    /// <summary>
+    /// A scenario (Formulas.md 66): where a game starts, what must be reached, by when, and what loses it. A row in
+    /// Scenarios.csv; every field is a column, the goals as one column per slot. The owner ruled on 25 December 2026 that
+    /// a game can be lost only in a scenario.
+    /// </summary>
+    [Serializable]
+    public sealed class ScenarioDef
+    {
+        public const int GoalSlots = 3;
+
+        public string Id = "";
+        public string DisplayNameKey = "";
+        /// <summary>Plain words for the new game window: the name, and the situation and task in a sentence or two.</summary>
+        public string Title = "";
+        public string Brief = "";
+        public ScenarioStart Start;
+        /// <summary>True starts with only the starting rooms, the rest to be researched; false starts with every room open.</summary>
+        public bool ResearchStart;
+        /// <summary>The balance on the first morning.</summary>
+        public long StartingBalance;
+        /// <summary>Above zero, the tower starts in receivership owing this much (Formulas.md 52).</summary>
+        public long StartingLoan;
+        /// <summary>Research points in hand on the first morning.</summary>
+        public float StartingResearch;
+        /// <summary>The goals must all hold at one of this many day closes, counted from the start. The books close at the same hour every night.</summary>
+        public int DeadlineDays;
+        /// <summary>True: a receivership term that runs out loses the scenario. False: only the deadline can.</summary>
+        public bool LoseOnFailedReceivership = true;
+        public ScenarioMetric[] GoalMetric = new ScenarioMetric[GoalSlots];
+        /// <summary>The goal is met while the metric is at least this.</summary>
+        public long[] GoalValue = new long[GoalSlots];
+        public SectorKind[] GoalSector = new SectorKind[GoalSlots];
+        public WorkerType[] GoalType = new WorkerType[GoalSlots];
+        public string[] GoalTarget = new string[GoalSlots];
     }
 }

@@ -13,6 +13,43 @@ namespace Game.Simulation.Blueprints
     public static class BlueprintValidator
     {
         /// <summary>The research tree (Formulas.md 53): ids, costs, known prerequisites, no cycle, and nothing held for research that no node grants.</summary>
+        /// <summary>Scenarios (Formulas.md 66): each has a deadline, at least one goal, and goals that name things that exist.</summary>
+        public static List<string> ValidateScenarios(IList<ScenarioDef> scenarios, IList<RoomDef> rooms)
+        {
+            var errors = new List<string>();
+            var ids = new HashSet<string>();
+            var roomIds = new HashSet<string>();
+            foreach (RoomDef r in rooms) roomIds.Add(r.Id);
+            foreach (ScenarioDef s in scenarios)
+            {
+                CheckId(errors, ids, s.Id, "scenario.");
+                string name = "Scenario '" + s.Id + "'";
+                if (string.IsNullOrEmpty(s.Title)) errors.Add(name + ": no Title.");
+                if (s.DeadlineDays < 1) errors.Add(name + ": DeadlineDays must be at least 1.");
+                if (s.StartingLoan < 0 || s.StartingResearch < 0f) errors.Add(name + ": a negative starting loan or research.");
+                if (s.GoalMetric == null || s.GoalValue == null || s.GoalSector == null || s.GoalType == null || s.GoalTarget == null ||
+                    s.GoalMetric.Length != ScenarioDef.GoalSlots || s.GoalValue.Length != ScenarioDef.GoalSlots || s.GoalSector.Length != ScenarioDef.GoalSlots ||
+                    s.GoalType.Length != ScenarioDef.GoalSlots || s.GoalTarget.Length != ScenarioDef.GoalSlots)
+                {
+                    errors.Add(name + ": every goal column needs " + ScenarioDef.GoalSlots + " slots.");
+                    continue;
+                }
+                int goals = 0;
+                for (int i = 0; i < ScenarioDef.GoalSlots; i++)
+                {
+                    ScenarioMetric m = s.GoalMetric[i];
+                    if (m == ScenarioMetric.None) continue;
+                    goals++;
+                    if (s.GoalValue[i] <= 0) errors.Add(name + " goal " + i + ": GoalValue must be above zero.");
+                    if (m == ScenarioMetric.SectorStaff && s.GoalSector[i] == SectorKind.None) errors.Add(name + " goal " + i + ": a sector staff goal needs a GoalSector.");
+                    if (m == ScenarioMetric.ResidentsOfType && s.GoalType[i] == WorkerType.General) errors.Add(name + " goal " + i + ": a residents-of-type goal needs a GoalType.");
+                    if (m == ScenarioMetric.RoomsBuilt && !roomIds.Contains(s.GoalTarget[i] ?? "")) errors.Add(name + " goal " + i + ": GoalTarget '" + s.GoalTarget[i] + "' is not a room.");
+                }
+                if (goals == 0) errors.Add(name + ": no goal.");
+            }
+            return errors;
+        }
+
         public static List<string> ValidateTech(IList<TechNodeDef> tech, IList<RoomDef> rooms, IList<TransportDef> transports)
         {
             var errors = new List<string>();

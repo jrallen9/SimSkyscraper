@@ -12,5 +12,6 @@ namespace Game.Simulation.Blueprints
         public List<CohortArchetypeBlueprint> Cohorts = new List<CohortArchetypeBlueprint>();
         public BalanceConstantsBlueprint Balance;
         public List<TechNodeBlueprint> Tech = new List<TechNodeBlueprint>();
+        public List<ScenarioBlueprint> Scenarios = new List<ScenarioBlueprint>();
     }
 }

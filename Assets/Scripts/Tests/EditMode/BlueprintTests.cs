@@ -33,9 +33,14 @@ namespace Game.Tests
             var tech = new List<TechNodeBlueprint>();
             foreach (TechNodeDef def in TestBlueprints.Tech()) { var a = Asset<TechNodeBlueprint>(); a.Definition = def; tech.Add(a); }
 
-            BlueprintDatabase baked = BlueprintBaker.Bake(rooms, transports, cohorts, balance, tech);
+            var scenarios = new List<ScenarioBlueprint>();
+            foreach (ScenarioDef def in TestBlueprints.Scenarios()) { var a = Asset<ScenarioBlueprint>(); a.Definition = def; scenarios.Add(a); }
+
+            BlueprintDatabase baked = BlueprintBaker.Bake(rooms, transports, cohorts, balance, tech, scenarios);
             BlueprintDatabase coded = TestBlueprints.Build();
             Assert.AreEqual(coded.ContentHash, baked.ContentHash);
+            Assert.AreEqual(BlueprintCsv.Export(new List<ScenarioDef>(coded.Scenarios)), BlueprintCsv.Export(new List<ScenarioDef>(baked.Scenarios)), "The scenarios come through the bake.");
+            Assert.AreNotSame(scenarios[0].Definition, baked.Scenarios[0]);
 
             // The bake copies: changing the asset afterwards must not reach the database.
             RoomDef bakedOffice;
@@ -62,6 +67,9 @@ namespace Game.Tests
             var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<BlueprintCatalog>(UnityEditor.AssetDatabase.GUIDToAssetPath(guids[0]));
             Assert.AreEqual(TestBlueprints.Build().ContentHash, BlueprintBaker.Bake(catalog).ContentHash,
                 "Assets/Data and TestBlueprints have drifted apart. Regenerate the assets or update the code.");
+            // Scenarios are not part of the content hash, so they are compared by their table.
+            Assert.AreEqual(BlueprintCsv.Export(TestBlueprints.Scenarios()), BlueprintCsv.Export(new List<ScenarioDef>(BlueprintBaker.Bake(catalog).Scenarios)),
+                "The scenario assets under Assets/Data/Scenarios differ from TestBlueprints. Regenerate the assets or update the code.");
         }
 #endif
 

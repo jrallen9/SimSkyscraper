@@ -323,6 +323,10 @@ MonoBehaviour:
     ReceivershipTermDays: 30
     LoanInterestPerDay: 0.004
     LoanInterestStep: 0.5
+    SandboxFundsLean: 0.6
+    SandboxFundsGenerous: 1.75
+    SandboxCycleCalm: 0.5
+    SandboxCycleStormy: 1.5
     LedgerDetailDays: 30
     BreakdownBasePerDay: 0.003
     BreakdownWearGain: 6

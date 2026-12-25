@@ -34,6 +34,41 @@ namespace Game.Simulation.Core
         public List<string> Unlocked = new List<string>();
         /// <summary>Research points (Formulas.md 53). An older save reads as none.</summary>
         public ResearchState Research = new ResearchState();
+        /// <summary>The scenario being played (Formulas.md 66). An older save and a sandbox read as none.</summary>
+        public ScenarioState Scenario = new ScenarioState();
+    }
+
+    public enum ScenarioStatus
+    {
+        /// <summary>A sandbox: nothing to win and nothing to lose.</summary>
+        None = 0,
+        Running = 1,
+        /// <summary>Every goal held at a day's close before the deadline. The game goes on as a sandbox.</summary>
+        Won = 2,
+        /// <summary>Lost. Nothing more can be built.</summary>
+        Lost = 3,
+    }
+
+    public enum ScenarioLoss
+    {
+        None = 0,
+        /// <summary>The last day closed with a goal still unmet.</summary>
+        OutOfTime = 1,
+        /// <summary>A receivership term ran out with the loan unpaid (Formulas.md 52).</summary>
+        Receivership = 2,
+    }
+
+    /// <summary>The scenario being played (Formulas.md 66), judged once a day after the books are settled.</summary>
+    public sealed class ScenarioState
+    {
+        /// <summary>The scenario's id in the blueprints; empty in a sandbox.</summary>
+        public string Id = "";
+        public ScenarioStatus Status;
+        public ScenarioLoss Loss;
+        /// <summary>Days closed since the scenario began: it is judged at each close, and the last close is number DeadlineDays.</summary>
+        public int DaysPlayed;
+        /// <summary>Research points already earned when it began, so the goal counts only what was earned since.</summary>
+        public float ResearchAtStart;
     }
 
     /// <summary>Research points (Formulas.md 53): earned by the day from staffed research rooms, spent on tech nodes.</summary>
@@ -593,6 +628,8 @@ namespace Game.Simulation.Core
         public UtilityState Utilities = new UtilityState();
         /// <summary>Solvency (Formulas.md 52). An older save reads as solvent with no loan.</summary>
         public SolvencyState Solvency = new SolvencyState();
+        /// <summary>How hard the outside cycle swings in this game (Formulas.md 31, 66): 1 as tuned, chosen at the start of a sandbox. A save from before the choice reads 0, which means 1.</summary>
+        public float CycleScale;
         /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
         [NonSerialized] public OutsideEconomy Outside = new OutsideEconomy();
     }
