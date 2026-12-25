@@ -52,14 +52,18 @@ namespace Game.Simulation.Economy
                     int carts = (int)((def.StockCapacity - held) / balance.CartLoad);
                     if (carts <= 0) continue;
 
-                    // The source with carts left that is nearest by route. A storage room is a source only for shops, and only for what it holds.
+                    // A shelf in the tower with carts and goods to spare comes first, because its goods are cheaper than those from outside
+                    // (Formulas.md 45); among shelves, and among docks and lobbies, the nearest by route. A storage room is a source only for shops.
                     int best = -1, bestCarts = 0;
+                    bool bestInside = false;
                     RouteEntry bestRoute = null;
                     for (int d = 0; d < _docks.Count; d++)
                     {
                         if (_left[d] <= 0 || _docks[d] == shop) continue;
                         int can = _left[d];
-                        if (_docks[d].Def.StockCapacity > 0f)
+                        bool inside = _docks[d].Def.StockCapacity > 0f;
+                        if (bestInside && !inside) continue;
+                        if (inside)
                         {
                             // A shelf only supplies a shelf of the same kind of goods (Formulas.md 43); a dock or lobby brings any kind in from outside.
                             if (_docks[d].Def.StockKind != def.StockKind || _docks[d].Def.UsesGoods) continue;
@@ -69,7 +73,7 @@ namespace Game.Simulation.Economy
                         }
                         RouteEntry route = sim.FreightRoutes.Get(_docks[d], shop);
                         if (!route.Found) continue;
-                        if (bestRoute == null || route.Cost < bestRoute.Cost) { best = d; bestRoute = route; bestCarts = can; }
+                        if (bestRoute == null || (inside && !bestInside) || route.Cost < bestRoute.Cost) { best = d; bestRoute = route; bestCarts = can; bestInside = inside; }
                     }
                     if (best < 0) continue;
                     carts = Math.Min(carts, bestCarts);

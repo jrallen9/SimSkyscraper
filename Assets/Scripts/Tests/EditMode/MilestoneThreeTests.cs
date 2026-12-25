@@ -251,6 +251,42 @@ namespace Game.Tests
             Assert.AreNotEqual(upkeepImport, upkeepMakes);
         }
 
+        /// <summary>
+        /// The tuning of Formulas.md 45: the same importing tower, once left alone and once given a growing bay and a sanitation
+        /// room on a new floor, so that no rent room is displaced. The two rooms must earn their cost back in about a month from
+        /// food sold to the tower's shops and the disposal fees saved, and the importing tower must stay comfortably profitable.
+        /// </summary>
+        [Test]
+        public void AGrowingBayAndASanitationRoomAddedToAnImportingTowerPayForThemselvesInAboutAMonth()
+        {
+            long[] gained = new long[2];
+            long cost = 0, importerNet = 0;
+            for (int variant = 0; variant < 2; variant++)
+            {
+                TuningMeasurement.Grown g = TuningMeasurement.Grow(7, 20, true, null, true);
+                TowerSim sim = g.Sim;
+                int top = TuningMeasurement.AddTopFloor(g);
+                long before = sim.State.Economy.Balance;
+                if (variant == 1)
+                {
+                    TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Hydroponics, 2, 0, top));
+                    TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Sanitation, 10, 0, top));
+                    cost = before - sim.State.Economy.Balance;
+                }
+                TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                gained[variant] = sim.State.Economy.Balance - before;
+                if (variant == 0) for (int day = 35; day < 40; day++) importerNet += TuningMeasurement.Net(sim, day, false);
+                StressTests.AssertSane(sim);
+            }
+            Assert.Greater(cost, 0);
+            long earned = gained[1] + cost - gained[0];
+            TestContext.WriteLine("Two goods rooms cost " + cost + " and earned " + earned + " more than importing over 20 days.");
+            Assert.Greater(earned, cost * 20 / 35, "They pay back within 35 days.");
+            Assert.Less(earned, cost * 20 / 8, "And not so fast that importing is a mistake.");
+            Assert.Greater(importerNet, 0, "The importing tower still earns more than it costs to run.");
+            Assert.Greater(gained[0], 15 * cost, "Importing everything stays a sound way to run a tower.");
+        }
+
         private const string ReferenceSave = "M3GoodsTower.sav";
 
         /// <summary>

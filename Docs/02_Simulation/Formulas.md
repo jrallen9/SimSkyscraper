@@ -1475,3 +1475,36 @@ With no parts nothing is made, and section 43's `OutputFactor` does the rest: re
 **Older saves.** An occupied maker in a save before format 20 is given a full input shelf, counted as bought.
 
 **Not built.** Parts made in the tower; vehicles sold or used inside the tower; more than one input per maker; separate storage for kinds other than food.
+
+## 45. Goods tuning: making food in the tower pays, as built (25 December 2026)
+
+The coordinator's call, not the owner's ruling. Measured before: at ten shops the growing bay stood full and sold about 215 units a day of the 360 it grows, earning about 43,000 a day against 20,000 upkeep on a 1.5M room, and a sanitation room saved about 22,000 a day against 12,000 upkeep. Neither was worth building.
+
+**One rule changed.** A shop or storage room that orders goods takes them from a shelf of the same kind in the tower with a cart's worth to spare, before it takes them from outside; among shelves, and among docks and lobbies, it still takes the nearest by freight route. Before, it took the nearest source of any sort, so a shop near the ground bought outside at the higher price while the bay stood full. The tower's goods are the cheaper ones, so this is the shop's own interest. With no shelf in stock or in reach it buys outside as before, in the same hour.
+
+**Numbers changed.**
+
+| Number | Before | Now |
+|---|---|---|
+| `GoodsInsidePrice` | 200 | 225 (outside stays 250) |
+| Hydroponics bay build cost, upkeep a day | 1.5M, 20,000 | 1.0M, 12,000 |
+| `WasteDisposalFee` a unit | 100 | 200 |
+| Sanitation room build cost, upkeep a day | 1.0M, 12,000 | 0.8M, 9,000 |
+
+**Measured after** (a tower grown by the test bot on seed 7, importing everything for 20 days, then run 20 more days twice: left alone, and with a bay and a sanitation room on a new floor so no rent room is displaced; daily averages):
+
+| Line | Importing | With the two rooms |
+|---|---|---|
+| Food sold to shops | 0 | about 75,000 |
+| Waste disposal fees | −49,000 | −8,500 |
+| Upkeep of the two rooms | 0 | −21,000 |
+| Export handling and levy | about 739,000 | about 815,000 |
+| The two rooms' gain | | about 169,000 a day on 1.8M: paid back in 11 days |
+
+The last gain is larger than food and waste alone because that tower has no loading dock: once shops buy the tower's food the lobby's two carts an hour are free for the makers' parts and exports. In a tower with a dock expect roughly 95,000 a day, paid back in about 19 days, which is about what the same floor space earns let to tenants, without needing demand for it. The importing tower still nets about 5.8M a day, and its disposal bill is under 1% of its income. Days 3, 6 and 10 of a new tower are unchanged (60, 73 to 74, 88 to 92 rooms): the bot builds no bay before day 10.
+
+A bay feeds about ten food shops. Below four or five it does not sell enough to be worth its upkeep, which is the intended size gate.
+
+**Tests.** `AGrowingBayAndASanitationRoomAddedToAnImportingTowerPayForThemselvesInAboutAMonth` (pays back within 35 days and not within 8; the importer stays sound) and `AShopTakesTheTowersCheaperFoodBeforeGoodsFromOutsideEvenWhenTheLobbyIsNearer`.
+
+**Left alone.** Device, parts and export prices; shop spending; storage; spoilage; the numbers of the open fee-switch and breakdown work.

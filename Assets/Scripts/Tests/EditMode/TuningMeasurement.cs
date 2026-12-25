@@ -43,6 +43,15 @@ namespace Game.Tests
             return g;
         }
 
+        /// <summary>Adds one more floor above the grown tower, reached by its elevator and stairs, and returns its number. For tests that add rooms without displacing any.</summary>
+        internal static int AddTopFloor(Grown g)
+        {
+            TestTower.Do(g.Sim, Command.PlaceFloor(0, 0, TopFloor, Width, 1));
+            TestTower.Do(g.Sim, Command.ExtendTransport(g.Elevator, TopFloor));
+            TestTower.Do(g.Sim, Command.PlaceTransport(TestBlueprints.Stairs, 1, 0, TopFloor - 1, TopFloor));
+            return TopFloor;
+        }
+
         private static bool Try(TowerSim sim, Command c)
         {
             if (sim.Validate(c) != RejectReason.None) return false;

@@ -147,6 +147,32 @@ namespace Game.Tests
             StressTests.AssertSane(sim);
         }
 
+        [Test]
+        public void AShopTakesTheTowersCheaperFoodBeforeGoodsFromOutsideEvenWhenTheLobbyIsNearer()
+        {
+            TowerSim sim = Ground();
+            RoomState lobby = null;
+            foreach (RoomState r in sim.State.Rooms) if (r.Def.Category == RoomCategory.Entrance) lobby = r;
+            // The counter stands beside the lobby and the bay at the far end of the floor.
+            RoomState counter = Place(sim, TestBlueprints.FoodCounter, 19, true);
+            RoomState bay = Place(sim, TestBlueprints.Hydroponics, 2);
+            Assert.Less(sim.FreightRoutes.Get(lobby, counter).Cost, sim.FreightRoutes.Get(bay, counter).Cost, "The lobby is the nearer source.");
+            bay.Stock = bay.StockInside = 200f; sim.State.Economy.Goods.Made += 200f;
+            TestTower.SetStock(sim, counter, 0f);
+            TestTower.Run(sim, 2 * GameClock.TicksPerHour);
+            Assert.Greater(counter.Stock, 0f);
+            Assert.AreEqual(counter.Stock, counter.StockInside, 1e-3f, "All of it came from the bay.");
+
+            // With the bay empty the counter is not left waiting: it buys outside.
+            bay.Def.ProducePerHour = 0f;
+            sim.State.Economy.Goods.Made -= bay.Stock; bay.Stock = bay.StockInside = 0f;
+            TestTower.SetStock(sim, counter, 0f);
+            TestTower.Run(sim, 2 * GameClock.TicksPerHour);
+            Assert.Greater(counter.Stock, 0f);
+            Assert.AreEqual(0f, counter.StockInside, 1e-3f);
+            StressTests.AssertSane(sim);
+        }
+
         /// <summary>
         /// The tables in Assets/Data/Csv win over the numbers in code when the game's data is written, and these tests run on the
         /// numbers in code. So a room the code makes a maker, a shelf or a freight point must be one in the table too: the table
