@@ -326,6 +326,14 @@ namespace Game.Simulation.Core
         public long ServedCallTick;
         /// <summary>Up-peak: the tick until which this car holds its doors at the entry floor for more riders.</summary>
         public long DwellUntilTick;
+        /// <summary>0 as built, 1 worn out. Raises the chance of a breakdown; a maintenance bay in reach of the shaft repairs it (Formulas.md 48).</summary>
+        public float Wear;
+        /// <summary>Repair work still to do on a fault, in technician days; 0 while the car runs. A broken car crawls at FaultSpeedShare of its speed.</summary>
+        public float Fault;
+        public float FaultDays;
+        public float FaultWork;
+        /// <summary>Derived: yesterday's repair work on this car, for the inspector. Not saved.</summary>
+        [NonSerialized] public RepairDay Repair;
     }
 
     public struct ClimbState
