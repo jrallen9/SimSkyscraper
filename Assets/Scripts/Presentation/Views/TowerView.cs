@@ -55,6 +55,8 @@ namespace Game.Presentation.Views
         private static readonly Color32 KioskPostColour = new Color32(52, 58, 76, 255);
         private static readonly Color32 KioskScreenColour = new Color32(92, 240, 220, 255);
         private static readonly Color32 CarColour = new Color32(250, 210, 60, 255);
+        private static readonly Color32 CarBrokenColour = new Color32(112, 50, 52, 255);
+        private static readonly Color32 FaultLampColour = new Color32(255, 168, 40, 255);
         private static readonly Color32 CarFullColour = new Color32(235, 95, 30, 255);
         private static readonly Color32 PersonColour = new Color32(30, 30, 30, 255);
         /// <summary>People from outside, in to eat or shop: a warm colour against the tenants' dark one, and a little shorter, so a lobby full of visitors reads differently from a rush of tenants.</summary>
@@ -89,6 +91,8 @@ namespace Game.Presentation.Views
             public bool IsElevator;
             public readonly List<GameObject> Segments = new List<GameObject>();
             public readonly List<GameObject> Cars = new List<GameObject>();
+            /// <summary>A flashing orange lamp on top of each car that has a fault, made when the first fault appears.</summary>
+            public readonly List<GameObject> CarLamps = new List<GameObject>();
             /// <summary>One per landing of an elevator: the post where riders give their floor. Shown only while a car of the shaft runs destination control.</summary>
             public readonly List<GameObject> Kiosks = new List<GameObject>();
             public bool KiosksShown;
@@ -681,6 +685,7 @@ namespace Game.Presentation.Views
             _transports.Remove(id);
             for (int i = 0; i < view.Segments.Count; i++) WorldSpace.Kill(view.Segments[i]);
             for (int i = 0; i < view.Cars.Count; i++) WorldSpace.Kill(view.Cars[i]);
+            for (int i = 0; i < view.CarLamps.Count; i++) WorldSpace.Kill(view.CarLamps[i]);
             for (int i = 0; i < view.Kiosks.Count; i++) WorldSpace.Kill(view.Kiosks[i]);
             for (int i = 0; i < view.Extras.Count; i++) WorldSpace.Kill(view.Extras[i]);
         }
@@ -759,7 +764,13 @@ namespace Game.Presentation.Views
                     // Riders are not drawn one by one: the car turns from yellow to orange as it fills.
                     int capacity = Mathf.Max(1, transport.Def.CarCapacity);
                     int load = Mathf.Min(4, Mathf.CeilToInt(4f * transport.Cars[c].RiderCount / capacity));
-                    WorldSpace.SetColour(car, Color32.Lerp(CarColour, CarFullColour, load / 4f));
+                    bool broken = transport.Cars[c].Fault > 0f;
+                    WorldSpace.SetColour(car, broken ? CarBrokenColour : Color32.Lerp(CarColour, CarFullColour, load / 4f));
+                    // A broken car is dark red and carries a flashing lamp, so a crawling car is told from a slow one.
+                    while (view.CarLamps.Count <= c) view.CarLamps.Add(WorldSpace.NewBox("Fault lamp", _moving, Vector3.zero, new Vector3(0.16f, 0.07f, 0.3f), FaultLampColour));
+                    GameObject lamp = view.CarLamps[c];
+                    lamp.SetActive(broken && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f);
+                    lamp.transform.position = car.transform.position + new Vector3(0f, carHeight * 0.5f + 0.06f, -0.02f);
                 }
                 // Kiosks stand at the landings while any car of the shaft takes riders by destination, and only where the shaft opens.
                 bool byDestination = false;

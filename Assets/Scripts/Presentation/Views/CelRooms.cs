@@ -31,7 +31,7 @@ namespace Game.Presentation.Views
         {
             Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
             ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant, Pharmacy, Sanitation,
-            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage,
+            OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen,
         }
 
         /// <summary>The cell the drawn door stands in.</summary>
@@ -89,6 +89,7 @@ namespace Game.Presentation.Views
                 case "room.shop_pharmacy": kind = Kind.Pharmacy; return true;
                 case "room.sanitation": kind = Kind.Sanitation; return true;
                 case "room.parking_garage": kind = Kind.ParkingGarage; return true;
+                case "room.kitchen": kind = Kind.Kitchen; return true;
                 case "room.office_construction": kind = Kind.OfficeConstruction; return true;
                 case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
                 case "room.office_software": kind = Kind.OfficeSoftware; return true;
@@ -291,6 +292,11 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(212, 220, 200, 255); p.Wall = new Color32(128, 148, 118, 255); p.Wainscot = new Color32(86, 106, 82, 255);
                 p.Floor = new Color32(46, 58, 46, 255); p.Desk = new Color32(194, 204, 186, 255); p.Glow = new Color32(150, 240, 150, 255);
             }
+            else if (kind == Kind.Kitchen)
+            {
+                p.Ceiling = new Color32(250, 236, 210, 255); p.Wall = new Color32(214, 168, 112, 255); p.Wainscot = new Color32(166, 116, 72, 255);
+                p.Floor = new Color32(96, 66, 44, 255); p.Desk = new Color32(226, 226, 220, 255); p.Glow = new Color32(255, 196, 110, 255);
+            }
             else if (kind == Kind.ParkingGarage)
             {
                 p.Ceiling = new Color32(206, 208, 214, 255); p.Wall = new Color32(120, 126, 140, 255); p.Wainscot = new Color32(84, 90, 104, 255);
@@ -377,6 +383,7 @@ namespace Game.Presentation.Views
                 case Kind.Pharmacy: Pharmacy(b, p, style); break;
                 case Kind.Sanitation: Sanitation(b, p, width, style); break;
                 case Kind.ParkingGarage: ParkingGarage(b, p, width, style); break;
+                case Kind.Kitchen: Kitchen(b, p, width, style); break;
                 case Kind.OfficeConstruction:
                 case Kind.OfficeCivil:
                 case Kind.OfficeSoftware:
