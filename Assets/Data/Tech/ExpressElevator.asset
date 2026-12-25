@@ -22,3 +22,4 @@ MonoBehaviour:
     - tech.destination_control
     Unlocks:
     - unlock.express_elevator
+    Conditions: []

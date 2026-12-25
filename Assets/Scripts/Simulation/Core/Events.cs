@@ -55,6 +55,8 @@ namespace Game.Simulation.Core
         TowerClosed,
         /// <summary>Not enough research points for this tech node (Formulas.md 53).</summary>
         NotEnoughResearch,
+        /// <summary>The tower has not yet reached what this tech node asks of it (Formulas.md 54).</summary>
+        ConditionNotMet,
     }
 
     public enum TripFailReason

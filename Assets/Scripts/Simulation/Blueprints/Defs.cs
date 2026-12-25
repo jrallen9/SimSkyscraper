@@ -343,6 +343,8 @@ namespace Game.Simulation.Blueprints
         public WorkerType WorkerType;
         /// <summary>Research points a day for each member of staff at work (Formulas.md 53). Zero for a room that does no research.</summary>
         public float ResearchPerStaff;
+        /// <summary>The unlock a tower must hold to build this room (Formulas.md 54). Empty for a room a new tower starts with.</summary>
+        public string UnlockId = "";
         /// <summary>A shared kitchen (Formulas.md 51): the meals a day it can cook for the staff of businesses within reach. Zero: not a kitchen.</summary>
         public int MealsPerDay;
         public bool IsKitchen { get { return MealsPerDay > 0; } }
@@ -891,5 +893,28 @@ namespace Game.Simulation.Blueprints
         public int ResearchCost;
         public List<string> Prerequisites = new List<string>();
         public List<string> Unlocks = new List<string>();
+        /// <summary>What the tower must have reached before the node can be researched (Formulas.md 54). All must hold.</summary>
+        public List<TechConditionDef> Conditions = new List<TechConditionDef>();
+    }
+
+    /// <summary>What a tech condition measures (Formulas.md 54).</summary>
+    public enum TechMetric
+    {
+        /// <summary>People living in the tower: the places in its let homes.</summary>
+        Residents = 0,
+        /// <summary>Staff hired by the tower's businesses of one sector.</summary>
+        SectorStaff = 1,
+        /// <summary>Let shops.</summary>
+        Shops = 2,
+    }
+
+    /// <summary>A tower condition on a tech node: the metric must be at least Value.</summary>
+    [Serializable]
+    public sealed class TechConditionDef
+    {
+        public TechMetric Metric;
+        /// <summary>For SectorStaff: which sector.</summary>
+        public SectorKind Sector;
+        public int Value;
     }
 }

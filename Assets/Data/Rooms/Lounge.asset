@@ -95,6 +95,7 @@ MonoBehaviour:
     ExportsSurplus: 0
     WorkerType: 0
     ResearchPerStaff: 0
+    UnlockId: unlock.leisure
     MealsPerDay: 0
     InputKind: 0
     InputPerUnit: 0

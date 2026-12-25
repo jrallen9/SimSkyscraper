@@ -36,7 +36,10 @@ namespace Game.Presentation.Controllers
         {
             if (Catalog == null) { Debug.LogError("WorldBootstrap has no blueprint catalog assigned."); enabled = false; return; }
             _blueprints = BlueprintBaker.Bake(Catalog);
-            var sim = new TowerSim(_blueprints, SimSettings.Default(Seed));
+            // A new game starts with the starting rooms and earns the rest through research (Formulas.md 54).
+            SimSettings settings = SimSettings.Default(Seed);
+            settings.ResearchStart = true;
+            var sim = new TowerSim(_blueprints, settings);
 
             Camera cam = Camera.main;
             if (cam == null)

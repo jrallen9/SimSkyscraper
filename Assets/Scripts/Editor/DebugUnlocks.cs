@@ -6,8 +6,8 @@ using UnityEngine;
 namespace Game.Editor
 {
     /// <summary>
-    /// Until the research milestone (M4) exists, this grants the unlocks it will hand out: destination
-    /// control and the express elevator. Run it while the World scene is playing.
+    /// Grants everything on the research tree (Formulas.md 53, 54) at once, for looking at rooms without
+    /// playing for them. Run it while the World scene is playing.
     /// </summary>
     public static class DebugUnlocks
     {
@@ -20,9 +20,8 @@ namespace Game.Editor
                 Debug.LogWarning("Unlock Research Items: enter Play mode in the World scene first.");
                 return;
             }
-            world.Runner.Enqueue(Command.Unlock(Unlocks.DestinationControl));
-            world.Runner.Enqueue(Command.Unlock(Unlocks.ExpressElevator));
-            Debug.Log("Unlocked destination control and the express elevator.");
+            foreach (string unlock in ResearchRoster.Everything(world.Runner.Sim.Blueprints)) world.Runner.Enqueue(Command.Unlock(unlock));
+            Debug.Log("Unlocked everything on the research tree.");
         }
     }
 }

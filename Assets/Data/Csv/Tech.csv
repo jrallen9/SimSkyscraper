@@ -1,3 +1,13 @@
 Id,DisplayNameKey,Title,Summary,ResearchCost
+tech.leisure,tech.leisure.name,Leisure rooms,"The lounge and the garden. Somewhere to spend an evening, and green space that lifts the rooms around it.",30
+tech.repair_services,tech.repair_services.name,Repair services,"An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.",40
+tech.health,tech.health.name,Health care,"The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.",60
+tech.growing,tech.growing.name,Growing bay,"Food grown in the tower, cheaper for its shops than food brought in.",60
+tech.parking,tech.parking.name,Parking garage,"A second way in for workers and visitors, with a fee at the gate.",60
+tech.kitchen,tech.kitchen.name,Shared kitchen,"Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.",80
+tech.freight_elevator,tech.freight_elevator.name,Freight elevator,A large goods shaft that carries far more per trip than a service elevator.,100
+tech.marketing,tech.marketing.name,Marketing offices,A sector that buys software and sells to vehicle makers.,80
+tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories.",150
+tech.vehicles,tech.vehicles.name,Vehicle makers,Offices that turn parts into vehicles for export. They buy from marketing.,200
 tech.destination_control,tech.destination_control.name,Destination control,"Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.",80
 tech.express_elevator,tech.express_elevator.name,Express elevator,A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.,300

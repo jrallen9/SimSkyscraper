@@ -92,6 +92,7 @@ MonoBehaviour:
     ExportsSurplus: 1
     WorkerType: 2
     ResearchPerStaff: 0
+    UnlockId: unlock.vehicles
     MealsPerDay: 0
     InputKind: 2
     InputPerUnit: 3

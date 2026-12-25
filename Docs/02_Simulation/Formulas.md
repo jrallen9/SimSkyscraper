@@ -1825,3 +1825,58 @@ With four laboratories and nothing else done for them, the whole tree takes betw
 **Measured.** A tower grown from nothing is unchanged at days 3, 6 and 10 (60, 74, 91 to 93 rooms): nothing was taken away, so the opening cannot be slower.
 
 **Not built.** Tower conditions on nodes and the first gated rooms (S4-03); a dedicated research room; policies as nodes (S4-04); a capstone; drawing the tree as a tree (the window is a list).
+
+## 54. Starting rooms, rooms earned through research, and tower conditions as built (milestone 4 step S4-03; 25 December 2026)
+
+The owner ruled on 25 December 2026 what a new tower can build from its first day; everything else is earned through research. The earlier rulings still hold: research comes from the laboratories, and days 3 to 10 must not get slower.
+
+**A new tower starts with** (no `UnlockId`): lobby, stairs, elevator, plain office, apartment, food counter, provisions shop, the construction, civil engineering and software offices, the laboratory, loading dock, maintenance bay, power plant and water plant. Those are the owner's list. Placed with them because a tower cannot be run without them or they are part of the same basic kit (the placement is the builder's, to be changed if the owner prefers): sky lobby (tall towers are refused without one), security post (offices and homes need its cover), storage and sanitation (the basics of goods and waste beside the dock), service elevator (the plain goods shaft) and escalator (a wider flight of stairs).
+
+**Earned through research:**
+
+| Node | Cost | Needs first | The tower must have | Opens |
+|---|---|---|---|---|
+| `tech.leisure` Leisure rooms | 30 | | | lounge, garden |
+| `tech.repair_services` Repair services | 40 | | | repair technicians' office |
+| `tech.health` Health care | 60 | | 60 residents | clinic, pharmacy |
+| `tech.growing` Growing bay | 60 | | 4 let shops | growing bay |
+| `tech.parking` Parking garage | 60 | | 90 residents | parking garage |
+| `tech.kitchen` Shared kitchen | 80 | growing bay | | shared kitchen |
+| `tech.marketing` Marketing offices | 80 | | 12 staff in software | marketing office |
+| `tech.freight_elevator` Freight elevator | 100 | | | freight elevator |
+| `tech.medical_devices` Medical device makers | 150 | health care | 12 staff in laboratories | medical devices office |
+| `tech.vehicles` Vehicle makers | 200 | marketing, freight elevator | 12 staff in marketing | vehicle office |
+| `tech.destination_control` | 80 | | | destination control (section 25) |
+| `tech.express_elevator` | 300 | destination control | | express elevator |
+
+1,240 points in all. The conditions follow what each room needs to be worth building: care needs residents, a growing bay needs shops to sell to, and each sector office needs the sector it buys from to be at work.
+
+**Rules.**
+
+```
+PlaceRoom / PlaceTransport   refused Locked when the blueprint's UnlockId is not held
+Research                     refused ConditionNotMet when any condition's metric is below its Value (after the prerequisite and before the points check)
+
+Residents              = Σ OccupantCapacity over let homes
+SectorStaff(sector)    = Σ Headcount over let businesses of that sector
+Shops                  = let commercial rooms
+```
+
+A condition is checked when the node is bought, not afterwards: a tower that later shrinks keeps what it researched. Rooms already built are never taken away by a lock.
+
+**Who starts with what.** `SimSettings.ResearchStart` is true for a new game (set by the world's start-up) and the tower then holds nothing. Everywhere else it is false, and the tower is handed every room and transport that research now gates, with the nodes that grant them marked researched (`ResearchRoster.GrantRooms`): sample towers, test towers, and any save older than format 28, so **a tower from an existing save keeps every room it could build**. Destination control and the express elevator were held before the tree existed and are never handed out this way. The debug console's "Unlock all research" and **Game > Debug > Unlock Research Items** grant the whole tree.
+
+**Pacing, measured** with the building bot on a new tower, two seeds, against the same bot with everything open. The bot buys each node as soon as it can.
+
+| Rooms at day | 3 | 6 | 10 | 20 |
+|---|---|---|---|---|
+| Everything open | 63 | 76 | 96 | 134 |
+| Starts on research | 65 | 76 | 96 | 134 |
+
+That is with the goods rooms left out of both. With them, the research tower has 62, 71 and 88 to 89 rooms against 60, 74 and 91 to 93, because having fewer kinds of shop it reaches eight shops sooner and so buys its dock, storage and growing bay sooner; both stand at 130 to 131 by day 20. Income a day at day 10 is about 3% lower on research without goods rooms (fewer sector kinds to cluster and buy from each other). So the opening is no slower in rooms and slightly lower in income; the first node opens in about a week with one laboratory, and the bot finishes the tree inside 30 days.
+
+**Save format 28.** No new fields; the number marks which saves are handed the rooms.
+
+**Validation.** As well as section 53's checks: a room held for an unlock no node grants, a condition with no value or a sector condition with no sector, and a tree where no starting room earns research points.
+
+**Not built.** Conditions on a freight route or on money; showing locked rooms greyed in the build menu (they say "Locked" in their description); the tree drawn as a tree; a start option in the game for "everything open" (the setting exists, the menu does not).

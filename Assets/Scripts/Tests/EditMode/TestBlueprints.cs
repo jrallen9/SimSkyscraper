@@ -126,27 +126,65 @@ namespace Game.Tests
         /// <summary>A room whose staff also earn research points (Formulas.md 53).</summary>
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
+        public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
+            UnlockParking = "unlock.parking", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
+            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
+
         /// <summary>
-        /// The research tree (Formulas.md 53). Only what was already held for research is on it: the first rooms need none,
-        /// so the tree adds to a new tower and takes nothing away. More nodes come with the gated rooms of step S4-03.
+        /// What is earned through research (Formulas.md 54; the owner's ruling of 25 December 2026). Anything not named here a
+        /// new tower can build from its first day: lobby, sky lobby, stairs, escalator, elevator, service elevator, plain office,
+        /// construction, civil engineering and software offices, laboratory, apartment, food counter, provisions shop, loading
+        /// dock, storage, sanitation, maintenance bay, security post, power and water plants.
+        /// </summary>
+        private static readonly Dictionary<string, string> GatedBy = new Dictionary<string, string>
+        {
+            { Lounge, UnlockLeisure }, { Garden, UnlockLeisure },
+            { Clinic, UnlockHealth }, { Pharmacy, UnlockHealth },
+            { Hydroponics, UnlockGrowing },
+            { Kitchen, UnlockKitchen },
+            { ParkingGarage, UnlockParking },
+            { FreightElevator, UnlockFreightElevator },
+            { RepairTechnicians, UnlockRepairServices },
+            { Marketing, UnlockMarketing },
+            { MedicalDevices, UnlockMedicalDevices },
+            { Automotive, UnlockVehicles },
+        };
+
+        private static TechNodeDef Node(string id, string title, string summary, int cost, string unlock, params string[] needs)
+        {
+            return new TechNodeDef
+            {
+                Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, ResearchCost = cost,
+                Unlocks = new List<string> { unlock }, Prerequisites = new List<string>(needs),
+            };
+        }
+
+        private static TechNodeDef When(TechNodeDef node, TechMetric metric, int value, SectorKind sector = SectorKind.None)
+        {
+            node.Conditions.Add(new TechConditionDef { Metric = metric, Sector = sector, Value = value });
+            return node;
+        }
+
+        /// <summary>
+        /// The research tree (Formulas.md 53 and 54). The cheap first nodes come within the first ten days of a tower with one
+        /// laboratory; the sector offices at the end want a working sector as well as points.
         /// </summary>
         public static List<TechNodeDef> Tech()
         {
             return new List<TechNodeDef>
             {
-                new TechNodeDef
-                {
-                    Id = Game.Simulation.Core.Unlocks.TechDestinationControl, DisplayNameKey = "tech.destination_control.name",
-                    Title = "Destination control", Summary = "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.",
-                    ResearchCost = 80, Unlocks = new List<string> { Game.Simulation.Core.Unlocks.DestinationControl },
-                },
-                new TechNodeDef
-                {
-                    Id = Game.Simulation.Core.Unlocks.TechExpressElevator, DisplayNameKey = "tech.express_elevator.name",
-                    Title = "Express elevator", Summary = "A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.",
-                    ResearchCost = 300, Prerequisites = new List<string> { Game.Simulation.Core.Unlocks.TechDestinationControl },
-                    Unlocks = new List<string> { Game.Simulation.Core.Unlocks.ExpressElevator },
-                },
+                Node("tech.leisure", "Leisure rooms", "The lounge and the garden. Somewhere to spend an evening, and green space that lifts the rooms around it.", 30, UnlockLeisure),
+                Node("tech.repair_services", "Repair services", "An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.", 40, UnlockRepairServices),
+                When(Node("tech.health", "Health care", "The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.", 60, UnlockHealth), TechMetric.Residents, 60),
+                When(Node("tech.growing", "Growing bay", "Food grown in the tower, cheaper for its shops than food brought in.", 60, UnlockGrowing), TechMetric.Shops, 4),
+                When(Node("tech.parking", "Parking garage", "A second way in for workers and visitors, with a fee at the gate.", 60, UnlockParking), TechMetric.Residents, 90),
+                Node("tech.kitchen", "Shared kitchen", "Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.", 80, UnlockKitchen, "tech.growing"),
+                Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
+                When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
+                When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                When(Node("tech.vehicles", "Vehicle makers", "Offices that turn parts into vehicles for export. They buy from marketing.", 200, UnlockVehicles, "tech.marketing", "tech.freight_elevator"), TechMetric.SectorStaff, 12, SectorKind.Marketing),
+                Node(Game.Simulation.Core.Unlocks.TechDestinationControl, "Destination control", "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.", 80, Game.Simulation.Core.Unlocks.DestinationControl),
+                Node(Game.Simulation.Core.Unlocks.TechExpressElevator, "Express elevator", "A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.", 300, Game.Simulation.Core.Unlocks.ExpressElevator, Game.Simulation.Core.Unlocks.TechDestinationControl),
             };
         }
 
@@ -175,7 +213,7 @@ namespace Game.Tests
         {
             // One room deep: the door is the cell people step in from, on the floor in front of the room.
             var south = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } };
-            return new List<RoomDef>
+            var rooms = new List<RoomDef>
             {
                 new RoomDef
                 {
@@ -370,11 +408,13 @@ namespace Game.Tests
                     AccessWeight = 2f, QuietWeight = 0.5f,
                 },
             };
+            foreach (RoomDef r in rooms) { string unlock; if (GatedBy.TryGetValue(r.Id, out unlock)) r.UnlockId = unlock; }
+            return rooms;
         }
 
         public static List<TransportDef> Transports()
         {
-            return new List<TransportDef>
+            var transports = new List<TransportDef>
             {
                 new TransportDef
                 {
@@ -424,6 +464,8 @@ namespace Game.Tests
                     UpkeepBase = 60000, UpkeepPerFloor = 6000, UpkeepPerCar = 30000,
                 },
             };
+            foreach (TransportDef t in transports) { string unlock; if (GatedBy.TryGetValue(t.Id, out unlock)) t.UnlockId = unlock; }
+            return transports;
         }
 
         private static ScheduleCurveDef Curve(TripPurpose purpose, DayType dayType, params float[] hourAndRate)

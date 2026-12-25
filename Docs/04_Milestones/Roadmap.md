@@ -123,7 +123,7 @@ Ordering principles:
 
 **Scope.**
 
-- Research rooms, research points, tech tree, unlock conditions (OD-11). Points and the tree are built (S4-02, Formulas.md 53); conditions and gated rooms are S4-03.
+- Research rooms, research points, tech tree, unlock conditions (OD-11). Points and the tree are built (S4-02, Formulas.md 53); conditions and gated rooms are built too (S4-03, Formulas.md 54).
 - Policies as budget-for-modifier trades. Commerce levy slider if not already in.
 - Special entrances: garage, transit station, docking port (OD-10), with scheduled batch arrivals and fees.
 - High fixed-upkeep civic and education rooms.

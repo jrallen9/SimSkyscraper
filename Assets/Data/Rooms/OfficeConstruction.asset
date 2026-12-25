@@ -92,6 +92,7 @@ MonoBehaviour:
     ExportsSurplus: 0
     WorkerType: 1
     ResearchPerStaff: 0
+    UnlockId: 
     MealsPerDay: 0
     InputKind: 0
     InputPerUnit: 0

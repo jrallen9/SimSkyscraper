@@ -10,6 +10,12 @@ namespace Game.Simulation.Core
 {
     public struct SimSettings
     {
+        /// <summary>
+        /// True for a game that starts with only the starting rooms and earns the rest through research (Formulas.md 54).
+        /// False (the default) starts with every room that research gates already held: test towers, sample towers, and a
+        /// sandbox with everything open.
+        /// </summary>
+        public bool ResearchStart;
         public ulong Seed;
         public int Columns;
         public int Rows;
@@ -133,6 +139,7 @@ namespace Game.Simulation.Core
             state.Clock.Tick = (long)balance.StartHour * GameClock.TicksPerHour;
             state.Economy.Balance = balance.StartingBalance;
             for (int i = 0; i < state.Economy.RentSliders.Length; i++) state.Economy.RentSliders[i] = 1f;
+            if (!settings.ResearchStart) ResearchRoster.GrantRooms(blueprints, state.Unlocked);
             for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = balance.LevyDefaultRate;
             state.Economy.CyclePhaseLong = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 1);
             state.Economy.CyclePhaseShort = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 2);
@@ -419,6 +426,23 @@ namespace Game.Simulation.Core
             double wasteOut = g.WasteHauled + waste;
             if (Math.Abs(g.WasteMade - wasteOut) > 1.0 + 1e-4 * Math.Max(g.WasteMade, wasteOut)) { problem = "Waste does not add up: made " + g.WasteMade + ", hauled and held " + wasteOut; return false; }
             return true;
+        }
+
+        /// <summary>What a tech condition measures in this tower now (Formulas.md 54).</summary>
+        public int TechMetricValue(TechConditionDef condition)
+        {
+            int value = 0;
+            List<RoomState> rooms = State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Occupancy != OccupancyState.Occupied) continue;
+                RoomDef def = room.Def;
+                if (condition.Metric == TechMetric.Residents) { if (def.Category == RoomCategory.Residential) value += def.OccupantCapacity; }
+                else if (condition.Metric == TechMetric.SectorStaff) { if (def.Sector == condition.Sector && def.RevenuePerStaff > 0) value += (int)Math.Round(room.Headcount); }
+                else if (condition.Metric == TechMetric.Shops) { if (def.Category == RoomCategory.Commercial) value++; }
+            }
+            return value;
         }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>

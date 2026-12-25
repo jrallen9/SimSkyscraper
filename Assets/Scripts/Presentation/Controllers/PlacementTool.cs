@@ -516,6 +516,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.InvalidValue: return "it cannot be that size";
                 case RejectReason.Locked: return "it needs research first (see the Research window)";
                 case RejectReason.NotEnoughResearch: return "not enough research points";
+                case RejectReason.ConditionNotMet: return "the tower has not reached what it asks for yet";
                 case RejectReason.Receivership: return "the tower is in receivership and today's building allowance is spent";
                 case RejectReason.TowerClosed: return "the tower has been closed by its lender";
                 case RejectReason.NeedsSkyLobby: return "needs a sky lobby on the top floor of the block below";
