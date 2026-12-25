@@ -853,6 +853,15 @@ namespace Game.Simulation.Blueprints
         /// Training grant: a cost a day for each working resident, and the gain on residents' skilled shares. Rent control:
         /// the cut in home rent, and what it adds to demand for homes.
         /// </summary>
+        /// <summary>
+        /// Sector focus (Formulas.md 56). A focused sector's revenue gains up to FocusBonusMax, reached over FocusRampDays of
+        /// staying with it; the sector it buys from gains FocusLinkedShare of that and other sectors lose FocusOtherCut of it. Changing focus starts the count again.
+        /// </summary>
+        public float FocusBonusMax;
+        public int FocusRampDays;
+        public float FocusLinkedShare;
+        /// <summary>What every other sector's revenue loses at full focus, as a share of the bonus reached: the price of leading with one.</summary>
+        public float FocusOtherCut;
         public long FreeTransitFarePerCommuter;
         public float FreeTransitPoolGain;
         public long RecyclingCostPerRoom;

@@ -231,6 +231,8 @@ The grid's occupancy array is not saved; it is rebuilt from room and transport r
 
 `Policies` (as built, save format 29, Formulas.md 55): `PoliciesOn` and `PolicyCost`, one entry per `PolicyKind` (FreeTransit, Recycling, TrainingGrant, RentControl).
 
+`Focus` (as built, save format 30, Formulas.md 56): `{Sector, Days}`.
+
 `LedgerDay`: `{Day, Entries: [{Category, Amount}]}`. Categories: `Rent`, `Levy`, `Fees`, `Upkeep`, `TransportUpkeep`, `StructuralUpkeep`, `Wages`, `CharterFee`, `GoodsImport`, `Construction`, `Demolition`, `Policy`, `Interest`. Old days are rolled up into monthly totals after `LedgerDetailDays`.
 
 ## 3. Versioning

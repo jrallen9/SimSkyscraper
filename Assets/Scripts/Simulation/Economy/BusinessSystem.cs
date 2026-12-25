@@ -152,6 +152,9 @@ namespace Game.Simulation.Economy
             double outsidePrice = 1.0 + balance.OutsidePriceCycleGain * cycle;
             double inputOutside = 0.0, inputAll = 0.0, revenueAll = 0.0, revenueSwing = 0.0, mealIncome = 0.0;
             float researchToday = 0f;
+            float focusBonus = sim.FocusBonus;
+            SectorKind focusSector = sim.State.Economy.Focus.Sector, focusLinked = sim.FocusLinkedSector;
+            bool focusAtWork = false;
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -174,6 +177,10 @@ namespace Game.Simulation.Economy
                     // Jobs done by people without the skill they need earn less (Formulas.md 50).
                     float skillOutput = skills[(int)def.WorkerType].Output;
                     clusterMult *= skillOutput;
+                    // The tower's sector focus (Formulas.md 56): the focused sector earns more, the sector it buys from a share of that, and every other sector a little less.
+                    float focusGain = def.Sector == SectorKind.None ? 0f : def.Sector == focusSector ? focusBonus : def.Sector == focusLinked ? focusBonus * balance.FocusLinkedShare : -focusBonus * balance.FocusOtherCut;
+                    clusterMult *= 1.0 + focusGain;
+                    if (def.Sector == focusSector && staffed > 0f) focusAtWork = true;
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;
@@ -201,6 +208,7 @@ namespace Game.Simulation.Economy
                     day.Supplier = _supplier[i] >= 0 ? rooms[_supplier[i]].Id : -1;
                     day.Cluster = _cluster[i];
                     day.SkillOutput = skillOutput;
+                    day.Focus = focusGain;
                     // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
                     day.Research = staffed * def.ResearchPerStaff * skillOutput;
                     researchToday += day.Research;
@@ -235,6 +243,8 @@ namespace Game.Simulation.Economy
                 }
             }
             // What the businesses paid the tower's kitchens for their staff's meals: the tower's own goods, sold.
+            // A day with the focused sector at work counts toward the bonus; a day without one does not, and takes nothing away.
+            if (focusSector != SectorKind.None && focusAtWork && sim.State.Economy.Focus.Days < balance.FocusRampDays) sim.State.Economy.Focus.Days++;
             ResearchState research = sim.State.Research;
             research.PerDay = researchToday;
             research.Points += researchToday;

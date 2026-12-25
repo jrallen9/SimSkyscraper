@@ -1910,3 +1910,24 @@ So on a full, healthy tower every policy is a cost, as it should be: each is wor
 **Save format 29.** `Economy.PoliciesOn`, `Economy.PolicyCost`, the `Policies` ledger line.
 
 **Not built.** Policies as blueprints with a list of modifiers (DataSchemas 1.6); policies gated by research; an industry subsidy by sector; a policy's effect shown in the inspector of each room it touches (the window shows the tower-wide figure).
+
+## 56. Sector focus as built (milestone 4 step S4-05; 25 December 2026)
+
+The tower can lead with one sector. **How hard the focus locks in is the owner's choice 6 in Sprint4.md and is not ruled yet.** This is option A, the soft commitment, on the coordinator's pick so that work could go on. It is three constants and a few lines in `BusinessSystem`, so it is easy to change.
+
+- `Economy.Focus = {Sector, Days}`. `Command.SetFocus(sector)` sets it; `None` clears it. Choosing the focus the tower already has changes nothing. **Any other choice sets `Days` to 0**, including going back to an earlier focus.
+- Each daily run in which at least one business of the focused sector had staff at work adds one to `Days`, up to `FocusRampDays` (30). A day without one adds nothing and takes nothing away.
+- `bonus = FocusBonusMax (0.2) × smoothstep(0, FocusRampDays, Days)`. No cliff: nothing on the first day, half at day 15, all of it at day 30.
+- Revenue of a sector business (section 30) is multiplied by `1 + gain`, where `gain` is
+  - `bonus` for the focused sector,
+  - `bonus × FocusLinkedShare (0.5)` for the sector the focused one buys its input from (construction buys from civil engineering, and so on),
+  - `−bonus × FocusOtherCut (0.25)` for every other sector. This is the price: at full focus the others earn 5% less.
+  - Rooms with no sector (plain offices, shops) are not touched.
+- The tower gains through the levy on that revenue and through hiring, since margin moves with revenue (section 29). `BusinessDay.Focus` holds the gain and the inspector shows it as its own line with the reason, on the rooms that lose as well as those that gain.
+- The choice is in the Levies & Fees window under "Sector focus": a button for each sector the tower has, the day count, the bonus now and at full, and what the other sectors lose.
+
+**Measured** on the same grown tower as section 55 (136 rooms, six or seven offices of each of seven sectors), each focus kept 40 days against none: the levy moves between −1% and +1% and net income by under 0.3% either way. On an evenly mixed tower focus is close to a wash, which is intended: it pays in proportion to how much of the tower is the focused chain. In the scripted tower of `FocusTests` (two offices each of a three-sector chain) the focused sector earns over 16% more and its supplier over 8% more than in the unfocused copy, and the sector outside the chain earns less. A focus changed at day 20 holds 0.148 of bonus at day 40 where the kept one holds 0.2. Not tuned in play; the numbers are first guesses.
+
+**Save format 30.** `Economy.Focus`.
+
+**Not built.** A hard choice at the start of a game (option B); focus changing which workers arrive or what research costs; a focus bonus on the goods a sector makes; a cool-down on changing.

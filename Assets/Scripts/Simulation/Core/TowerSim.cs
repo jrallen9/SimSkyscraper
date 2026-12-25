@@ -428,6 +428,29 @@ namespace Game.Simulation.Core
             return true;
         }
 
+        /// <summary>The focus bonus at full strength today (Formulas.md 56): 0 with no focus, rising smoothly to FocusBonusMax over FocusRampDays.</summary>
+        public float FocusBonus
+        {
+            get
+            {
+                FocusState focus = State.Economy.Focus;
+                if (focus.Sector == SectorKind.None || Balance.FocusRampDays <= 0) return 0f;
+                return Balance.FocusBonusMax * SimMath.Smoothstep(0f, Balance.FocusRampDays, focus.Days);
+            }
+        }
+
+        /// <summary>The sector the focused sector buys its input from, which shares part of the bonus; None if there is none.</summary>
+        public SectorKind FocusLinkedSector
+        {
+            get
+            {
+                SectorKind focus = State.Economy.Focus.Sector;
+                if (focus == SectorKind.None) return SectorKind.None;
+                foreach (RoomDef r in Blueprints.Rooms) if (r.Sector == focus && r.InputSector != SectorKind.None) return r.InputSector;
+                return SectorKind.None;
+            }
+        }
+
         public bool PolicyOn(PolicyKind kind) { return State.Economy.PoliciesOn[(int)kind]; }
 
         /// <summary>The rent multiplier a category is charged at: its slider, and for homes under rent control the cut (Formulas.md 55).</summary>

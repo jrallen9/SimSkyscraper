@@ -563,6 +563,8 @@ namespace Game.Simulation.Core
         public float[] LevyRates = new float[4];
         /// <summary>Whether each <see cref="FeeKind"/> is charged. All off in a new tower and in a save from before fees (Formulas.md 45).</summary>
         public bool[] FeesOn = new bool[FeeKinds.Count];
+        /// <summary>Sector focus (Formulas.md 56). None in a new tower and in an older save.</summary>
+        public FocusState Focus = new FocusState();
         /// <summary>Whether each <see cref="PolicyKind"/> is on (Formulas.md 55). All off in a new tower and in an older save.</summary>
         public bool[] PoliciesOn = new bool[PolicyKinds.Count];
         /// <summary>What each policy cost at the last daily run: paid on the Policies ledger line, or for rent control the rent not taken.</summary>
@@ -579,6 +581,14 @@ namespace Game.Simulation.Core
         public SolvencyState Solvency = new SolvencyState();
         /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
         [NonSerialized] public OutsideEconomy Outside = new OutsideEconomy();
+    }
+
+    /// <summary>The sector the tower leads with (Formulas.md 56) and how long it has stayed with it.</summary>
+    public sealed class FocusState
+    {
+        public SectorKind Sector;
+        /// <summary>Days the focus has been kept while a business of that sector was at work. Back to zero on any change.</summary>
+        public int Days;
     }
 
     public enum SolvencyStatus
@@ -819,6 +829,8 @@ namespace Game.Simulation.Core
         public float LinkedStaff;
         /// <summary>Revenue multiplier from how many of its jobs were done by people with the skill they need (Formulas.md 50), UnskilledOutput to 1.</summary>
         public float SkillOutput;
+        /// <summary>Revenue gained from the tower's sector focus (Formulas.md 56), up to FocusBonusMax; below zero for a sector outside the focus.</summary>
+        public float Focus;
         /// <summary>Research points the room earned today (Formulas.md 53).</summary>
         public float Research;
         /// <summary>Staff meals (Formulas.md 51): the share of the business's staff fed by a shared kitchen in the tower, what that saved it, and the kitchen's room id (-1: none).</summary>

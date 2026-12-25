@@ -41,6 +41,8 @@ namespace Game.Simulation.Tower
                     return (int)c.Levy >= 0 && (int)c.Levy < sim.State.Economy.LevyRates.Length && c.Value >= 0f && c.Value <= sim.Balance.LevyRateMax ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetFee:
                     return (int)c.Fee >= 0 && (int)c.Fee < FeeKinds.Count ? RejectReason.None : RejectReason.InvalidValue;
+                case CommandKind.SetFocus:
+                    return System.Enum.IsDefined(typeof(SectorKind), c.Sector) ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetPolicy:
                     return (int)c.Policy >= 0 && (int)c.Policy < PolicyKinds.Count ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetRentSlider:
@@ -107,6 +109,10 @@ namespace Game.Simulation.Tower
                     break;
                 case CommandKind.SetPolicy:
                     sim.State.Economy.PoliciesOn[(int)c.Policy] = c.Scheduled;
+                    break;
+                case CommandKind.SetFocus:
+                    // Choosing the focus the tower already has changes nothing; anything else gives up what was built up.
+                    if (sim.State.Economy.Focus.Sector != c.Sector) { sim.State.Economy.Focus.Sector = c.Sector; sim.State.Economy.Focus.Days = 0; }
                     break;
                 case CommandKind.SetRentSlider:
                     sim.State.Economy.RentSliders[(int)c.Category] = c.Value;
