@@ -347,7 +347,7 @@ namespace Game.Simulation.Economy
                 RoomState maker = sim.FindRoom(b.OriginRoomId);
                 if (maker != null) maker.ExportedToday += load;
                 float feeMult = maker != null && maker.Def.ExportFeeMult > 0f ? maker.Def.ExportFeeMult : 1f;
-                sim.Post(LedgerCategory.ExportFees, SimMath.RoundMoney(load * (double)balance.ExportFeePerUnit * feeMult * Math.Max(0.0, 1.0 + balance.ExportCycleGain * OutsideCycleModel.Today(sim))));
+                sim.Post(LedgerCategory.ExportFees, SimMath.RoundMoney(load * (double)balance.ExportFeePerUnit * feeMult * (1.0 + place.Def.ExportFeeBonus) * Math.Max(0.0, 1.0 + balance.ExportCycleGain * OutsideCycleModel.Today(sim))));
                 b.Count = 0;
                 return;
             }

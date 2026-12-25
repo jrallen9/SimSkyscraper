@@ -313,6 +313,51 @@ namespace Game.Tests
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
 
+        /// <summary>A docking port on a new top floor of the grown tower, beside the same tower with the empty floor alone (Formulas.md 62).</summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureTheDockingPort()
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+                foreach (int grownDays in new[] { 20, 30 })
+                {
+                    report.Append("Seed ").Append(seed).Append(", grown ").Append(grownDays).Append(" days:\n");
+                    for (int k = 0; k < 2; k++)
+                    {
+                        Grown g = Grow(seed, grownDays, true, null);
+                        TowerSim sim = g.Sim;
+                        sim.State.Economy.Balance += 100000000;
+                        int floor = AddTopFloor(g);
+                        bool placed = false;
+                        if (k == 1)
+                            for (int c = 2; c < Width && !placed; c++)
+                                if (Try(sim, Command.PlaceRoom(TestBlueprints.DockingPort, c, 0, floor))) placed = true;
+                        long start = sim.State.Economy.Balance;
+                        TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                        long[] sum = new long[(int)LedgerCategory.Count];
+                        int days = 0;
+                        foreach (LedgerDay d in sim.State.Economy.LedgerDays) if (d.Day > grownDays) { days++; for (int c = 0; c < sum.Length; c++) sum[c] += d.Amounts[c]; }
+                        float highTrip = 0f, lowTrip = 0f; int highN = 0, lowN = 0, let = 0;
+                        foreach (RoomState r in sim.State.Rooms)
+                        {
+                            if (r.Occupancy == OccupancyState.Occupied) let++;
+                            if (!r.HasTripStats) continue;
+                            if (r.Floor >= 10) { highTrip += r.AvgTripTicks; highN++; } else { lowTrip += r.AvgTripTicks; lowN++; }
+                        }
+                        DemandState dm = sim.State.Demand;
+                        report.Append("  ").Append(k == 0 ? "no port" : "port" + (placed ? "" : " (NOT PLACED)")).Append(", ").Append(sim.State.Rooms.Count).Append(" rooms")
+                              .Append(": net/day ").Append(((sim.State.Economy.Balance - start) / 20 / 1000).ToString()).Append("k")
+                              .Append(", landing fees/day ").Append((sum[(int)LedgerCategory.TransitFares] / Math.Max(1, days) / 1000).ToString()).Append("k")
+                              .Append(", export fees/day ").Append((sum[(int)LedgerCategory.ExportFees] / Math.Max(1, days) / 1000).ToString()).Append("k")
+                              .Append(", let ").Append(let)
+                              .Append(", trip floors 10+ ").Append((highN > 0 ? highTrip / highN : 0f).ToString("0.0")).Append(" below ").Append((lowN > 0 ? lowTrip / lowN : 0f).ToString("0.0"))
+                              .Append(", demand W ").Append(dm.Workplace.ToString("0.00")).Append(" C ").Append(dm.Commercial.ToString("0.00"))
+                              .Append(", visitors/day ").Append(sim.State.Visitors.PoolToday.ToString("0")).Append("\n");
+                    }
+                }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
+
         private static long Last(TowerSim sim, LedgerCategory c)
         {
             var days = sim.State.Economy.LedgerDays;

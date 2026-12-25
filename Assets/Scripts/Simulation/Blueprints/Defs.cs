@@ -383,6 +383,8 @@ namespace Game.Simulation.Blueprints
         public bool NeedsInput { get { return InputCapacity > 0f && InputPerUnit > 0f; } }
         /// <summary>What the tower earns per unit this maker exports, as a multiple of the balance's ExportFeePerUnit. Zero reads as 1.</summary>
         public float ExportFeeMult;
+        /// <summary>For a dock: what goods exported through it earn on top of the usual handling fee, as a share (Formulas.md 62). A docking port sells further afield than a loading dock.</summary>
+        public float ExportFeeBonus;
         /// <summary>A room that draws on its shelf: a shop by the visit or a facility by the hour.</summary>
         public bool UsesGoods { get { return StockCapacity > 0f && (GoodsPerVisit > 0f || GoodsPerHour > 0f); } }
         /// <summary>A sanitation room (Formulas.md 42): collection carts it can send out an hour to fetch waste from shops and storage rooms. What it brings back is dealt with in the tower, at no disposal fee.</summary>
