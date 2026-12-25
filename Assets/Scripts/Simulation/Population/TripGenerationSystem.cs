@@ -323,8 +323,12 @@ namespace Game.Simulation.Population
 
                 // The weight grows with the load, so a quiet room is scored exactly as before and the
                 // factor fades in smoothly rather than switching on.
+                // A tenant of a higher tier hears the same nuisance as more (Formulas.md 41).
                 if (room.NuisanceLoad > 0f)
-                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = balance.SatWeightQuiet * room.NuisanceLoad, Value = 1f - room.NuisanceLoad });
+                {
+                    float heard = SimMath.Clamp01(room.NuisanceLoad * balance.TierExpectationMult(room.Tier));
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = balance.SatWeightQuiet * heard, Value = 1f - heard });
+                }
 
                 // Power and water (Formulas.md 39): like quiet, the weight grows with the shortfall, so a supplied room is scored exactly as before.
                 float utilityShort = 1f - sim.State.Economy.Utilities.RatioFor(def, room.Floor, balance);

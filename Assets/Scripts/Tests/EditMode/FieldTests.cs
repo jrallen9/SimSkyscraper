@@ -75,7 +75,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ARoomsLoadIsTheSensitivityWeightedMeanOverItsCells()
+        public void ARoomsLoadStacksEachKindByHowMuchItBothersTheTenant()
         {
             TowerSim sim = WithCounter();
             TestTower.Do(sim, Command.PlaceRoom(Home, 11, 0, 0));
@@ -83,8 +83,9 @@ namespace Game.Tests
             FieldLayer noise = sim.GetLayer(FieldLayerId.Noise), odour = sim.GetLayer(FieldLayerId.Odour);
             float n = (noise.At(11, 0) + noise.At(12, 0) + noise.At(13, 0)) / 3f;
             float o = (odour.At(11, 0) + odour.At(12, 0) + odour.At(13, 0)) / 3f;
-            // Sensitivities 1, 0.5, 0.5, 0.5; vibration and crowd are zero here.
-            Assert.AreEqual((1f * n + 0.5f * o) / 2.5f, home.NuisanceLoad, 1e-5f);
+            // Sensitivities 1, 0.5, 0.5, 0.5; vibration and crowd are zero here. The kinds stack: one loud neighbour counts in full.
+            Assert.AreEqual(1f - (1f - n) * (1f - 0.5f * o), home.NuisanceLoad, 1e-5f);
+            Assert.GreaterOrEqual(home.NuisanceLoad, n);
             Assert.AreEqual(n, home.Nuisance[(int)NuisanceKind.Noise], 1e-5f);
         }
 

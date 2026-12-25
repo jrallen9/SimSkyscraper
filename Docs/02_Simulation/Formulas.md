@@ -1300,3 +1300,34 @@ A room's share is the lowest `Met` among the utilities it draws; it feeds the sa
 So the mains serve the ground to floor 20 in full and fade to floor 25; a pair of plant rooms on floor 35 carries floors 20 to 50; the sky lobby rule (every 15 floors) and a plant pair every 30 floors fit together. A new tower's first weeks are below floor 20 and are not affected: the grown tower of section 38 is 14 floors and measures the same as in section 39.
 
 **Not built.** Separate pools per band (a plant high up still adds to the one tower-wide total). A plant room does not need its own floor. Untuned.
+
+## 41. Noise refinement as built (milestone 3 step S3-09; 25 December 2026)
+
+No save format change: the load is worked out from the layout.
+
+**What was measured first.** With the rooms milestone 3 added (lounge, dock, plant rooms, hydroponics), nuisance still barely mattered. In a tower grown for 30 days no home had a load over 0.21, and the homes with any load lost about 0.02 of satisfaction. The cause was the load formula of section 4: a mean over all four kinds weighted by sensitivity, so a home (sensitivities 1, 0.5, 0.5, 0.5) beside a loud room with no smell felt 40% of the noise.
+
+**Load.** Each kind bothers by its own sensitivity and the kinds stack:
+
+```
+NuisanceLoad_r = 1 - product over kinds k of (1 - clamp01(Sensitivity_r,k × Nuisance_k(r)))
+```
+
+One loud neighbour counts in full for a home (noise sensitivity 1) and by half for an office (0.5). A second kind adds to it and never thins it. `QuietScore`, and so desirability and the tier, follow the same load as before.
+
+**Satisfaction.** A tenant of a higher tier hears the same nuisance as more, and the weight is doubled:
+
+```
+heard  = clamp01(NuisanceLoad × TierExpectationMult[tier])          1, 1.3, 1.7
+Quiet factor: weight SatWeightQuiet × heard, value 1 - heard         SatWeightQuiet 6 (was 3)
+```
+
+The factor still fades in from nothing, so a quiet room is scored exactly as before.
+
+**What noise can and cannot do.** Noise alone still does not empty a room. A home at the third tier between two lounges (load 0.53) sits at satisfaction 0.60, against 0.85 quiet and a move-out line of 0.45; the same home at the first tier sits at 0.69. It costs the tier first (section 20's bad-neighbour chain is unchanged and its test passes), leaves the tenant at or under the level they are content at, and so makes any second grievance (a power shortfall, a long commute) enough to start the grace period. Whether noise alone should ever empty a room is still the owner's to rule.
+
+**Sources.** `FieldSet.Sources(room)` lists the rooms the nuisance comes from, strongest first: each emitter's mean contribution over the room's cells before the soft cap, times the tenant's sensitivity to that kind. The inspector names the top three with the kind and how many floors away.
+
+**Measured (same grown tower, day 30).** Homes with a load over 0.3: 9 of 61 (before: none); their mean satisfaction 0.90 against 0.98 for all homes; highest load 0.51 (before 0.21). Offices: highest load 0.26 (before 0.32). Nobody is under the content line or moving out. The large sample tower: 3 of 204 homes over 0.3, at 0.79 against 0.85. Days 3, 6 and 10 of a grown tower are unchanged (60, 73, 92 rooms).
+
+**Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
