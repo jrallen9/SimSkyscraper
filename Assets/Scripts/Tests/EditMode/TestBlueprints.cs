@@ -500,6 +500,8 @@ namespace Game.Tests
                 HomeSkillShare_Research_1 = 0.01f, HomeSkillShare_Research_2 = 0.05f, HomeSkillShare_Research_3 = 0.2f,
                 UnskilledOutput = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
                 CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
+                DebtLimitBase = 3000000, DebtLimitPerCell = 10000, InsolvencyGraceDays = 7, SolvencyRecoverBalance = 500000,
+                ReceivershipSpendPerDay = 700000, ReceivershipTermDays = 30, LoanInterestPerDay = 0.004f, LoanInterestStep = 0.5f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

@@ -49,6 +49,10 @@ namespace Game.Simulation.Core
         NeedsSkyLobby,
         /// <summary>The building or setting is held for a research milestone that has not been reached.</summary>
         Locked,
+        /// <summary>The tower is in receivership and this would go over the day's spending allowance (Formulas.md 52).</summary>
+        Receivership,
+        /// <summary>The tower failed its receivership in a game where that ends it (Formulas.md 52).</summary>
+        TowerClosed,
     }
 
     public enum TripFailReason
@@ -124,6 +128,8 @@ namespace Game.Simulation.Core
     public struct RoomFaultChanged { public int RoomId; public bool Broken; public float Work; }
     /// <summary>An elevator car broke down, or was repaired (Formulas.md 48).</summary>
     public struct CarFaultChanged { public int TransportId; public int CarIndex; public bool Broken; public float Work; }
+    /// <summary>The tower's solvency changed (Formulas.md 52): a warning, receivership, a failed term, or back to solvent.</summary>
+    public struct SolvencyChanged { public SolvencyStatus From; public SolvencyStatus To; public long Loan; public int FailedTerms; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
     public struct LevyRateChanged { public LevyKind Kind; public float Value; }

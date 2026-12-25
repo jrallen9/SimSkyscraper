@@ -249,6 +249,14 @@ MonoBehaviour:
     CharterBase: 20000
     CharterPerCell: 50
     DebtInterestPerDay: 0.002
+    DebtLimitBase: 3000000
+    DebtLimitPerCell: 10000
+    InsolvencyGraceDays: 7
+    SolvencyRecoverBalance: 500000
+    ReceivershipSpendPerDay: 700000
+    ReceivershipTermDays: 30
+    LoanInterestPerDay: 0.004
+    LoanInterestStep: 0.5
     LedgerDetailDays: 30
     BreakdownBasePerDay: 0.003
     BreakdownWearGain: 6

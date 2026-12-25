@@ -527,7 +527,9 @@ namespace Game.Simulation.Core
         Repairs = 16,
         /// <summary>The parking fee people pay to come in through a garage (Formulas.md 49).</summary>
         ParkingFee = 17,
-        Count = 18,
+        /// <summary>The receivership loan (Formulas.md 52): money lent to the tower (positive) and repaid (negative). Not income.</summary>
+        Loan = 18,
+        Count = 19,
     }
 
     public sealed class LedgerDay
@@ -554,8 +556,43 @@ namespace Game.Simulation.Core
         public GoodsLedger Goods = new GoodsLedger();
         /// <summary>Power and water (Formulas.md 39).</summary>
         public UtilityState Utilities = new UtilityState();
+        /// <summary>Solvency (Formulas.md 52). An older save reads as solvent with no loan.</summary>
+        public SolvencyState Solvency = new SolvencyState();
         /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
         [NonSerialized] public OutsideEconomy Outside = new OutsideEconomy();
+    }
+
+    public enum SolvencyStatus
+    {
+        Solvent = 0,
+        /// <summary>The balance is below zero. Nothing is restricted; debt costs interest.</summary>
+        Warning = 1,
+        /// <summary>A forced loan covers the debt, building is limited to a daily allowance, and what the tower earns above a small cushion repays the loan.</summary>
+        Receivership = 2,
+        /// <summary>A receivership term ran out in a game where that ends it (a scenario). Nothing more can be built.</summary>
+        Failed = 3,
+    }
+
+    /// <summary>Solvency (Formulas.md 52), settled once a day after the ledger.</summary>
+    public sealed class SolvencyState
+    {
+        public SolvencyStatus Status;
+        /// <summary>Days counted toward receivership while the debt is past the limit; it falls by one on a day inside the limit.</summary>
+        public int DaysOverLimit;
+        /// <summary>What is still owed on the receivership loan.</summary>
+        public long Loan;
+        /// <summary>Days into the current receivership term, and how many terms ran out without the loan repaid.</summary>
+        public int TermDay;
+        public int FailedTerms;
+        /// <summary>What was spent on building today, against the receivership allowance.</summary>
+        public long SpentToday;
+        /// <summary>
+        /// What a failed term does. False (a sandbox, the default): the term starts again and the loan costs more. True (set by a
+        /// scenario): the tower is closed. The owner ruled on 25 December 2026 that a game is lost only in scenarios.
+        /// </summary>
+        public bool FailureEnds;
+        /// <summary>Set each day for the player to read: how far below zero the balance may go before the grace days start counting.</summary>
+        public long DebtLimit;
     }
 
     /// <summary>Bought + Made = Used + Spoiled + on shelves + with porters. WasteMade = WasteHauled + waste in rooms + waste with porters.</summary>

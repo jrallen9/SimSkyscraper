@@ -1,6 +1,6 @@
-# Sprint 4 (Milestone 4, Progression and Setting): a proposal
+# Sprint 4 (Milestone 4, Progression and Setting)
 
-Status (25 December 2026): **proposal, not started.** Nothing here is decided and nothing is being built. It is written for the owner to change. Scope and exit criteria come from [Roadmap.md](Roadmap.md) section M4; the open choices are in [OpenDecisions.md](../00_Context/OpenDecisions.md). Milestone 3 is not yet closed by the owner: what is left of it is in [Sprint3.md](Sprint3.md) under "Closing milestone 3".
+Status (25 December 2026): **started.** The owner closed milestone 3 and ruled on choices 1 to 4 and 12 below the same day; the rulings are marked on each. S4-01 (solvency) is built, Formulas.md section 52. S4-02 (research points and the tech tree) is next. S4-03 waits on choice 5, and choices 6 to 11 are still open. Scope and exit criteria come from [Roadmap.md](Roadmap.md) section M4; the open choices are in [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 ## What milestone 4 is for
 
@@ -20,11 +20,11 @@ It also has to answer the owner's play notes that are still open: the opening is
 | Entrances | The lobby and the loading dock. No garage (the parking work is in another thread), no transit station, no docking port. |
 | Laboratory | A sector office that sells laboratory work. It produces no research. |
 
-## Proposed order, each step one pull request
+## Order, each step one pull request
 
 | ID | Step | What the player gets | Exit check |
 |---|---|---|---|
-| S4-01 | Solvency: warning, receivership and recovery (Formulas 13) | Running out of money is a state with a way back, not a number below zero: a warning, then a forced loan with spending limits and a recovery target | Insolvency follows the grace and hysteresis rules; a scripted tower in receivership recovers; one that does not ends as OD-11 decides |
+| S4-01 | **Built.** Solvency: warning, receivership and recovery (Formulas 52) | Running out of money is a state with a way back, not a number below zero: a warning, then a forced loan with spending limits and a recovery target | Insolvency follows the grace and hysteresis rules; a scripted tower in receivership recovers; one that does not ends as OD-11 decides |
 | S4-02 | Research points and the tech tree | Laboratories (or a research room) earn points; points buy unlocks in a tree; the first rooms need none | A sandbox run can reach the end of the tree; the opening is no slower than today |
 | S4-03 | Unlock conditions and the first gated rooms | Some nodes also need a tower condition (a number of residents, a working sector, a freight route). The roster is split into what a new tower has and what it earns | Every gated room states its condition in the build menu; no room is gated by a hidden rule |
 | S4-04 | Policies | Budget-for-modifier trades beside the levies and fees: for example free transit, recycling, an industry subsidy, a training grant that raises homes' skilled shares | Every policy has a measurable downside in a test |
@@ -41,10 +41,10 @@ Why this order: solvency first, because every later step adds a way to spend mor
 
 Each has a recommendation. None is needed before S4-01 except the first.
 
-1. **Is milestone 3 closed?** What is left is listed in Sprint3.md: incidents as service demand (OD-20), noise by time of day and whether noise alone can empty a room, visitors following the cycle, a business that loses money leaving its room, and tuning. Recommended: close it and carry those into milestone 4 as tuning, as milestone 2 was closed.
-2. **How a game is structured (OD-11).** (A) A research-driven sandbox with separate scenarios (recommended). (B) A ladder of tiers gated on population. (C) A pure sandbox with everything unlocked.
-3. **What ends a game.** (A) Nothing in the sandbox; receivership that is not recovered ends a scenario only (recommended). (B) Failing receivership ends a sandbox game too. (C) No fail state anywhere.
-4. **Where research comes from.** (A) The laboratory sector earns research points as well as revenue, so a research tower needs tier 3 homes and researchers (recommended; it uses worker types). (B) A separate research room the tower owns, with upkeep and no tenant. (C) Points simply accrue with time and population.
+1. **Is milestone 3 closed?** What is left is listed in Sprint3.md: incidents as service demand (OD-20), noise by time of day and whether noise alone can empty a room, visitors following the cycle, a business that loses money leaving its room, and tuning. Recommended: close it and carry those into milestone 4 as tuning, as milestone 2 was closed. **Ruled 25 December 2026: closed.** "Close milestone 3 and carry forward tuning. Proceed into milestone 4".
+2. **How a game is structured (OD-11).** (A) A research-driven sandbox with separate scenarios (recommended). (B) A ladder of tiers gated on population. (C) A pure sandbox with everything unlocked. **Ruled 25 December 2026: (A).** A sandbox where research unlocks things, plus separate scenarios with goals.
+3. **What ends a game.** (A) Nothing in the sandbox; receivership that is not recovered ends a scenario only (recommended). (B) Failing receivership ends a sandbox game too. (C) No fail state anywhere. **Ruled 25 December 2026: (A).** A game is lost only in scenarios; the sandbox gets a forced loan and a way back.
+4. **Where research comes from.** (A) The laboratory sector earns research points as well as revenue, so a research tower needs tier 3 homes and researchers (recommended; it uses worker types). (B) A separate research room the tower owns, with upkeep and no tenant. (C) Points simply accrue with time and population. **Ruled 25 December 2026: (A).** Research comes from the laboratories.
 5. **What a new tower starts with.** A proposed split: lobby, stairs, elevator, plain office, apartment, food counter, provisions shop and the first three sectors from the start; everything else earned. The owner's own list is wanted here, because it sets the first hour.
 6. **Whether sector focus locks in, and how hard.** (A) A soft commitment: a bonus that grows with time in a focus and is lost on changing (recommended). (B) A hard choice at the start of a game. (C) No lock-in.
 7. **How much of the forecast the player sees.** Today the seven-day forecast is free. (A) Keep it free (recommended for now). (B) Make a better forecast something to unlock or pay for.
@@ -52,7 +52,7 @@ Each has a recommendation. None is needed before S4-01 except the first.
 9. **The setting (OD-19).** (A) Earth, a coastal megacity, shuttles to orbit from the upper levels (recommended). (B) Off-world, with life support as a core system. (C) An orbital habitat. The names themselves are also the owner's.
 10. **Incidents (OD-20).** Breakdowns are built. Fire, medical emergencies and security incidents are not. Whether they belong in milestone 4, later, or not at all.
 11. **Which policies.** A first list to react to: free transit, recycling, an industry subsidy by sector, a training grant, rent control, a visitor promotion.
-12. **Pacing.** Whether unlocks are allowed to slow the first ten days at all, or whether they must only add to what a new tower can already do. Recommended: they only add.
+12. **Pacing.** Whether unlocks are allowed to slow the first ten days at all, or whether they must only add to what a new tower can already do. Recommended: they only add. **Ruled 25 December 2026:** unlocks only add things in the first ten days; they must not slow the opening.
 
 ## What is deliberately not in this proposal
 

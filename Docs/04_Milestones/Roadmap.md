@@ -117,6 +117,8 @@ Ordering principles:
 
 ## M4. Progression and Setting
 
+**Status.** Started 25 December 2026, when the owner closed milestone 3 ("Close milestone 3 and carry forward tuning. Proceed into milestone 4"). The plan is [Sprint4.md](Sprint4.md).
+
 **Goal.** A game with a beginning, a middle and reasons to keep going: unlocks, commitments and the setting's signature pieces.
 
 **Scope.**
@@ -125,7 +127,7 @@ Ordering principles:
 - Policies as budget-for-modifier trades. Commerce levy slider if not already in.
 - Special entrances: garage, transit station, docking port (OD-10), with scheduled batch arrivals and fees.
 - High fixed-upkeep civic and education rooms.
-- Solvency states and receivership.
+- Solvency states and receivership. Built (S4-01, Formulas.md 52).
 - Scenario framework and a first set of scenarios. Sandbox start options.
 - Setting brief written and applied to names and text (OD-19).
 

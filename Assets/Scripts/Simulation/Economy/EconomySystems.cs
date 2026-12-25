@@ -28,6 +28,86 @@ namespace Game.Simulation.Economy
         }
     }
 
+    /// <summary>
+    /// Solvency (Formulas.md section 52), settled once a day after everything else is posted. Debt is a warning first; past the
+    /// debt limit for the grace days the tower goes into receivership, where a loan covers the debt, building is limited, and
+    /// what the tower earns above a cushion repays the loan. A term that runs out starts again at a higher rate, or in a
+    /// scenario closes the tower.
+    /// </summary>
+    internal static class SolvencyModel
+    {
+        public static long DebtLimit(BalanceDef balance, int cells) { return balance.DebtLimitBase + balance.DebtLimitPerCell * cells; }
+
+        public static double LoanRate(BalanceDef balance, SolvencyState s) { return balance.LoanInterestPerDay * (1.0 + balance.LoanInterestStep * s.FailedTerms); }
+
+        /// <summary>Returns the loan interest charged today.</summary>
+        public static long Settle(TowerSim sim, int cells)
+        {
+            BalanceDef balance = sim.Balance;
+            EconomyState economy = sim.State.Economy;
+            SolvencyState s = economy.Solvency;
+            SolvencyStatus was = s.Status;
+            s.DebtLimit = DebtLimit(balance, cells);
+            s.SpentToday = 0;
+            long interest = 0;
+            switch (s.Status)
+            {
+                case SolvencyStatus.Solvent:
+                    if (economy.Balance < 0) s.Status = SolvencyStatus.Warning;
+                    break;
+                case SolvencyStatus.Warning:
+                    if (economy.Balance >= balance.SolvencyRecoverBalance) { s.Status = SolvencyStatus.Solvent; s.DaysOverLimit = 0; }
+                    else if (economy.Balance < -s.DebtLimit)
+                    {
+                        s.DaysOverLimit++;
+                        if (s.DaysOverLimit >= balance.InsolvencyGraceDays)
+                        {
+                            // The lender steps in: a loan that clears the debt and leaves a small cushion to run on.
+                            long lent = balance.SolvencyRecoverBalance - economy.Balance;
+                            s.Loan += lent;
+                            sim.Post(LedgerCategory.Loan, lent);
+                            s.Status = SolvencyStatus.Receivership;
+                            s.TermDay = 0;
+                            s.DaysOverLimit = 0;
+                        }
+                    }
+                    else if (s.DaysOverLimit > 0) s.DaysOverLimit--;
+                    break;
+                case SolvencyStatus.Receivership:
+                    interest = SimMath.RoundMoney(s.Loan * LoanRate(balance, s));
+                    sim.Post(LedgerCategory.Interest, -interest);
+                    if (economy.Balance < 0)
+                    {
+                        // Still losing money: the lender covers the day's shortfall and adds it to the loan.
+                        long lent = -economy.Balance;
+                        s.Loan += lent;
+                        sim.Post(LedgerCategory.Loan, lent);
+                    }
+                    else if (economy.Balance > balance.SolvencyRecoverBalance && s.Loan > 0)
+                    {
+                        long repaid = Math.Min(s.Loan, economy.Balance - balance.SolvencyRecoverBalance);
+                        s.Loan -= repaid;
+                        sim.Post(LedgerCategory.Loan, -repaid);
+                    }
+                    s.TermDay++;
+                    if (s.Loan <= 0 && economy.Balance >= balance.SolvencyRecoverBalance)
+                    {
+                        s.Status = SolvencyStatus.Solvent; s.Loan = 0; s.TermDay = 0; s.FailedTerms = 0;
+                    }
+                    else if (s.TermDay >= balance.ReceivershipTermDays)
+                    {
+                        s.FailedTerms++;
+                        s.TermDay = 0;
+                        if (s.FailureEnds) s.Status = SolvencyStatus.Failed;
+                        else sim.Events.Raise(new SolvencyChanged { From = was, To = s.Status, Loan = s.Loan, FailedTerms = s.FailedTerms });
+                    }
+                    break;
+            }
+            if (s.Status != was) sim.Events.Raise(new SolvencyChanged { From = was, To = s.Status, Loan = s.Loan, FailedTerms = s.FailedTerms });
+            return interest;
+        }
+    }
+
     /// <summary>The labour market of Formulas.md section 28: who fills the tower's jobs and who works outside.</summary>
     internal static class LabourMarketModel
     {
@@ -283,11 +363,12 @@ namespace Game.Simulation.Economy
             long interest = 0;
             // Repairs were posted earlier in the day by the breakdown run (Formulas.md 46).
             long repairs = -Ledger.Today(sim).Amounts[(int)LedgerCategory.Repairs];
-            if (economy.Balance < 0)
+            if (economy.Balance < 0 && economy.Solvency.Status != SolvencyStatus.Receivership)
             {
                 interest = SimMath.RoundMoney(-economy.Balance * (double)balance.DebtInterestPerDay);
                 sim.Post(LedgerCategory.Interest, -interest);
             }
+            interest += SolvencyModel.Settle(sim, cells);
             sim.Events.Raise(new DaySettled
             {
                 Day = sim.CurrentDay,

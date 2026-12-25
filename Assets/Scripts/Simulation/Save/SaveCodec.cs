@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 25;
+        public const int CurrentFormatVersion = 26;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -255,6 +255,8 @@ namespace Game.Simulation.Save
                     // 24 to 25 (25 December 2026): each entrance counts the people who came in today for the parking fee (Formulas.md 49), and the fee list gains parking.
                     // An older entrance reads 0; an older save's fee switches keep their place and parking starts off, set when the economy is checked after binding.
                     case 24: break;
+                    // 25 to 26 (25 December 2026): solvency and the Loan ledger line (Formulas.md 52). An older save reads as solvent with no loan; an older ledger day gets the new line at zero on reading.
+                    case 25: break;
                     default: return false;
                 }
             }

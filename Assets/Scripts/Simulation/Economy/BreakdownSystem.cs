@@ -65,7 +65,9 @@ namespace Game.Simulation.Economy
             }
 
             long fees = 0;
-            double outsidePrice = 1.0 + balance.OutsidePriceCycleGain * sim.State.Economy.Outside.Cycle;
+            // The outside readout is not saved and the business run fills it after this, so the cycle is worked out here: otherwise the first
+            // day after a load priced the outside crew as if the cycle were level, and a loaded game ran apart from the one saved.
+            double outsidePrice = 1.0 + balance.OutsidePriceCycleGain * OutsideCycleModel.Value(sim, sim.CurrentDay);
             for (int i = 0; i < n; i++)
             {
                 RoomState room = rooms[i];
