@@ -47,6 +47,8 @@ namespace Game.Tests
         public const string ParkingGarage = "room.parking_garage";
         public const string TransitStation = "room.transit_station";
         public const string DockingPort = "room.docking_port";
+        public const string School = "room.school";
+        public const string University = "room.university";
         public const string ElevatedRail = "room.elevated_rail_station";
         public const string AirTaxiDeck = "room.air_taxi_deck";
         public const string Skybridge = "room.skybridge";
@@ -136,7 +138,7 @@ namespace Game.Tests
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
-            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
+            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
 
         /// <summary>
@@ -154,6 +156,8 @@ namespace Game.Tests
             { ParkingGarage, UnlockParking },
             { TransitStation, UnlockTransit },
             { DockingPort, UnlockDockingPort },
+            { School, UnlockSchool },
+            { University, UnlockUniversity },
             { ElevatedRail, UnlockElevatedRail },
             { AirTaxiDeck, UnlockAirTaxi },
             { Skybridge, UnlockSkybridge },
@@ -197,6 +201,8 @@ namespace Game.Tests
                 Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
                 When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                When(Node("tech.school", "Trade school", "Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.", 80, UnlockSchool), TechMetric.Residents, 60),
+                When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
                 Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
                 Node("tech.air_taxi", "Air taxi deck", "A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.", 300, UnlockAirTaxi, "tech.transit"),
                 Node("tech.skybridge", "Skybridge", "An enclosed walkway to a neighbouring tower, on floors 15 to 60. Its workers and shoppers walk in on that floor, and your residents can take jobs there. No fare, a fixed upkeep.", 350, UnlockSkybridge, "tech.elevated_rail"),
@@ -391,6 +397,22 @@ namespace Game.Tests
                     ProvidesService = true, Service = ServiceKind.Medical, ReachTicks = 90f, ServiceCapacity = 24f,
                     // Uses devices in care (Formulas.md 43): half a unit an hour. Without them it serves fewer people.
                     StockKind = GoodsKind.Devices, StockCapacity = 40f, GoodsPerHour = 0.5f,
+                },
+                // Education (Formulas.md 63): rooms the tower runs, costly whatever their use, that raise the skills of residents who live within reach.
+                new RoomDef
+                {
+                    Id = School, PowerDemand = 3f, WaterDemand = 2f, DisplayNameKey = "room.school.name", Category = RoomCategory.Structure,
+                    Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 4000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
+                    Teaches = TeachLevel.Vocational, TeachGain = 0.5f, StudentCapacity = 60f, ReachTicks = 36f, TeachRentPremium = 0.15f,
+                },
+                new RoomDef
+                {
+                    Id = University, PowerDemand = 8f, WaterDemand = 4f, DisplayNameKey = "room.university.name", Category = RoomCategory.Structure,
+                    Width = 12, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 14000000, BaseUpkeep = 150000, UpkeepIsFixed = true,
+                    Teaches = TeachLevel.Higher, TeachGain = 0.6f, StudentCapacity = 80f, ReachTicks = 30f, TeachRentPremium = 0.2f,
+                    ResearchGain = 0.4f, ResearchStaffServed = 96f,
                 },
                 new RoomDef
                 {

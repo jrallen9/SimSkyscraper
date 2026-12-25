@@ -280,6 +280,7 @@ namespace Game.Presentation.UI
             if (def.WorkerType != WorkerType.General)
             {
                 string type = WorkerTypeName(def.WorkerType);
+                if (biz.Study > 0f) g.Stat(SignedPercent(biz.Study), biz.Study, "University", "extra research from a university within reach");
                 if (biz.Research > 0f || def.ResearchPerStaff > 0f) g.Fact(biz.Research.ToString("0.#"), "Research points earned today", "from its staff at work; spend them in the Research window");
                 if (biz.SkillOutput < 0.995f)
                     g.Stat(SignedPercent(biz.SkillOutput - 1f), biz.SkillOutput - 1f, "Short of " + type, "its jobs need " + type + "; the tower and the outside have too few, so others do some of the work at " + Percent(bb.UnskilledOutput) + " of the output. " + WorkerTypeRemedy(def.WorkerType));
@@ -410,6 +411,10 @@ namespace Game.Presentation.UI
                 if (any) _text.Append('\n');
             }
             _text.Append("  General ").Append(Percent(p.Share[0])).Append('\n');
+            // Education (Formulas.md 63): what a school or university within reach adds, or that there is one but it does not reach here.
+            if (room.TaughtVocational > 0f) _text.Append("  Trade school in reach: trades and technical skills +").Append(Percent(room.TaughtVocational)).Append('\n');
+            if (room.TaughtHigher > 0f) _text.Append("  University in reach: professional and research skills +").Append(Percent(room.TaughtHigher)).Append('\n');
+            if (room.TaughtRentPremium > 0f) _text.Append("  Rent premium +").Append(Percent(room.TaughtRentPremium)).Append(" for the school or university close by\n");
             _text.Append("  Rent premium +").Append(Percent(balance.NearWorkRentPremium * p.NearWorkShare)).Append(": ").Append(Percent(p.NearWorkShare))
                  .Append(" of them have matching work within reach (up to +").Append(Percent(balance.NearWorkRentPremium)).Append(")\n");
             if (def.Patience > 1f)

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 774e5bbfd6ef43c486c005b232f8ac3d, type: 3}
+  m_Name: University
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: tech.university
+    DisplayNameKey: tech.university.name
+    Title: University
+    Summary: Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.
+    ResearchCost: 250
+    Prerequisites:
+    - tech.school
+    Unlocks:
+    - unlock.university
+    Conditions:
+    - Metric: 1
+      Sector: 5
+      Value: 24

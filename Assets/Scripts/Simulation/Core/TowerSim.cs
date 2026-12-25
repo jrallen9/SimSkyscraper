@@ -465,6 +465,7 @@ namespace Game.Simulation.Core
         {
             if (room == null || room.Def.Category != RoomCategory.Residential) return null;
             if (into == null) into = new Game.Simulation.Economy.HomeProfile();
+            Residents.Educate(this);
             Residents.Prepare(this);
             Residents.Shares(this, room, TrainedFactor, _homeShares, into);
             return into;
