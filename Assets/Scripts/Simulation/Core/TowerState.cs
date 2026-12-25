@@ -112,9 +112,29 @@ namespace Game.Simulation.Core
         /// <summary>How well stocked the shelves look to a customer, 0 to 1; 1 for a room that sells no goods.</summary>
         public float StockFactor(BalanceDef balance)
         {
-            if (Def.GoodsPerVisit <= 0f || Def.StockCapacity <= 0f) return 1f;
-            if (Stock < Def.GoodsPerVisit) return 0f;
+            if (!Def.UsesGoods) return 1f;
+            if (Def.GoodsPerVisit > 0f && Stock < Def.GoodsPerVisit) return 0f;
             return SimMath.Smoothstep(0f, balance.LowStockShare, Stock / Def.StockCapacity);
+        }
+        /// <summary>A tenant maker: what it made, and what its staff could have made with room on the shelf, today and yesterday (Formulas.md 43).</summary>
+        public float MadeToday;
+        public float MadeYesterday;
+        public float CouldMakeToday;
+        public float CouldMakeYesterday;
+        /// <summary>
+        /// A maker earns by what it makes (Formulas.md 43). Unsold goods build up on its shelf, production slows as the shelf fills and
+        /// halts when it is full, and revenue falls with it: 1 when it made all it could yesterday, down to HaltedRevenueShare when it made nothing.
+        /// </summary>
+        public float OutputFactor(BalanceDef balance)
+        {
+            if (!Def.IsProducer || Def.RevenuePerStaff <= 0 || CouldMakeYesterday <= 0f) return 1f;
+            return SimMath.Lerp(balance.HaltedRevenueShare, 1f, SimMath.Clamp01(MadeYesterday / CouldMakeYesterday));
+        }
+        /// <summary>How fast a tenant maker works for the room left on its shelf: full speed until FullShelfStartShare, slowing smoothly to a halt when full.</summary>
+        public float ShelfRoomFactor(BalanceDef balance)
+        {
+            if (Def.StockCapacity <= 0f) return 1f;
+            return 1f - SimMath.Smoothstep(balance.FullShelfStartShare, 1f, Stock / Def.StockCapacity);
         }
         /// <summary>The part of Stock that was made in the tower (Formulas.md 37). It moves with the goods.</summary>
         public float StockInside;
@@ -125,6 +145,9 @@ namespace Game.Simulation.Core
         /// <summary>What the shop paid for goods delivered today and yesterday.</summary>
         public long GoodsCostToday;
         public long GoodsCostYesterday;
+        /// <summary>A maker: units it sent out of the tower today and yesterday (Formulas.md 43).</summary>
+        public float ExportedToday;
+        public float ExportedYesterday;
         /// <summary>How clean the room looks to a customer: 1 until waste passes DirtyStartShare of its capacity, down to 1 less DirtyMaxPenalty.</summary>
         public float CleanFactor(BalanceDef balance)
         {
@@ -407,6 +430,8 @@ namespace Game.Simulation.Core
         public float InsideShare;
         /// <summary>Porters from a sanitation room, out to fetch waste: they carry no goods (Formulas.md 42).</summary>
         public bool Collecting;
+        /// <summary>Porters taking a maker's surplus to a dock or the lobby, to leave the tower (Formulas.md 43).</summary>
+        public bool Exporting;
     }
 
     /// <summary>
@@ -466,7 +491,11 @@ namespace Game.Simulation.Core
         GoodsSales = 10,
         /// <summary>What the tower pays to have waste taken away through a dock or the lobby (Formulas.md 42).</summary>
         WasteDisposal = 11,
-        Count = 12,
+        /// <summary>What the tower earns for handling goods its tenants export through a dock or the lobby (Formulas.md 43).</summary>
+        ExportFees = 12,
+        /// <summary>What the tower pays for goods its own facilities use: a clinic's devices (Formulas.md 43).</summary>
+        FacilitySupplies = 13,
+        Count = 14,
     }
 
     public sealed class LedgerDay
@@ -506,6 +535,8 @@ namespace Game.Simulation.Core
         public double Spoiled;
         public double WasteMade;
         public double WasteHauled;
+        /// <summary>Made in the tower and sent out through a dock or the lobby (Formulas.md 43).</summary>
+        public double Exported;
     }
 
     public enum UtilityKind

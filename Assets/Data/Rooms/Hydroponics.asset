@@ -88,6 +88,9 @@ MonoBehaviour:
     ProducePerHour: 15
     SpoilPerDay: 0.05
     WasteCapacity: 0
+    StockKind: 0
+    GoodsPerHour: 0
+    ExportsSurplus: 0
     WasteCartsPerHour: 0
     PowerDemand: 8
     WaterDemand: 10

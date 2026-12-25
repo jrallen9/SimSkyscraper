@@ -66,6 +66,28 @@ namespace Game.Presentation.UI
                 _text.Append('\n');
             }
 
+            // Medical devices (Formulas.md 43): what a maker makes, holds and sends out, and what a clinic has to work with.
+            if (def.IsProducer && def.RevenuePerStaff > 0)
+            {
+                BalanceDef b = sim.Balance;
+                _text.Append("Makes up to ").Append(def.ProducePerHour.ToString("0.#")).Append(" devices an hour at full staff. On its shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0"))
+                     .Append(". Clinics and pharmacies in the tower take them first; what is above ").Append(Percent(b.ExportAboveShare)).Append(" of the shelf goes out through a dock or the lobby");
+                if (room.ExportedYesterday > 0f) _text.Append(" (").Append(room.ExportedYesterday.ToString("0")).Append(" yesterday, earning the tower a handling fee)");
+                _text.Append(".\n");
+                float output = room.OutputFactor(b);
+                if (room.CouldMakeYesterday > 0f)
+                    _text.Append("Yesterday it made ").Append(room.MadeYesterday.ToString("0")).Append(" of the ").Append(room.CouldMakeYesterday.ToString("0")).Append(" its staff could have.\n");
+                if (output < 1f) _text.Append("Unsold devices filled its shelf, so production slowed or stopped and it earns ").Append(Percent(output)).Append(" of what it could. If that goes on it lets staff go. It needs buyers in the tower or a freight route to a dock or the lobby.\n");
+            }
+            if (def.GoodsPerHour > 0f && def.StockCapacity > 0f)
+            {
+                BalanceDef b = sim.Balance;
+                float supplied = SimMath.Lerp(b.ClinicNoDevicesShare, 1f, room.StockFactor(b));
+                _text.Append("Devices on the shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", using ").Append(def.GoodsPerHour.ToString("0.#"))
+                     .Append(" an hour. The tower pays for them: ").Append(b.DevicesInsidePrice).Append(" each from a maker in the tower, ").Append(b.DevicesOutsidePrice).Append(" from outside.");
+                if (supplied < 1f) _text.Append(" It is running short, so it can care for ").Append(Percent(supplied)).Append(" of the people it could. It needs a freight route.");
+                _text.Append('\n');
+            }
             if (def.IsSanitation)
                 _text.Append("Sends up to ").Append(def.WasteCartsPerHour).Append(" carts an hour to fetch waste from shops and storage rooms it can reach by a freight route. Waste it takes in costs no disposal fee (").Append(sim.Balance.WasteDisposalFee).Append(" a unit through a dock or the lobby).\n");
 

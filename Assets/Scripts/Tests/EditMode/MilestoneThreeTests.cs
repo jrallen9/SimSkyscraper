@@ -240,8 +240,8 @@ namespace Game.Tests
             Assert.IsFalse(import.Bay || import.Sanitation);
             Assert.IsTrue(makes.Bay && makes.Sanitation, "The second tower built a growing bay and a sanitation room.");
             GoodsLedger a = import.Sim.State.Economy.Goods, b = makes.Sim.State.Economy.Goods;
-            Assert.AreEqual(0.0, a.Made);
-            Assert.Greater(b.Made, 0.2 * (b.Made + b.Bought), "A real share of its goods is its own.");
+            // Both make devices in their medical offices (Formulas.md 43); only the second grows general goods.
+            Assert.Greater(b.Made - a.Made, 0.15 * (b.Made + b.Bought), "A real share of its goods is its own.");
             Assert.Less(b.Bought, a.Bought);
             // Different books: goods income and more upkeep on one side, a bigger disposal bill on the other.
             Assert.AreEqual(0, Line(import.Sim, LedgerCategory.GoodsSales));

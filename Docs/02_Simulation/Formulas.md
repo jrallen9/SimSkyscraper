@@ -1380,3 +1380,57 @@ Both are viable. Making goods costs about 100k a day more than it brings at this
 **Speed** (headless .NET, this machine): the large sample tower 0.2 to 0.3 ms a tick, the benchmark tower 1.4 to 1.5 ms a tick with a worst tick of 11 ms, against the 4 ms target. Freight costs 4 ms a day and utilities under 1 ms.
 
 **Not built.** Sector makers holding stock and kinds of goods (every shelf would hold several kinds; see Sprint3.md). A dock for waste only. Sanitation as a service with a radius.
+
+## 43. Medical devices, the first kind of goods, as built (25 December 2026)
+
+The owner's ruling of 25 December 2026: the medical devices office makes a physical good, clinics use it in care, residents buy it for general health, and the rest is exported. Save format 19. Saved: `BatchState.Exporting`, `RoomState.ExportedToday/Yesterday`, `RoomState.MadeToday/Yesterday` and `CouldMakeToday/Yesterday`, `GoodsLedger.Exported`, and two ledger columns, `ExportFees` and `FacilitySupplies`.
+
+**Kinds.** `RoomDef.StockKind` is `General` (everything before this section) or `Devices`. A shelf holds one kind. A shelf is only restocked from a shelf of the same kind, or from outside through a dock or the lobby, which bring in any kind. Storage rooms hold general goods. The goods ledger and its conservation check count units of every kind together, with `Exported` on the way out.
+
+**Making.** The medical devices office (`ProducePerHour` 3, shelf 120, 6 carts an hour) makes, each hour it has access:
+
+```
+could = ProducePerHour × Headcount / JobSlots × utilities met
+made  = min(could × (1 − smoothstep(FullShelfStartShare, 1, Stock / StockCapacity)), room left on the shelf)
+```
+
+No tenant, no devices. All of it counts as made in the tower. `could` and `made` are summed over the day and kept for yesterday.
+
+**Using.**
+
+- **Clinic** (shelf 40, `GoodsPerHour` 0.5). It is built with a full shelf, uses half a unit an hour, and orders like a shop below `ReorderShare`. Its capacity is `ServiceCapacity × lerp(ClinicNoDevicesShare, 1, StockFactor)`: full until the shelf is thin, down smoothly to 60% with none. What it uses leaves waste. The tower pays for its deliveries on the ledger line `FacilitySupplies` ("Clinic supplies").
+- **Pharmacy** (`room.shop_pharmacy`, a new shop of kind `Health`, 0.5 units a visit, shelf 60). Residents and workers shop there like any shop; the tenant pays for its deliveries. `Health` takes 10% of everyday spending (`SpendShare_Health`), and the other three kinds became 45%, 27% and 18%, so a tower with no pharmacy loses that tenth to the outside and scores a tenth lower on variety.
+
+A delivery costs `DevicesInsidePrice` a unit for the part made in the tower and `DevicesOutsidePrice × (1 + OutsidePriceCycleGain × cycle)` for the rest. Devices are a tenant's goods, so that money does not come to the tower (general goods grown in the tower's own bay still do); the tower's share is the goods levy on the maker's revenue.
+
+**Exporting.** After the hour's orders, a maker with carts left sends whole carts of what is on its shelf above `ExportAboveShare` to the nearest dock or lobby by freight route. The porters walk and ride like any others. When they arrive the goods leave the tower and the tower earns
+
+```
+ExportFeePerUnit × units × max(0, 1 + ExportCycleGain × cycle)
+```
+
+on the ledger line `ExportFees` ("Income: export handling"). No route, no export; porters who turn back put the goods back on the maker's shelf.
+
+**Unsold stock, a halt, and staffing** (the owner's ruling of 25 December 2026: "Producing businesses should have a stock level that builds when goods aren't sold and this could lead to declines in staffing when production has to halt"). What is not sold or exported stays on the maker's shelf. From `FullShelfStartShare` of a full shelf production slows smoothly, and with the shelf full it halts. The maker earns by what it makes:
+
+```
+OutputFactor = lerp(HaltedRevenueShare, 1, MadeYesterday / CouldMakeYesterday)        1 when it has not yet run a day
+Revenue      = (section 29's revenue) × OutputFactor
+```
+
+A day with nothing made leaves it half its revenue. Its margin at full staff falls with that, so the hiring rule of section 29 lets staff go, 5% of its jobs a day, down to the core staff (`MinHeadcountShare`). It never shuts. Once goods leave again it makes again, earns again and hires back. The inspector shows yesterday's made against could, and says why it is letting staff go. The tower's own growing bay has no staff and no revenue: it still simply stops at a full shelf.
+
+**Older saves.** A clinic in a save from format 15 to 18 is given a full shelf, counted as bought.
+
+| Constant | Start |
+|---|---|
+| `SpendShare_Health` | 0.10 (meals 0.45, everyday goods 0.27, leisure 0.18) |
+| `DevicesOutsidePrice`, `DevicesInsidePrice` | 600, 400 |
+| `ClinicNoDevicesShare` | 0.6 |
+| `ExportAboveShare` | 0.5 |
+| `ExportFeePerUnit`, `ExportCycleGain` | 150, 0.5 |
+| `FullShelfStartShare`, `HaltedRevenueShare` | 0.8, 0.5 |
+
+**Measured.** A tower grown from nothing (section 38's bot, now also building pharmacies): days 3, 6 and 10 at 60, 73 and 92 rooms, unchanged. By day 30 its medical offices have made about 10,200 devices and exported about 9,400, and export handling brings 47k a day against a net of 5.9M.
+
+**Decided by the owner:** devices as a good, clinics, residents, exports, and stock that builds until production halts and staff are let go. **My choices, not ruled:** the handling fee on exports, the tower paying for the clinic's devices, the pharmacy as the way residents buy, and every number. **Not built:** parts brought in as an input (proposed, not answered), and the same pattern for vehicles and for food from the growing bay.

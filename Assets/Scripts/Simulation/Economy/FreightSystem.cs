@@ -45,7 +45,8 @@ namespace Game.Simulation.Economy
                     bool store = def.IsStorage;
                     if (def.IsProducer) continue;
                     if (store != (pass == 1)) continue;
-                    if (!store && (def.GoodsPerVisit <= 0f || shop.Occupancy != OccupancyState.Occupied)) continue;
+                    if (!store && !def.UsesGoods) continue;
+                    if (!store && def.GoodsPerVisit > 0f && shop.Occupancy != OccupancyState.Occupied) continue;
                     float held = shop.Stock + shop.OnOrder;
                     if (held >= balance.ReorderShare * def.StockCapacity) continue;
                     int carts = (int)((def.StockCapacity - held) / balance.CartLoad);
@@ -60,6 +61,8 @@ namespace Game.Simulation.Economy
                         int can = _left[d];
                         if (_docks[d].Def.StockCapacity > 0f)
                         {
+                            // A shelf only supplies a shelf of the same kind of goods (Formulas.md 43); a dock or lobby brings any kind in from outside.
+                            if (_docks[d].Def.StockKind != def.StockKind || _docks[d].Def.UsesGoods) continue;
                             if (store && _docks[d].Def.IsStorage) continue;
                             can = Math.Min(can, (int)(_docks[d].Stock / balance.CartLoad));
                             if (can <= 0) continue;
@@ -82,6 +85,32 @@ namespace Game.Simulation.Economy
                     shop.OnOrder += load;
                     Trips.Spawn(sim, VisitorState.FreightCohort, from, shop, TripPurpose.ToDeliver, carts, bestRoute.Legs, insideShare);
                 }
+            }
+            Export(sim);
+        }
+
+        /// <summary>
+        /// A maker sends out what the tower did not take (Formulas.md 43): whole carts of what is on its shelf above ExportAboveShare,
+        /// with the carts it has left this hour, to the nearest dock or lobby by freight route. No route, no export.
+        /// </summary>
+        private void Export(TowerSim sim)
+        {
+            BalanceDef balance = sim.Balance;
+            for (int d = 0; d < _docks.Count; d++)
+            {
+                RoomState maker = _docks[d];
+                if (!maker.Def.ExportsSurplus || !maker.Def.IsProducer || _left[d] <= 0) continue;
+                int carts = Math.Min(_left[d], (int)((maker.Stock - balance.ExportAboveShare * maker.Def.StockCapacity) / balance.CartLoad));
+                if (carts <= 0) continue;
+                RoomState dock = NearestDock(sim, maker);
+                if (dock == null) continue;
+                RouteEntry route = sim.FreightRoutes.Get(maker, dock);
+                if (!route.Found) continue;
+                _left[d] -= carts;
+                float load = carts * balance.CartLoad;
+                float insideShare = maker.Stock > 0f ? SimMath.Clamp01(maker.StockInside / maker.Stock) : 0f;
+                maker.TakeStock(load);
+                Trips.Spawn(sim, VisitorState.FreightCohort, maker, dock, TripPurpose.ToDeliver, carts, route.Legs, insideShare, false, true);
             }
         }
 
@@ -154,10 +183,25 @@ namespace Game.Simulation.Economy
                     room.TakeStock(spoiled);
                     WriteOff(sim, room, spoiled);
                 }
+                if (def.GoodsPerHour > 0f && room.HasAccess && room.Stock > 0f)
+                {
+                    // A facility uses goods by the hour (a clinic's devices), and what it uses leaves waste like any other.
+                    float used = Math.Min(room.Stock, def.GoodsPerHour);
+                    room.TakeStock(used);
+                    float waste = used * sim.Balance.WastePerUnit;
+                    room.Waste += waste;
+                    books.Used += used;
+                    books.WasteMade += waste;
+                }
                 if (def.IsProducer && room.HasAccess)
                 {
-                    // Short of power or water it makes less in proportion (Formulas.md 39).
-                    float made = Math.Min(def.ProducePerHour * sim.State.Economy.Utilities.RatioFor(def, room.Floor, sim.Balance), def.StockCapacity - room.Stock);
+                    // Short of power or water it makes less in proportion (Formulas.md 39). A tenant maker makes in proportion to its staff (Formulas.md 43).
+                    bool tenant = def.RevenuePerStaff > 0;
+                    float staff = tenant ? (room.Occupancy == OccupancyState.Occupied && def.JobSlots > 0 ? SimMath.Clamp01(room.Headcount / (float)def.JobSlots) : 0f) : 1f;
+                    float could = def.ProducePerHour * staff * sim.State.Economy.Utilities.RatioFor(def, room.Floor, sim.Balance);
+                    // A tenant maker slows as unsold goods fill its shelf and halts when it is full (the owner's ruling of 25 December 2026).
+                    float made = Math.Min(could * (tenant ? room.ShelfRoomFactor(sim.Balance) : 1f), def.StockCapacity - room.Stock);
+                    if (tenant) { room.CouldMakeToday += could; room.MadeToday += Math.Max(0f, made); }
                     if (made > 0f) { room.Stock += made; room.StockInside += made; books.Made += made; }
                 }
             }
@@ -227,17 +271,32 @@ namespace Game.Simulation.Economy
                 Trips.Replan(sim, b);
                 return;
             }
+            if (b.Exporting && !b.Returning && place.Def.FreightPerHour > 0 && place.Def.StockCapacity <= 0f)
+            {
+                // At a dock or the lobby the goods leave the tower, and the tower earns its handling fee at today's outside price.
+                books.Exported += load;
+                RoomState maker = sim.FindRoom(b.OriginRoomId);
+                if (maker != null) maker.ExportedToday += load;
+                sim.Post(LedgerCategory.ExportFees, SimMath.RoundMoney(load * (double)balance.ExportFeePerUnit * Math.Max(0.0, 1.0 + balance.ExportCycleGain * OutsideCycleModel.Today(sim))));
+                b.Count = 0;
+                return;
+            }
             if (!b.Returning && place.Id == b.DestinationRoomId && place.Def.StockCapacity > 0f)
             {
                 place.OnOrder = Math.Max(0f, place.OnOrder - load);
                 Shelve(sim, place, load, b.InsideShare);
-                if (place.Def.GoodsPerVisit > 0f)
+                if (place.Def.UsesGoods)
                 {
-                    // The shop pays for what arrived: the tower for goods made here, the outside for the rest at today's outside price.
-                    double outsidePrice = balance.GoodsOutsidePrice * Math.Max(0.0, 1.0 + balance.OutsidePriceCycleGain * OutsideCycleModel.Today(sim));
-                    long toTower = SimMath.RoundMoney(load * (double)b.InsideShare * balance.GoodsInsidePrice);
-                    place.GoodsCostToday += toTower + SimMath.RoundMoney(load * (1.0 - b.InsideShare) * outsidePrice);
-                    sim.Post(LedgerCategory.GoodsSales, toTower);
+                    // Whoever uses the goods pays for what arrived: the cheaper inside price for the part made in the tower, today's outside price for the rest.
+                    bool devices = place.Def.StockKind == GoodsKind.Devices;
+                    double cycle = Math.Max(0.0, 1.0 + balance.OutsidePriceCycleGain * OutsideCycleModel.Today(sim));
+                    long inside = SimMath.RoundMoney(load * (double)b.InsideShare * (devices ? balance.DevicesInsidePrice : balance.GoodsInsidePrice));
+                    long outside = SimMath.RoundMoney(load * (1.0 - b.InsideShare) * (devices ? balance.DevicesOutsidePrice : balance.GoodsOutsidePrice) * cycle);
+                    place.GoodsCostToday += inside + outside;
+                    // General goods made in the tower are the tower's own (the growing bay), so that money comes to the tower. Devices are a tenant's, so it does not.
+                    if (!devices) sim.Post(LedgerCategory.GoodsSales, inside);
+                    // A facility is the tower's own room: the tower pays its supplies.
+                    if (place.Def.GoodsPerVisit <= 0f) sim.Post(LedgerCategory.FacilitySupplies, -(inside + outside));
                 }
                 // Waste goes out on the empty carts, to the nearest dock or lobby.
                 float take = Math.Min(Math.Max(0f, place.Waste - place.WasteOnCall), load);

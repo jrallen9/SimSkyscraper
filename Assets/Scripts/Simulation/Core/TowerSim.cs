@@ -412,7 +412,7 @@ namespace Game.Simulation.Core
                 if (!b.Returning && !b.Collecting) held += b.Count * (double)Balance.CartLoad;
                 waste += b.Waste;
             }
-            double goodsIn = g.Bought + g.Made, goodsOut = g.Used + g.Spoiled + held;
+            double goodsIn = g.Bought + g.Made, goodsOut = g.Used + g.Spoiled + g.Exported + held;
             double slack = 1.0 + 1e-4 * Math.Max(goodsIn, goodsOut);
             if (Math.Abs(goodsIn - goodsOut) > slack) { problem = "Goods do not add up: bought and made " + goodsIn + ", used, spoiled and held " + goodsOut; return false; }
             double wasteOut = g.WasteHauled + waste;
