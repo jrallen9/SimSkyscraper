@@ -140,6 +140,27 @@ namespace Game.Simulation.Blueprints
         public float Radius;
     }
 
+    /// <summary>
+    /// A fee the player can switch on or off (Formulas.md 42). Each is charged to the tenants a service reaches.
+    /// A parking fee waits for a parking room; the game has none yet.
+    /// </summary>
+    public enum FeeKind
+    {
+        Maintenance = 0,
+        Security = 1,
+    }
+
+    public static class FeeKinds
+    {
+        public const int Count = 2;
+
+        /// <summary>The service a fee pays for: a tenant is charged only for coverage it gets.</summary>
+        public static ServiceKind Service(FeeKind kind)
+        {
+            return kind == FeeKind.Maintenance ? ServiceKind.Maintenance : ServiceKind.Security;
+        }
+    }
+
     /// <summary>Services a facility room provides and other rooms need (Formulas.md 6).</summary>
     public enum ServiceKind
     {
@@ -558,6 +579,13 @@ namespace Game.Simulation.Blueprints
         public float UtilityBufferHours;
         public float PowerMinSpeedShare;
         public float SatWeightUtility;
+        /// <summary>Service fees (Formulas.md 42): the share of a room's rent each fee charges at full coverage, the weight of the fee factor in satisfaction, the fee load at which it counts in full, and how far a tenant who pays full fees is marked down.</summary>
+        public float FeeShare_Maintenance;
+        public float FeeShare_Security;
+        public float SatWeightFee;
+        public float FeeLoadFull;
+        public float FeeDispleasure;
+        public float FeeShare(FeeKind kind) { return kind == FeeKind.Maintenance ? FeeShare_Maintenance : FeeShare_Security; }
         public float UtilityGrantHeadroom;
         /// <summary>Floor bands (Formulas.md 40): floors the mains reach in full from the ground, floors over which a band's edge fades, and the share of the tower's supply a floor outside every band still gets.</summary>
         public int MainsReachFloors;

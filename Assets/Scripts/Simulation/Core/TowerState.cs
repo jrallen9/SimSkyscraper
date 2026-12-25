@@ -460,7 +460,11 @@ namespace Game.Simulation.Core
         BusinessLevy = 9,
         /// <summary>What shops pay the tower for goods made in the tower (Formulas.md 37).</summary>
         GoodsSales = 10,
-        Count = 11,
+        /// <summary>The maintenance fee tenants pay for the upkeep service they get (Formulas.md 42).</summary>
+        MaintenanceFee = 11,
+        /// <summary>The security fee tenants pay for the guard cover they get (Formulas.md 42).</summary>
+        SecurityFee = 12,
+        Count = 13,
     }
 
     public sealed class LedgerDay
@@ -477,6 +481,8 @@ namespace Game.Simulation.Core
         public float[] RentSliders = new float[4];
         /// <summary>Levy rate per <see cref="LevyKind"/> (Formulas.md 29). An older save starts every rate at the default.</summary>
         public float[] LevyRates = new float[4];
+        /// <summary>Whether each <see cref="FeeKind"/> is charged. All off in a new tower and in a save from before fees (Formulas.md 42).</summary>
+        public bool[] FeesOn = new bool[FeeKinds.Count];
         public List<LedgerDay> LedgerDays = new List<LedgerDay>();
         /// <summary>Where in its long and short wave the outside economy started, 0 to 1, fixed by the world seed (Formulas.md 31). An older save reads 0 for both.</summary>
         public float CyclePhaseLong;

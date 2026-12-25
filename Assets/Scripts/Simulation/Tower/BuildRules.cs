@@ -38,6 +38,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
                 case CommandKind.SetLevyRate:
                     return (int)c.Levy >= 0 && (int)c.Levy < sim.State.Economy.LevyRates.Length && c.Value >= 0f && c.Value <= sim.Balance.LevyRateMax ? RejectReason.None : RejectReason.InvalidValue;
+                case CommandKind.SetFee:
+                    return (int)c.Fee >= 0 && (int)c.Fee < FeeKinds.Count ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetRentSlider:
                     bool rentable = c.Category == RoomCategory.Residential || c.Category == RoomCategory.Commercial || c.Category == RoomCategory.Workplace;
                     bool inRange = c.Value >= sim.Balance.RentSliderMin && c.Value <= sim.Balance.RentSliderMax;
@@ -70,6 +72,9 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetLevyRate:
                     sim.State.Economy.LevyRates[(int)c.Levy] = c.Value;
                     sim.Events.Raise(new LevyRateChanged { Kind = c.Levy, Value = c.Value });
+                    break;
+                case CommandKind.SetFee:
+                    sim.State.Economy.FeesOn[(int)c.Fee] = c.Scheduled;
                     break;
                 case CommandKind.SetRentSlider:
                     sim.State.Economy.RentSliders[(int)c.Category] = c.Value;

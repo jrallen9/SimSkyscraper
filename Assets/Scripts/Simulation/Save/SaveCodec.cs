@@ -118,6 +118,8 @@ namespace Game.Simulation.Save
                     UtilityState u = state.Economy.Utilities;
                     if (u == null || u.Buffer.Length != UtilityState.Count || u.Ratio.Length != UtilityState.Count || u.Grant.Length != UtilityState.Count) { error = "The save has a damaged utilities section."; return false; }
                     if (state.Economy.RentSliders.Length != 4 || state.Economy.LevyRates.Length != 4) { error = "The save has a damaged economy section."; return false; }
+                    // Fees arrived after format 17 without a format change: a save without them reads as every fee off.
+                    if (state.Economy.FeesOn == null || state.Economy.FeesOn.Length != FeeKinds.Count) state.Economy.FeesOn = new bool[FeeKinds.Count];
                     // Before format 12 there were no levies: start every rate at the default.
                     if (version < 12) for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = blueprints.Balance.LevyDefaultRate;
                     foreach (LedgerDay day in state.Economy.LedgerDays)

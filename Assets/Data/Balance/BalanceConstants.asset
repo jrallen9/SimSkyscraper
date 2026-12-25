@@ -175,6 +175,11 @@ MonoBehaviour:
     UtilityBufferHours: 6
     PowerMinSpeedShare: 0.5
     SatWeightUtility: 8
+    FeeShare_Maintenance: 0.04
+    FeeShare_Security: 0.04
+    SatWeightFee: 1
+    FeeLoadFull: 0.08
+    FeeDispleasure: 0.5
     UtilityGrantHeadroom: 0.1
     MainsReachFloors: 20
     BandBlendFloors: 5
