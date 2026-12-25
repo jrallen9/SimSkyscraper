@@ -33,7 +33,7 @@ namespace Game.Simulation.Population
                 // A station lets a whole train through when one pulls in and nobody between trains (Formulas.md 57); the hourly total is the same.
                 RoomDef entrance = sim.Entrances[i].Def;
                 int every = entrance.ArrivalEveryTicks;
-                sim.Entrances[i].ThroughputLeft = every <= 1 ? entrance.ThroughputPerTick : sim.State.Clock.Tick % every == 0 ? entrance.ThroughputPerTick * every : 0;
+                sim.Entrances[i].ThroughputLeft = every <= 1 || sim.State.Clock.Tick % every == 0 ? entrance.ArrivalBatch : 0;
             }
 
             DayType dayType = sim.CurrentDayType;

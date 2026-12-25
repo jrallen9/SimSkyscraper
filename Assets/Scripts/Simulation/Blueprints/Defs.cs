@@ -352,10 +352,25 @@ namespace Game.Simulation.Blueprints
         /// train at a time (ThroughputPerTick × this many). 0 or 1 is a door anyone walks through at any moment.
         /// </summary>
         public int ArrivalEveryTicks;
+        /// <summary>
+        /// For a small craft (Formulas.md 64): with scheduled arrivals, the people one arrival carries, in place of
+        /// ThroughputPerTick × ArrivalEveryTicks. An air taxi seats four. 0: a whole train, as above.
+        /// </summary>
+        public int ArrivalSize;
+        /// <summary>People who can come or go through this entrance at one arrival, or in one tick for a door with no schedule.</summary>
+        public int ArrivalBatch { get { return ArrivalEveryTicks <= 1 ? ThroughputPerTick : ArrivalSize > 0 ? ArrivalSize : ThroughputPerTick * ArrivalEveryTicks; } }
+        /// <summary>The same as an average over time: people a tick.</summary>
+        public float FlowPerTick { get { return ArrivalEveryTicks <= 1 ? ThroughputPerTick : (float)ArrivalBatch / ArrivalEveryTicks; } }
         /// <summary>People outside who would take a job in the tower, reached through this entrance (Formulas.md 28). A lobby is the door they use.</summary>
         public int OutsideWorkerPool;
         /// <summary>Jobs outside the tower that residents could take, reached through this entrance (Formulas.md 28).</summary>
         public int OutsideJobPool;
+        /// <summary>
+        /// Who rides in through this entrance (Formulas.md 64), indexed by <see cref="WorkerType"/>: the share of its outside
+        /// workers who have each skill. A slot at 0, or below the balance's usual share for that skill, keeps the usual share,
+        /// so this only ever adds skilled people. An air taxi deck carries professionals and researchers.
+        /// </summary>
+        public float[] ArrivalSkillShare = new float[WorkerTypes.Count];
         /// <summary>Business model (Formulas.md 29): what one staffed job earns the tenant, costs in wages and in supplies, per day at tier 1. Zero for rooms that are not businesses.</summary>
         public long RevenuePerStaff;
         public long WagePerStaff;

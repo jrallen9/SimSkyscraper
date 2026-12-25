@@ -377,8 +377,8 @@ namespace Game.Presentation.UI
         {
             long fare = 0;
             foreach (RoomState room in sim.State.Rooms) if (room.Def.FarePerUse > fare) fare = room.Def.FarePerUse;
-            if (fare <= 0) return "Needs a transit station or a docking port. With neither it does nothing and costs nothing.";
-            return "Gives up the fare or landing fee, up to " + fare.ToString("N0") + " a person. Workers, visitors and outside jobs in reach of stations and ports: " + SignedPercent(b.FreeTransitPoolGain) + ".";
+            if (fare <= 0) return "Needs a station, an air taxi deck or a docking port. With none it does nothing and costs nothing.";
+            return "Gives up the fare or landing fee, up to " + fare.ToString("N0") + " a person. Workers, visitors and outside jobs in reach of stations, decks and ports: " + SignedPercent(b.FreeTransitPoolGain) + ".";
         }
 
         private void RefreshLevySliders(TowerSim sim)
