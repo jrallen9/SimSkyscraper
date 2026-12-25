@@ -120,6 +120,9 @@ namespace Game.Simulation.Core
         public float FaultWork;
         /// <summary>Derived: how the last daily run found the repair going, for the inspector. Not saved.</summary>
         [NonSerialized] public RepairDay Repair;
+        /// <summary>Derived each day, not saved (Formulas.md 59). A home: the share of its working residents who have matching work within their reach. A workplace: skilled residents of its type living within their reach of it.</summary>
+        [NonSerialized] public float NearWorkShare;
+        [NonSerialized] public float LocalStaff;
         public int TierIndex;
         /// <summary>Share of the room's job slots a business has not hired, 0 to 1 less MinHeadcountShare. Zero means every job is hired, so an older save reads as fully hired (Formulas.md 29).</summary>
         public float Unhired;
@@ -833,6 +836,9 @@ namespace Game.Simulation.Core
         public float SkillOutput;
         /// <summary>Revenue gained from the tower's sector focus (Formulas.md 56), up to FocusBonusMax; below zero for a sector outside the focus.</summary>
         public float Focus;
+        /// <summary>Revenue gained from staff who live nearby (Formulas.md 59), up to LocalStaffBonus, and how many of them there are.</summary>
+        public float Local;
+        public float LocalStaff;
         /// <summary>Research points the room earned today (Formulas.md 53).</summary>
         public float Research;
         /// <summary>Staff meals (Formulas.md 51): the share of the business's staff fed by a shared kitchen in the tower, what that saved it, and the kitchen's room id (-1: none).</summary>

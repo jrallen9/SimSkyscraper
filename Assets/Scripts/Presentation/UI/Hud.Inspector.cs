@@ -238,6 +238,8 @@ namespace Game.Presentation.UI
                 if (_nuisanceSources.Count > 0) _text.Append("  A floor between costs it more reach than a few rooms along the corridor. A tenant of a higher tier minds it more.\n");
             }
 
+            AppendResidents(sim, room);
+
             // Tenant tier (Formulas.md 20): where it is, and how far along toward the next one.
             int max = def.MaxTenantTier;
             if (max > 1 && room.Occupancy != OccupancyState.Vacant)
@@ -304,6 +306,10 @@ namespace Game.Presentation.UI
                 }
                 g.Stat(SignedPercent(biz.Cluster), biz.Cluster, "Cluster", "extra revenue from " + biz.LinkedStaff.ToString("0.#") + " linked staff nearby (best at " + bb.ClusterFullStaff.ToString("0") + ")");
             }
+            // Staff who live nearby (Formulas.md 59).
+            if (def.WorkerType != WorkerType.General)
+                g.Stat(SignedPercent(biz.Local), biz.Local, "Staff living nearby", biz.LocalStaff.ToString("0.#") + " " + WorkerTypeName(def.WorkerType) + " live within their reach of this room; the full "
+                       + Percent(bb.LocalStaffBonus) + " comes when they cover " + Percent(bb.LocalStaffFullShare) + " of its jobs. Build their homes close by.");
             if (biz.Focus != 0f)
                 g.Stat(SignedPercent(biz.Focus), biz.Focus, "Sector focus", def.Sector == sim.State.Economy.Focus.Sector
                     ? "extra revenue because the tower leads with this sector (day " + sim.State.Economy.Focus.Days + " of " + bb.FocusRampDays + ")"
@@ -361,13 +367,64 @@ namespace Game.Presentation.UI
             }
         }
 
+        private static readonly string[] ResidentWantNames = { "quiet", "height", "a quick way out", "low rent", "work nearby", "a clinic", "a garden", "shops nearby", "a lounge nearby" };
+        private readonly Game.Simulation.Economy.HomeProfile _homeProfile = new Game.Simulation.Economy.HomeProfile();
+
+        /// <summary>
+        /// Who lives in a home and why (Formulas.md 58): the share of its working residents with each skill, what the home's
+        /// kind and tier alone would give, and for each type the things it wants that the home has and lacks.
+        /// </summary>
+        private void AppendResidents(TowerSim sim, RoomState room)
+        {
+            RoomDef def = room.Def;
+            if (def.Category != RoomCategory.Residential || room.Occupancy != OccupancyState.Occupied) return;
+            Game.Simulation.Economy.HomeProfile p = sim.HomeProfileOf(room, _homeProfile);
+            if (p == null) return;
+            BalanceDef balance = sim.Balance;
+            _text.Append("\nWho lives here (working residents)\n");
+            if (def.HousesType != WorkerType.General)
+                _text.Append("  Built for ").Append(WorkerTypeName(def.HousesType)).Append(". More of them at a higher tenant tier.\n");
+            for (int k = 1; k < WorkerTypes.Count; k++)
+            {
+                WorkerType type = (WorkerType)k;
+                string name = WorkerTypeName(type);
+                _text.Append("  ").Append(char.ToUpperInvariant(name[0])).Append(name, 1, name.Length - 1).Append(' ').Append(Percent(p.Share[k]))
+                     .Append("  (").Append(Percent(p.BaseShare[k])).Append(" for this home and tier, x").Append(p.Multiplier[k].ToString("0.00")).Append(" for how it suits them)\n");
+                float[] weights = balance.WantsOf(type);
+                bool any = false;
+                for (int w = 0; w < ResidentWants.Count; w++)
+                {
+                    if (weights[w] <= 0f || !p.Offered[k][w] || p.Score[k][w] < 0.6f) continue;
+                    _text.Append(any ? ", " : "    Has: ").Append(ResidentWantNames[w]);
+                    any = true;
+                }
+                if (any) _text.Append('\n');
+                any = false;
+                for (int w = 0; w < ResidentWants.Count; w++)
+                {
+                    if (weights[w] <= 0f || p.Score[k][w] >= 0.6f) continue;
+                    _text.Append(any ? ", " : "    Would like: ").Append(ResidentWantNames[w]);
+                    if (!p.Offered[k][w]) _text.Append(" (none in the tower)");
+                    any = true;
+                }
+                if (any) _text.Append('\n');
+            }
+            _text.Append("  General ").Append(Percent(p.Share[0])).Append('\n');
+            _text.Append("  Rent premium +").Append(Percent(balance.NearWorkRentPremium * p.NearWorkShare)).Append(": ").Append(Percent(p.NearWorkShare))
+                 .Append(" of them have matching work within reach (up to +").Append(Percent(balance.NearWorkRentPremium)).Append(")\n");
+            if (def.Patience > 1f)
+                _text.Append("  Its residents accept trips ").Append(Percent(def.Patience - 1f)).Append(" longer and go that much further for a shop.\n");
+            _text.Append("  Work nearby counts for every home once the tower has a workplace for that type. A clinic, garden, shop or lounge can only raise how a home suits someone, never lower it.\n");
+        }
+
         private static string WorkerTypeRemedy(WorkerType type)
         {
             switch (type)
             {
-                case WorkerType.Trades: return "More of them live in plain homes.";
-                case WorkerType.Technical: return "More of them live in mid-tier homes.";
-                default: return "More of them live in higher-tier homes.";
+                case WorkerType.Trades: return "Crew quarters house them, most of all near their work and a quick way out.";
+                case WorkerType.Technical: return "Technician's studios house them, most of all close to the workplaces that need them.";
+                case WorkerType.Research: return "Research residences house them, most of all somewhere quiet and high beside the laboratories.";
+                default: return "Professional suites house them, most of all near their offices, shops and a lounge.";
             }
         }
 

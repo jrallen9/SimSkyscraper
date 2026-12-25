@@ -128,6 +128,7 @@ Ordering principles:
 - Special entrances: garage, transit station, docking port (OD-10), with scheduled batch arrivals and fees. Garage (Formulas.md 49), transit station (Formulas.md 57) and docking port (Formulas.md 62, as an entrance and trade point; OD-10 not ruled) built.
 - High fixed-upkeep civic and education rooms.
 - Solvency states and receivership. Built (S4-01, Formulas.md 52).
+- Homes for each worker type and where each type prefers to live. Built (S4-06b, Formulas.md 58); the preferences are not yet the owner's ruling.
 - Scenario framework and a first set of scenarios. Sandbox start options.
 - Setting brief written and applied to names and text (OD-19).
 

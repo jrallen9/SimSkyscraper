@@ -181,6 +181,10 @@ namespace Game.Simulation.Economy
                     float focusGain = def.Sector == SectorKind.None ? 0f : def.Sector == focusSector ? focusBonus : def.Sector == focusLinked ? focusBonus * balance.FocusLinkedShare : -focusBonus * balance.FocusOtherCut;
                     clusterMult *= 1.0 + focusGain;
                     if (def.Sector == focusSector && staffed > 0f) focusAtWork = true;
+                    // Staff who live nearby (Formulas.md 59): skilled residents of this room's type within their reach of it.
+                    float localShare = def.WorkerType == WorkerType.General || staffed <= 0f ? 0f : SimMath.Clamp01(room.LocalStaff / (staffed * balance.LocalStaffFullShare));
+                    float localGain = balance.LocalStaffBonus * localShare;
+                    clusterMult *= 1.0 + localGain;
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;
@@ -209,8 +213,10 @@ namespace Game.Simulation.Economy
                     day.Cluster = _cluster[i];
                     day.SkillOutput = skillOutput;
                     day.Focus = focusGain;
+                    day.Local = localGain;
+                    day.LocalStaff = room.LocalStaff;
                     // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
-                    day.Research = staffed * def.ResearchPerStaff * skillOutput;
+                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain);
                     researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
                     day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category]);

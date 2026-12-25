@@ -93,6 +93,9 @@ MonoBehaviour:
     GoodsPerHour: 0
     ExportsSurplus: 0
     WorkerType: 4
+    HousesType: 0
+    HousesShare: 0
+    DistancePatience: 0
     ResearchPerStaff: 1
     UnlockId: 
     MealsPerDay: 0

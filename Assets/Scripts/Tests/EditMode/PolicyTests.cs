@@ -96,7 +96,8 @@ namespace Game.Tests
             BalanceDef b = on.Balance;
             // Every skilled share rises by the same factor: the full gain, or less where that would make more skilled people than there are residents.
             float gain = on.State.Demand.Skills[1].Residents / off.State.Demand.Skills[1].Residents;
-            Assert.Greater(gain, 1.2f);
+            // Homes that suit their residents already house more skilled people (Formulas.md 58), so the cap is nearer here.
+            Assert.Greater(gain, 1.1f);
             Assert.LessOrEqual(gain, 1f + b.TrainingSkillGain + 1e-4f);
             float skilled = 0f;
             for (int k = 1; k < WorkerTypes.Count; k++)
@@ -120,9 +121,10 @@ namespace Game.Tests
             Days(off, 1); Days(on, 1);
             BalanceDef b = on.Balance;
             long homeRent = 0;
-            foreach (RoomState room in off.State.Rooms)
+            // Home rent includes the premium for matching work nearby (Formulas.md 59), which rent control cuts with the rest.
+            foreach (RoomState room in on.State.Rooms)
                 if (room.Occupancy == OccupancyState.Occupied && room.Def.Category == RoomCategory.Residential)
-                    homeRent += SimMath.RoundMoney((double)room.Def.BaseRent * b.TierRentMult(room.Tier));
+                    homeRent += SimMath.RoundMoney((double)room.Def.BaseRent * b.TierRentMult(room.Tier) * (1.0 + b.NearWorkRentPremium * room.NearWorkShare));
             long forgone = on.State.Economy.PolicyCost[(int)PolicyKind.RentControl];
             Assert.AreEqual(homeRent * (double)b.RentControlCut, forgone, homeRent * 0.001 + 20);
             Assert.AreEqual(Yesterday(off, LedgerCategory.Rent) - forgone, Yesterday(on, LedgerCategory.Rent), "Only home rent falls, by what is forgone.");

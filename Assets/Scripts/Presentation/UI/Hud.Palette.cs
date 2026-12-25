@@ -55,7 +55,11 @@ namespace Game.Presentation.UI
         {
             { "room.lobby", "The entrance. People arrive and leave here, and every elevator that reaches the street opens in a lobby. Drag sideways to widen it." },
             { "room.sky_lobby", "A second lobby high up. It opens the next block of floors above it and is where express elevators change over." },
-            { "room.apartment_small", "A home. Residents pay rent, travel to work and out to eat, and leave if the building lets them down." },
+            { "room.apartment_small", "A home for anyone. Residents pay rent, travel to work and out to eat, and leave if the building lets them down. Its residents are a mix of every kind of worker, set by its tenant tier." },
+            { "room.crew_quarters", "A small, cheap home built for tradespeople. Most of its working residents are tradespeople, more so with low rent, a quick way out to the lobby, garage or station, and construction work within reach. They will live further from their work than anyone else." },
+            { "room.technician_studio", "A compact home built for technicians. Most of its working residents are technicians, more so close to the workshops and makers that need them, with fair rent and shops nearby." },
+            { "room.professional_suite", "A roomy home built for professionals. Most of its working residents are professionals, more so near their offices, with fast elevators to the way out, and shops and a lounge nearby." },
+            { "room.research_residence", "The finest home, built for researchers. Many of its working residents are researchers, more so somewhere quiet and high, right beside the laboratories, with a clinic and a garden close by. They will not live far from their work." },
             { "room.office_small", "A small office. A company rents it, brings workers every work day, and pays rent while it stays." },
             { "room.office_construction", "A construction firm. It buys engineering from a civil engineering office in the tower if one reaches it, and from outside at a higher price if not. Linked staff nearby lift its revenue. Its jobs need tradespeople, who mostly live in plain homes." },
             { "room.office_civil_engineering", "A civil engineering firm. Supplies construction, and buys software and systems the same way: cheaper from a software office in the tower, dearer from outside. Its jobs need professionals, who mostly live in higher-tier homes." },
