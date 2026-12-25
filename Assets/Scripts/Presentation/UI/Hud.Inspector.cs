@@ -306,6 +306,10 @@ namespace Game.Presentation.UI
                 }
                 g.Stat(SignedPercent(biz.Cluster), biz.Cluster, "Cluster", "extra revenue from " + biz.LinkedStaff.ToString("0.#") + " linked staff nearby (best at " + bb.ClusterFullStaff.ToString("0") + ")");
             }
+            // Staff who live nearby (Formulas.md 59).
+            if (def.WorkerType != WorkerType.General)
+                g.Stat(SignedPercent(biz.Local), biz.Local, "Staff living nearby", biz.LocalStaff.ToString("0.#") + " " + WorkerTypeName(def.WorkerType) + " live within their reach of this room; the full "
+                       + Percent(bb.LocalStaffBonus) + " comes when they cover " + Percent(bb.LocalStaffFullShare) + " of its jobs. Build their homes close by.");
             if (biz.Focus != 0f)
                 g.Stat(SignedPercent(biz.Focus), biz.Focus, "Sector focus", def.Sector == sim.State.Economy.Focus.Sector
                     ? "extra revenue because the tower leads with this sector (day " + sim.State.Economy.Focus.Days + " of " + bb.FocusRampDays + ")"
@@ -406,6 +410,10 @@ namespace Game.Presentation.UI
                 if (any) _text.Append('\n');
             }
             _text.Append("  General ").Append(Percent(p.Share[0])).Append('\n');
+            _text.Append("  Rent premium +").Append(Percent(balance.NearWorkRentPremium * p.NearWorkShare)).Append(": ").Append(Percent(p.NearWorkShare))
+                 .Append(" of them have matching work within reach (up to +").Append(Percent(balance.NearWorkRentPremium)).Append(")\n");
+            if (def.Patience > 1f)
+                _text.Append("  Its residents accept trips ").Append(Percent(def.Patience - 1f)).Append(" longer and go that much further for a shop.\n");
             _text.Append("  Work nearby counts for every home once the tower has a workplace for that type. A clinic, garden, shop or lounge can only raise how a home suits someone, never lower it.\n");
         }
 

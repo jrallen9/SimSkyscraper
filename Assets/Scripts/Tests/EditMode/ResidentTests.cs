@@ -266,6 +266,145 @@ namespace Game.Tests
                 Assert.AreEqual(sim.State.Demand.Skills[k].Residents, loaded.State.Demand.Skills[k].Residents, 1e-5f);
         }
 
+        private static long LastRent(TowerSim sim)
+        {
+            var days = sim.State.Economy.LedgerDays;
+            for (int i = days.Count - 1; i >= 0; i--)
+                if (days[i].Amounts[(int)LedgerCategory.Rent] != 0) return days[i].Amounts[(int)LedgerCategory.Rent];
+            return 0;
+        }
+
+        private static long RentOf(TowerSim sim, RoomState home)
+        {
+            return SimMath.RoundMoney((double)home.Def.BaseRent * sim.Balance.TierRentMult(home.Tier) * sim.RentFactor(RoomCategory.Residential) * (1.0 + sim.Balance.NearWorkRentPremium * home.NearWorkShare));
+        }
+
+        [Test]
+        public void AHomeBesideMatchingWorkPaysARentPremiumAndOneFarAwayPaysTheUsualRent()
+        {
+            string[] labs = { TestBlueprints.Laboratory, TestBlueprints.Laboratory }, homes = { TestBlueprints.Residence, TestBlueprints.Residence };
+            TowerSim near = Tower(labs, homes, 1), far = Tower(labs, homes, 8), none = Tower(new[] { TestBlueprints.Office, TestBlueprints.Office }, homes, 1);
+            RoomState a = First(near, TestBlueprints.Residence), b = First(far, TestBlueprints.Residence), c = First(none, TestBlueprints.Residence);
+            BalanceDef balance = near.Balance;
+            Assert.Greater(a.NearWorkShare, 0.3f, "Its researchers have a laboratory along the corridor.");
+            Assert.AreEqual(near.HomeProfileOf(a).Share[(int)WorkerType.Research], a.NearWorkShare, 1e-4f, "Only the researchers have matching work in this tower.");
+            Assert.AreEqual(0f, b.NearWorkShare, 1e-4f);
+            Assert.AreEqual(0f, c.NearWorkShare, "Plain offices take anyone; they are nobody's matching work.");
+            long usual = SimMath.RoundMoney((double)a.Def.BaseRent * balance.TierRentMult(a.Tier));
+            Assert.AreEqual(usual, RentOf(far, b));
+            Assert.Greater(RentOf(near, a), usual + usual / 25, "More than four per cent over the usual rent.");
+            Assert.LessOrEqual(RentOf(near, a), SimMath.RoundMoney(usual * (1.0 + balance.NearWorkRentPremium)));
+            // And the ledger has it: the two towers differ in rent by the two homes' premiums.
+            long rentNear = LastRent(near), rentFar = LastRent(far);
+            Assert.Greater(rentFar, 0);
+            long premiums = 0;
+            foreach (RoomState r in near.State.Rooms) if (r.BlueprintId == TestBlueprints.Residence) premiums += RentOf(near, r) - usual;
+            Assert.AreEqual(premiums, rentNear - rentFar, 2);
+        }
+
+        [Test]
+        public void AWorkplaceWhoseStaffLiveNearbyEarnsMoreUpToTheBonus()
+        {
+            string[] labs = { TestBlueprints.Laboratory }, homes = { TestBlueprints.Residence, TestBlueprints.Residence, TestBlueprints.Residence };
+            TowerSim near = Tower(labs, homes, 1), far = Tower(labs, homes, 8);
+            BusinessDay a = First(near, TestBlueprints.Laboratory).Business, b = First(far, TestBlueprints.Laboratory).Business;
+            BalanceDef balance = near.Balance;
+            Assert.Greater(a.LocalStaff, 1f, "Researchers living along the corridor.");
+            Assert.Greater(a.Local, 0.05f);
+            Assert.LessOrEqual(a.Local, balance.LocalStaffBonus + 1e-6f);
+            Assert.AreEqual(balance.LocalStaffBonus * System.Math.Min(1f, a.LocalStaff / (a.Staffed * balance.LocalStaffFullShare)), a.Local, 1e-5f);
+            Assert.AreEqual(0f, b.Local, 1e-6f, "Seven floors up they are nobody's local staff.");
+            Assert.Greater(a.Revenue, b.Revenue + b.Revenue / 25);
+            Assert.Greater(a.Research, b.Research);
+            // A resident is counted once however many workplaces are near.
+            TowerSim two = Tower(new[] { TestBlueprints.Laboratory, TestBlueprints.Laboratory }, homes, 1);
+            float local = 0f, researchers = 0f;
+            foreach (RoomState r in two.State.Rooms)
+            {
+                local += r.LocalStaff;
+                if (r.Def.Category == RoomCategory.Residential) researchers += r.OccupantCount * r.Cohort.WorkersPerOccupant * two.HomeProfileOf(r).Share[(int)WorkerType.Research];
+            }
+            Assert.LessOrEqual(local, researchers + 1e-3f);
+            Assert.Greater(local, 0.5f * researchers);
+        }
+
+        [Test]
+        public void ATowerWithNoSkilledWorkplacesPaysExactlyTheRentItDidBefore()
+        {
+            string[] offices = { TestBlueprints.Office, TestBlueprints.Office, TestBlueprints.Office }, homes = { TestBlueprints.Apartment, TestBlueprints.Apartment, TestBlueprints.CrewQuarters };
+            TowerSim on = Tower(offices, homes, 2, 3);
+            TowerSim off = Tower(offices, homes, 2, 3, s => { s.Balance.NearWorkRentPremium = 0f; s.Balance.LocalStaffBonus = 0f; s.Balance.ResidentFitLow = 1f; s.Balance.ResidentFitHigh = 1f; });
+            TestTower.Run(on, 3 * GameClock.TicksPerDay); TestTower.Run(off, 3 * GameClock.TicksPerDay);
+            Assert.AreEqual(off.State.Economy.Balance, on.State.Economy.Balance);
+            Assert.AreEqual(off.ComputeStateHash(), on.ComputeStateHash());
+        }
+
+        [Test]
+        public void ResidentsOfCrewQuartersWillGoFurtherForAShopAndPutUpWithALongerTrip()
+        {
+            // The food counter is on the ground floor; the crew quarters are the further of the two homes from the elevator.
+            TowerSim sim = Tower(None, new[] { TestBlueprints.CrewQuarters, TestBlueprints.Apartment }, 6);
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 0, 0, 0));
+            TestTower.OccupyAll(sim);
+            RoomState crew = First(sim, TestBlueprints.CrewQuarters), flat = First(sim, TestBlueprints.Apartment);
+            Assert.AreEqual(1f, flat.Def.Patience); Assert.Greater(crew.Def.Patience, 1.2f);
+            foreach (RoomDef def in sim.Blueprints.Rooms) Assert.GreaterOrEqual(def.Patience, 1f, def.Id + ": patience only ever helps.");
+            Game.Simulation.Transport.RouteEntry route; float pullCrew, pullFlat;
+            Assert.IsNotNull(Game.Simulation.Population.TripGenerationSystem.ChooseVisitRoom(sim, crew, TripPurpose.ToFood, false, out route, out pullCrew));
+            Assert.IsNotNull(Game.Simulation.Population.TripGenerationSystem.ChooseVisitRoom(sim, flat, TripPurpose.ToFood, false, out route, out pullFlat));
+            Assert.Greater(pullCrew, pullFlat, "The same counter pulls the crew harder from further off.");
+            // The same long trips: the apartment's residents mind them, the crew's much less.
+            foreach (RoomState home in new[] { crew, flat }) { home.HasTripStats = true; home.AvgTripTicks = 50f; home.TripsCompleted = 0; home.TripTicksSum = 0; }
+            TestTower.Run(sim, sim.Balance.SatisfactionCadenceTicks + 1);
+            float tripCrew = -1f, tripFlat = -1f;
+            foreach (FactorEntry f in crew.LastBreakdown) if (f.Factor == FactorId.Trip) tripCrew = f.Value;
+            foreach (FactorEntry f in flat.LastBreakdown) if (f.Factor == FactorId.Trip) tripFlat = f.Value;
+            Assert.Greater(tripFlat, 0f); Assert.Less(tripFlat, 0.9f);
+            Assert.Greater(tripCrew, tripFlat + 0.1f);
+        }
+
+        /// <summary>Twelve laboratories and twelve homes on six floors: two of each on every floor, or the laboratories on the lower three floors and the homes on the upper three.</summary>
+        private static TowerSim ClusterTower(bool together, string home, int days)
+        {
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.Build());
+            TestTower.BuildGround(sim);
+            for (int f = 1; f <= 6; f++)
+            {
+                TestTower.Do(sim, TestTower.UpperFloor(f));
+                if (together)
+                {
+                    TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Laboratory, 0, 0, f)); TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Laboratory, 4, 0, f));
+                    TestTower.Do(sim, Command.PlaceRoom(home, 8, 0, f)); TestTower.Do(sim, Command.PlaceRoom(home, 13, 0, f));
+                }
+                else if (f <= 3) for (int c = 0; c < 16; c += 4) TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Laboratory, c, 0, f));
+                else for (int c = 0; c < 20; c += 5) TestTower.Do(sim, Command.PlaceRoom(home, c, 0, f));
+            }
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, 0, 0, 6, 2));
+            TestTower.OccupyAll(sim);
+            foreach (RoomState r in sim.State.Rooms) if (r.Def.Category == RoomCategory.Residential) r.TierIndex = 1;
+            TestTower.Run(sim, days * GameClock.TicksPerDay + 1);
+            return sim;
+        }
+
+        private static long LastOf(TowerSim sim, LedgerCategory c)
+        {
+            var days = sim.State.Economy.LedgerDays;
+            for (int i = days.Count - 1; i >= 0; i--)
+                if (days[i].Amounts[(int)LedgerCategory.Rent] != 0) return days[i].Amounts[(int)c];
+            return 0;
+        }
+
+        [Test]
+        public void AClusterOfLaboratoriesAndResearchResidencesEarnsTheTowerClearlyMoreThanTheSameRoomsKeptApart()
+        {
+            TowerSim together = ClusterTower(true, TestBlueprints.Residence, 2), apart = ClusterTower(false, TestBlueprints.Residence, 2);
+            long a = LastOf(together, LedgerCategory.Rent) + LastOf(together, LedgerCategory.BusinessLevy), b = LastOf(apart, LedgerCategory.Rent) + LastOf(apart, LedgerCategory.BusinessLevy);
+            Assert.Greater(a, b + b / 25, "Rent and levy together, more than four per cent up.");
+            Assert.Greater(together.State.Research.PerDay, apart.State.Research.PerDay * 1.05f, "And more research.");
+            Assert.Greater(First(together, TestBlueprints.Laboratory).Business.Revenue, First(apart, TestBlueprints.Laboratory).Business.Revenue * 1.05);
+            StressTests.AssertSane(together);
+        }
+
         /// <summary>The same towers with preferences on and off: what the rule does to towers that exist already.</summary>
         [Test, Explicit("A measurement, not a check.")]
         public void MeasureWhatPreferencesDoToExistingTowers()
@@ -275,7 +414,7 @@ namespace Game.Tests
             {
                 report.Append(on ? "Preferences on\n" : "Preferences off (fit factor 1)\n");
                 TuningMeasurement.Grown g = TuningMeasurement.Start(7);
-                if (!on) { g.Sim.Balance.ResidentFitLow = 1f; g.Sim.Balance.ResidentFitHigh = 1f; }
+                if (!on) { g.Sim.Balance.ResidentFitLow = 1f; g.Sim.Balance.ResidentFitHigh = 1f; g.Sim.Balance.NearWorkRentPremium = 0f; g.Sim.Balance.LocalStaffBonus = 0f; }
                 for (int day = 1; day <= 30; day++)
                 {
                     for (int tick = 0; tick < GameClock.TicksPerDay; tick++)
@@ -288,7 +427,7 @@ namespace Game.Tests
                 foreach (SampleTower kind in new[] { SampleTower.Small, SampleTower.Large })
                 {
                     var s = new TuningMeasurement.Grown { Sim = SampleTowers.Build(kind, TestBlueprints.Build(), 7) };
-                    if (!on) { s.Sim.Balance.ResidentFitLow = 1f; s.Sim.Balance.ResidentFitHigh = 1f; }
+                    if (!on) { s.Sim.Balance.ResidentFitLow = 1f; s.Sim.Balance.ResidentFitHigh = 1f; s.Sim.Balance.NearWorkRentPremium = 0f; s.Sim.Balance.LocalStaffBonus = 0f; }
                     for (int day = 1; day <= 30; day++)
                     {
                         TestTower.Run(s.Sim, GameClock.TicksPerDay);
@@ -309,8 +448,18 @@ namespace Game.Tests
                 SkillMarket m = sim.State.Demand.Skills[(int)WorkerType.Research];
                 RoomState lab = First(sim, TestBlueprints.Laboratory);
                 report.Append("Fifteen labs under eight of ").Append(home).Append(": research jobs ").Append(m.Jobs.ToString("0")).Append(", resident researchers ").Append(m.Residents.ToString("0.0"))
-                      .Append(", from outside ").Append(m.Outside.ToString("0")).Append(", output ").Append(m.Output.ToString("0.000")).Append(", a lab's revenue ").Append(lab.Business.Revenue).Append(", research points ").Append(sim.State.Research.PerDay.ToString("0.0")).Append('\n');
+                      .Append(", from outside ").Append(m.Outside.ToString("0")).Append(", output ").Append(m.Output.ToString("0.000")).Append(", a lab's revenue ").Append(lab.Business.Revenue).Append(", research points ").Append(sim.State.Research.PerDay.ToString("0.0"))
+                      .Append(", local bonus ").Append(lab.Business.Local.ToString("0.000")).Append(", rent ").Append(LastRent(sim)).Append('\n');
             }
+            foreach (string home in new[] { TestBlueprints.Apartment, TestBlueprints.Residence })
+                foreach (bool together in new[] { false, true })
+                {
+                    TowerSim sim = ClusterTower(together, home, 2);
+                    RoomState lab = First(sim, TestBlueprints.Laboratory), h = First(sim, home);
+                    report.Append("Twelve labs and twelve of ").Append(home).Append(together ? ", two of each a floor" : ", kept apart").Append(": rent ").Append(LastOf(sim, LedgerCategory.Rent)).Append(", levy ").Append(LastOf(sim, LedgerCategory.BusinessLevy))
+                          .Append(", a lab's revenue ").Append(lab.Business.Revenue).Append(" (local bonus ").Append(lab.Business.Local.ToString("0.000")).Append(", profit ").Append(lab.Business.Profit).Append("), a home's near-work share ").Append(h.NearWorkShare.ToString("0.00"))
+                          .Append(", research ").Append(sim.State.Research.PerDay.ToString("0.0")).Append(", researchers output ").Append(sim.State.Demand.Skills[4].Output.ToString("0.000")).Append('\n');
+                }
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
     }

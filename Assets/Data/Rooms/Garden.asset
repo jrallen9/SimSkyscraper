@@ -95,6 +95,7 @@ MonoBehaviour:
     WorkerType: 0
     HousesType: 0
     HousesShare: 0
+    DistancePatience: 0
     ResearchPerStaff: 0
     UnlockId: unlock.leisure
     MealsPerDay: 0

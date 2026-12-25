@@ -95,6 +95,7 @@ MonoBehaviour:
     WorkerType: 0
     HousesType: 3
     HousesShare: 0.7
+    DistancePatience: 1.2
     ResearchPerStaff: 0
     UnlockId: 
     MealsPerDay: 0

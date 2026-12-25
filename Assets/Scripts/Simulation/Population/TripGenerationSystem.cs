@@ -137,7 +137,8 @@ namespace Game.Simulation.Population
             bestAttract = 0f;
             VisitChoiceScratch scratch = sim.VisitChoice;
             List<RoomState> rooms = sim.State.Rooms;
-            float scale = sim.Balance.ShopTripScale;
+            // Residents of some homes will go further for a shop (Formulas.md 59).
+            float scale = sim.Balance.ShopTripScale * from.Def.Patience;
             float walk = sim.Balance.WalkCellsPerTick;
             float perFloor = scratch.FastestTicksPerFloor(sim);
             int count = 0;
@@ -309,7 +310,7 @@ namespace Game.Simulation.Population
                 {
                     float trip = 1f;
                     if (room.HasTripStats)
-                        trip = (1f - SimMath.Smoothstep(room.Cohort.ComfortTripTicks, room.Cohort.MaxTripTicks, room.AvgTripTicks)) *
+                        trip = (1f - SimMath.Smoothstep(room.Cohort.ComfortTripTicks * def.Patience, room.Cohort.MaxTripTicks * def.Patience, room.AvgTripTicks)) *
                                SimMath.Clamp01(1f - balance.TripFailWeight * room.FailedTripShare);
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Trip, Weight = balance.SatWeightTrip * balance.TierExpectationMult(room.Tier), Value = trip });
                 }

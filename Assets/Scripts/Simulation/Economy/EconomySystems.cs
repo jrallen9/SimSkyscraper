@@ -167,9 +167,11 @@ namespace Game.Simulation.Economy
             List<RoomState> rooms = sim.State.Rooms;
             float[] shares = sim.Residents.SharesScratch;
             bool prepared = false;
+            for (int i = 0; i < rooms.Count; i++) rooms[i].LocalStaff = 0f;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
+                room.NearWorkShare = 0f;
                 if (room.Occupancy != OccupancyState.Occupied) continue;
                 into[(int)room.Def.WorkerType].Jobs += room.Headcount;
                 if (room.Def.Category == RoomCategory.Residential && room.Cohort != null)
@@ -178,8 +180,11 @@ namespace Game.Simulation.Economy
                     // The home's share of each skill: its kind and tier, and how well it fits what each type wants (Formulas.md 58).
                     // The training grant (Formulas.md 55) raises every skilled share by the same factor, never past everyone.
                     if (!prepared) { sim.Residents.Prepare(sim); prepared = true; }
-                    sim.Residents.Shares(sim, room, sim.TrainedFactor, shares, null);
+                    sim.Residents.Shares(sim, room, sim.TrainedFactor, shares, sim.Residents.Scratch);
                     for (int k = 1; k < WorkerTypes.Count; k++) into[k].Residents += workers * shares[k];
+                    // Clusters (Formulas.md 59): what the home's rent gains from work nearby, and whose staff its residents are.
+                    room.NearWorkShare = sim.Residents.Scratch.NearWorkShare;
+                    sim.Residents.CreditLocalStaff(workers, shares);
                 }
             }
             float inbound = Math.Min(labour.OutsideSupply, labour.CommuteCapacity);
@@ -342,8 +347,10 @@ namespace Game.Simulation.Economy
                 UpdateWear(balance, room, occupied);
                 if (occupied)
                 {
-                    double full = (double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category];
-                    long charged = SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * sim.RentFactor(def.Category));
+                    // A home whose residents have matching work nearby pays a premium (Formulas.md 59); NearWorkShare is zero for every other room.
+                    double premium = 1.0 + balance.NearWorkRentPremium * room.NearWorkShare;
+                    double full = (double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category] * premium;
+                    long charged = SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * sim.RentFactor(def.Category) * premium);
                     rent += charged;
                     rentForgone += SimMath.RoundMoney(full) - charged;
                     letRooms++;

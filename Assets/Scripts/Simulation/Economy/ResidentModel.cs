@@ -18,6 +18,8 @@ namespace Game.Simulation.Economy
         /// <summary>The share the home would have with preferences left out: by its kind and tenant tier alone.</summary>
         public readonly float[] BaseShare = new float[WorkerTypes.Count];
         public readonly float[] Fit = new float[WorkerTypes.Count];
+        /// <summary>The share of the home's working residents who have matching work within their reach (Formulas.md 59).</summary>
+        public float NearWorkShare;
         /// <summary>What the fit multiplies the type's share by.</summary>
         public readonly float[] Multiplier = new float[WorkerTypes.Count];
         /// <summary>By type, then by <see cref="ResidentWant"/>: the score 0 to 1, whether the tower offers it at all, and whether it counted.</summary>
@@ -57,12 +59,21 @@ namespace Game.Simulation.Economy
         private readonly float[] _leisureCost = new float[Nearest];
         private readonly float[] _workCost = new float[Nearest];
         private readonly HomeProfile _scratch = new HomeProfile();
+        internal HomeProfile Scratch { get { return _scratch; } }
         private readonly int[] _order = new int[ResidentWants.Count];
+        // By type: the nearest workplaces of the home last worked out, and how near each is to that type.
+        private readonly RoomState[][] _workRoom = new RoomState[WorkerTypes.Count][];
+        private readonly float[][] _workNear = new float[WorkerTypes.Count][];
         internal readonly float[] SharesScratch = new float[WorkerTypes.Count];
 
         public ResidentModel()
         {
-            for (int k = 0; k < WorkerTypes.Count; k++) _workplaces[k] = new List<RoomState>();
+            for (int k = 0; k < WorkerTypes.Count; k++)
+            {
+                _workplaces[k] = new List<RoomState>();
+                _workRoom[k] = new RoomState[Nearest];
+                _workNear[k] = new float[Nearest];
+            }
         }
 
         /// <summary>Lists what the tower offers today. Call before <see cref="Shares"/>.</summary>
@@ -123,8 +134,9 @@ namespace Game.Simulation.Economy
                     score[(int)ResidentWant.Height] = height;
                     score[(int)ResidentWant.WayOut] = wayOut;
                     score[(int)ResidentWant.LowRent] = lowRent;
-                    Costs(sim, home, _workplaces[k], _workCost);
+                    Costs(sim, home, _workplaces[k], _workCost, _workRoom[k]);
                     score[(int)ResidentWant.NearWork] = Near(balance, _workCost, reach);
+                    for (int i = 0; i < Nearest; i++) _workNear[k][i] = Near1(balance, _workCost[i], reach);
                     score[(int)ResidentWant.Clinic] = clinic;
                     score[(int)ResidentWant.Garden] = home.HasAmenityScore ? home.AmenityScore : 0f;
                     score[(int)ResidentWant.Shops] = Near(balance, _shopCost, reach);
@@ -159,6 +171,26 @@ namespace Game.Simulation.Economy
                 for (int k = 1; k < WorkerTypes.Count; k++) shares[k] /= skilled;
             for (int k = 1; k < WorkerTypes.Count; k++) profile.Share[k] = shares[k];
             profile.Share[0] = Math.Max(0f, 1f - Math.Min(1f, skilled));
+            float near = 0f;
+            for (int k = 1; k < WorkerTypes.Count; k++) near += shares[k] * profile.Score[k][(int)ResidentWant.NearWork];
+            profile.NearWorkShare = near;
+        }
+
+        /// <summary>
+        /// Clusters (Formulas.md 59), for the home <see cref="Shares"/> was last called on: its skilled working residents are
+        /// counted as local staff of the nearest workplaces of their type, by how near each is. A resident counts once.
+        /// </summary>
+        internal void CreditLocalStaff(float workers, float[] shares)
+        {
+            for (int k = 1; k < WorkerTypes.Count; k++)
+            {
+                float best = 0f, sum = 0f;
+                for (int i = 0; i < Nearest; i++) { float n = _workNear[k][i]; sum += n; if (n > best) best = n; }
+                if (sum <= 0f) continue;
+                float people = workers * shares[k] * best;
+                for (int i = 0; i < Nearest; i++)
+                    if (_workNear[k][i] > 0f && _workRoom[k][i] != null) _workRoom[k][i].LocalStaff += people * _workNear[k][i] / sum;
+            }
         }
 
         /// <summary>
@@ -198,7 +230,7 @@ namespace Game.Simulation.Economy
         /// so one home asks for three routes a list and not one for every room in the tower. The routes are priced without queue
         /// waits: how far apart the rooms are, not how busy the elevators were that minute.
         /// </summary>
-        private void Costs(TowerSim sim, RoomState home, List<RoomState> list, float[] costs)
+        private void Costs(TowerSim sim, RoomState home, List<RoomState> list, float[] costs, RoomState[] which = null)
         {
             int found = 0;
             int homeCentre = home.Column * 2 + home.Width;
@@ -216,11 +248,18 @@ namespace Game.Simulation.Economy
             for (int i = 0; i < Nearest; i++)
             {
                 costs[i] = float.MaxValue;
-                if (i >= found || !home.HasAccess) continue;
+                if (which != null) which[i] = i < found ? _near[i] : null;
+                if (i >= found || !home.HasAccess) { _near[i] = null; continue; }
                 RouteEntry route = sim.FreeFlowRoutes.Get(home, _near[i]);
                 if (route.Found) costs[i] = route.Cost;
                 _near[i] = null;
             }
+        }
+
+        private static float Near1(BalanceDef balance, float cost, float reachTicks)
+        {
+            if (reachTicks <= 0f || cost == float.MaxValue) return 0f;
+            return 1f - SimMath.Smoothstep(balance.ResidentReachSoftStart * reachTicks, reachTicks, cost);
         }
 
         /// <summary>1 while the nearest is well within reach, falling smoothly to 0 at the reach.</summary>

@@ -388,6 +388,9 @@ The formulas that use them are in `Formulas.md`.
 | TypedHomeTierShare_1 | 0.6 |
 | TypedHomeTierShare_2 | 0.8 |
 | TypedHomeTierShare_3 | 1 |
+| NearWorkRentPremium | 0.15 |
+| LocalStaffBonus | 0.2 |
+| LocalStaffFullShare | 0.25 |
 | PartsOutsidePrice | 100 |
 | CateringOutsidePerStaff | 300 |
 | CateringInsidePerStaff | 240 |

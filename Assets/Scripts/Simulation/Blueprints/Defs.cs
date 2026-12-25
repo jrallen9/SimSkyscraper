@@ -401,6 +401,9 @@ namespace Game.Simulation.Blueprints
         /// <summary>A home built for one type of worker (Formulas.md 58): the type, and the share of its working residents who have that skill at the top tenant tier. General or 0: a mixed home, by tier alone.</summary>
         public WorkerType HousesType;
         public float HousesShare;
+        /// <summary>How far this home's residents will go (Formulas.md 59): the trip lengths they accept and the pull of shops over distance are stretched by this factor. 0 reads as 1; never below 1, so it only helps.</summary>
+        public float DistancePatience;
+        public float Patience { get { return DistancePatience > 1f ? DistancePatience : 1f; } }
         /// <summary>Research points a day for each member of staff at work (Formulas.md 53). Zero for a room that does no research.</summary>
         public float ResearchPerStaff;
         /// <summary>The unlock a tower must hold to build this room (Formulas.md 54). Empty for a room a new tower starts with.</summary>
@@ -820,6 +823,12 @@ namespace Game.Simulation.Blueprints
         public float TypedHomeTierShare_1;
         public float TypedHomeTierShare_2;
         public float TypedHomeTierShare_3;
+
+        /// <summary>Clusters (Formulas.md 59). A home pays this much more rent when all its skilled residents have matching work within their reach.</summary>
+        public float NearWorkRentPremium;
+        /// <summary>A workplace earns this much more when its staff live nearby: in full once skilled residents within reach cover LocalStaffFullShare of its jobs worked.</summary>
+        public float LocalStaffBonus;
+        public float LocalStaffFullShare;
 
         public float[] WantsOf(WorkerType type)
         {

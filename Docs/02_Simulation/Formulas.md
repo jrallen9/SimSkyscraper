@@ -1974,7 +1974,7 @@ On a tower that builds nothing more, the station is a cost of about 40k to 50k a
 
 ## 58. Homes for each worker type, and where each type prefers to live, as built (milestone 4 step S4-06b; 25 December 2026)
 
-The owner's words, 25 December 2026: "housing types and services for the different residents should go in together in the same phase and build out", and "I'd like to envision a tower where there are clusters of housing and workplaces aligned to the resident type". The home types follow that. **What each type wants and how far it will go are the coordinator's suggestions, not the owner's rulings**, and every number is a first guess; all of them are rows of `Balance.csv` and `Rooms.csv`. Nothing is saved: who lives in a home is worked out from the layout each day, and the save format does not change. (Sections 59 to 61 are kept for this work; section 62 is the docking port's.)
+The owner's words, 25 December 2026: "housing types and services for the different residents should go in together in the same phase and build out", and "I'd like to envision a tower where there are clusters of housing and workplaces aligned to the resident type". The home types follow that. **What each type wants and how far it will go are the coordinator's suggestions, not the owner's rulings**, and every number is a first guess; all of them are rows of `Balance.csv` and `Rooms.csv`. Nothing is saved: who lives in a home is worked out from the layout each day, and the save format does not change. (Section 59 is the second part of this work; 60 and 61 are unused; section 62 is the docking port's.)
 
 **The homes.** `RoomDef.HousesType` and `RoomDef.HousesShare`: the type a home is built for, and the share of its working residents who have that skill at tenant tier 3. All five are open from a new tower's first day.
 
@@ -2042,7 +2042,51 @@ That is a real gain and a modest one: a home holds three to five people and a la
 
 **Tests.** `ResidentTests`: each home houses mostly its type and an apartment stays mixed; more at a higher tier; homes beside their workplaces beat the same homes far away; tradespeople go further than researchers; work nearby counts once offered, far or near; a clinic, garden, shop or lounge counts only where it raises the fit and the fit never falls; with the factor at 1 an apartment gives section 50's table exactly; the factor stays inside its two ends; laboratories earn more under research residences; a load recomputes the same shares and the state hash matches two days on.
 
-**Not built.** Jobs are still filled tower-wide (section 28): a resident does not pick the nearer of two jobs, and nearness acts only through who chooses to live in a home. Trip satisfaction's limits (full to 30 minutes, nothing at 75) and the pull of shops by distance are the same for every type; changing them by type can empty rooms and wants the owner's word first. Rent by type, households moving between homes, a school or university raising skills (S4-07), pictures for the four homes (drawn in another thread; they are plain rooms until then), an overlay of where each type lives.
+**Not built.** Section 59 adds what a cluster pays and patience by home. Jobs are still counted tower-wide (section 28). Rent by type, households moving between homes, a school or university raising skills (S4-07), pictures for the four homes (drawn in another thread; they are plain rooms until then), an overlay of where each type lives.
+
+## 59. Clusters that pay, and patience by home, as built (milestone 4 step S4-06b, second part; 25 December 2026)
+
+Section 58 made a cluster house more of its type, which lifted a laboratory's revenue by a few per cent: hard to notice in play. This section makes a well-placed cluster clearly worth building. Asked for by the coordinator on the owner's wish for "clusters of housing and workplaces aligned to the resident type"; **the three effects and their sizes are first guesses, not the owner's rulings.** Each is a bonus over what a tower did before, never a penalty, so nothing here can empty a room. Nothing is saved and the save format does not change.
+
+**A home near matching work pays more rent.**
+
+```
+NearWorkShare(home) = sum over skilled types k of Share_k × NearWork score_k        section 58's shares and scores
+Rent charged        = BaseRent × tier × rent factor × (1 + NearWorkRentPremium × NearWorkShare)      premium 0.15
+```
+
+Only skilled work counts: a plain office or a shop takes anyone and is nobody's matching work. The premium is part of the home's rent, so rent control (section 55) cuts it with the rest.
+
+**A workplace whose staff live nearby earns more.** Each home's skilled residents are counted as local staff of the nearest workplaces of their type, by how near each is (a resident counts once, shared among up to three).
+
+```
+LocalStaff(room) = sum over homes of working residents × Share_k × Near, split among the home's nearest workplaces of type k
+Local            = LocalStaffBonus × clamp01(LocalStaff / (jobs worked × LocalStaffFullShare))       bonus 0.2, full at 0.25
+Revenue and research points of the room are multiplied by 1 + Local
+```
+
+This is how residents favour a matching job near home: the people who live within reach are the ones the room gets the most from. Who fills how many jobs is still section 28's tower-wide count.
+
+**Patience by home.** `RoomDef.DistancePatience` stretches the trip lengths a home's residents accept (the comfortable and the longest trip of section 7) and the distance over which a shop pulls them (`ShopTripScale`): crew quarters 1.5, professional suite 1.2, technician's studio 1.1, apartment and research residence 1. It is read as never below 1. It goes by the home and not by who is living in it that day, so it needs nothing saved and a loaded tower behaves exactly as one that never stopped.
+
+**Measured.** Twelve laboratories and twelve homes on six floors, all let, tenant tier 2, second day:
+
+| Layout | Rent a day | Levy a day | A lab's revenue | Research points |
+|---|---|---|---|---|
+| Apartments, labs below and homes above | 1,324,831 | 87,712 | 146,186 | 106.3 |
+| Apartments, two labs and two homes a floor | 1,329,513 | 88,426 | 147,289 | 107.2 |
+| Research residences, labs below and homes above | 2,064,654 | 92,933 | 154,789 | 112.7 |
+| Research residences, two labs and two homes a floor | 2,164,539 | 107,603 | 177,494 | 130.4 |
+
+So the cluster against the same rooms kept apart: rent up 4.8%, levy up 16%, a lab's revenue up 15% and research up 16%; against apartments kept apart, a lab earns 21% more and research is up 23%. (These labs still lose money: twelve are more than one lobby's researchers can staff, which is section 50's shortage and not this section's.)
+
+**Existing towers.** The small and large sample towers have no skilled workplaces, so their rooms, people and income are the same to the thousand on days 10 and 30, with every home an apartment whose patience is 1. The tower grown from nothing, which has sector offices among its homes by chance, earns more: income 2,175k against 2,076k on day 3, 3,485k against 3,240k on day 10 and 6,206k against 5,732k on day 30 (5 to 8% up), with 61, 75 and 92 rooms on days 3, 6 and 10 against 60, 73 and 89. Nothing empties. **The opening is a little faster, which is the direction the owner asked for, but it is extra income a tower gets without planning for it**, and the premium or the bonus may want trimming once clusters are built on purpose.
+
+**Seen by the player.** A business's inspector has a "Staff living nearby" line with the count and what full marks take. A home's inspector shows its rent premium and, for a home with patience, how much further its residents will go.
+
+**Tests.** `ResidentTests`: a home beside matching work pays the premium and one far away the usual rent, and the ledger has it; a workplace with staff nearby earns more, never past the bonus, and a resident counts once; a tower with no skilled workplaces ends three days with the same money and the same state hash as with all of this switched off; crew quarters are pulled harder by a far shop and mind a long trip less; a cluster of labs and research residences earns clearly more than the same rooms apart.
+
+**Not built.** Patience below 1 (researchers who will not put up with a long trip): it would lower satisfaction in rooms that are fine today, and wants the owner's word. Jobs assigned by nearness inside section 28. A bonus for general staff living near plain offices. An overlay showing clusters.
 
 ## 62. The docking port as built (milestone 4 step S4-06, second half; 25 December 2026)
 
