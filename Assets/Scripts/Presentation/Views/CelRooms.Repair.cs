@@ -10,7 +10,7 @@ namespace Game.Presentation.Views
         /// Drawn over a room with a fault, at full colour whatever the shade: two crossed strips of hazard tape, a warning
         /// sign above the door and a loose spark. The room underneath is dark, as if nobody were in.
         /// </summary>
-        private static void OutOfOrder(Builder b, int width, float top)
+        private static void OutOfOrder(Builder b, int width, float top, int doorColumn)
         {
             b.Shade = Color.white;
             float left = 0.16f, right = width * WorldSpace.CellSize - 0.16f, floor = 0.14f, ceil = top - 0.12f;
@@ -27,7 +27,7 @@ namespace Game.Presentation.Views
                 }
             }
             // The warning triangle above the door.
-            float x = (DoorColumn + 0.5f) * WorldSpace.CellSize, y = top - 0.36f;
+            float x = (doorColumn + 0.5f) * WorldSpace.CellSize, y = top - 0.36f;
             b.Polygon(Ink, new Vector2(x - 0.17f, y), new Vector2(x + 0.17f, y), new Vector2(x, y + 0.3f));
             b.Polygon(HazardOrange, new Vector2(x - 0.12f, y + 0.03f), new Vector2(x + 0.12f, y + 0.03f), new Vector2(x, y + 0.24f));
             b.Rect(x - 0.015f, y + 0.08f, x + 0.015f, y + 0.16f, Ink);

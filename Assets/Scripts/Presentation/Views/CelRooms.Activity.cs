@@ -15,6 +15,8 @@ namespace Game.Presentation.Views
             private int _figures;
             /// <summary>The width of the room being drawn when it is built mirrored, so its people stand where its furniture is; negative otherwise.</summary>
             private float _flipWidth = -1f;
+            /// <summary>True while drawing a room whose door has stepped one cell right, so its people stand where its furniture moved to.</summary>
+            private bool _stepped;
 
             /// <summary>The most figures one picture holds, so a very busy tower cannot make it heavy.</summary>
             public int MaxFigures = 1100;
@@ -42,12 +44,13 @@ namespace Game.Presentation.Views
             /// Adds the figures of one room. People: workers present, residents at home, or the shop's patrons.
             /// Returns false when the room is not one that shows activity.
             /// </summary>
-            public bool AddRoom(string blueprintId, int roomId, int column, int floor, int width, int people, bool active, float time)
+            public bool AddRoom(string blueprintId, int roomId, int column, int floor, int width, bool mirrored, int people, bool active, float time)
             {
                 Kind kind;
                 if (!TryKind(blueprintId, out kind) || IsCommon(kind) || !active) return false;
                 if (_figures >= MaxFigures) return false;
                 _flipWidth = -1f;
+                _stepped = DoorSteps(width, mirrored);
                 _b.Offset = new Vector3(column, WorldSpace.FloorY(floor), Z);
                 _b.Layer = 0;
                 uint seed = (uint)roomId * 2654435761u;
@@ -81,6 +84,7 @@ namespace Game.Presentation.Views
                         Figure(home, i == 0 ? 0.5f : 0f, 16f, seed, i, time, seated, i == 0);
                     }
                 }
+                _stepped = false;
                 return true;
             }
 
@@ -96,7 +100,8 @@ namespace Game.Presentation.Views
                 if (!TryKind(blueprintId, out kind) || !IsCommon(kind) || kind == Kind.Lobby || kind == Kind.SkyLobby) return false;
                 if (kind == Kind.Garden ? visitors <= 0 : !lit) return false;
                 if (_figures >= MaxFigures) return false;
-                _flipWidth = mirrored ? width : -1f;
+                _stepped = DoorSteps(width, mirrored);
+                _flipWidth = mirrored && !_stepped ? width : -1f;
                 _b.Offset = new Vector3(column, WorldSpace.FloorY(floor), Z);
                 _b.Layer = 0;
                 uint seed = (uint)roomId * 2654435761u;
@@ -123,6 +128,7 @@ namespace Game.Presentation.Views
                 else if (kind == Kind.PowerPlant || kind == Kind.WaterPlant) Figure(2.0f, Mathf.Min(0.9f, w - 2.9f), 30f, seed, 0, time, false, true); // the plant operator, at the board
                 else Figure(w - 0.75f, Mathf.Min(1.9f, w - 1.35f), 28f, seed, 1, time, false, true); // the technician, between the bench and the tool board
                 _flipWidth = -1f;
+                _stepped = false;
                 return true;
             }
 
@@ -157,6 +163,7 @@ namespace Game.Presentation.Views
                     x += move;
                 }
                 if (_flipWidth > 0f) x = _flipWidth - x;
+                else if (_stepped) x = SteppedX(x);
                 float bob = Mathf.Sin((time * 1.3f + phase) * Mathf.PI * 2f) * 0.012f;
                 float baseY = seated ? 0.16f : 0.06f;
                 float bodyH = seated ? 0.2f : 0.26f;
