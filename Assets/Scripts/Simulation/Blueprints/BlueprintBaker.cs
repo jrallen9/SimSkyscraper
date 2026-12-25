@@ -13,11 +13,12 @@ namespace Game.Simulation.Blueprints
         {
             if (catalog == null) throw new ArgumentNullException("catalog");
             if (catalog.Balance == null) throw new ArgumentException("The blueprint catalog has no balance constants asset.");
-            return Bake(catalog.Rooms, catalog.Transports, catalog.Cohorts, catalog.Balance, catalog.Tech);
+            return Bake(catalog.Rooms, catalog.Transports, catalog.Cohorts, catalog.Balance, catalog.Tech, catalog.Scenarios);
         }
 
         public static BlueprintDatabase Bake(IEnumerable<RoomBlueprint> rooms, IEnumerable<TransportBlueprint> transports,
-            IEnumerable<CohortArchetypeBlueprint> cohorts, BalanceConstantsBlueprint balance, IEnumerable<TechNodeBlueprint> tech = null)
+            IEnumerable<CohortArchetypeBlueprint> cohorts, BalanceConstantsBlueprint balance, IEnumerable<TechNodeBlueprint> tech = null,
+            IEnumerable<ScenarioBlueprint> scenarios = null)
         {
             var roomDefs = new List<RoomDef>();
             var transportDefs = new List<TransportDef>();
@@ -27,7 +28,9 @@ namespace Game.Simulation.Blueprints
             foreach (var c in cohorts) if (c != null) cohortDefs.Add(DeepCopy(c.Definition));
             var techDefs = new List<TechNodeDef>();
             if (tech != null) foreach (var n in tech) if (n != null) techDefs.Add(DeepCopy(n.Definition));
-            return new BlueprintDatabase(roomDefs, transportDefs, cohortDefs, DeepCopy(balance.Constants), techDefs);
+            var scenarioDefs = new List<ScenarioDef>();
+            if (scenarios != null) foreach (var s in scenarios) if (s != null) scenarioDefs.Add(DeepCopy(s.Definition));
+            return new BlueprintDatabase(roomDefs, transportDefs, cohortDefs, DeepCopy(balance.Constants), techDefs, scenarioDefs);
         }
 
         public static T DeepCopy<T>(T source)

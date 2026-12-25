@@ -158,6 +158,44 @@ namespace Game.Presentation.Controllers
             }
         }
 
+        /// <summary>Starts a new sandbox with the chosen start options (Formulas.md 66), paused, and frames the empty plot. Never touches the quick save.</summary>
+        public string NewSandbox(SandboxOptions options)
+        {
+            try
+            {
+                Swap(new TowerSim(_blueprints, SandboxOptions.Settings(options, Seed, _blueprints.Balance)));
+                return "A new sandbox. It cannot be lost.";
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return "Could not start the sandbox: " + e.Message;
+            }
+        }
+
+        /// <summary>Starts a scenario (Formulas.md 66), paused, and frames what it starts from. Never touches the quick save.</summary>
+        public string NewScenario(string scenarioId)
+        {
+            try
+            {
+                TowerSim sim = Scenarios.Start(_blueprints, scenarioId, Seed);
+                Swap(sim);
+                return "Scenario started: " + sim.Scenario.Title + ".";
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return "Could not start the scenario: " + e.Message;
+            }
+        }
+
+        private void Swap(TowerSim sim)
+        {
+            Runner.SetSim(sim);
+            Runner.SetSpeed(0);
+            Rig.Frame(sim);
+        }
+
         /// <summary>Loads the quick save and rebuilds the picture from the loaded state.</summary>
         public string QuickLoad()
         {

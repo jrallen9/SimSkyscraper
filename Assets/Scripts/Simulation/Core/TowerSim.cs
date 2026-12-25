@@ -17,6 +17,10 @@ namespace Game.Simulation.Core
         /// </summary>
         public bool ResearchStart;
         public ulong Seed;
+        /// <summary>The balance a new tower starts with; zero means the balance table's StartingBalance. A sandbox start option (Formulas.md 66).</summary>
+        public long StartingBalance;
+        /// <summary>How hard the outside cycle swings; zero means 1, as tuned. A sandbox start option (Formulas.md 66).</summary>
+        public float CycleScale;
         public int Columns;
         public int Rows;
         public int MinFloor;
@@ -124,6 +128,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new ScenarioSystem(), GameClock.TicksPerDay, daily);
         }
 
         private static TowerState NewState(BlueprintDatabase blueprints, SimSettings settings)
@@ -137,7 +142,8 @@ namespace Game.Simulation.Core
             state.Grid.MaxFloor = settings.MaxFloor;
             state.Rng.State = settings.Seed;
             state.Clock.Tick = (long)balance.StartHour * GameClock.TicksPerHour;
-            state.Economy.Balance = balance.StartingBalance;
+            state.Economy.Balance = settings.StartingBalance > 0 ? settings.StartingBalance : balance.StartingBalance;
+            state.Economy.CycleScale = settings.CycleScale > 0f ? settings.CycleScale : 1f;
             for (int i = 0; i < state.Economy.RentSliders.Length; i++) state.Economy.RentSliders[i] = 1f;
             if (!settings.ResearchStart) ResearchRoster.GrantRooms(blueprints, state.Unlocked);
             for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = balance.LevyDefaultRate;
@@ -500,11 +506,34 @@ namespace Game.Simulation.Core
             return value;
         }
 
+        /// <summary>The outside cycle on a day, -1 to 1 (Formulas.md 31), with this game's swing.</summary>
+        public float OutsideCycleOn(int day) { return OutsideCycleModel.Value(this, day); }
+
+        /// <summary>The scenario being played, or null in a sandbox (Formulas.md 66).</summary>
+        public ScenarioDef Scenario
+        {
+            get { ScenarioDef def; return Blueprints.TryGetScenario(State.Scenario.Id, out def) ? def : null; }
+        }
+
+        /// <summary>What goal slot i of a scenario measures in this tower now (Formulas.md 66).</summary>
+        public long ScenarioMetricValue(ScenarioDef scenario, int i) { return ScenarioModel.Value(this, scenario, i); }
+
+        /// <summary>Day closes left in which the goals can still be met; zero in a sandbox and once the scenario has ended.</summary>
+        public int ScenarioDaysLeft
+        {
+            get
+            {
+                ScenarioDef def = Scenario;
+                if (def == null || State.Scenario.Status != ScenarioStatus.Running) return 0;
+                return Math.Max(0, def.DeadlineDays - State.Scenario.DaysPlayed);
+            }
+        }
+
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)
         {
             SolvencyState solvency = State.Economy.Solvency;
-            if (solvency.Status == SolvencyStatus.Failed) return RejectReason.TowerClosed;
+            if (solvency.Status == SolvencyStatus.Failed || State.Scenario.Status == ScenarioStatus.Lost) return RejectReason.TowerClosed;
             if (cost > State.Economy.Balance) return RejectReason.InsufficientFunds;
             if (solvency.Status == SolvencyStatus.Receivership && cost > 0 && solvency.SpentToday + cost > Balance.ReceivershipSpendPerDay) return RejectReason.Receivership;
             return RejectReason.None;

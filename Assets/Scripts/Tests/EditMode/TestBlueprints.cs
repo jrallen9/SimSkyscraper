@@ -61,7 +61,7 @@ namespace Game.Tests
 
         public static BlueprintDatabase Build()
         {
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), Balance(), Tech());
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), Balance(), Tech(), Scenarios());
         }
 
         /// <summary>The same set with enough money that tests can build freely.</summary>
@@ -70,7 +70,7 @@ namespace Game.Tests
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
             balance.SkyLobbyEveryFloors = 0; // most tests build tall towers without sky lobbies
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech());
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech(), Scenarios());
         }
 
         /// <summary>The rich set with the height gate on, as shipped.</summary>
@@ -78,7 +78,7 @@ namespace Game.Tests
         {
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech());
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech(), Scenarios());
         }
 
         /// <summary>
@@ -95,7 +95,7 @@ namespace Game.Tests
             List<TransportDef> transports = Transports();
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
-            return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance, Tech());
+            return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance, Tech(), Scenarios());
         }
 
         /// <summary>Repair technicians (Formulas.md 46): a sector office that also sells repairs to the tower, paid by the unit of work.</summary>
@@ -179,6 +179,48 @@ namespace Game.Tests
         {
             node.Conditions.Add(new TechConditionDef { Metric = metric, Sector = sector, Value = value });
             return node;
+        }
+
+        public const string OutOfTheRed = "scenario.out_of_the_red", ResearchCampus = "scenario.research_campus", TradesQuarter = "scenario.trades_quarter", SkyLink = "scenario.sky_link";
+
+        /// <summary>
+        /// The first scenarios (Formulas.md 66). Which scenarios the game has is not the owner's ruling: these four are the
+        /// build's picks, one for each thing milestone 4 added (a way back from debt, research, clusters, a way into the middle
+        /// of the tower). Each is one row of Scenarios.csv.
+        /// </summary>
+        public static List<ScenarioDef> Scenarios()
+        {
+            return new List<ScenarioDef>
+            {
+                // Left alone the tower pays back about 60 million in the thirty days of the term; with rents raised by a fifth it clears the 66 million on day 27.
+                Goal(Goal(Scenario(OutOfTheRed, "Out of the red", "You take over a let tower whose last owner borrowed too much. The lender is in, building is on a daily allowance, and the term is running. Clear the loan before the term runs out, and keep the homes let while you do it.",
+                    ScenarioStart.SmallTower, 500000, 30, loan: 66000000),
+                    ScenarioMetric.DebtCleared, 1), ScenarioMetric.Residents, 60),
+                Goal(Goal(Goal(Scenario(ResearchCampus, "Research campus", "A university wants a home for its laboratories. Build the university, staff the laboratories around it, and show the research.",
+                    ScenarioStart.SmallTower, 30000000, 20),
+                    ScenarioMetric.RoomsBuilt, 1, target: University), ScenarioMetric.SectorStaff, 80, sector: SectorKind.Laboratory), ScenarioMetric.ResearchEarned, 1500),
+                Goal(Goal(Goal(Scenario(TradesQuarter, "Trades quarter", "The builders working on the district need somewhere to live and work. Give the trades a quarter of their own, crew quarters beside the construction offices, and have money in hand at the end of it.",
+                    ScenarioStart.SmallTower, 12000000, 15),
+                    ScenarioMetric.ResidentsOfType, 72, type: WorkerType.Trades), ScenarioMetric.SectorStaff, 60, sector: SectorKind.Construction), ScenarioMetric.Balance, 30000000),
+                Goal(Goal(Goal(Scenario(SkyLink, "Sky link", "The elevated line is coming past the plot. Build up to meet it, open a station on the line, and fill the floors around it.",
+                    ScenarioStart.SmallTower, 16000000, 15),
+                    ScenarioMetric.RoomsBuilt, 1, target: ElevatedRail), ScenarioMetric.TopFloor, 10), ScenarioMetric.Residents, 150),
+            };
+        }
+
+        private static ScenarioDef Scenario(string id, string title, string brief, ScenarioStart start, long balance, int days, long loan = 0, bool researchStart = false)
+        {
+            var s = new ScenarioDef { Id = id, DisplayNameKey = id + ".name", Title = title, Brief = brief, Start = start, StartingBalance = balance, DeadlineDays = days, StartingLoan = loan, ResearchStart = researchStart };
+            for (int i = 0; i < ScenarioDef.GoalSlots; i++) s.GoalTarget[i] = "";
+            return s;
+        }
+
+        /// <summary>Fills the scenario's next empty goal slot.</summary>
+        private static ScenarioDef Goal(ScenarioDef s, ScenarioMetric metric, long value, SectorKind sector = SectorKind.None, WorkerType type = WorkerType.General, string target = "")
+        {
+            int i = System.Array.IndexOf(s.GoalMetric, ScenarioMetric.None);
+            s.GoalMetric[i] = metric; s.GoalValue[i] = value; s.GoalSector[i] = sector; s.GoalType[i] = type; s.GoalTarget[i] = target;
+            return s;
         }
 
         /// <summary>
@@ -700,6 +742,7 @@ namespace Game.Tests
                 TrainingCostPerWorker = 80, TrainingSkillGain = 0.5f, RentControlCut = 0.15f, RentControlDemand = 0.15f,
                 DebtLimitBase = 3000000, DebtLimitPerCell = 10000, InsolvencyGraceDays = 7, SolvencyRecoverBalance = 500000,
                 ReceivershipSpendPerDay = 700000, ReceivershipTermDays = 30, LoanInterestPerDay = 0.004f, LoanInterestStep = 0.5f,
+                SandboxFundsLean = 0.6f, SandboxFundsGenerous = 1.75f, SandboxCycleCalm = 0.5f, SandboxCycleStormy = 1.5f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

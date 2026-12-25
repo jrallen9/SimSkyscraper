@@ -30,7 +30,7 @@ namespace Game.Simulation.Economy
             BalanceDef b = sim.Balance;
             if (b.CycleAmplitudeMax <= 0f || b.CycleLongDays <= 0f || b.CycleShortDays <= 0f) return 0f;
             EconomyState e = sim.State.Economy;
-            float amplitude = b.CycleAmplitudeMax * SimMath.Smoothstep(b.CycleQuietDays, b.CycleQuietDays + b.CycleRampDays, day);
+            float amplitude = b.CycleAmplitudeMax * (e.CycleScale > 0f ? e.CycleScale : 1f) * SimMath.Smoothstep(b.CycleQuietDays, b.CycleQuietDays + b.CycleRampDays, day);
             double wave = 0.6 * Math.Sin(2.0 * Math.PI * (day / (double)b.CycleLongDays + e.CyclePhaseLong))
                         + 0.4 * Math.Sin(2.0 * Math.PI * (day / (double)b.CycleShortDays + e.CyclePhaseShort));
             return Math.Max(-1f, Math.Min(1f, (float)(amplitude * wave)));

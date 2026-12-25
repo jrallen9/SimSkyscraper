@@ -137,6 +137,17 @@ Bought with research points (Formulas.md 53).
 | tech.destination_control | Destination control | 80 | nothing | nothing | unlock.destination_control | a setting, not a room |
 | tech.express_elevator | Express elevator | 300 | tech.destination_control | nothing | unlock.express_elevator | transport.elevator_express |
 
+## Scenarios
+
+Formulas.md 66. Every goal must hold at a day's close on or before the last day.
+
+| Id | Name | Starts from | Balance | Loan owed | Last day | Goals | A failed receivership loses it |
+|---|---|---|---|---|---|---|---|
+| scenario.out_of_the_red | Out of the red | SmallTower, every room open | 500,000 | 66,000,000 | 30 | DebtCleared; Residents at least 60 | yes |
+| scenario.research_campus | Research campus | SmallTower, every room open | 30,000,000 | 0 | 20 | room.university at least 1; staff in Laboratory at least 80; ResearchEarned at least 1,500 | yes |
+| scenario.trades_quarter | Trades quarter | SmallTower, every room open | 12,000,000 | 0 | 15 | Trades residents at least 72; staff in Construction at least 60; Balance at least 30,000,000 | yes |
+| scenario.sky_link | Sky link | SmallTower, every room open | 16,000,000 | 0 | 15 | room.elevated_rail_station at least 1; TopFloor at least 10; Residents at least 150 | yes |
+
 ## Balance constants
 
 The formulas that use them are in `Formulas.md`.
@@ -448,6 +459,10 @@ The formulas that use them are in `Formulas.md`.
 | ReceivershipTermDays | 30 |
 | LoanInterestPerDay | 0.004 |
 | LoanInterestStep | 0.5 |
+| SandboxFundsLean | 0.6 |
+| SandboxFundsGenerous | 1.75 |
+| SandboxCycleCalm | 0.5 |
+| SandboxCycleStormy | 1.5 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |

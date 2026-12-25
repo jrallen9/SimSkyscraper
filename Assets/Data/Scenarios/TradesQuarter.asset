@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cb128680fb54bad8eda34643d7afc6d, type: 3}
+  m_Name: TradesQuarter
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: scenario.trades_quarter
+    DisplayNameKey: scenario.trades_quarter.name
+    Title: Trades quarter
+    Brief: The builders working on the district need somewhere to live and work. Give the trades a quarter of their own, crew quarters beside the construction offices, and have money in hand at the end of it.
+    Start: 1
+    ResearchStart: 0
+    StartingBalance: 12000000
+    StartingLoan: 0
+    StartingResearch: 0
+    DeadlineDays: 15
+    LoseOnFailedReceivership: 1
+    GoalMetric:
+    - 2
+    - 3
+    - 5
+    GoalValue:
+    - 72
+    - 60
+    - 30000000
+    GoalSector:
+    - 0
+    - 1
+    - 0
+    GoalType:
+    - 1
+    - 0
+    - 0
+    GoalTarget:
+    - 
+    - 
+    - 

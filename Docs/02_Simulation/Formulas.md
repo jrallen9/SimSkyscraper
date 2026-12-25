@@ -2231,3 +2231,72 @@ So on a full tower a station on the top floor costs a little and buys room to gr
 **Tests.** `MidTowerTests`: each room is an entrance that fits only in its band of floors and is earned through research; offices beside a station on floor 12 are staffed by train, pay the fare, and have shorter trips than without it; a deck raises the professionals and researchers who can come, never by more than its pool holds, leaves trades at the usual share, lifts the output and research of laboratories short of researchers, and lands four at a time; a station built for four offices loses most of its upkeep each day, keeps every tenant, and the tower earns as before once it is demolished.
 
 **Not built.** Skybridges to neighbouring towers (the next pull request). Flying traffic and maglev trains drawn past the tower: the skyline work (ADR008) draws them from research, and these two nodes can be added to it once it is merged. Pictures of the two rooms (they draw as plain rooms until the art is done). A limit on how many of each a tower may have, or a rule that a station must sit on an outside edge of the tower. Visitors who prefer one way in over another.
+
+## 66. Scenarios and sandbox start options as built (milestone 4 step S4-08; 25 December 2026)
+
+The owner ruled on 25 December 2026 that the game is a sandbox with separate scenarios, and that a game can be lost only in a scenario. This section is the rule that makes that true. **Which scenarios the game has, and every number in them, is the build's pick, not the owner's ruling.** Each scenario is one row of `Assets/Data/Csv/Scenarios.csv`, so one can be changed, added or dropped without touching the rules.
+
+**A scenario** (`ScenarioDef`) is a start, up to three goals, a last day, and whether a failed receivership loses it.
+
+| Field | Meaning |
+|---|---|
+| `Start` | An empty plot, the let tower of six levels, or the let tower of thirty-five levels |
+| `ResearchStart` | True: only the starting rooms are open and the rest is researched (section 54). False: every room is open |
+| `StartingBalance`, `StartingResearch` | Money and research points on the first morning |
+| `StartingLoan` | Above zero, the tower starts in receivership owing this much (section 52), on the daily building allowance, at day 0 of its term |
+| `DeadlineDays` | The number of day closes the goals can be met at |
+| `LoseOnFailedReceivership` | True (the default): a receivership term that runs out unpaid closes the tower and loses the scenario |
+| `GoalMetric[i]`, `GoalValue[i]` | Goal i is met while the metric is at least the value |
+| `GoalSector[i]`, `GoalType[i]`, `GoalTarget[i]` | Which sector, which worker type, or which room the metric counts |
+
+**What a goal can measure** (`ScenarioMetric`). Each is a number the player can already read in the game.
+
+| Metric | Counts |
+|---|---|
+| `Residents` | Places in let homes (the same count the research tree uses) |
+| `ResidentsOfType` | Places in let homes built for one worker type (`HousesType`, section 58) |
+| `SectorStaff` | Staff hired by the tower's businesses of one sector |
+| `Shops` | Let shops |
+| `Balance` | The balance |
+| `ResearchEarned` | Research points earned since the scenario began |
+| `RoomsBuilt` | Rooms of one kind standing in the tower |
+| `DebtCleared` | 1 while the tower is solvent and owes nothing on a receivership loan |
+| `TopFloor` | The highest floor with anything built on it |
+
+**Judging.** Once a day, straight after the day's books and solvency are settled (section 52), `DaysPlayed` goes up by one and the scenario is judged in this order:
+
+1. The tower failed its receivership (and the scenario says that loses it): **lost**, reason receivership.
+2. Every goal holds now: **won**.
+3. `DaysPlayed` has reached `DeadlineDays`: **lost**, reason out of time.
+
+Goals must hold at the same close; a goal that was met last week and is not met today does not count. Winning needs no hold period: the first close at which everything holds wins. The books close in the small hours, so the first close falls inside the first day of play and close number `DeadlineDays` is the last chance.
+
+**After the end.** Won: the scenario is over and the game goes on as a sandbox; from then on a failed receivership term only makes the loan dearer, as in any sandbox. Lost: nothing more can be built (every build command is refused with "tower closed"); the tower keeps running so the player can look at what happened, and starts again from the New game window. Neither outcome is ever reversed. A sandbox has no scenario, is never judged, and cannot be lost; a save from before this section reads as a sandbox. A save whose scenario is no longer in the data plays on without being judged.
+
+**The first four scenarios (the build's picks).** One for each thing milestone 4 added. All four start from the let tower of six levels with every room open.
+
+| Scenario | Start | Goals | Days | What it asks of the player |
+|---|---|---|---|---|
+| Out of the red | 0.5M in hand, 66M owed, in receivership | Loan repaid; 60 residents | 30 | The 700k a day building allowance is too small to build a way out, so the money has to come from rents, levies and fees on what is already let, without emptying the homes |
+| Research campus | 30M | A university; 80 laboratory staff; 1,500 research points earned | 20 | A campus (section 63): laboratories beside a university, and enough of them staffed for long enough |
+| Trades quarter | 12M | 72 residents in homes for trades workers; 60 construction staff; a balance of 30M | 15 | A cluster (sections 58 and 59), built in stages as the money comes in, that still leaves money in hand |
+| Sky link | 16M | An elevated rail station; the tower built up to floor 10; 150 residents | 15 | Building up to the line (section 64) with a 9M station to pay for on the way |
+
+Measured with the scripted players in `ScenarioTests` on seeds 1 to 8, which all gave the same days: Out of the red is won on day 27 by raising all three rents by a fifth, and left alone the tower repays about 60M of the 66M and loses when the term runs out with about 6M still owed. Research campus is won on day 13; the staff of its eleven laboratories falls from about 110 to 89 in the first week (why was not looked into), which is why the goal is 80. Trades quarter is won on day 12. Sky link is won on day 5 or 6, once the floors, the station and the homes are paid for. A player who does nothing loses each one on its last day. None has been played by a person, and nothing here says they are the right length or difficulty.
+
+**Sandbox start options** (`SandboxOptions`). Chosen in the New game window before a sandbox starts. The default is the game as tuned.
+
+| Option | Choices | Effect |
+|---|---|---|
+| Starting money | standard, lean, generous | `StartingBalance` × 1, × `SandboxFundsLean` (0.6), × `SandboxFundsGenerous` (1.75) |
+| Rooms | earned through research (default), every room open | Section 54's research start, or every gated room held from the first morning |
+| Outside economy | standard, calm, stormy | The cycle's amplitude (section 31) × 1, × `SandboxCycleCalm` (0.5), × `SandboxCycleStormy` (1.5); saved with the game as `CycleScale` |
+
+**What the player sees.** A New game button in the top bar opens a window with the sandbox and its three options, and each scenario with its brief, goals, days and start. While a scenario runs, a button in the top bar reads "Goals 1 of 3, 12 days left" and opens the goals window, which lists each goal with where the tower stands on it. The window opens on the brief when a scenario starts, and again, with the game paused, when it is won or lost. The words come from `ScenarioText`, beside the rules, so what is shown is what is judged.
+
+**Save.** Format 32 adds the scenario state (`Id`, `Status`, `Loss`, `DaysPlayed`, `ResearchAtStart`) and `CycleScale`. An older save reads as a sandbox with the cycle as tuned. Scenarios are not part of the blueprint content hash: editing one never makes a save unreadable.
+
+**Tests.** `ScenarioTests`: every shipped scenario is won by its scripted player and lost by one who does nothing, on two seeds, the loss falling on the last day and for the right reason; a scenario is judged at each close and lost at close number `DeadlineDays`; a sandbox is never judged; each metric counts what it says; a scenario survives saving and plays on identically; the sandbox options set the money, the research start and the swing; the words on screen match the state; the shipped table agrees with the code and the validator catches a scenario with no deadline, no goal, an unknown room or a missing worker type.
+
+**Not built.** A scenario that starts from an empty plot on research (the framework allows it; none is shipped, because a scripted player that wins one from nothing is a larger piece of work). Scenario-specific rules such as a fixed outside cycle, a locked room or a rent cap. Goals that must hold for several days. A score, medals or a harder tier of the same scenario. A way to carry on building after a loss. A main menu before the game: the game still opens on a standard sandbox, and New game replaces it. Starting towers made for a scenario rather than the two test towers. A seed choice.
+

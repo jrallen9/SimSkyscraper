@@ -79,6 +79,10 @@ namespace Game.Presentation.UI
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
             NewButton(top, "Budget", () => ToggleBudget());
             NewButton(top, "Research", () => ToggleResearch());
+            NewButton(top, "New game", () => ToggleNewGame());
+            // Shown only while a scenario is played: goals met and days left; click for the goals window.
+            _goalsButton = NewButton(top, "", () => ToggleGoals());
+            _goalsButton.style.display = DisplayStyle.None;
             NewButton(top, "Test towers", () => _sampleMenu.style.display = _sampleMenu.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
             NewButton(top, "Rebuild view", () => View.Rebuild());
             // Quit: light red with a cross. The first click arms it, a second within a few seconds quits,
@@ -112,6 +116,7 @@ namespace Game.Presentation.UI
             BuildBudget(root);
             BuildDemandPanel(root);
             BuildResearchPanel(root);
+            BuildScenarioPanels(root);
             BuildDebugPanel(root);
             BuildTooltip(root);
 
@@ -283,6 +288,8 @@ namespace Game.Presentation.UI
                 if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
                 if (keys.escapeKey.wasPressedThisFrame && DemandPanelOpen) ToggleDemand();
                 if (keys.escapeKey.wasPressedThisFrame && ResearchPanelOpen) ToggleResearch();
+                if (keys.escapeKey.wasPressedThisFrame && NewGameOpen) ToggleNewGame();
+                if (keys.escapeKey.wasPressedThisFrame && GoalsOpen) ToggleGoals();
                 UpdateDebugKeys(keys);
                 if (keys.escapeKey.wasPressedThisFrame) EscapeClosesSchedule();
                 if (keys.spaceKey.wasPressedThisFrame) Runner.SetSpeed(Runner.Speed == 0 ? 1 : 0);
@@ -350,6 +357,7 @@ namespace Game.Presentation.UI
             if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
             if (DemandPanelOpen) RefreshDemand(sim);
             if (ResearchPanelOpen) RefreshResearch(sim);
+            RefreshScenario(sim);
             if (DebugOpen) RefreshDebug(sim);
             long tick = sim.State.Clock.Tick;
             _balance.text = "Balance " + sim.State.Economy.Balance.ToString("N0");

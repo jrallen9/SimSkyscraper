@@ -33,9 +33,19 @@ namespace Game.Simulation.Blueprints
         public IReadOnlyList<TechNodeDef> Tech { get { return _techList; } }
         public bool TryGetTech(string id, out TechNodeDef def) { def = null; return id != null && _tech.TryGetValue(id, out def); }
 
+        private readonly Dictionary<string, ScenarioDef> _scenarios = new Dictionary<string, ScenarioDef>(StringComparer.Ordinal);
+        private readonly List<ScenarioDef> _scenarioList = new List<ScenarioDef>();
+        /// <summary>
+        /// The scenarios (Formulas.md 66), in the order they were given. Empty when a set has none. They are not part of the
+        /// content hash: a scenario only sets how a game starts and what ends it, so a changed one never makes a save unreadable.
+        /// </summary>
+        public IReadOnlyList<ScenarioDef> Scenarios { get { return _scenarioList; } }
+        public bool TryGetScenario(string id, out ScenarioDef def) { def = null; return !string.IsNullOrEmpty(id) && _scenarios.TryGetValue(id, out def); }
+
         public BlueprintDatabase(IEnumerable<RoomDef> rooms, IEnumerable<TransportDef> transports,
-            IEnumerable<CohortArchetypeDef> cohorts, BalanceDef balance, IEnumerable<TechNodeDef> tech = null)
+            IEnumerable<CohortArchetypeDef> cohorts, BalanceDef balance, IEnumerable<TechNodeDef> tech = null, IEnumerable<ScenarioDef> scenarios = null)
         {
+            if (scenarios != null) foreach (var s in scenarios) { AddUnique(_scenarios, s.Id, s, "scenario."); _scenarioList.Add(s); }
             if (tech != null) foreach (var n in tech) { AddUnique(_tech, n.Id, n, "tech."); _techList.Add(n); }
             _techList.Sort((a, b) => a.ResearchCost != b.ResearchCost ? a.ResearchCost.CompareTo(b.ResearchCost) : string.CompareOrdinal(a.Id, b.Id));
             foreach (var n in _techList)
