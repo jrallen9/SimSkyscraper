@@ -53,6 +53,8 @@ namespace Game.Simulation.Core
         Receivership,
         /// <summary>The tower failed its receivership in a game where that ends it (Formulas.md 52).</summary>
         TowerClosed,
+        /// <summary>Not enough research points for this tech node (Formulas.md 53).</summary>
+        NotEnoughResearch,
     }
 
     public enum TripFailReason
@@ -130,6 +132,8 @@ namespace Game.Simulation.Core
     public struct CarFaultChanged { public int TransportId; public int CarIndex; public bool Broken; public float Work; }
     /// <summary>The tower's solvency changed (Formulas.md 52): a warning, receivership, a failed term, or back to solvent.</summary>
     public struct SolvencyChanged { public SolvencyStatus From; public SolvencyStatus To; public long Loan; public int FailedTerms; }
+    /// <summary>A tech node was researched (Formulas.md 53).</summary>
+    public struct TechResearched { public string TechId; public int Cost; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
     public struct LevyRateChanged { public LevyKind Kind; public float Value; }

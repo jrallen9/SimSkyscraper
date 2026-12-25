@@ -51,7 +51,7 @@ namespace Game.Tests
 
         public static BlueprintDatabase Build()
         {
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), Balance());
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), Balance(), Tech());
         }
 
         /// <summary>The same set with enough money that tests can build freely.</summary>
@@ -60,7 +60,7 @@ namespace Game.Tests
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
             balance.SkyLobbyEveryFloors = 0; // most tests build tall towers without sky lobbies
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance);
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech());
         }
 
         /// <summary>The rich set with the height gate on, as shipped.</summary>
@@ -68,7 +68,7 @@ namespace Game.Tests
         {
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance);
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech());
         }
 
         /// <summary>
@@ -85,7 +85,7 @@ namespace Game.Tests
             List<TransportDef> transports = Transports();
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
-            return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
+            return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance, Tech());
         }
 
         /// <summary>Repair technicians (Formulas.md 46): a sector office that also sells repairs to the tower, paid by the unit of work.</summary>
@@ -121,6 +121,33 @@ namespace Game.Tests
                 case SectorKind.Laboratory: return WorkerType.Research;
                 default: return WorkerType.General;
             }
+        }
+
+        /// <summary>A room whose staff also earn research points (Formulas.md 53).</summary>
+        private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
+
+        /// <summary>
+        /// The research tree (Formulas.md 53). Only what was already held for research is on it: the first rooms need none,
+        /// so the tree adds to a new tower and takes nothing away. More nodes come with the gated rooms of step S4-03.
+        /// </summary>
+        public static List<TechNodeDef> Tech()
+        {
+            return new List<TechNodeDef>
+            {
+                new TechNodeDef
+                {
+                    Id = Game.Simulation.Core.Unlocks.TechDestinationControl, DisplayNameKey = "tech.destination_control.name",
+                    Title = "Destination control", Summary = "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.",
+                    ResearchCost = 80, Unlocks = new List<string> { Game.Simulation.Core.Unlocks.DestinationControl },
+                },
+                new TechNodeDef
+                {
+                    Id = Game.Simulation.Core.Unlocks.TechExpressElevator, DisplayNameKey = "tech.express_elevator.name",
+                    Title = "Express elevator", Summary = "A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.",
+                    ResearchCost = 300, Prerequisites = new List<string> { Game.Simulation.Core.Unlocks.TechDestinationControl },
+                    Unlocks = new List<string> { Game.Simulation.Core.Unlocks.ExpressElevator },
+                },
+            };
         }
 
         private static RoomDef SectorOffice(string id, string key, SectorKind sector, SectorKind input, long revenue, long wage, long supplies, long inside, long outside, float supplyPerStaff, float cycle, LevyKind levy = LevyKind.Services)
@@ -313,7 +340,7 @@ namespace Game.Tests
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
                 RepairOffice(),
                 SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
-                SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f),
+                Researching(SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f), 1f),
                 Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6, 1f, 80f),
                 // Vehicles (Formulas.md 44): three units of parts in, one vehicle out, all exported; a vehicle earns the tower four times a device's handling fee.
                 Maker(SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods), GoodsKind.Vehicles, 1f, 60f, 4, 3f, 120f, 4f),

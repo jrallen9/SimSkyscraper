@@ -91,6 +91,7 @@ MonoBehaviour:
     GoodsPerHour: 0
     ExportsSurplus: 1
     WorkerType: 2
+    ResearchPerStaff: 0
     MealsPerDay: 0
     InputKind: 2
     InputPerUnit: 3

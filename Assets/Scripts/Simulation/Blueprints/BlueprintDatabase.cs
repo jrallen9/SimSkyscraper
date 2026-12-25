@@ -27,9 +27,23 @@ namespace Game.Simulation.Blueprints
         /// <summary>Hash of all definitions, stored in save headers.</summary>
         public string ContentHash { get; private set; }
 
+        private readonly Dictionary<string, TechNodeDef> _tech = new Dictionary<string, TechNodeDef>(StringComparer.Ordinal);
+        private readonly List<TechNodeDef> _techList = new List<TechNodeDef>();
+        /// <summary>The research tree (Formulas.md 53), cheapest first and then by id. Empty when a set has none.</summary>
+        public IReadOnlyList<TechNodeDef> Tech { get { return _techList; } }
+        public bool TryGetTech(string id, out TechNodeDef def) { def = null; return id != null && _tech.TryGetValue(id, out def); }
+
         public BlueprintDatabase(IEnumerable<RoomDef> rooms, IEnumerable<TransportDef> transports,
-            IEnumerable<CohortArchetypeDef> cohorts, BalanceDef balance)
+            IEnumerable<CohortArchetypeDef> cohorts, BalanceDef balance, IEnumerable<TechNodeDef> tech = null)
         {
+            if (tech != null) foreach (var n in tech) { AddUnique(_tech, n.Id, n, "tech."); _techList.Add(n); }
+            _techList.Sort((a, b) => a.ResearchCost != b.ResearchCost ? a.ResearchCost.CompareTo(b.ResearchCost) : string.CompareOrdinal(a.Id, b.Id));
+            foreach (var n in _techList)
+            {
+                if (n.ResearchCost < 0) throw new ArgumentException("Tech node '" + n.Id + "' has a negative cost.");
+                foreach (string p in n.Prerequisites)
+                    if (!_tech.ContainsKey(p)) throw new ArgumentException("Tech node '" + n.Id + "' needs unknown node '" + p + "'.");
+            }
             if (balance == null) throw new ArgumentNullException("balance");
             Balance = balance;
             foreach (var r in rooms) { AddUnique(_rooms, r.Id, r, "room."); _roomList.Add(r); }
@@ -54,6 +68,7 @@ namespace Game.Simulation.Blueprints
             h = h * 31 + StateHasher.Hash(_transportList);
             h = h * 31 + StateHasher.Hash(_cohortList);
             h = h * 31 + StateHasher.Hash(Balance);
+            if (_techList.Count > 0) h = h * 31 + StateHasher.Hash(_techList);
             ContentHash = StateHasher.ToHex(h);
         }
 

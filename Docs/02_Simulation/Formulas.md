@@ -831,7 +831,7 @@ Not built: elevator wear (it would touch the elevator code the scheduling work i
 
 ## 25. Research unlocks: destination control and the express elevator (OD-18; step 5)
 
-Both are held for the research milestones (M4), which do not exist yet. `TowerState.Unlocked` lists the unlocks granted; the `Unlock` command adds one, and **Game > Debug > Unlock Research Items** issues it for both while the World scene plays. Until then `PlaceTransport` of the express elevator and `SetCarDispatch` to destination control are refused with `Locked` ("held for a research milestone").
+Since 25 December 2026 both are granted by the research tree (section 53); the debug menu below still grants them at once. As first written: both are held for the research milestones (M4), which do not exist yet. `TowerState.Unlocked` lists the unlocks granted; the `Unlock` command adds one, and **Game > Debug > Unlock Research Items** issues it for both while the World scene plays. Until then `PlaceTransport` of the express elevator and `SetCarDispatch` to destination control are refused with `Locked` ("held for a research milestone").
 
 ```
 Destination control (dispatch type 3), choosing who boards a car at a landing:
@@ -1783,3 +1783,45 @@ So everything the tower earns above the cushion goes to the loan, and the tower 
 **Also fixed here.** The outside repair crew's price read the outside-economy readout, which is not saved and is filled later in the day's run, so on the first day after a load it was priced as if the cycle were level and a loaded game ran apart from the saved one by a few hundred in repairs. The breakdown run now works the cycle out itself.
 
 **Not built.** A recovery target beyond repaying the loan; selling rooms back for cash; a choice of lenders; the failed-scenario screen (S4-08). The player cannot yet take a loan by choice.
+
+## 53. Research points and the tech tree as built (milestone 4 step S4-02; 25 December 2026)
+
+The owner ruled on 25 December 2026 that research comes from the laboratories, and that unlocks only add to what a new tower can do in its first ten days. So the tree as built holds only what was already held back (section 25); every room a new tower could build before, it can still build. Which rooms move behind research is step S4-03 and waits on the owner's choice of what a new tower starts with.
+
+**Earning points.** In the daily business run, for each let room with `ResearchPerStaff` above zero:
+
+```
+research(room) = staffed × ResearchPerStaff × SkillOutput
+Research.PerDay = Σ research(room);  Research.Points += PerDay;  Research.Earned += PerDay
+```
+
+`staffed` is the jobs actually worked (zero while the room is out of order) and `SkillOutput` is the worker-type factor of section 50, `UnskilledOutput` (0.5) to 1. Laboratories need research workers, who come mostly from tier 3 homes, so a tower that wants research quickly has to house or attract them. Only the laboratory (`room.lab`) researches today: `ResearchPerStaff` 1, so a fully staffed, fully skilled laboratory of 12 earns 12 points a day and one staffed by people without the skill earns 6. The laboratory keeps its revenue, rent and levy; research is on top.
+
+**Spending points.** A tech node (`TechNodeDef`: `Id`, `Title`, `Summary`, `ResearchCost`, `Prerequisites`, `Unlocks`) is bought with the `Research` command:
+
+```
+refused UnknownTarget      no such node
+refused InvalidValue       already researched
+refused Locked             a prerequisite is not researched
+refused NotEnoughResearch  Points < ResearchCost
+else   Points -= ResearchCost; Unlocked gains the node's id and every id in its Unlocks
+```
+
+A room or a transport is held back by naming an unlock id in `UnlockId`; nothing else changes for it. `TechResearched {TechId, Cost}` is raised.
+
+| Node | Cost | Needs | Grants |
+|---|---|---|---|
+| `tech.destination_control` Destination control | 80 | nothing | `unlock.destination_control` |
+| `tech.express_elevator` Express elevator | 300 | destination control | `unlock.express_elevator` |
+
+With four laboratories and nothing else done for them, the whole tree takes between 5 and 60 days (a test holds it there). The costs are first guesses.
+
+**Data.** Nodes are blueprints like rooms: `TestBlueprints.Tech()` gives the structure, `Assets/Data/Csv/Tech.csv` the title, summary and cost, `Assets/Data/Tech/*.asset` the baked assets, listed in the catalog's `Tech`. The validator refuses a duplicate or wrongly prefixed id, a negative cost, an unknown prerequisite, prerequisites that lead back to the node, and a transport held for an unlock no node grants. A blueprint set with no tree is still valid (tests that build their own sets).
+
+**Screens.** "Research" in the top bar opens a window with the points held, the points earned a day, and each node: cost, what it gives, what it still needs or how many days short it is, and a button. A laboratory's inspector shows the points it earned.
+
+**Save format 27.** `TowerState.Research {Points, PerDay, Earned}`. An older save has no points and keeps what it had unlocked.
+
+**Measured.** A tower grown from nothing is unchanged at days 3, 6 and 10 (60, 74, 91 to 93 rooms): nothing was taken away, so the opening cannot be slower.
+
+**Not built.** Tower conditions on nodes and the first gated rooms (S4-03); a dedicated research room; policies as nodes (S4-04); a capstone; drawing the tree as a tree (the window is a list).

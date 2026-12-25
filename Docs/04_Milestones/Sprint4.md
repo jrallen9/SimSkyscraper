@@ -1,6 +1,6 @@
 # Sprint 4 (Milestone 4, Progression and Setting)
 
-Status (25 December 2026): **started.** The owner closed milestone 3 and ruled on choices 1 to 4 and 12 below the same day; the rulings are marked on each. S4-01 (solvency) is built, Formulas.md section 52. S4-02 (research points and the tech tree) is next. S4-03 waits on choice 5, and choices 6 to 11 are still open. Scope and exit criteria come from [Roadmap.md](Roadmap.md) section M4; the open choices are in [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status (25 December 2026): **started.** The owner closed milestone 3 and ruled on choices 1 to 4 and 12 below the same day; the rulings are marked on each. S4-01 (solvency) is built, Formulas.md section 52. S4-02 (research points and the tech tree) is built, Formulas.md section 53; its tree holds only the two things that were already held back, because nothing may be taken from a new tower until choice 5 is made. S4-03 waits on choice 5, and choices 6 to 11 are still open. Scope and exit criteria come from [Roadmap.md](Roadmap.md) section M4; the open choices are in [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 ## What milestone 4 is for
 
@@ -25,7 +25,7 @@ It also has to answer the owner's play notes that are still open: the opening is
 | ID | Step | What the player gets | Exit check |
 |---|---|---|---|
 | S4-01 | **Built.** Solvency: warning, receivership and recovery (Formulas 52) | Running out of money is a state with a way back, not a number below zero: a warning, then a forced loan with spending limits and a recovery target | Insolvency follows the grace and hysteresis rules; a scripted tower in receivership recovers; one that does not ends as OD-11 decides |
-| S4-02 | Research points and the tech tree | Laboratories (or a research room) earn points; points buy unlocks in a tree; the first rooms need none | A sandbox run can reach the end of the tree; the opening is no slower than today |
+| S4-02 | **Built.** Research points and the tech tree (Formulas 53) | Laboratories (or a research room) earn points; points buy unlocks in a tree; the first rooms need none | A sandbox run can reach the end of the tree; the opening is no slower than today |
 | S4-03 | Unlock conditions and the first gated rooms | Some nodes also need a tower condition (a number of residents, a working sector, a freight route). The roster is split into what a new tower has and what it earns | Every gated room states its condition in the build menu; no room is gated by a hidden rule |
 | S4-04 | Policies | Budget-for-modifier trades beside the levies and fees: for example free transit, recycling, an industry subsidy, a training grant that raises homes' skilled shares | Every policy has a measurable downside in a test |
 | S4-05 | Sector focus as a commitment | Choosing a sector to lead with gives it a bonus and costs something to change, so "outside or inside" is a strategy | A tower focused on one chain beats an unfocused one at that chain and loses elsewhere, in scripted runs |

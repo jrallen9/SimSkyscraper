@@ -33,6 +33,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarDispatch: return ValidateCarDispatch(sim, c);
                 case CommandKind.SetServedFloor: return ValidateServedFloor(sim, c);
                 case CommandKind.Unlock: return string.IsNullOrEmpty(c.BlueprintId) ? RejectReason.InvalidValue : RejectReason.None;
+                case CommandKind.Research: return ValidateResearch(sim, c);
                 case CommandKind.DebugAddCash: return c.Amount != 0 && c.Amount >= -Command.DebugCashLimit && c.Amount <= Command.DebugCashLimit ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.CopyCarSchedule: return ValidateCopySchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
@@ -46,6 +47,29 @@ namespace Game.Simulation.Tower
                     return rentable && inRange ? RejectReason.None : RejectReason.InvalidValue;
                 default: return RejectReason.InvalidValue;
             }
+        }
+
+        /// <summary>A tech node (Formulas.md 53): known, not held already, every prerequisite held, and the points to pay for it.</summary>
+        private static RejectReason ValidateResearch(TowerSim sim, Command c)
+        {
+            TechNodeDef node;
+            if (!sim.Blueprints.TryGetTech(c.BlueprintId, out node)) return RejectReason.UnknownTarget;
+            if (sim.State.Unlocked.Contains(node.Id)) return RejectReason.InvalidValue;
+            for (int i = 0; i < node.Prerequisites.Count; i++)
+                if (!sim.State.Unlocked.Contains(node.Prerequisites[i])) return RejectReason.Locked;
+            return sim.State.Research.Points + 1e-3f < node.ResearchCost ? RejectReason.NotEnoughResearch : RejectReason.None;
+        }
+
+        private static void ApplyResearch(TowerSim sim, Command c)
+        {
+            TechNodeDef node;
+            if (!sim.Blueprints.TryGetTech(c.BlueprintId, out node)) return;
+            ResearchState research = sim.State.Research;
+            research.Points = Math.Max(0f, research.Points - node.ResearchCost);
+            sim.State.Unlocked.Add(node.Id);
+            for (int i = 0; i < node.Unlocks.Count; i++)
+                if (!sim.State.Unlocked.Contains(node.Unlocks[i])) sim.State.Unlocked.Add(node.Unlocks[i]);
+            sim.Events.Raise(new TechResearched { TechId = node.Id, Cost = node.ResearchCost });
         }
 
         public static void Apply(TowerSim sim, Command c, long cost)
@@ -62,6 +86,7 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetCarDispatch: ApplyCarDispatch(sim, c); break;
                 case CommandKind.SetServedFloor: ApplyServedFloor(sim, c); break;
                 case CommandKind.Unlock: if (!sim.State.Unlocked.Contains(c.BlueprintId)) sim.State.Unlocked.Add(c.BlueprintId); break;
+                case CommandKind.Research: ApplyResearch(sim, c); break;
                 case CommandKind.DebugAddCash: sim.Post(LedgerCategory.Debug, c.Amount); break;
                 case CommandKind.CopyCarSchedule: ApplyCopySchedule(sim, c); break;
                 case CommandKind.Demolish:

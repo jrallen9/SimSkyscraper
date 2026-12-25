@@ -21,6 +21,7 @@ namespace Game.Simulation.Core
         DebugAddCash = 14,
         SetLevyRate = 15,
         SetFee = 16,
+        Research = 17,
     }
 
     /// <summary>
@@ -137,6 +138,12 @@ namespace Game.Simulation.Core
         public static Command DebugAddCash(long amount)
         {
             return new Command { Kind = CommandKind.DebugAddCash, Amount = amount };
+        }
+
+        /// <summary>Buys a tech node with research points (Formulas.md 53).</summary>
+        public static Command Research(string techId)
+        {
+            return new Command { Kind = CommandKind.Research, BlueprintId = techId };
         }
 
         /// <summary>Grants an unlock (<see cref="Unlocks"/>). The research milestones will issue it; until then a debug menu does.</summary>

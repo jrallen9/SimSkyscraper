@@ -1,0 +1,3 @@
+Id,DisplayNameKey,Title,Summary,ResearchCost
+tech.destination_control,tech.destination_control.name,Destination control,"Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.",80
+tech.express_elevator,tech.express_elevator.name,Express elevator,A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.,300

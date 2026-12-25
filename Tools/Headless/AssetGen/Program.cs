@@ -27,6 +27,7 @@ internal static class Program
         List<TransportDef> transportDefs = TestBlueprints.Transports();
         List<CohortArchetypeDef> cohortDefs = TestBlueprints.Cohorts();
         BalanceDef balanceDef = TestBlueprints.Balance();
+        List<TechNodeDef> techDefs = TestBlueprints.Tech();
 
         var errors = new List<string>();
         string csv;
@@ -34,7 +35,9 @@ internal static class Program
         if (ReadCsv("Transports", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, transportDefs, "Transports.csv"));
         if (ReadCsv("Cohorts", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, cohortDefs, "Cohorts.csv"));
         if (ReadCsv("Balance", out csv)) errors.AddRange(BlueprintCsv.ApplySingle(csv, balanceDef, "Balance.csv"));
+        if (ReadCsv("Tech", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, techDefs, "Tech.csv"));
         errors.AddRange(BlueprintValidator.Validate(roomDefs, transportDefs, cohortDefs, balanceDef));
+        errors.AddRange(BlueprintValidator.ValidateTech(techDefs, roomDefs, transportDefs));
         if (errors.Count > 0)
         {
             foreach (string error in errors) Console.Error.WriteLine(error);
@@ -47,6 +50,7 @@ internal static class Program
         SaveText("Assets/Data/Csv/Transports.csv", BlueprintCsv.Export(transportDefs));
         SaveText("Assets/Data/Csv/Cohorts.csv", BlueprintCsv.Export(cohortDefs));
         SaveText("Assets/Data/Csv/Balance.csv", BlueprintCsv.ExportSingle(balanceDef));
+        SaveText("Assets/Data/Csv/Tech.csv", BlueprintCsv.Export(techDefs));
 
         var rooms = new List<string>();
         foreach (RoomDef def in roomDefs) rooms.Add(WriteAsset("Rooms", def.Id, "RoomBlueprint", "Definition", def));
@@ -55,13 +59,17 @@ internal static class Program
         var cohorts = new List<string>();
         foreach (CohortArchetypeDef def in cohortDefs) cohorts.Add(WriteAsset("Cohorts", def.Id, "CohortArchetypeBlueprint", "Definition", def));
         string balance = WriteAsset("Balance", "balance.BalanceConstants", "BalanceConstantsBlueprint", "Constants", balanceDef);
-        WriteCatalog(roomDefs, transportDefs, balanceDef);
+        var tech = new List<string>();
+        Directory.CreateDirectory(Path.Combine(_root, "Assets", "Data", "Tech"));
+        foreach (TechNodeDef def in techDefs) tech.Add(WriteAsset("Tech", def.Id, "TechNodeBlueprint", "Definition", def));
+        WriteCatalog(roomDefs, transportDefs, balanceDef, techDefs);
 
         var sb = Header("BlueprintCatalog", "BlueprintCatalog");
         AppendRefs(sb, "Rooms", rooms);
         AppendRefs(sb, "Transports", transports);
         AppendRefs(sb, "Cohorts", cohorts);
         sb.Append("  Balance: ").Append(Ref(balance)).Append('\n');
+        AppendRefs(sb, "Tech", tech);
         Save("Assets/Data/BlueprintCatalog.asset", sb.ToString());
 
         foreach (string path in Written) Console.WriteLine(path);
@@ -91,7 +99,7 @@ internal static class Program
     private static string Money(long amount) { return amount.ToString("#,0", CultureInfo.InvariantCulture); }
 
     /// <summary>Docs/02_Simulation/EntityCatalog.md: the balance tables as people read them, always in step with the data.</summary>
-    private static void WriteCatalog(List<RoomDef> rooms, List<TransportDef> transports, BalanceDef balance)
+    private static void WriteCatalog(List<RoomDef> rooms, List<TransportDef> transports, BalanceDef balance, List<TechNodeDef> tech)
     {
         var sb = new StringBuilder();
         sb.Append("# Entity catalog\n\n");
@@ -137,6 +145,12 @@ internal static class Program
               .Append(" | ").Append(t.MaxCars).Append(" | ").Append(t.CarCapacity)
               .Append(" | ").Append(Money(t.BuildCostBase)).Append(" + ").Append(Money(t.BuildCostPerFloor)).Append(" + ").Append(Money(t.BuildCostPerCar))
               .Append(" | ").Append(Money(t.UpkeepBase)).Append(" + ").Append(Money(t.UpkeepPerFloor)).Append(" + ").Append(Money(t.UpkeepPerCar)).Append(" |\n");
+
+        sb.Append("\n## Research tree\n\nBought with research points (Formulas.md 53).\n\n| Id | Name | Cost (points) | Needs | Grants |\n|---|---|---|---|---|\n");
+        foreach (TechNodeDef n in tech)
+            sb.Append("| ").Append(n.Id).Append(" | ").Append(n.Title).Append(" | ").Append(n.ResearchCost)
+              .Append(" | ").Append(n.Prerequisites.Count == 0 ? "nothing" : string.Join(", ", n.Prerequisites))
+              .Append(" | ").Append(string.Join(", ", n.Unlocks)).Append(" |\n");
 
         sb.Append("\n## Balance constants\n\nThe formulas that use them are in `Formulas.md`.\n\n| Constant | Value |\n|---|---|\n");
         List<List<string>> rows = BlueprintCsv.Parse(BlueprintCsv.ExportSingle(balance));
