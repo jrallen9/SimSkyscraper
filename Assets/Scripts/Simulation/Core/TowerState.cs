@@ -102,7 +102,7 @@ namespace Game.Simulation.Core
         /// <summary>Tenant tier less one, so a new or old save reads as tier 1 (Formulas.md 7.5).</summary>
         /// <summary>0 as built, 1 worn out. Raises upkeep, and above WearNuisanceStart lowers the quiet score; maintenance coverage repairs it (Formulas.md 10).</summary>
         public float Wear;
-        /// <summary>Repair work still to do on a fault, in technician days; 0 while the room works (Formulas.md 42).</summary>
+        /// <summary>Repair work still to do on a fault, in technician days; 0 while the room works (Formulas.md 45).</summary>
         public float Fault;
         /// <summary>Days the current fault has lasted, and the work it started with.</summary>
         public float FaultDays;
@@ -467,7 +467,7 @@ namespace Game.Simulation.Core
         BusinessLevy = 9,
         /// <summary>What shops pay the tower for goods made in the tower (Formulas.md 37).</summary>
         GoodsSales = 10,
-        /// <summary>What repair businesses and outside crews charged the tower for repairs (Formulas.md 42).</summary>
+        /// <summary>What repair businesses and outside crews charged the tower for repairs (Formulas.md 45).</summary>
         Repairs = 11,
         Count = 12,
     }
@@ -659,7 +659,7 @@ namespace Game.Simulation.Core
         public bool Valid;
         public float Staffed;
         public long Revenue;
-        /// <summary>The part of Revenue that was repair fees paid by the tower (Formulas.md 42).</summary>
+        /// <summary>The part of Revenue that was repair fees paid by the tower (Formulas.md 45).</summary>
         public long Repairs;
         public long Wages;
         public long Supplies;
@@ -681,12 +681,12 @@ namespace Game.Simulation.Core
         public float LinkedStaff;
     }
 
-    /// <summary>One day of repair work on a broken room (Formulas.md 42), worked out by the daily run.</summary>
+    /// <summary>One day of repair work on a broken room (Formulas.md 45), worked out by the daily run.</summary>
     public struct RepairDay
     {
         public float FromBay, FromTech, FromOutside;
         public long Fee;
-        /// <summary>For a repair business: what the tower paid it today for repairs (Formulas.md 42). Part of its revenue.</summary>
+        /// <summary>For a repair business: what the tower paid it today for repairs (Formulas.md 45). Part of its revenue.</summary>
         public long Earned;
         /// <summary>The repair business doing the work, by room id; -1 for none.</summary>
         public int Technician;

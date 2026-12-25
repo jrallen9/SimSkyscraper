@@ -1332,9 +1332,9 @@ The factor still fades in from nothing, so a quiet room is scored exactly as bef
 
 **Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
 
-## 42. Breakdowns, maintenance bays and repair technicians as built (milestone 3 step S3-10; 25 December 2026)
+## 45. Breakdowns, maintenance bays and repair technicians as built (milestone 3 step S3-11; 25 December 2026)
 
-Save format 18: each room saves `Fault` (repair work still to do, 0 while it works), `FaultDays` and `FaultWork` (what the fault started with); the ledger gains a `Repairs` line. An older save reads every room as working. Ruled by the owner on 25 December 2026: breakdowns, remedied by maintenance bays and by a repair technicians' service business. Fires and other incidents are not built (OD-20).
+Save format 21: each room saves `Fault` (repair work still to do, 0 while it works), `FaultDays` and `FaultWork` (what the fault started with); the ledger gains a `Repairs` line. An older save reads every room as working. Ruled by the owner on 25 December 2026: breakdowns, remedied by maintenance bays and by a repair technicians' service business. Fires and other incidents are not built (OD-20).
 
 **Breaking.** Once a day (after move-in, before the businesses) each room that is not an entrance and not already broken draws one number from the seeded generator, in room-list order:
 

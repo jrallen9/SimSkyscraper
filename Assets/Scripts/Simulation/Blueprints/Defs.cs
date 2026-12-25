@@ -44,7 +44,7 @@ namespace Game.Simulation.Blueprints
         Laboratory = 5,
         MedicalDevices = 6,
         Automotive = 7,
-        /// <summary>Repair technicians (Formulas.md 42): a business that sells repairs to the tower.</summary>
+        /// <summary>Repair technicians (Formulas.md 45): a business that sells repairs to the tower.</summary>
         Repair = 8,
     }
 
@@ -241,7 +241,7 @@ namespace Game.Simulation.Blueprints
         public long InputOutsidePerStaff;
         /// <summary>How many jobs of a buyer one staffed job of this room can supply with its input (Formulas.md 30).</summary>
         public float SupplyPerStaff;
-        /// <summary>Repair technicians (Formulas.md 42): work a staffed job of this room does in a day when a broken room asks for all of it. Zero for rooms that are not repair businesses.</summary>
+        /// <summary>Repair technicians (Formulas.md 45): work a staffed job of this room does in a day when a broken room asks for all of it. Zero for rooms that are not repair businesses.</summary>
         public float RepairWorkPerStaff;
         /// <summary>How far this business's revenue follows the outside cycle (Formulas.md 31): revenue is multiplied by 1 + CycleSensitivity * Cycle.</summary>
         public float CycleSensitivity;
@@ -628,7 +628,7 @@ namespace Game.Simulation.Blueprints
         public float DebtInterestPerDay;
         public int LedgerDetailDays;
 
-        // 42. Breakdowns and repairs (Formulas.md 42)
+        // 42. Breakdowns and repairs (Formulas.md 45)
         /// <summary>Chance in a day that a room which has not worn at all breaks down; wear multiplies it by 1 + BreakdownWearGain * Wear.</summary>
         public float BreakdownBasePerDay;
         public float BreakdownWearGain;

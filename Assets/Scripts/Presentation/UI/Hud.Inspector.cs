@@ -57,7 +57,7 @@ namespace Game.Presentation.UI
                 }
             }
 
-            // Breakdown (Formulas.md 42): why the room is out of order and what is mending it.
+            // Breakdown (Formulas.md 45): why the room is out of order and what is mending it.
             if (room.Fault > 0f)
             {
                 RepairDay rd = room.Repair;
