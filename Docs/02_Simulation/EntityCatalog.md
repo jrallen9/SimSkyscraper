@@ -23,6 +23,8 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.kitchen | Structure | 5 | 1,200,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.school | Structure | 6 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.university | Structure | 12 | 14,000,000 | 150,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.office_small | Workplace | 4 | 560,000 | 14,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.shop_provisions | Commercial | 3 | 380,000 | 9,000 | 40,000 | 0 | 3 | 10 | 900 | 0 |
@@ -64,6 +66,8 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.security_post | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.kitchen | Odour 0.3 / 4 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.clinic | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.school | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.university | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.office_small | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.shop_provisions | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
@@ -120,6 +124,8 @@ Bought with research points (Formulas.md 53).
 | tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | transport.elevator_freight |
 | tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
 | tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
+| tech.school | Trade school | 80 | nothing | 60 residents | unlock.school | room.school |
+| tech.university | University | 250 | tech.school | 24 staff in Laboratory | unlock.university | room.university |
 | tech.docking_port | Docking port | 400 | tech.transit, tech.freight_elevator | nothing | unlock.docking_port | room.docking_port |
 | tech.vehicles | Vehicle makers | 200 | tech.marketing, tech.freight_elevator | 12 staff in Marketing | unlock.vehicles | room.office_automotive |
 | tech.destination_control | Destination control | 80 | nothing | nothing | unlock.destination_control | a setting, not a room |

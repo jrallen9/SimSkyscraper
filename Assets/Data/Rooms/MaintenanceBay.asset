@@ -34,6 +34,12 @@ MonoBehaviour:
     Service: 2
     ReachTicks: 70
     ServiceCapacity: 40
+    Teaches: 0
+    TeachGain: 0
+    StudentCapacity: 0
+    TeachRentPremium: 0
+    ResearchGain: 0
+    ResearchStaffServed: 0
     ServiceNeed:
     - 0
     - 0

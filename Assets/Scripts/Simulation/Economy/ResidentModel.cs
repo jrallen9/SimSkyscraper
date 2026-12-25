@@ -20,6 +20,8 @@ namespace Game.Simulation.Economy
         public readonly float[] Fit = new float[WorkerTypes.Count];
         /// <summary>The share of the home's working residents who have matching work within their reach (Formulas.md 59).</summary>
         public float NearWorkShare;
+        /// <summary>What a school or university within reach adds to the type's share (Formulas.md 63): 0, or up to the room's TeachGain.</summary>
+        public readonly float[] Taught = new float[WorkerTypes.Count];
         /// <summary>What the fit multiplies the type's share by.</summary>
         public readonly float[] Multiplier = new float[WorkerTypes.Count];
         /// <summary>By type, then by <see cref="ResidentWant"/>: the score 0 to 1, whether the tower offers it at all, and whether it counted.</summary>
@@ -73,6 +75,71 @@ namespace Game.Simulation.Economy
                 _workplaces[k] = new List<RoomState>();
                 _workRoom[k] = new RoomState[Nearest];
                 _workNear[k] = new float[Nearest];
+            }
+        }
+
+        private readonly List<RoomState> _schools = new List<RoomState>();
+        private int[] _school = new int[0];
+        private float[] _schoolReach = new float[0];
+
+        /// <summary>
+        /// Education (Formulas.md 63). Each home looks to the school and the university that reach it best, each laboratory to the
+        /// university that reaches it best, and a room with more people looking to it than it can teach serves all of them
+        /// proportionally less, as a clinic does. Worked out from the layout; nothing is saved. Call before <see cref="Shares"/>.
+        /// </summary>
+        internal void Educate(TowerSim sim)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            _schools.Clear();
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState r = rooms[i];
+                r.TaughtVocational = 0f; r.TaughtHigher = 0f; r.StudyGain = 0f; r.TaughtRentPremium = 0f; r.Students = 0f; r.ResearchStaffTaught = 0f;
+                if (r.Def.Teaches != TeachLevel.None && r.Def.ReachTicks > 0f && r.HasAccess && r.Fault <= 0f) _schools.Add(r);
+            }
+            if (_schools.Count == 0) return;
+            // Three passes of the same shape: homes to schools, homes to universities, laboratories to universities.
+            if (_school.Length < rooms.Count) { _school = new int[rooms.Count]; _schoolReach = new float[rooms.Count]; }
+            for (int pass = 0; pass < 3; pass++)
+            {
+                for (int i = 0; i < rooms.Count; i++)
+                {
+                    RoomState room = rooms[i];
+                    _school[i] = -1; _schoolReach[i] = 0f;
+                    if (room.Occupancy != OccupancyState.Occupied || !room.HasAccess) continue;
+                    float people = pass == 2
+                        ? (room.Def.ResearchPerStaff > 0f ? room.Headcount : 0f)
+                        : (room.Def.Category == RoomCategory.Residential && room.Cohort != null ? room.OccupantCount * room.Cohort.WorkersPerOccupant : 0f);
+                    if (people <= 0f) continue;
+                    for (int f = 0; f < _schools.Count; f++)
+                    {
+                        RoomDef fd = _schools[f].Def;
+                        bool fits = pass == 0 ? fd.Teaches == TeachLevel.Vocational && fd.TeachGain > 0f
+                                  : pass == 1 ? fd.Teaches == TeachLevel.Higher && fd.TeachGain > 0f
+                                  : fd.ResearchGain > 0f;
+                        if (!fits) continue;
+                        RouteEntry route = sim.FreeFlowRoutes.Get(_schools[f], room);
+                        if (!route.Found) continue;
+                        // The same fall-off as a resident's own reach (Formulas.md 58): full nearby, nothing at the room's reach, priced without queue waits.
+                        float reach = 1f - SimMath.Smoothstep(sim.Balance.ResidentReachSoftStart * fd.ReachTicks, fd.ReachTicks, route.Cost);
+                        if (reach > _schoolReach[i]) { _schoolReach[i] = reach; _school[i] = f; }
+                    }
+                    if (_school[i] < 0) continue;
+                    if (pass == 2) _schools[_school[i]].ResearchStaffTaught += people; else _schools[_school[i]].Students += people;
+                }
+                for (int i = 0; i < rooms.Count; i++)
+                {
+                    if (_school[i] < 0) continue;
+                    RoomState school = _schools[_school[i]];
+                    RoomDef fd = school.Def;
+                    if (pass == 2) rooms[i].StudyGain = fd.ResearchGain * _schoolReach[i] * Math.Min(1f, fd.ResearchStaffServed / Math.Max(school.ResearchStaffTaught, 1e-6f));
+                    else
+                    {
+                        float served = _schoolReach[i] * Math.Min(1f, fd.StudentCapacity / Math.Max(school.Students, 1e-6f));
+                        if (pass == 0) rooms[i].TaughtVocational = fd.TeachGain * served; else rooms[i].TaughtHigher = fd.TeachGain * served;
+                        rooms[i].TaughtRentPremium += fd.TeachRentPremium * served;
+                    }
+                }
             }
         }
 
@@ -148,6 +215,10 @@ namespace Game.Simulation.Economy
                     offered[(int)ResidentWant.Shops] = _shops.Count > 0;
                     offered[(int)ResidentWant.Leisure] = _leisure.Count > 0;
 
+                    // Education (Formulas.md 63): a school in reach raises trades and technical skills, a university professional and research ones.
+                    float taught = type == WorkerType.Trades || type == WorkerType.Technical ? home.TaughtVocational : home.TaughtHigher;
+                    profile.Taught[k] = taught;
+                    float trainedK = trained * (1f + taught);
                     float fit = Fit(balance.WantsOf(type), score, offered, counted, _order);
                     float mult = SimMath.Lerp(balance.ResidentFitLow, balance.ResidentFitHigh, fit);
                     profile.Fit[k] = fit;
@@ -155,13 +226,13 @@ namespace Game.Simulation.Economy
                     if (isMain)
                     {
                         profile.BaseShare[k] = def.HousesShare * balance.TypedHomeTierShare(tier);
-                        main = Math.Min(1f, profile.BaseShare[k] * mult * trained);
+                        main = Math.Min(1f, profile.BaseShare[k] * mult * trainedK);
                         shares[k] = main;
                     }
                     else
                     {
                         profile.BaseShare[k] = balance.HomeSkillShare(type, tier) * (typed ? 1f - def.HousesShare * balance.TypedHomeTierShare(tier) : 1f);
-                        shares[k] = balance.HomeSkillShare(type, tier) * mult * trained * (1f - main);
+                        shares[k] = balance.HomeSkillShare(type, tier) * mult * trainedK * (1f - main);
                     }
                 }
             }

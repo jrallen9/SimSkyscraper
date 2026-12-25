@@ -35,7 +35,7 @@ namespace Game.Tests
         private static readonly string[] EarnedRooms =
         {
             TestBlueprints.Clinic, TestBlueprints.Pharmacy, TestBlueprints.Lounge, TestBlueprints.Garden, TestBlueprints.Hydroponics,
-            TestBlueprints.Kitchen, TestBlueprints.ParkingGarage, TestBlueprints.TransitStation, TestBlueprints.DockingPort, TestBlueprints.Marketing, TestBlueprints.MedicalDevices,
+            TestBlueprints.Kitchen, TestBlueprints.ParkingGarage, TestBlueprints.TransitStation, TestBlueprints.DockingPort, TestBlueprints.School, TestBlueprints.University, TestBlueprints.Marketing, TestBlueprints.MedicalDevices,
             TestBlueprints.Automotive, TestBlueprints.RepairTechnicians,
         };
 

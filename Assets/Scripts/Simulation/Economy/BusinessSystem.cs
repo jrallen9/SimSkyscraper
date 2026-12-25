@@ -216,7 +216,8 @@ namespace Game.Simulation.Economy
                     day.Local = localGain;
                     day.LocalStaff = room.LocalStaff;
                     // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
-                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain);
+                    day.Study = def.ResearchPerStaff > 0f ? room.StudyGain : 0f;
+                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study);
                     researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
                     day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category]);

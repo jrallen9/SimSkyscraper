@@ -168,6 +168,8 @@ namespace Game.Simulation.Economy
             float[] shares = sim.Residents.SharesScratch;
             bool prepared = false;
             for (int i = 0; i < rooms.Count; i++) rooms[i].LocalStaff = 0f;
+            // Education (Formulas.md 63): what schools and universities add, to homes and to laboratories, before either is counted.
+            sim.Residents.Educate(sim);
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
@@ -348,7 +350,8 @@ namespace Game.Simulation.Economy
                 if (occupied)
                 {
                     // A home whose residents have matching work nearby pays a premium (Formulas.md 59); NearWorkShare is zero for every other room.
-                    double premium = 1.0 + balance.NearWorkRentPremium * room.NearWorkShare;
+                    // So does a home taught by a school or a university (Formulas.md 63).
+                    double premium = 1.0 + balance.NearWorkRentPremium * room.NearWorkShare + room.TaughtRentPremium;
                     double full = (double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category] * premium;
                     long charged = SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * sim.RentFactor(def.Category) * premium);
                     rent += charged;
