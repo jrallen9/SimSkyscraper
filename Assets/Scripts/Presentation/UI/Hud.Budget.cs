@@ -25,6 +25,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Income: business levy", Category = LedgerCategory.BusinessLevy },
             new BudgetRow { Label = "Income: goods sold to shops", Category = LedgerCategory.GoodsSales },
             new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
+            new BudgetRow { Label = "Waste taken away", Category = LedgerCategory.WasteDisposal },
             new BudgetRow { Label = "Elevators and stairs upkeep", Category = LedgerCategory.TransportUpkeep },
             new BudgetRow { Label = "Schedule surcharge", Category = LedgerCategory.ScheduleSurcharge },
             new BudgetRow { Label = "Structure upkeep", Category = LedgerCategory.StructuralUpkeep },

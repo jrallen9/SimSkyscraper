@@ -67,6 +67,7 @@ namespace Game.Simulation.Core
             // Room-based layers follow room values that change every hour, so repaint when asked.
             if (id == Game.Simulation.Fields.FieldLayerId.Desirability || id == Game.Simulation.Fields.FieldLayerId.Satisfaction) Fields.PaintRoomLayers();
             if (id == Game.Simulation.Fields.FieldLayerId.Power || id == Game.Simulation.Fields.FieldLayerId.Water) Fields.PaintUtilityLayers();
+            if (id == Game.Simulation.Fields.FieldLayerId.Stock) Fields.PaintStockLayer();
             return Fields.Layer(id);
         }
 
@@ -402,7 +403,7 @@ namespace Game.Simulation.Core
             foreach (BatchState b in State.Batches)
             {
                 if (b.CohortRoomId != VisitorState.FreightCohort || b.Count <= 0) continue;
-                if (!b.Returning) held += b.Count * (double)Balance.CartLoad;
+                if (!b.Returning && !b.Collecting) held += b.Count * (double)Balance.CartLoad;
                 waste += b.Waste;
             }
             double goodsIn = g.Bought + g.Made, goodsOut = g.Used + g.Spoiled + held;

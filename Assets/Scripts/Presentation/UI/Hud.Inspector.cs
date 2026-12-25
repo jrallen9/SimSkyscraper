@@ -65,6 +65,9 @@ namespace Game.Presentation.UI
                 _text.Append('\n');
             }
 
+            if (def.IsSanitation)
+                _text.Append("Sends up to ").Append(def.WasteCartsPerHour).Append(" carts an hour to fetch waste from shops and storage rooms it can reach by a freight route. Waste it takes in costs no disposal fee (").Append(sim.Balance.WasteDisposalFee).Append(" a unit through a dock or the lobby).\n");
+
             // Power and water (Formulas.md 39): what the room draws or supplies, and a shortfall when there is one.
             if (def.PowerSupply > 0f || def.WaterSupply > 0f)
                 _text.Append("Supplies ").Append(def.PowerSupply > 0f ? def.PowerSupply.ToString("0") + " power" : def.WaterSupply.ToString("0") + " water").Append(" to the tower, and reaches ").Append(def.UtilityReachFloors).Append(" floors above and below it in full\n");

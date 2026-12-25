@@ -190,6 +190,8 @@ MonoBehaviour:
     DirtyStartShare: 0.5
     DirtyFullShare: 1.5
     DirtyMaxPenalty: 0.6
+    WasteDisposalFee: 100
+    CycleTurnDeadband: 0.05
     OutsidePullBase_R: 0.3
     OutsidePullBase_W: 0.3
     OutsidePullBase_C: 0.1

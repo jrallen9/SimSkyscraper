@@ -29,6 +29,7 @@ namespace Game.Simulation.Economy
             _docks.Clear();
             for (int i = 0; i < rooms.Count; i++)
                 if (rooms[i].Def.FreightPerHour > 0 && rooms[i].HasAccess) _docks.Add(rooms[i]);
+            Collect(sim);
             if (_docks.Count == 0) return;
             if (_left.Length < _docks.Count) _left = new int[_docks.Count];
             for (int d = 0; d < _docks.Count; d++) _left[d] = _docks[d].Def.FreightPerHour;
@@ -84,6 +85,59 @@ namespace Game.Simulation.Economy
             }
         }
 
+        private readonly List<RoomState> _sanitation = new List<RoomState>();
+        private int[] _cartsLeft = new int[0];
+
+        /// <summary>
+        /// Sanitation rooms send carts for waste (Formulas.md 42). Each hour every shop or storage room with at least half a cart of
+        /// waste not yet called for gets carts from the sanitation room nearest by freight route that has any left. The porters walk
+        /// and ride there and back like any others; what they bring back is dealt with in the tower.
+        /// </summary>
+        private void Collect(TowerSim sim)
+        {
+            BalanceDef balance = sim.Balance;
+            List<RoomState> rooms = sim.State.Rooms;
+            _sanitation.Clear();
+            for (int i = 0; i < rooms.Count; i++)
+                if (rooms[i].Def.IsSanitation && rooms[i].HasAccess) _sanitation.Add(rooms[i]);
+            if (_sanitation.Count == 0) return;
+            if (_cartsLeft.Length < _sanitation.Count) _cartsLeft = new int[_sanitation.Count];
+            // Short of power it sends fewer carts in proportion, and always at least one.
+            for (int s = 0; s < _sanitation.Count; s++)
+                _cartsLeft[s] = Math.Max(1, (int)(_sanitation[s].Def.WasteCartsPerHour * sim.State.Economy.Utilities.RatioFor(_sanitation[s].Def, _sanitation[s].Floor, balance)));
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Def.StockCapacity <= 0f || room.Def.IsProducer || !room.HasAccess) continue;
+                float waiting = room.Waste - room.WasteOnCall;
+                if (waiting < 0.5f * balance.CartLoad) continue;
+                int carts = (int)Math.Ceiling(waiting / balance.CartLoad);
+                int best = -1;
+                RouteEntry bestRoute = null;
+                for (int s = 0; s < _sanitation.Count; s++)
+                {
+                    if (_cartsLeft[s] <= 0) continue;
+                    RouteEntry route = sim.FreightRoutes.Get(_sanitation[s], room);
+                    if (!route.Found) continue;
+                    if (bestRoute == null || route.Cost < bestRoute.Cost) { best = s; bestRoute = route; }
+                }
+                if (best < 0) continue;
+                carts = Math.Min(carts, _cartsLeft[best]);
+                _cartsLeft[best] -= carts;
+                room.WasteOnCall += carts * balance.CartLoad;
+                Trips.Spawn(sim, VisitorState.FreightCohort, _sanitation[best], room, TripPurpose.ToDeliver, carts, bestRoute.Legs, 0f, true);
+            }
+        }
+
+        /// <summary>Waste leaves the tower's rooms for good: through a sanitation room free, through a dock or the lobby at the disposal fee.</summary>
+        private static void Dispose(TowerSim sim, RoomState place, float units)
+        {
+            if (units <= 0f) return;
+            sim.State.Economy.Goods.WasteHauled += units;
+            if (place == null || !place.Def.IsSanitation)
+                sim.Post(LedgerCategory.WasteDisposal, -SimMath.RoundMoney(units * (double)sim.Balance.WasteDisposalFee));
+        }
+
         /// <summary>Each hour: rooms that make goods add to their stock, and a share of every shelf spoils into waste (Formulas.md 37).</summary>
         private static void MakeAndSpoil(TowerSim sim)
         {
@@ -136,7 +190,7 @@ namespace Game.Simulation.Economy
             books.Spoiled += room.Stock;
             books.WasteMade += room.Stock;
             books.WasteHauled += room.Stock + room.Waste;
-            room.Stock = 0f; room.StockInside = 0f; room.Waste = 0f;
+            room.Stock = 0f; room.StockInside = 0f; room.Waste = 0f; room.WasteOnCall = 0f;
         }
 
         /// <summary>The nearest dock or lobby by freight route from a room, or null.</summary>
@@ -162,6 +216,17 @@ namespace Game.Simulation.Economy
             BalanceDef balance = sim.Balance;
             GoodsLedger books = sim.State.Economy.Goods;
             float load = b.Count * balance.CartLoad;
+            if (b.Collecting && !b.Returning && place.Id == b.DestinationRoomId)
+            {
+                // Collection carts: load what waste is there and take it back to the sanitation room.
+                place.WasteOnCall = Math.Max(0f, place.WasteOnCall - load);
+                float fetched = Math.Min(place.Waste, load);
+                place.Waste -= fetched;
+                b.Waste = fetched;
+                b.Returning = true;
+                Trips.Replan(sim, b);
+                return;
+            }
             if (!b.Returning && place.Id == b.DestinationRoomId && place.Def.StockCapacity > 0f)
             {
                 place.OnOrder = Math.Max(0f, place.OnOrder - load);
@@ -175,7 +240,7 @@ namespace Game.Simulation.Economy
                     sim.Post(LedgerCategory.GoodsSales, toTower);
                 }
                 // Waste goes out on the empty carts, to the nearest dock or lobby.
-                float take = Math.Min(place.Waste, load);
+                float take = Math.Min(Math.Max(0f, place.Waste - place.WasteOnCall), load);
                 if (take > 0f)
                 {
                     RoomState dock = NearestDock(sim, place);
@@ -194,7 +259,7 @@ namespace Game.Simulation.Economy
             if (b.Waste > 0f)
             {
                 // Put down in a room that holds goods, the waste waits there for the next carts; anywhere else it has left the tower.
-                if (place.Def.StockCapacity > 0f && !place.Def.IsProducer) place.Waste += b.Waste; else books.WasteHauled += b.Waste;
+                if (place.Def.StockCapacity > 0f && !place.Def.IsProducer) place.Waste += b.Waste; else Dispose(sim, place, b.Waste);
                 b.Waste = 0f;
             }
             b.Count = 0; // removed by the transport system's sweep
@@ -204,6 +269,13 @@ namespace Game.Simulation.Economy
         private static void Undeliver(TowerSim sim, BatchState b)
         {
             float load = b.Count * sim.Balance.CartLoad;
+            if (b.Collecting)
+            {
+                // Collection carts that will not get there: the waste they were sent for is free to be called for again.
+                RoomState dirty = sim.FindRoom(b.DestinationRoomId);
+                if (dirty != null) dirty.WasteOnCall = Math.Max(0f, dirty.WasteOnCall - load);
+                return;
+            }
             RoomState shop = sim.FindRoom(b.DestinationRoomId);
             if (shop != null) shop.OnOrder = Math.Max(0f, shop.OnOrder - load);
             RoomState from = sim.FindRoom(b.OriginRoomId);

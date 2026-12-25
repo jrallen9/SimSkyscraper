@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 17;
+        public const int CurrentFormatVersion = 18;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -213,6 +213,8 @@ namespace Game.Simulation.Save
                     case 15: break;
                     // 16 to 17: floor bands (Formulas.md 40). The floors an older tower already has stay fully reached, set once the tower is rebuilt from the save.
                     case 16: break;
+                    // 17 to 18: sanitation rooms and the waste disposal fee (Formulas.md 42). The new fields start at zero and the ledger gains a column on reading.
+                    case 17: break;
                     default: return false;
                 }
             }

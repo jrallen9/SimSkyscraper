@@ -13,6 +13,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.storage | Structure | 4 | 900,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.sanitation | Structure | 4 | 1,000,000 | 12,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.hydroponics | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.power_plant | Structure | 4 | 2,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.water_plant | Structure | 4 | 1,500,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -43,6 +44,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.storage | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.sanitation | Odour 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.hydroponics | Odour 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.power_plant | Noise 0.6 / 7, Vibration 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.water_plant | Odour 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -79,6 +81,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | transport.escalator | Stairs | 1 to 1 | 0 | 0 | 1,200,000 + 400,000 + 0 | 8,000 + 2,000 + 0 |
 | transport.elevator_standard | Elevator | 0 to 30 | 5 | 20 | 2,000,000 + 300,000 + 1,000,000 | 20,000 + 2,000 + 10,000 |
 | transport.elevator_service | Elevator | 0 to 30 | 2 | 12 | 1,200,000 + 200,000 + 600,000 | 12,000 + 1,500 + 6,000 |
+| transport.elevator_freight | Elevator | 0 to 30 | 2 | 36 | 2,400,000 + 320,000 + 1,100,000 | 26,000 + 2,500 + 11,000 |
 | transport.elevator_express | Elevator | 0 to 100 | 4 | 50 | 6,000,000 + 900,000 + 3,000,000 | 60,000 + 6,000 + 30,000 |
 
 ## Balance constants
@@ -263,6 +266,8 @@ The formulas that use them are in `Formulas.md`.
 | DirtyStartShare | 0.5 |
 | DirtyFullShare | 1.5 |
 | DirtyMaxPenalty | 0.6 |
+| WasteDisposalFee | 100 |
+| CycleTurnDeadband | 0.05 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |
 | OutsidePullBase_C | 0.1 |
