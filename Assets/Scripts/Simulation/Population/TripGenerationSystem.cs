@@ -309,7 +309,7 @@ namespace Game.Simulation.Population
                 }
                 float tierRent = balance.TierRentMult(room.Tier);
                 float fairRent = def.BaseRent * tierRent * SimMath.Lerp(balance.FairRentFloor, balance.FairRentCeiling, room.Desirability);
-                float charged = def.BaseRent * tierRent * sim.State.Economy.RentSliders[(int)def.Category];
+                float charged = def.BaseRent * tierRent * sim.RentFactor(def.Category);
                 float rent = fairRent > 0f ? 1f - SimMath.Smoothstep(1f, balance.RentToleranceMax, charged / fairRent) : 1f;
                 room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Rent, Weight = balance.SatWeightRent, Value = rent });
                 if (def.Category == RoomCategory.Workplace && room.Cohort != null)
@@ -485,7 +485,7 @@ namespace Game.Simulation.Population
                 sum += w * trip; weights += w;
             }
             float fairRent = def.BaseRent * SimMath.Lerp(balance.FairRentFloor, balance.FairRentCeiling, room.Desirability);
-            float charged = def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category];
+            float charged = def.BaseRent * sim.RentFactor(def.Category);
             float rent = fairRent > 0f ? 1f - SimMath.Smoothstep(1f, balance.RentToleranceMax, charged / fairRent) : 1f;
             sum += balance.SatWeightRent * rent; weights += balance.SatWeightRent;
             sim.Fields.EnsureCurrent();

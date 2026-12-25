@@ -203,6 +203,46 @@ namespace Game.Tests
             return g;
         }
 
+        /// <summary>Each policy switched on in a copy of the same grown tower and left for twenty days with nothing built (Formulas.md 55).</summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureThePolicies()
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+            {
+                Grown g = Grow(seed, 20, true, null);
+                string save = Game.Simulation.Save.SaveCodec.Save(g.Sim, "0.1.0", "t", "");
+                report.Append("Seed ").Append(seed).Append(", ").Append(g.Sim.State.Rooms.Count).Append(" rooms:\n");
+                for (int k = -1; k < PolicyKinds.Count; k++)
+                {
+                    TowerSim sim; Game.Simulation.Save.SaveHeader header; string error;
+                    Assert.IsTrue(Game.Simulation.Save.SaveCodec.TryLoad(save, TestBlueprints.Build(), out sim, out header, out error), error);
+                    if (k >= 0) TestTower.Do(sim, Command.SetPolicy((PolicyKind)k, true));
+                    long start = sim.State.Economy.Balance;
+                    TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                    long[] sum = new long[(int)LedgerCategory.Count];
+                    foreach (LedgerDay d in sim.State.Economy.LedgerDays) for (int c = 0; c < sum.Length; c++) sum[c] += d.Amounts[c];
+                    int let = 0; foreach (RoomState r in sim.State.Rooms) if (r.Occupancy == OccupancyState.Occupied) let++;
+                    DemandState dm = sim.State.Demand;
+                    report.Append("  ").Append(k < 0 ? "none" : ((PolicyKind)k).ToString()).Append(": net/day ").Append(((sim.State.Economy.Balance - start) / 20 / 1000).ToString()).Append("k")
+                          .Append(", policy cost/day ").Append(k < 0 ? 0 : sim.State.Economy.PolicyCost[k] / 1000).Append("k")
+                          .Append(", let ").Append(let).Append(", demand R ").Append(dm.Residential.ToString("0.00")).Append(" W ").Append(dm.Workplace.ToString("0.00"))
+                          .Append(", filled by outside ").Append(dm.Labour.FilledByOutside.ToString("0")).Append(" vacant ").Append(dm.Labour.Vacant.ToString("0")).Append(" work outside ").Append(dm.Labour.WorkOutside.ToString("0")).Append(" unemployed ").Append(dm.Labour.Unemployed.ToString("0"))
+                          .Append(", research/day ").Append(sim.State.Research.PerDay.ToString("0"))
+                          .Append(", waste fee/day ").Append((-sum[(int)LedgerCategory.WasteDisposal] / Math.Max(1, sim.State.Economy.LedgerDays.Count) / 1000).ToString()).Append("k")
+                          .Append(", levy last day ").Append((Last(sim, LedgerCategory.BusinessLevy) / 1000).ToString()).Append("k\n");
+                }
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
+
+        private static long Last(TowerSim sim, LedgerCategory c)
+        {
+            var days = sim.State.Economy.LedgerDays;
+            for (int i = days.Count - 1; i >= 0; i--) if (days[i].Amounts[(int)LedgerCategory.Rent] != 0) return days[i].Amounts[(int)c];
+            return 0;
+        }
+
         /// <summary>The same bot on a tower that starts with only the starting rooms and researches the rest (Formulas.md 54), beside one with everything open.</summary>
         [Test, Explicit("A measurement, not a check.")]
         public void MeasureATowerThatStartsOnResearch()

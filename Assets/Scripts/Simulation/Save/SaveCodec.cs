@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 28;
+        public const int CurrentFormatVersion = 29;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -143,6 +143,14 @@ namespace Game.Simulation.Save
                         if (state.Economy.FeesOn != null) Array.Copy(state.Economy.FeesOn, fees, Math.Min(fees.Length, state.Economy.FeesOn.Length));
                         state.Economy.FeesOn = fees;
                     }
+                    // A save from before policies, or before the list grew, keeps the switches it has and reads the rest as off (Formulas.md 55).
+                    if (state.Economy.PoliciesOn == null || state.Economy.PoliciesOn.Length != PolicyKinds.Count)
+                    {
+                        var policies = new bool[PolicyKinds.Count];
+                        if (state.Economy.PoliciesOn != null) Array.Copy(state.Economy.PoliciesOn, policies, Math.Min(policies.Length, state.Economy.PoliciesOn.Length));
+                        state.Economy.PoliciesOn = policies;
+                    }
+                    if (state.Economy.PolicyCost == null || state.Economy.PolicyCost.Length != PolicyKinds.Count) state.Economy.PolicyCost = new long[PolicyKinds.Count];
                     // Before format 12 there were no levies: start every rate at the default.
                     if (version < 12) for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = blueprints.Balance.LevyDefaultRate;
                     foreach (LedgerDay day in state.Economy.LedgerDays)
@@ -263,6 +271,8 @@ namespace Game.Simulation.Save
                     case 26: break;
                     // 27 to 28 (25 December 2026): rooms earned through research (Formulas.md 54). A tower from before keeps every room it could build: it is handed their unlocks once rebuilt from the save.
                     case 27: break;
+                    // 28 to 29 (25 December 2026): policies and the Policies ledger line (Formulas.md 55). An older save has every policy off, set when the economy is checked after binding.
+                    case 28: break;
                     default: return false;
                 }
             }

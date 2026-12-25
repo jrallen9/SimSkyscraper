@@ -37,6 +37,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Structure upkeep", Category = LedgerCategory.StructuralUpkeep },
             new BudgetRow { Label = "Charter fee", Category = LedgerCategory.CharterFee },
             new BudgetRow { Label = "Construction", Category = LedgerCategory.Construction },
+            new BudgetRow { Label = "Policies", Category = LedgerCategory.Policies },
             new BudgetRow { Label = "Interest", Category = LedgerCategory.Interest },
             new BudgetRow { Label = "Receivership loan (lent, repaid)", Category = LedgerCategory.Loan },
             new BudgetRow { Label = "Debug cash", Category = LedgerCategory.Debug },
@@ -65,6 +66,16 @@ namespace Game.Presentation.UI
             "Tenants pay a share of their rent for the upkeep cover they get from maintenance bays. Costs a little satisfaction. Rooms no bay reaches pay nothing.",
             "Tenants pay a share of their rent for the guard cover they get from security posts. Costs a little satisfaction. Rooms no post reaches pay nothing.",
             "Everyone who comes in through a parking garage pays at the gate. It earns money for each person, but fewer outside workers and visitors come through a garage that charges.",
+        };
+        private readonly Toggle[] _policyToggles = new Toggle[PolicyKinds.Count];
+        private readonly Label[] _policyNotes = new Label[PolicyKinds.Count];
+        private static readonly string[] PolicyNames = { "Free transit passes", "Recycling", "Training grant", "Rent control" };
+        private static readonly string[] PolicyHints =
+        {
+            "The tower pays the fare of everyone who commutes in or out. More people outside will come to work here, and more outside jobs are within residents' reach.",
+            "Sorting and reuse on every let floor. Goods leave less waste, so there is less to cart out and pay to have taken away.",
+            "Courses for residents. More of them have the skills your sectors need, so skilled jobs are done better by people who live here.",
+            "Homes are let below the going rent. You take less rent from homes, tenants mind the rent less, and more people want to live here.",
         };
         private Label[,] _budgetCells;
         private Label _budgetNote;
@@ -146,7 +157,7 @@ namespace Game.Presentation.UI
         {
             bool show = _levyWindow.style.display == DisplayStyle.None;
             _levyWindow.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (show && Runner.Sim != null) { RefreshLevySliders(Runner.Sim); RefreshFeeToggles(Runner.Sim); }
+            if (show && Runner.Sim != null) { RefreshLevySliders(Runner.Sim); RefreshFeeToggles(Runner.Sim); RefreshPolicyToggles(Runner.Sim); }
         }
 
         private static void Ellipse(Painter2D p, float cx, float cy, float rx, float ry)
@@ -237,6 +248,56 @@ namespace Game.Presentation.UI
                 hint.style.whiteSpace = WhiteSpace.Normal;
                 hint.style.maxWidth = 440;
             }
+            BuildPolicyToggles(parent);
+        }
+
+        private void BuildPolicyToggles(VisualElement parent)
+        {
+            Label heading = Text(parent, "Policies");
+            heading.style.unityFontStyleAndWeight = FontStyle.Bold;
+            heading.style.marginTop = 8;
+            for (int k = 0; k < PolicyKinds.Count; k++)
+            {
+                PolicyKind policy = (PolicyKind)k;
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Column;
+                parent.Add(row);
+                var toggle = new Toggle(PolicyNames[k]);
+                toggle.RegisterValueChangedCallback(evt => { if (Runner != null) Runner.Enqueue(Command.SetPolicy(policy, evt.newValue)); });
+                row.Add(toggle);
+                _policyToggles[k] = toggle;
+                Label hint = Text(row, PolicyHints[k]);
+                hint.style.fontSize = 11;
+                hint.style.whiteSpace = WhiteSpace.Normal;
+                hint.style.maxWidth = 440;
+                Label note = Text(row, "");
+                note.style.fontSize = 11;
+                note.style.whiteSpace = WhiteSpace.Normal;
+                note.style.maxWidth = 440;
+                _policyNotes[k] = note;
+            }
+        }
+
+        /// <summary>Each policy with its switch, what it costs and what it changes, in the tower's own numbers (Formulas.md 55).</summary>
+        private void RefreshPolicyToggles(TowerSim sim)
+        {
+            BalanceDef b = sim.Balance;
+            for (int k = 0; k < PolicyKinds.Count; k++)
+            {
+                bool on = sim.State.Economy.PoliciesOn[k];
+                _policyToggles[k].SetValueWithoutNotify(on);
+                long cost = sim.State.Economy.PolicyCost[k];
+                string price;
+                switch ((PolicyKind)k)
+                {
+                    case PolicyKind.FreeTransit: price = b.FreeTransitFarePerCommuter.ToString("N0") + " a day for each commuter. Outside workers and outside jobs in reach: " + SignedPercent(b.FreeTransitPoolGain) + "."; break;
+                    case PolicyKind.Recycling: price = b.RecyclingCostPerRoom.ToString("N0") + " a day for each let room. Waste from goods: " + SignedPercent(-b.RecyclingWasteCut) + "."; break;
+                    case PolicyKind.TrainingGrant: price = b.TrainingCostPerWorker.ToString("N0") + " a day for each working resident. Residents with a skill: up to " + SignedPercent(b.TrainingSkillGain) + "."; break;
+                    default: price = "Home rent: " + SignedPercent(-b.RentControlCut) + ". Demand for homes rises."; break;
+                }
+                _policyNotes[k].text = price + (on ? (k == (int)PolicyKind.RentControl ? "  Rent not taken yesterday: " : "  Cost yesterday: ") + cost.ToString("N0") : "");
+                _policyNotes[k].style.color = on ? Loss : Neutral;
+            }
         }
 
         private void RefreshLevySliders(TowerSim sim)
@@ -322,6 +383,7 @@ namespace Game.Presentation.UI
             RefreshLedgerCharts(sim);
             RefreshLevySliders(sim);
             RefreshFeeToggles(sim);
+            RefreshPolicyToggles(sim);
             _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days. In the charts the last day is today so far.";
         }
     }

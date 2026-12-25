@@ -1880,3 +1880,33 @@ That is with the goods rooms left out of both. With them, the research tower has
 **Validation.** As well as section 53's checks: a room held for an unlock no node grants, a condition with no value or a sector condition with no sector, and a tree where no starting room earns research points.
 
 **Not built.** Conditions on a freight route or on money; showing locked rooms greyed in the build menu (they say "Locked" in their description); the tree drawn as a tree; a start option in the game for "everything open" (the setting exists, the menu does not).
+
+## 55. Policies as built (milestone 4 step S4-04; 25 December 2026)
+
+A policy is a switch with a cost every day it is on and one effect on a number these formulas already name. **Which policies to build is the owner's choice 11 in Sprint4.md and is not ruled yet.** These four are the coordinator's pick so that work could go on; each is one enum value, a pair of constants and a few lines, so the list is easy to change. All are off in a new tower and in an older save. The switches are in the Levies & Fees window under "Policies"; costs are paid on the `Policies` ledger line.
+
+| Policy | Costs each day | Changes |
+|---|---|---|
+| Free transit passes | `FreeTransitFarePerCommuter` (60) × (outside workers employed here + residents working outside) | Outside worker pool and outside job pool × (1 + `FreeTransitPoolGain` 0.25), before the cycle and the entrances' limit (section 28) |
+| Recycling | `RecyclingCostPerRoom` (60) × let rooms | Waste from goods used × (1 − `RecyclingWasteCut` 0.4) (section 37). Waste from spoiled goods is not changed |
+| Training grant | `TrainingCostPerWorker` (80) × working residents | Every skilled share of homes (section 50) × (1 + `TrainingSkillGain` 0.5), scaled back together where that would make more skilled residents than residents |
+| Rent control | Nothing paid out: home rent × `RentControlCut` (0.15) is not taken | Homes are charged slider × (1 − cut) everywhere the charged rent is used (rent, the rent satisfaction factor, the rent demand term), and demand for homes gains `RentControlDemand` (0.15) on its rent term |
+
+`Economy.PolicyCost` holds what each cost at the last daily run (for rent control, the rent not taken) so the window can show it. Costs use the day's labour market, worked out earlier in the same daily run.
+
+**There is no transit station yet** (step S4-06), so "free transit" has no room to act on. It is built as a fare subsidy on the commute through whatever entrances the tower has, which is real today: it widens the pools section 28 already has. When the station exists the policy should move to it (free rides through the station, with the station's own capacity and fee), and the name should follow.
+
+**Measured** on a tower grown for 20 days by the building bot (136 rooms, every room let, every job filled from outside, demand already near its ceiling), each policy switched on in a copy and left 20 days with nothing built, against 5.82M net a day with none:
+
+| Policy | Cost a day | Net a day | What moved |
+|---|---|---|---|
+| Free transit | 37k | −37k | office demand 0.81 to 0.85; no job was vacant, so nothing more was filled |
+| Recycling | 7k | −6k | waste fee 9k to 8k a day |
+| Training grant | 8k | −8k | nothing visible: this tower is staffed from outside and has few working residents |
+| Rent control | 381k not taken | −375k | home demand 0.92 to 0.94 |
+
+So on a full, healthy tower every policy is a cost, as it should be: each is worth its price only where its problem exists (jobs nobody comes to fill, a tower of homes short of skilled residents, heavy use of goods, homes nobody wants). That is the intended shape, but it has not been tuned in play, and rent control in particular looks dear for what it gives. The numbers are first guesses.
+
+**Save format 29.** `Economy.PoliciesOn`, `Economy.PolicyCost`, the `Policies` ledger line.
+
+**Not built.** Policies as blueprints with a list of modifiers (DataSchemas 1.6); policies gated by research; an industry subsidy by sector; a policy's effect shown in the inspector of each room it touches (the window shows the tower-wide figure).

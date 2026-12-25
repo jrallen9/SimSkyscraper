@@ -17,7 +17,7 @@ namespace Game.Simulation.Economy
             float coverage = room.Coverage[(int)FeeKinds.Service(kind)];
             if (coverage <= 0f) return 0;
             BalanceDef balance = sim.Balance;
-            double rent = (double)room.Def.BaseRent * balance.TierRentMult(room.Tier) * sim.State.Economy.RentSliders[(int)room.Def.Category];
+            double rent = (double)room.Def.BaseRent * balance.TierRentMult(room.Tier) * sim.RentFactor(room.Def.Category);
             return SimMath.RoundMoney(rent * balance.FeeShare(kind) * coverage);
         }
 

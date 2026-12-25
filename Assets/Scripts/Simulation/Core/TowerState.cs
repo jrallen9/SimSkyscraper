@@ -542,7 +542,9 @@ namespace Game.Simulation.Core
         ParkingFee = 17,
         /// <summary>The receivership loan (Formulas.md 52): money lent to the tower (positive) and repaid (negative). Not income.</summary>
         Loan = 18,
-        Count = 19,
+        /// <summary>What the policies that are switched on cost (Formulas.md 55). Rent control is not here: it shows as lower rent.</summary>
+        Policies = 19,
+        Count = 20,
     }
 
     public sealed class LedgerDay
@@ -561,6 +563,10 @@ namespace Game.Simulation.Core
         public float[] LevyRates = new float[4];
         /// <summary>Whether each <see cref="FeeKind"/> is charged. All off in a new tower and in a save from before fees (Formulas.md 45).</summary>
         public bool[] FeesOn = new bool[FeeKinds.Count];
+        /// <summary>Whether each <see cref="PolicyKind"/> is on (Formulas.md 55). All off in a new tower and in an older save.</summary>
+        public bool[] PoliciesOn = new bool[PolicyKinds.Count];
+        /// <summary>What each policy cost at the last daily run: paid on the Policies ledger line, or for rent control the rent not taken.</summary>
+        public long[] PolicyCost = new long[PolicyKinds.Count];
         public List<LedgerDay> LedgerDays = new List<LedgerDay>();
         /// <summary>Where in its long and short wave the outside economy started, 0 to 1, fixed by the world seed (Formulas.md 31). An older save reads 0 for both.</summary>
         public float CyclePhaseLong;

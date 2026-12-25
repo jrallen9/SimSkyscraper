@@ -122,6 +122,8 @@ namespace Game.Simulation.Economy
                 capacity += (float)def.ThroughputPerTick * GameClock.TicksPerHour * sim.Balance.CommutePeakHours;
             }
             // The outside cycle (Formulas.md 31): in a boom there are more jobs outside and fewer people free to come in; in a slump the reverse.
+            // Free transit (Formulas.md 55): with fares paid, more people outside will make the trip in, and more outside jobs are worth the trip out.
+            if (sim.PolicyOn(PolicyKind.FreeTransit)) { supply *= 1f + sim.Balance.FreeTransitPoolGain; outsideJobs *= 1f + sim.Balance.FreeTransitPoolGain; }
             float cycle = OutsideCycleModel.Today(sim);
             supply *= Math.Max(0f, 1f - sim.Balance.SlackCycleGain * cycle);
             outsideJobs *= Math.Max(0f, 1f + sim.Balance.JobCycleGain * cycle);
@@ -171,7 +173,11 @@ namespace Game.Simulation.Economy
                 if (room.Def.Category == RoomCategory.Residential && room.Cohort != null)
                 {
                     float workers = room.OccupantCount * room.Cohort.WorkersPerOccupant;
-                    for (int k = 1; k < WorkerTypes.Count; k++) into[k].Residents += workers * balance.HomeSkillShare((WorkerType)k, room.Tier);
+                    // The training grant (Formulas.md 55) raises every skilled share by the same factor, never past everyone.
+                    float trained = sim.PolicyOn(PolicyKind.TrainingGrant) ? 1f + balance.TrainingSkillGain : 1f, skilled = 0f;
+                    for (int k = 1; k < WorkerTypes.Count; k++) skilled += balance.HomeSkillShare((WorkerType)k, room.Tier) * trained;
+                    float fit = skilled > 1f ? 1f / skilled : 1f;
+                    for (int k = 1; k < WorkerTypes.Count; k++) into[k].Residents += workers * balance.HomeSkillShare((WorkerType)k, room.Tier) * trained * fit;
                 }
             }
             float inbound = Math.Min(labour.OutsideSupply, labour.CommuteCapacity);
@@ -284,7 +290,9 @@ namespace Game.Simulation.Economy
                 t.Balance = a1[c] * bal[c];
                 float avgSat = satCount[c] > 0 ? satSum[c] / satCount[c] : 0.5f;
                 t.Satisfaction = a2[c] * (avgSat - 0.5f);
-                t.RentPressure = -a3[c] * SimMath.Smoothstep(1f, balance.RentToleranceMax, sliders[c]);
+                t.RentPressure = -a3[c] * SimMath.Smoothstep(1f, balance.RentToleranceMax, c == 0 ? sim.RentFactor(RoomCategory.Residential) : sliders[c]);
+                // Rent control (Formulas.md 55): homes below the going rent are wanted more.
+                if (c == 0 && sim.PolicyOn(PolicyKind.RentControl)) t.RentPressure += balance.RentControlDemand;
                 t.OutsidePull = pullBase[c] / (1f + rooms[c] / balance.OutsidePullHalfRooms);
                 t.Profit = c == 2 && businesses > 0 ? balance.aW4 * (marginSum / businesses - balance.MarginNeutral) : 0f;
                 t.Levy = c == 1 ? -balance.aC4 * SimMath.Smoothstep(balance.LevyFree, balance.LevyMax, sim.State.Economy.LevyRates[(int)LevyKind.Sales]) : 0f;
@@ -319,7 +327,8 @@ namespace Game.Simulation.Economy
         {
             BalanceDef balance = sim.Balance;
             EconomyState economy = sim.State.Economy;
-            long rent = 0, upkeep = 0, transportUpkeep = 0, surcharge = 0;
+            long rent = 0, upkeep = 0, transportUpkeep = 0, surcharge = 0, rentForgone = 0;
+            int letRooms = 0;
             List<RoomState> rooms = sim.State.Rooms;
             // Maintenance coverage is derived hourly; recompute so a loaded tower wears exactly as one that never stopped.
             sim.Fields.Services.Compute(sim);
@@ -329,7 +338,14 @@ namespace Game.Simulation.Economy
                 RoomDef def = room.Def;
                 bool occupied = room.Occupancy == OccupancyState.Occupied;
                 UpdateWear(balance, room, occupied);
-                if (occupied) rent += SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category]);
+                if (occupied)
+                {
+                    double full = (double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category];
+                    long charged = SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * sim.RentFactor(def.Category));
+                    rent += charged;
+                    rentForgone += SimMath.RoundMoney(full) - charged;
+                    letRooms++;
+                }
                 float usage = def.UpkeepIsFixed ? 1f : SimMath.Lerp(balance.VacantUpkeepShare, 1f, occupied ? 1f : 0f);
                 upkeep += SimMath.RoundMoney((double)room.Scaled(def.BaseUpkeep) * usage * (1.0 + balance.WearUpkeepFactor * room.Wear));
             }
@@ -360,6 +376,15 @@ namespace Game.Simulation.Economy
             if (surcharge != 0) sim.Post(LedgerCategory.ScheduleSurcharge, -surcharge);
             sim.Post(LedgerCategory.StructuralUpkeep, -structural);
             sim.Post(LedgerCategory.CharterFee, -charter);
+            // Policies (Formulas.md 55): each one that is on is paid for today, on its own ledger line.
+            LabourMarket labour = sim.State.Demand.Labour;
+            long[] policyCost = economy.PolicyCost;
+            policyCost[(int)PolicyKind.FreeTransit] = sim.PolicyOn(PolicyKind.FreeTransit) ? SimMath.RoundMoney((double)balance.FreeTransitFarePerCommuter * (labour.FilledByOutside + labour.WorkOutside)) : 0;
+            policyCost[(int)PolicyKind.Recycling] = sim.PolicyOn(PolicyKind.Recycling) ? balance.RecyclingCostPerRoom * letRooms : 0;
+            policyCost[(int)PolicyKind.TrainingGrant] = sim.PolicyOn(PolicyKind.TrainingGrant) ? SimMath.RoundMoney((double)balance.TrainingCostPerWorker * labour.ResidentWorkers) : 0;
+            policyCost[(int)PolicyKind.RentControl] = rentForgone;
+            long policies = policyCost[(int)PolicyKind.FreeTransit] + policyCost[(int)PolicyKind.Recycling] + policyCost[(int)PolicyKind.TrainingGrant];
+            if (policies != 0) sim.Post(LedgerCategory.Policies, -policies);
             long interest = 0;
             // Repairs were posted earlier in the day by the breakdown run (Formulas.md 46).
             long repairs = -Ledger.Today(sim).Amounts[(int)LedgerCategory.Repairs];
