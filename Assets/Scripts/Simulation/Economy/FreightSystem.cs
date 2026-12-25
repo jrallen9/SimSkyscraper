@@ -227,7 +227,9 @@ namespace Game.Simulation.Economy
                 if (def.GoodsPerHour > 0f && room.HasAccess && room.Stock > 0f)
                 {
                     // A facility uses goods by the hour (a clinic's devices), and what it uses leaves waste like any other.
-                    float used = Math.Min(room.Stock, def.GoodsPerHour);
+                    // A kitchen uses food in step with the meals it cooks (Formulas.md 51): GoodsPerHour is its use at full capacity.
+                    float rate = def.IsKitchen ? def.GoodsPerHour * SimMath.Clamp01(room.MealsYesterday / def.MealsPerDay) : def.GoodsPerHour;
+                    float used = Math.Min(room.Stock, rate);
                     room.TakeStock(used);
                     float waste = used * sim.Balance.WastePerUnit;
                     room.Waste += waste;

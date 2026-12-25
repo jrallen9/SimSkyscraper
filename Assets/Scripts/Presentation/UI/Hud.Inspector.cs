@@ -104,7 +104,17 @@ namespace Game.Presentation.UI
                     _text.Append("It made less than its staff could, because its shelf was full of unsold ").Append(goods).Append(" or it was short of parts, so it earns ").Append(Percent(output))
                          .Append(" of what it could. If that goes on it lets staff go. It needs a freight route to a dock or the lobby, both to send goods out and to bring parts in.\n");
             }
-            if (def.GoodsPerHour > 0f && def.StockCapacity > 0f)
+            // The shared kitchen (Formulas.md 51): the meals it cooked, the food it holds and what it earns.
+            if (def.IsKitchen)
+            {
+                BalanceDef b = sim.Balance;
+                _text.Append("Cooked ").Append(room.MealsYesterday.ToString("0")).Append(" of up to ").Append(def.MealsPerDay).Append(" staff meals yesterday for businesses within reach. Each pays the tower ")
+                     .Append(b.CateringInsidePerStaff).Append(" a meal in place of ").Append(b.CateringOutsidePerStaff).Append(" to a caterer outside.\n");
+                _text.Append("Food on the shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(". The tower pays for it, and a hydroponics bay's food comes first.");
+                if (room.StockFactor(b) < 1f) _text.Append(" It is running short, so it cooks fewer meals. It needs a freight route.");
+                _text.Append('\n');
+            }
+            if (def.GoodsPerHour > 0f && def.StockCapacity > 0f && !def.IsKitchen)
             {
                 BalanceDef b = sim.Balance;
                 float supplied = SimMath.Lerp(b.ClinicNoDevicesShare, 1f, room.StockFactor(b));
@@ -274,6 +284,8 @@ namespace Game.Presentation.UI
                 }
                 g.Stat(SignedPercent(biz.Cluster), biz.Cluster, "Cluster", "extra revenue from " + biz.LinkedStaff.ToString("0.#") + " linked staff nearby (best at " + bb.ClusterFullStaff.ToString("0") + ")");
             }
+            if (biz.Kitchen >= 0 && biz.Catered > 0f)
+                g.Stat(SignedMoney(biz.CateringSaved), biz.CateringSaved, "Staff meals", Percent(biz.Catered) + " cooked by the tower's kitchen (room " + biz.Kitchen + "), cheaper than the caterer outside; already taken off its supplies");
             g.Fact(Percent(biz.FullMargin), "Margin if fully hired", "it hires above " + Percent(bb.MarginHireLow) + " and lets staff go below " + Percent(bb.MarginFireHigh));
 
             bool outsideInputs = def.Sector != SectorKind.None && def.InputSector != SectorKind.None;

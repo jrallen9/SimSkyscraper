@@ -206,6 +206,8 @@ MonoBehaviour:
     FullShelfStartShare: 0.8
     HaltedRevenueShare: 0.5
     PartsOutsidePrice: 100
+    CateringOutsidePerStaff: 300
+    CateringInsidePerStaff: 240
     CycleTurnDeadband: 0.05
     OutsidePullBase_R: 0.3
     OutsidePullBase_W: 0.3

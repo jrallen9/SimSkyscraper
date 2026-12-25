@@ -26,6 +26,7 @@ namespace Game.Tests
         public const string FoodCounter = "room.food_counter";
         public const string SecurityPost = "room.security_post";
         public const string Clinic = "room.clinic";
+        public const string Kitchen = "room.kitchen";
         public const string MaintenanceBay = "room.maintenance_bay";
         public const string Garden = "room.garden";
         public const string LoadingDock = "room.loading_dock";
@@ -207,6 +208,15 @@ namespace Game.Tests
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true,
                     ProvidesService = true, Service = ServiceKind.Security, ReachTicks = 70f, ServiceCapacity = 30f,
+                },
+                new RoomDef
+                {
+                    // The shared kitchen (Formulas.md 51): cooks the staff meals of businesses within reach from food on its shelf. The tower's own, with fixed upkeep.
+                    Id = Kitchen, PowerDemand = 5f, WaterDemand = 5f, DisplayNameKey = "room.kitchen.name", Category = RoomCategory.Structure,
+                    Width = 5, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1200000, BaseUpkeep = 20000, UpkeepIsFixed = true,
+                    MealsPerDay = 400, StockKind = GoodsKind.Food, StockCapacity = 120f, GoodsPerHour = 4f, SpoilPerDay = 0.05f,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.3f, Radius = 4f } },
                 },
                 new RoomDef
                 {
@@ -453,6 +463,7 @@ namespace Game.Tests
                 SpendShare_Meals = 0.45f, SpendShare_Provisions = 0.27f, SpendShare_Leisure = 0.18f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
                 MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, FeeShare_Maintenance = 0.04f, FeeShare_Security = 0.04f, SatWeightFee = 1f, FeeLoadFull = 0.08f, FeeDispleasure = 0.5f, UtilityGrantHeadroom = 0.1f, MainsReachFloors = 20, BandBlendFloors = 5, OutOfBandShare = 0.5f,
                 GoodsOutsidePrice = 250, GoodsInsidePrice = 225, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 200, SpendShare_Health = 0.1f, DevicesOutsidePrice = 600, DevicesInsidePrice = 400, ClinicNoDevicesShare = 0.6f, ExportAboveShare = 0.5f, ExportFeePerUnit = 150, ExportCycleGain = 0.5f, FullShelfStartShare = 0.8f, HaltedRevenueShare = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
+                CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

@@ -123,6 +123,8 @@ namespace Game.Simulation.Core
             if (Def.GoodsPerVisit > 0f && Stock < Def.GoodsPerVisit) return 0f;
             return SimMath.Smoothstep(0f, balance.LowStockShare, Stock / Def.StockCapacity);
         }
+        /// <summary>A shared kitchen (Formulas.md 51): the staff meals it cooked at the last daily run. Sets how much food it uses by the hour.</summary>
+        public float MealsYesterday;
         /// <summary>A maker's input shelf (Formulas.md 44): units of its InputKind held, and on their way with porters.</summary>
         public float InputStock;
         public float InputOnOrder;
@@ -730,6 +732,10 @@ namespace Game.Simulation.Core
         public float Cluster;
         /// <summary>Linked staff within reach that earned the cluster bonus.</summary>
         public float LinkedStaff;
+        /// <summary>Staff meals (Formulas.md 51): the share of the business's staff fed by a shared kitchen in the tower, what that saved it, and the kitchen's room id (-1: none).</summary>
+        public float Catered;
+        public long CateringSaved;
+        public int Kitchen;
     }
 
     /// <summary>One day of repair work on a broken room (Formulas.md 46), worked out by the daily run.</summary>

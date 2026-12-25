@@ -311,6 +311,9 @@ namespace Game.Simulation.Blueprints
         public float GoodsPerHour;
         /// <summary>A maker that sends what it cannot sell in the tower out through a dock or the lobby.</summary>
         public bool ExportsSurplus;
+        /// <summary>A shared kitchen (Formulas.md 51): the meals a day it can cook for the staff of businesses within reach. Zero: not a kitchen.</summary>
+        public int MealsPerDay;
+        public bool IsKitchen { get { return MealsPerDay > 0; } }
         /// <summary>A maker's input (Formulas.md 44): the kind it uses up, how many units go into one unit made, and how many its input shelf holds. Zero capacity: it needs none.</summary>
         public GoodsKind InputKind;
         public float InputPerUnit;
@@ -674,6 +677,12 @@ namespace Game.Simulation.Blueprints
         public float HaltedRevenueShare;
         /// <summary>What a maker pays per unit of parts brought in (Formulas.md 44), moved by the outside cycle like other outside prices.</summary>
         public int PartsOutsidePrice;
+        /// <summary>
+        /// Staff meals (Formulas.md 51). Every business already buys its staff's meals outside, as part of its supplies, at
+        /// CateringOutsidePerStaff a staffed job a day. From a shared kitchen within reach it pays CateringInsidePerStaff, to the tower.
+        /// </summary>
+        public int CateringOutsidePerStaff;
+        public int CateringInsidePerStaff;
 
         /// <summary>The price per unit of a kind of goods brought in from outside, and of the part made in the tower.</summary>
         public long OutsidePrice(GoodsKind kind)
