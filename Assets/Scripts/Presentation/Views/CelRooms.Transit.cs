@@ -67,5 +67,64 @@ namespace Game.Presentation.Views
             // Benches between the gates and the platform, where there is room.
             if (cells >= 14) { b.Panel(width - 1.66f, 0.24f, width - 1.3f, 0.3f, 0.02f, p.Wainscot); }
         }
+
+        // ---- The docking port (ten cells and up, an entrance high in the tower): arrival gates at the left end, a shuttle
+        //      seen through the bay window in the middle with a boarding tube down to the floor, and a goods bay at the right end. ----
+
+        private static void DockingPort(Builder b, Palette p, bool lit, int cells, int style)
+        {
+            float width = cells * WorldSpace.CellSize;
+            Color32 hull = style == 2 ? new Color32(250, 226, 170, 255) : new Color32(232, 238, 246, 255);
+            Color32 mark = style == 2 ? new Color32(214, 96, 92, 255) : new Color32(84, 140, 214, 255);
+            Color32 sky = lit ? new Color32(150, 208, 236, 255) : p.Glass;
+            FareGates(b, p, 0.2f);
+            Display(b, p, 0.3f, 0.72f, 1.2f, 1.04f);
+
+            // The bay window, framed in hazard tape, with cloud tops by day and stars by night.
+            float w0 = 1.9f, w1 = width - 3.0f;
+            if (w1 - w0 < 3f) w1 = width - 0.3f;
+            Hazard(b, w0 - 0.08f, 0.11f, w1 + 0.08f, 0.18f);
+            b.Panel(w0, 0.18f, w1, 1.1f, 0.12f, sky);
+            if (lit)
+            {
+                b.Polygon(new Color32(226, 242, 250, 255), new Vector2(w0 + 0.04f, 0.2f), new Vector2(w1 - 0.04f, 0.2f), new Vector2(w1 - 0.04f, 0.3f), new Vector2(w0 + (w1 - w0) * 0.7f, 0.4f), new Vector2(w0 + (w1 - w0) * 0.35f, 0.32f), new Vector2(w0 + 0.04f, 0.38f));
+            }
+            else
+                for (int i = 0; i < 9; i++)
+                    b.Rect(w0 + (w1 - w0) * (0.06f + i * 0.105f), 0.5f + ((i * 7) % 5) * 0.11f, w0 + (w1 - w0) * (0.06f + i * 0.105f) + 0.025f, 0.525f + ((i * 7) % 5) * 0.11f, p.Trim);
+            // The shuttle, nose to the left: hull, cockpit, tail fin, engine glow, a stripe.
+            float s0 = w0 + 0.5f, s1 = Mathf.Min(w1 - 0.5f, w0 + 5.2f);
+            float len = s1 - s0;
+            b.Polygon(Ink, new Vector2(s0 - Line, 0.56f), new Vector2(s0 + len * 0.16f, 0.4f - Line), new Vector2(s1 - 0.1f, 0.4f - Line), new Vector2(s1 + Line, 0.5f), new Vector2(s1 + Line, 0.78f), new Vector2(s1 - 0.2f, 0.86f + Line), new Vector2(s0 + len * 0.3f, 0.86f + Line), new Vector2(s0 + len * 0.1f, 0.72f));
+            b.Polygon(hull, new Vector2(s0, 0.56f), new Vector2(s0 + len * 0.16f, 0.4f), new Vector2(s1 - 0.1f, 0.4f), new Vector2(s1, 0.5f), new Vector2(s1, 0.78f), new Vector2(s1 - 0.2f, 0.86f), new Vector2(s0 + len * 0.3f, 0.86f), new Vector2(s0 + len * 0.1f, 0.71f));
+            b.Polygon(p.Glass, new Vector2(s0 + len * 0.13f, 0.64f), new Vector2(s0 + len * 0.3f, 0.64f), new Vector2(s0 + len * 0.3f, 0.8f), new Vector2(s0 + len * 0.22f, 0.76f));
+            b.Rect(s0 + len * 0.18f, 0.48f, s1 - 0.04f, 0.54f, mark);
+            b.Polygon(Ink, new Vector2(s1 - 0.7f, 0.86f), new Vector2(s1 - 0.1f, 0.86f), new Vector2(s1 - 0.06f, 1.08f), new Vector2(s1 - 0.3f, 1.08f));
+            b.Polygon(mark, new Vector2(s1 - 0.64f, 0.87f), new Vector2(s1 - 0.14f, 0.87f), new Vector2(s1 - 0.1f, 1.04f), new Vector2(s1 - 0.3f, 1.04f));
+            for (float x = s0 + len * 0.38f; x + 0.22f < s1 - 0.7f; x += 0.36f) b.Panel(x, 0.62f, x + 0.22f, 0.76f, 0.04f, p.LightsOn ? new Color32(255, 244, 196, 255) : p.Glass);
+            b.Panel(s1 - 0.02f, 0.52f, s1 + 0.14f, 0.74f, 0.04f, SteelGrey);
+            if (p.LightsOn) b.Polygon(new Color32(130, 220, 255, 255), new Vector2(s1 + 0.14f, 0.56f), new Vector2(s1 + 0.4f, 0.63f), new Vector2(s1 + 0.14f, 0.7f));
+            // The boarding tube: a ribbed sleeve from the hull down to a gate on the floor.
+            float tube = s0 + len * 0.34f;
+            b.Panel(tube, 0.11f, tube + 0.5f, 0.6f, 0.03f, p.Desk);
+            for (int i = 0; i < 4; i++) b.Rect(tube + 0.02f, 0.2f + i * 0.1f, tube + 0.48f, 0.22f + i * 0.1f, Ink);
+            b.Panel(tube + 0.1f, 0.11f, tube + 0.4f, 0.48f, 0.04f, p.Glass);
+            b.Rect(tube + 0.1f, 0.5f, tube + 0.4f, 0.53f, On(p, new Color32(120, 255, 170, 255)));
+
+            if (w1 > width - 1f) return;
+            // The goods bay: cargo pods on a roller bed, a lift arm, a lit scale.
+            float g0 = w1 + 0.3f, g1 = width - 0.2f;
+            b.Panel(g0, 0.11f, g1, 0.22f, 0.03f, p.Wainscot);
+            for (float x = g0 + 0.1f; x < g1 - 0.05f; x += 0.16f) Octagon(b, x, 0.165f, 0.025f, Ink);
+            Crate(b, p, g0 + 0.1f, 0.22f, 0.5f, 0.3f, CrateBlue);
+            Crate(b, p, g0 + 0.7f, 0.22f, 0.44f, 0.24f, CrateBrown);
+            Crate(b, p, g0 + 0.16f, 0.52f, 0.4f, 0.22f, CrateBrown);
+            b.Rect(g1 - 0.9f, 0.22f, g1 - 0.84f, 0.96f, Ink);
+            b.Panel(g1 - 1.3f, 0.92f, g1 - 0.2f, 0.98f, 0.01f, SteelGrey);
+            b.Panel(g1 - 0.7f, 0.84f, g1 - 0.46f, 0.92f, 0.02f, HazardOrange);
+            b.Rect(g1 - 0.585f, 0.6f, g1 - 0.575f, 0.84f, Ink);
+            Crate(b, p, g1 - 0.76f, 0.4f, 0.36f, 0.2f, CrateBlue);
+            Display(b, p, g0 + 0.1f, 0.84f, g0 + 0.9f, 1.06f);
+        }
     }
 }
