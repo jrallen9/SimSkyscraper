@@ -56,20 +56,14 @@ namespace Game.Tests
         }
 
         [Test]
-        public void FreeTransitPaysCommutersFaresAndWidensTheOutsidePools()
+        public void FreeTransitDoesNothingAndCostsNothingWithoutAStation()
         {
             TowerSim off = Tower(), on = Tower();
             TestTower.Do(on, Command.SetPolicy(PolicyKind.FreeTransit, true));
-            Days(off, 1); Days(on, 1);
-            BalanceDef b = on.Balance;
-            LabourMarket a = off.State.Demand.Labour, m = on.State.Demand.Labour;
-            Assert.AreEqual(a.OutsideSupply * (1f + b.FreeTransitPoolGain), m.OutsideSupply, 0.01f * a.OutsideSupply + 0.5f);
-            Assert.AreEqual(a.OutsideJobs * (1f + b.FreeTransitPoolGain), m.OutsideJobs, 0.01f * a.OutsideJobs + 0.5f);
-            long cost = on.State.Economy.PolicyCost[(int)PolicyKind.FreeTransit];
-            Assert.AreEqual(SimMath.RoundMoney((double)b.FreeTransitFarePerCommuter * (m.FilledByOutside + m.WorkOutside)), cost);
-            Assert.Greater(cost, 0);
-            Assert.AreEqual(-cost, Yesterday(on, LedgerCategory.Policies));
-            StressTests.AssertSane(on);
+            Days(off, 2); Days(on, 2);
+            Assert.AreEqual(off.State.Demand.Labour.OutsideSupply, on.State.Demand.Labour.OutsideSupply);
+            Assert.AreEqual(0, on.State.Economy.PolicyCost[(int)PolicyKind.FreeTransit]);
+            Assert.AreEqual(off.State.Economy.Balance, on.State.Economy.Balance);
         }
 
         [Test]

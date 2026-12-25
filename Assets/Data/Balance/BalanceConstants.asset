@@ -253,7 +253,6 @@ MonoBehaviour:
     FocusRampDays: 30
     FocusLinkedShare: 0.5
     FocusOtherCut: 0.25
-    FreeTransitFarePerCommuter: 60
     FreeTransitPoolGain: 0.25
     RecyclingCostPerRoom: 60
     RecyclingWasteCut: 0.4

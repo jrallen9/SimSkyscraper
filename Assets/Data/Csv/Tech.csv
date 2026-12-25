@@ -3,6 +3,7 @@ tech.leisure,tech.leisure.name,Leisure rooms,"The lounge and the garden. Somewhe
 tech.repair_services,tech.repair_services.name,Repair services,"An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.",40
 tech.health,tech.health.name,Health care,"The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.",60
 tech.growing,tech.growing.name,Growing bay,"Food grown in the tower, cheaper for its shops than food brought in.",60
+tech.transit,tech.transit.name,Transit station,"A rail stop under the tower. Far more workers and outside jobs in reach, arriving a train at a time, for a high fixed upkeep.",150
 tech.parking,tech.parking.name,Parking garage,"A second way in for workers and visitors, with a fee at the gate.",60
 tech.kitchen,tech.kitchen.name,Shared kitchen,"Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.",80
 tech.freight_elevator,tech.freight_elevator.name,Freight elevator,A large goods shaft that carries far more per trip than a service elevator.,100

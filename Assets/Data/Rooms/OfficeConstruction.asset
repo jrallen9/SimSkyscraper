@@ -67,6 +67,8 @@ MonoBehaviour:
     MoveOutGraceDays: 0
     ThroughputPerTick: 0
     FeePerUse: 0
+    FarePerUse: 0
+    ArrivalEveryTicks: 0
     OutsideWorkerPool: 0
     OutsideJobPool: 0
     RevenuePerStaff: 14000
