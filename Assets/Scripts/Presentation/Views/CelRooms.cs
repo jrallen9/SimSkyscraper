@@ -28,7 +28,7 @@ namespace Game.Presentation.Views
         private enum Kind
         {
             Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
-            ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant,
+            ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant, Pharmacy, Sanitation,
             OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive,
         }
 
@@ -84,6 +84,8 @@ namespace Game.Presentation.Views
                 case "room.hydroponics": kind = Kind.Hydroponics; return true;
                 case "room.power_plant": kind = Kind.PowerPlant; return true;
                 case "room.water_plant": kind = Kind.WaterPlant; return true;
+                case "room.shop_pharmacy": kind = Kind.Pharmacy; return true;
+                case "room.sanitation": kind = Kind.Sanitation; return true;
                 case "room.office_construction": kind = Kind.OfficeConstruction; return true;
                 case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
                 case "room.office_software": kind = Kind.OfficeSoftware; return true;
@@ -112,7 +114,7 @@ namespace Game.Presentation.Views
         private static bool IsOffice(Kind kind) { return kind == Kind.Office || kind >= Kind.OfficeConstruction || kind == Kind.Lab; }
 
         /// <summary>The food counter, provisions shop and lounge: rooms a tenant runs, with patrons in front of a counter.</summary>
-        private static bool IsShop(Kind kind) { return kind == Kind.FoodCounter || kind == Kind.ProvisionsShop || kind == Kind.Lounge; }
+        private static bool IsShop(Kind kind) { return kind == Kind.FoodCounter || kind == Kind.ProvisionsShop || kind == Kind.Lounge || kind == Kind.Pharmacy; }
 
         /// <summary>How many looks each room the tower runs itself has (the ground lobby has one).</summary>
         public const int CommonLooks = 2;
@@ -275,6 +277,16 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(214, 238, 244, 255); p.Wall = new Color32(96, 150, 170, 255); p.Wainscot = new Color32(60, 106, 130, 255);
                 p.Floor = new Color32(36, 62, 80, 255); p.Desk = new Color32(208, 228, 236, 255); p.Glow = new Color32(120, 220, 255, 255);
             }
+            else if (kind == Kind.Pharmacy)
+            {
+                p.Ceiling = new Color32(252, 232, 232, 255); p.Wall = new Color32(228, 150, 160, 255); p.Wainscot = new Color32(180, 104, 120, 255);
+                p.Floor = new Color32(116, 62, 78, 255);
+            }
+            else if (kind == Kind.Sanitation)
+            {
+                p.Ceiling = new Color32(212, 220, 200, 255); p.Wall = new Color32(128, 148, 118, 255); p.Wainscot = new Color32(86, 106, 82, 255);
+                p.Floor = new Color32(46, 58, 46, 255); p.Desk = new Color32(194, 204, 186, 255); p.Glow = new Color32(150, 240, 150, 255);
+            }
             switch (state)
             {
                 case CelState.Vacant:
@@ -353,6 +365,8 @@ namespace Game.Presentation.Views
                 case Kind.Hydroponics: Hydroponics(b, p, width, style); break;
                 case Kind.PowerPlant: PowerPlant(b, p, width, style); break;
                 case Kind.WaterPlant: WaterPlant(b, p, width, style); break;
+                case Kind.Pharmacy: Pharmacy(b, p, style); break;
+                case Kind.Sanitation: Sanitation(b, p, width, style); break;
                 case Kind.OfficeConstruction:
                 case Kind.OfficeCivil:
                 case Kind.OfficeSoftware:
