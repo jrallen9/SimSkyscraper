@@ -68,7 +68,7 @@ namespace Game.Presentation.UI
         {
             sim = Runner != null ? Runner.Sim : null;
             if (sim == null) return false;
-            GridState grid = sim.Grid;
+            Game.Simulation.Tower.TowerGrid grid = sim.Grid;
             float bottom = WorldSpace.FloorY(grid.MinFloor), top = WorldSpace.FloorY(grid.MaxFloor + 1);
             _minimapMap = MinimapMap.Fit(0f, bottom, grid.Columns * WorldSpace.CellSize, top - bottom, MinimapBoxWidth, MinimapBoxHeight);
             return true;
@@ -95,7 +95,7 @@ namespace Game.Presentation.UI
             Painter2D p = ctx.painter2D;
             MinimapMap map = _minimapMap;
             float cell = WorldSpace.CellSize, floorH = WorldSpace.FloorHeight;
-            GridState grid = sim.Grid;
+            Game.Simulation.Tower.TowerGrid grid = sim.Grid;
 
             // The plot, and the ground line.
             Vector2 a = map.WorldToMap(0f, WorldSpace.FloorY(grid.MaxFloor + 1)), b = map.WorldToMap(grid.Columns * cell, WorldSpace.FloorY(grid.MinFloor));
