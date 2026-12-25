@@ -165,6 +165,8 @@ namespace Game.Simulation.Economy
             Array.Clear(into, 0, into.Length);
             BalanceDef balance = sim.Balance;
             List<RoomState> rooms = sim.State.Rooms;
+            float[] shares = sim.Residents.SharesScratch;
+            bool prepared = false;
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
@@ -173,11 +175,11 @@ namespace Game.Simulation.Economy
                 if (room.Def.Category == RoomCategory.Residential && room.Cohort != null)
                 {
                     float workers = room.OccupantCount * room.Cohort.WorkersPerOccupant;
+                    // The home's share of each skill: its kind and tier, and how well it fits what each type wants (Formulas.md 58).
                     // The training grant (Formulas.md 55) raises every skilled share by the same factor, never past everyone.
-                    float trained = sim.PolicyOn(PolicyKind.TrainingGrant) ? 1f + balance.TrainingSkillGain : 1f, skilled = 0f;
-                    for (int k = 1; k < WorkerTypes.Count; k++) skilled += balance.HomeSkillShare((WorkerType)k, room.Tier) * trained;
-                    float fit = skilled > 1f ? 1f / skilled : 1f;
-                    for (int k = 1; k < WorkerTypes.Count; k++) into[k].Residents += workers * balance.HomeSkillShare((WorkerType)k, room.Tier) * trained * fit;
+                    if (!prepared) { sim.Residents.Prepare(sim); prepared = true; }
+                    sim.Residents.Shares(sim, room, sim.TrainedFactor, shares, null);
+                    for (int k = 1; k < WorkerTypes.Count; k++) into[k].Residents += workers * shares[k];
                 }
             }
             float inbound = Math.Min(labour.OutsideSupply, labour.CommuteCapacity);

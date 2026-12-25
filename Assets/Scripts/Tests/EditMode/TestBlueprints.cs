@@ -23,6 +23,10 @@ namespace Game.Tests
         public const string MedicalDevices = "room.office_medical_devices";
         public const string Automotive = "room.office_automotive";
         public const string Apartment = "room.apartment_small";
+        public const string CrewQuarters = "room.crew_quarters";
+        public const string Studio = "room.technician_studio";
+        public const string Suite = "room.professional_suite";
+        public const string Residence = "room.research_residence";
         public const string FoodCounter = "room.food_counter";
         public const string SecurityPost = "room.security_post";
         public const string Clinic = "room.clinic";
@@ -404,6 +408,43 @@ namespace Game.Tests
                     Sensitivity = Sens(1f, 0.5f, 0.5f, 0.5f), AccessWeight = 1f, QuietWeight = 2f, HeightWeight = 1f, MaxTenantTier = 3,
                     ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f, AmenityWeight = 1f,
                 },
+                // Homes built for one type of worker (Formulas.md 58), plainest to finest. The apartment above stays the mixed home.
+                new RoomDef
+                {
+                    Id = CrewQuarters, PowerDemand = 2f, WaterDemand = 3f, DisplayNameKey = "room.crew_quarters.name", Category = RoomCategory.Residential,
+                    Width = 2, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 200000, BaseUpkeep = 4500, BaseRent = 21000,
+                    CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6, HousesType = WorkerType.Trades, HousesShare = 0.8f,
+                    Sensitivity = Sens(0.5f, 0.5f, 0.25f, 0.25f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0f, MaxTenantTier = 2,
+                    ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1f, AmenityWeight = 0.5f,
+                },
+                new RoomDef
+                {
+                    Id = Studio, PowerDemand = 2f, WaterDemand = 3f, DisplayNameKey = "room.technician_studio.name", Category = RoomCategory.Residential,
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 340000, BaseUpkeep = 7000, BaseRent = 34000,
+                    CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6, HousesType = WorkerType.Technical, HousesShare = 0.7f,
+                    Sensitivity = Sens(0.75f, 0.5f, 0.5f, 0.5f), AccessWeight = 1.5f, QuietWeight = 1.5f, HeightWeight = 0.5f, MaxTenantTier = 3,
+                    ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f, AmenityWeight = 1f,
+                },
+                new RoomDef
+                {
+                    Id = Suite, PowerDemand = 3f, WaterDemand = 4f, DisplayNameKey = "room.professional_suite.name", Category = RoomCategory.Residential,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 560000, BaseUpkeep = 11000, BaseRent = 60000,
+                    CohortArchetypeId = Resident, OccupantCapacity = 4, InteriorStyles = 6, HousesType = WorkerType.Professional, HousesShare = 0.7f,
+                    Sensitivity = Sens(1f, 0.75f, 0.5f, 0.5f), AccessWeight = 1.5f, QuietWeight = 2f, HeightWeight = 1.5f, MaxTenantTier = 3,
+                    ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 1.5f, AmenityWeight = 1.5f,
+                },
+                new RoomDef
+                {
+                    Id = Residence, PowerDemand = 4f, WaterDemand = 4f, DisplayNameKey = "room.research_residence.name", Category = RoomCategory.Residential,
+                    Width = 5, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 800000, BaseUpkeep = 15000, BaseRent = 80000,
+                    CohortArchetypeId = Resident, OccupantCapacity = 5, InteriorStyles = 6, HousesType = WorkerType.Research, HousesShare = 0.6f,
+                    Sensitivity = Sens(1.5f, 1f, 0.75f, 0.5f), AccessWeight = 0.5f, QuietWeight = 3f, HeightWeight = 2f, MaxTenantTier = 3,
+                    ServiceNeed = Needs(1f, 1f, 0.5f), ServiceWeight = 2f, AmenityWeight = 1.5f,
+                },
                 new RoomDef
                 {
                     Id = FoodCounter, PowerDemand = 3f, WaterDemand = 3f, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
@@ -580,6 +621,14 @@ namespace Game.Tests
                 HomeSkillShare_Technical_1 = 0.2f, HomeSkillShare_Technical_2 = 0.3f, HomeSkillShare_Technical_3 = 0.2f,
                 HomeSkillShare_Professional_1 = 0.1f, HomeSkillShare_Professional_2 = 0.3f, HomeSkillShare_Professional_3 = 0.45f,
                 HomeSkillShare_Research_1 = 0.01f, HomeSkillShare_Research_2 = 0.05f, HomeSkillShare_Research_3 = 0.2f,
+                // Where each type prefers to live (Formulas.md 58), by ResidentWant: quiet, height, way out, low rent, near work, clinic, garden, shops, leisure. Each row adds up to 1.
+                ResidentWants_Trades = new[] { 0f, 0f, 0.2f, 0.3f, 0.25f, 0.05f, 0f, 0.1f, 0.1f },
+                ResidentWants_Technical = new[] { 0.1f, 0f, 0.1f, 0.15f, 0.35f, 0.05f, 0.05f, 0.1f, 0.1f },
+                ResidentWants_Professional = new[] { 0.1f, 0.1f, 0.15f, 0f, 0.25f, 0.05f, 0.05f, 0.15f, 0.15f },
+                ResidentWants_Research = new[] { 0.25f, 0.15f, 0f, 0f, 0.3f, 0.1f, 0.1f, 0.05f, 0.05f },
+                ResidentReach_Trades = 45f, ResidentReach_Technical = 18f, ResidentReach_Professional = 24f, ResidentReach_Research = 12f, ResidentReachSoftStart = 0.25f,
+                ResidentFitLow = 0.5f, ResidentFitHigh = 1.25f, RentCheapPerHead = 6000f, RentDearPerHead = 24000f,
+                TypedHomeTierShare_1 = 0.6f, TypedHomeTierShare_2 = 0.8f, TypedHomeTierShare_3 = 1f,
                 UnskilledOutput = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
                 CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
                 FocusBonusMax = 0.2f, FocusRampDays = 30, FocusLinkedShare = 0.5f, FocusOtherCut = 0.25f,

@@ -454,6 +454,22 @@ namespace Game.Simulation.Core
             }
         }
 
+        internal readonly Game.Simulation.Economy.ResidentModel Residents = new Game.Simulation.Economy.ResidentModel();
+        private readonly float[] _homeShares = new float[WorkerTypes.Count];
+
+        /// <summary>The factor the training grant raises every skilled share by (Formulas.md 55): 1 with the policy off.</summary>
+        public float TrainedFactor { get { return PolicyOn(PolicyKind.TrainingGrant) ? 1f + Balance.TrainingSkillGain : 1f; } }
+
+        /// <summary>Who lives in a home and why (Formulas.md 58), worked out now, for the inspector. Null for a room that is not a home.</summary>
+        public Game.Simulation.Economy.HomeProfile HomeProfileOf(RoomState room, Game.Simulation.Economy.HomeProfile into = null)
+        {
+            if (room == null || room.Def.Category != RoomCategory.Residential) return null;
+            if (into == null) into = new Game.Simulation.Economy.HomeProfile();
+            Residents.Prepare(this);
+            Residents.Shares(this, room, TrainedFactor, _homeShares, into);
+            return into;
+        }
+
         public bool PolicyOn(PolicyKind kind) { return State.Economy.PoliciesOn[(int)kind]; }
 
         /// <summary>The rent multiplier a category is charged at: its slider, and for homes under rent control the cut (Formulas.md 55).</summary>

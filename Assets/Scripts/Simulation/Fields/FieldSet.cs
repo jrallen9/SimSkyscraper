@@ -336,7 +336,7 @@ namespace Game.Simulation.Fields
             return best;
         }
 
-        private static float AccessOf(TowerSim sim, RoomState room)
+        internal static float AccessOf(TowerSim sim, RoomState room)
         {
             if (!room.HasAccess) return 0f;
             float best = float.MaxValue;

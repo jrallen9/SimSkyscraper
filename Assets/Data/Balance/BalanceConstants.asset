@@ -223,6 +223,58 @@ MonoBehaviour:
     HomeSkillShare_Research_2: 0.05
     HomeSkillShare_Research_3: 0.2
     UnskilledOutput: 0.5
+    ResidentWants_Trades:
+    - 0
+    - 0
+    - 0.2
+    - 0.3
+    - 0.25
+    - 0.05
+    - 0
+    - 0.1
+    - 0.1
+    ResidentWants_Technical:
+    - 0.1
+    - 0
+    - 0.1
+    - 0.15
+    - 0.35
+    - 0.05
+    - 0.05
+    - 0.1
+    - 0.1
+    ResidentWants_Professional:
+    - 0.1
+    - 0.1
+    - 0.15
+    - 0
+    - 0.25
+    - 0.05
+    - 0.05
+    - 0.15
+    - 0.15
+    ResidentWants_Research:
+    - 0.25
+    - 0.15
+    - 0
+    - 0
+    - 0.3
+    - 0.1
+    - 0.1
+    - 0.05
+    - 0.05
+    ResidentReach_Trades: 45
+    ResidentReach_Technical: 18
+    ResidentReach_Professional: 24
+    ResidentReach_Research: 12
+    ResidentReachSoftStart: 0.25
+    ResidentFitLow: 0.5
+    ResidentFitHigh: 1.25
+    RentCheapPerHead: 6000
+    RentDearPerHead: 24000
+    TypedHomeTierShare_1: 0.6
+    TypedHomeTierShare_2: 0.8
+    TypedHomeTierShare_3: 1
     PartsOutsidePrice: 100
     CateringOutsidePerStaff: 300
     CateringInsidePerStaff: 240

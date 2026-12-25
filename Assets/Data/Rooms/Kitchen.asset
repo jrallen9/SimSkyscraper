@@ -96,6 +96,8 @@ MonoBehaviour:
     GoodsPerHour: 4
     ExportsSurplus: 0
     WorkerType: 0
+    HousesType: 0
+    HousesShare: 0
     ResearchPerStaff: 0
     UnlockId: unlock.kitchen
     MealsPerDay: 400

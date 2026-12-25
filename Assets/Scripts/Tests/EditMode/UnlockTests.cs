@@ -29,6 +29,7 @@ namespace Game.Tests
             TestBlueprints.Construction, TestBlueprints.CivilEngineering, TestBlueprints.SoftwareSystems, TestBlueprints.Laboratory,
             TestBlueprints.LoadingDock, TestBlueprints.MaintenanceBay, TestBlueprints.PowerPlant, TestBlueprints.WaterPlant,
             TestBlueprints.SecurityPost, TestBlueprints.Storage, TestBlueprints.Sanitation, TestBlueprints.SkyLobby, TestBlueprints.Lobby,
+            TestBlueprints.CrewQuarters, TestBlueprints.Studio, TestBlueprints.Suite, TestBlueprints.Residence,
         };
 
         private static readonly string[] EarnedRooms =

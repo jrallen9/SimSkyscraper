@@ -1971,3 +1971,75 @@ On a tower that builds nothing more, the station is a cost of about 40k to 50k a
 **Save format 31.** The `TransitFares` ledger line. `RoomDef.FarePerUse`, `RoomDef.ArrivalEveryTicks`.
 
 **Not built.** The docking port. A timetable the player sets, trains that are full or late, a fare slider, residents leaving through the station counted for the fare, a picture of the station (it draws as a plain room until the art is done), an alert when a train's surge overwhelms the elevators (the existing queue alerts cover it).
+
+## 58. Homes for each worker type, and where each type prefers to live, as built (milestone 4 step S4-06b; 25 December 2026)
+
+The owner's words, 25 December 2026: "housing types and services for the different residents should go in together in the same phase and build out", and "I'd like to envision a tower where there are clusters of housing and workplaces aligned to the resident type". The home types follow that. **What each type wants and how far it will go are the coordinator's suggestions, not the owner's rulings**, and every number is a first guess; all of them are rows of `Balance.csv` and `Rooms.csv`. Nothing is saved: who lives in a home is worked out from the layout each day, and the save format does not change. (Sections 59 to 61 are kept for this work; section 62 is the docking port's.)
+
+**The homes.** `RoomDef.HousesType` and `RoomDef.HousesShare`: the type a home is built for, and the share of its working residents who have that skill at tenant tier 3. All five are open from a new tower's first day.
+
+| Home | Cells | Occupants | Rent a day | Built for | Share at tier 3 | Top tenant tier |
+|---|---|---|---|---|---|---|
+| Crew quarters | 2 | 3 | 21,000 | Trades | 0.8 | 2 |
+| Technician's studio | 3 | 3 | 34,000 | Technical | 0.7 | 3 |
+| Apartment (as before) | 3 | 3 | 36,000 | nobody: mixed, by tier (section 50) | | 3 |
+| Professional suite | 4 | 4 | 60,000 | Professional | 0.7 | 3 |
+| Research residence | 5 | 5 | 80,000 | Research | 0.6 | 3 |
+
+A home built for a type reaches 0.6, 0.8 and 1 of its share at tenant tiers 1, 2 and 3 (`TypedHomeTierShare`). The finer homes mind noise more and weigh quiet and height more in their desirability; crew quarters mind it least and weigh access most.
+
+**What each type wants** (`ResidentWants_<Type>`, one weight per want, each row adding up to 1) **and how far it will go** (`ResidentReach_<Type>`, in ticks of route cost without queue waits):
+
+| Want | Trades | Technical | Professional | Research | Score, 0 to 1 |
+|---|---|---|---|---|---|
+| Quiet | 0 | 0.10 | 0.10 | 0.25 | the home's quiet score (section 5) |
+| Height | 0 | 0 | 0.10 | 0.15 | the home's height score |
+| A quick way out | 0.20 | 0.10 | 0.15 | 0 | the home's access score: the route to the nearest entrance |
+| Low rent | 0.30 | 0.15 | 0 | 0 | 1 at 6,000 a day per occupant or less, 0 at 24,000 or more |
+| Work nearby | 0.25 | 0.35 | 0.25 | 0.30 | nearness of the nearest let workplace whose jobs need the type |
+| A clinic | 0.05 | 0.05 | 0.05 | 0.10 | the home's medical coverage (section 21) |
+| A garden | 0 | 0.05 | 0.05 | 0.10 | the home's amenity score |
+| Shops nearby | 0.10 | 0.10 | 0.15 | 0.05 | nearness of the nearest food counter or provisions shop |
+| A lounge nearby | 0.10 | 0.10 | 0.15 | 0.05 | nearness of the nearest leisure room |
+| **Reach, ticks** | **45** | **18** | **24** | **12** | |
+
+```
+Near(cost, k)  = 1 - smoothstep(ResidentReachSoftStart × Reach_k, Reach_k, cost)        soft start 0.25
+Fit_k(home)    = the weighted mean of the scores, by type k's weights:
+                 quiet, height, way out and low rent always count;
+                 work nearby counts for every home once the tower has a let workplace that needs type k;
+                 clinic, garden, shops and lounge count only where they raise the mean
+Factor_k       = lerp(ResidentFitLow, ResidentFitHigh, Fit_k)                             0.5 to 1.25
+
+A home built for type m, at tenant tier t:
+  Share_m      = min(1, HousesShare × TypedHomeTierShare(t) × Factor_m × trained)
+  Share_k      = HomeSkillShare(k, t) × Factor_k × trained × (1 - Share_m)                for the other types
+A mixed home:
+  Share_k      = HomeSkillShare(k, t) × Factor_k × trained
+If the shares add up to more than 1 they are scaled down to 1. The rest of the working residents are general.
+```
+
+`trained` is the training grant's factor (section 55). `Residents_k` of section 50 is now the sum over homes of working residents × `Share_k`; the rest of section 50 is unchanged.
+
+**Work nearby always counts.** Once the tower has a workplace for a type, every home is scored on how near it is: a home far from the laboratories suits researchers less than it did, and one beside them more. This is what makes a cluster worth building. Before the tower has such a workplace the want is left out, and nothing is lost.
+
+**The services, only where they raise it.** Clinic, garden, shops and lounge are taken best first while the next one is above the mean so far, which is the highest mean any choice of them gives. So each can lift a home and can never lower one, the same rule the owner agreed for desirability (section 19), and a tower is not marked down for a clinic or lounge it has not researched. A want the tower does not offer at all is shown in the inspector as "none in the tower".
+
+**Nearness.** For each list (workplaces of a type, shops, leisure rooms) a home looks at the three nearest by floors and cells apart and takes the best route among them, priced without queue waits (`FreeFlowRoutes`): how far apart the rooms are, not how busy the elevators were that minute. In the test towers a room four floors away by elevator is about 25 to 30 ticks off, so a researcher wants the laboratory on the same floor or the next, and a tradesperson will cross a third of a small tower.
+
+**What this is for.** A cluster, homes of a type beside the workplaces that need it, houses more of that type, and a sector short of its people (section 50) earns more. Two research residences on the laboratories' floor have a fit of 0.79 and 39% researchers among their working residents; the same two seven floors up have 0.36 and 28% (test). Fifteen laboratories on three floors with eight homes on the two floors above them (one to four floors from a lab, so most are past a researcher's reach of the nearest):
+
+| Homes above the labs | Resident researchers | From outside | Output | A lab's revenue a day | Research points a day |
+|---|---|---|---|---|---|
+| Eight apartments | 0.6 | 75 | 0.710 | 140,564 | 127.8 |
+| Eight research residences | 9.1 | 75 | 0.734 | 145,281 | 132.1 |
+
+That is a real gain and a modest one: a home holds three to five people and a laboratory twelve jobs, so it takes many homes to staff a sector from inside. **This weak lever is the main thing to tune**, by the homes' sizes, the factor's range or the outside shares.
+
+**Existing towers.** With the rule on and with it off (`ResidentFitLow` and `ResidentFitHigh` both 1), the tower grown from nothing has the same 60, 73 and 89 rooms on days 3, 6 and 10 and the same income to the thousand through day 30, and the small and large sample towers the same rooms, people and income on days 10 and 30. Their skilled jobs are inside what the outside supplies, so output stays 1; only the mix of residents moves (tradespeople in the grown tower's homes, 0.45 of working residents without the rule, 0.50 with it on day 10; professionals in the large tower's homes, 0.10 without and 0.08 with). Nobody moves out because of this section: it changes who the residents are, not whether they stay.
+
+**Seen by the player.** A home's inspector lists the share of each type among its working residents, what the home and tier alone would give, the factor, and for each type what the home has and what it would like. The build menu says who each home is for. A business short of its workers is told which home houses them.
+
+**Tests.** `ResidentTests`: each home houses mostly its type and an apartment stays mixed; more at a higher tier; homes beside their workplaces beat the same homes far away; tradespeople go further than researchers; work nearby counts once offered, far or near; a clinic, garden, shop or lounge counts only where it raises the fit and the fit never falls; with the factor at 1 an apartment gives section 50's table exactly; the factor stays inside its two ends; laboratories earn more under research residences; a load recomputes the same shares and the state hash matches two days on.
+
+**Not built.** Jobs are still filled tower-wide (section 28): a resident does not pick the nearer of two jobs, and nearness acts only through who chooses to live in a home. Trip satisfaction's limits (full to 30 minutes, nothing at 75) and the pull of shops by distance are the same for every type; changing them by type can empty rooms and wants the owner's word first. Rent by type, households moving between homes, a school or university raising skills (S4-07), pictures for the four homes (drawn in another thread; they are plain rooms until then), an overlay of where each type lives.

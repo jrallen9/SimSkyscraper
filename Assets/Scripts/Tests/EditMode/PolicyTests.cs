@@ -96,7 +96,8 @@ namespace Game.Tests
             BalanceDef b = on.Balance;
             // Every skilled share rises by the same factor: the full gain, or less where that would make more skilled people than there are residents.
             float gain = on.State.Demand.Skills[1].Residents / off.State.Demand.Skills[1].Residents;
-            Assert.Greater(gain, 1.2f);
+            // Homes that suit their residents already house more skilled people (Formulas.md 58), so the cap is nearer here.
+            Assert.Greater(gain, 1.1f);
             Assert.LessOrEqual(gain, 1f + b.TrainingSkillGain + 1e-4f);
             float skilled = 0f;
             for (int k = 1; k < WorkerTypes.Count; k++)

@@ -93,6 +93,8 @@ MonoBehaviour:
     GoodsPerHour: 0
     ExportsSurplus: 0
     WorkerType: 3
+    HousesType: 0
+    HousesShare: 0
     ResearchPerStaff: 0
     UnlockId: unlock.marketing
     MealsPerDay: 0

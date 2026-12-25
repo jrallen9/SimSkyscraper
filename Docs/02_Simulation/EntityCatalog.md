@@ -36,6 +36,10 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.office_medical_devices | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_automotive | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.apartment_small | Residential | 3 | 350,000 | 7,000 | 36,000 | 3 | 0 | 0 | 0 | 3 |
+| room.crew_quarters | Residential | 2 | 200,000 | 4,500 | 21,000 | 3 | 0 | 0 | 0 | 2 |
+| room.technician_studio | Residential | 3 | 340,000 | 7,000 | 34,000 | 3 | 0 | 0 | 0 | 3 |
+| room.professional_suite | Residential | 4 | 560,000 | 11,000 | 60,000 | 4 | 0 | 0 | 0 | 3 |
+| room.research_residence | Residential | 5 | 800,000 | 15,000 | 80,000 | 5 | 0 | 0 | 0 | 3 |
 | room.food_counter | Commercial | 3 | 420,000 | 11,000 | 45,000 | 0 | 4 | 12 | 1,200 | 0 |
 
 ## What rooms give off and mind
@@ -72,6 +76,10 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.office_medical_devices | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_automotive | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.apartment_small | none | 1, 0.5, 0.5, 0.5 | 1, 1, 2, 1.5, 1 | 1, 1, 0.5 |
+| room.crew_quarters | none | 0.5, 0.5, 0.25, 0.25 | 0, 2, 1, 1, 0.5 | 1, 1, 0.5 |
+| room.technician_studio | none | 0.75, 0.5, 0.5, 0.5 | 0.5, 1.5, 1.5, 1.5, 1 | 1, 1, 0.5 |
+| room.professional_suite | none | 1, 0.75, 0.5, 0.5 | 1.5, 1.5, 2, 1.5, 1.5 | 1, 1, 0.5 |
+| room.research_residence | none | 1.5, 1, 0.75, 0.5 | 2, 0.5, 3, 2, 1.5 | 1, 1, 0.5 |
 | room.food_counter | Noise 0.8 / 8, Odour 0.5 / 5 | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
 
 ## Service and amenity rooms
@@ -329,6 +337,54 @@ The formulas that use them are in `Formulas.md`.
 | HomeSkillShare_Research_2 | 0.05 |
 | HomeSkillShare_Research_3 | 0.2 |
 | UnskilledOutput | 0.5 |
+| ResidentWants_Trades[0] | 0 |
+| ResidentWants_Trades[1] | 0 |
+| ResidentWants_Trades[2] | 0.2 |
+| ResidentWants_Trades[3] | 0.3 |
+| ResidentWants_Trades[4] | 0.25 |
+| ResidentWants_Trades[5] | 0.05 |
+| ResidentWants_Trades[6] | 0 |
+| ResidentWants_Trades[7] | 0.1 |
+| ResidentWants_Trades[8] | 0.1 |
+| ResidentWants_Technical[0] | 0.1 |
+| ResidentWants_Technical[1] | 0 |
+| ResidentWants_Technical[2] | 0.1 |
+| ResidentWants_Technical[3] | 0.15 |
+| ResidentWants_Technical[4] | 0.35 |
+| ResidentWants_Technical[5] | 0.05 |
+| ResidentWants_Technical[6] | 0.05 |
+| ResidentWants_Technical[7] | 0.1 |
+| ResidentWants_Technical[8] | 0.1 |
+| ResidentWants_Professional[0] | 0.1 |
+| ResidentWants_Professional[1] | 0.1 |
+| ResidentWants_Professional[2] | 0.15 |
+| ResidentWants_Professional[3] | 0 |
+| ResidentWants_Professional[4] | 0.25 |
+| ResidentWants_Professional[5] | 0.05 |
+| ResidentWants_Professional[6] | 0.05 |
+| ResidentWants_Professional[7] | 0.15 |
+| ResidentWants_Professional[8] | 0.15 |
+| ResidentWants_Research[0] | 0.25 |
+| ResidentWants_Research[1] | 0.15 |
+| ResidentWants_Research[2] | 0 |
+| ResidentWants_Research[3] | 0 |
+| ResidentWants_Research[4] | 0.3 |
+| ResidentWants_Research[5] | 0.1 |
+| ResidentWants_Research[6] | 0.1 |
+| ResidentWants_Research[7] | 0.05 |
+| ResidentWants_Research[8] | 0.05 |
+| ResidentReach_Trades | 45 |
+| ResidentReach_Technical | 18 |
+| ResidentReach_Professional | 24 |
+| ResidentReach_Research | 12 |
+| ResidentReachSoftStart | 0.25 |
+| ResidentFitLow | 0.5 |
+| ResidentFitHigh | 1.25 |
+| RentCheapPerHead | 6000 |
+| RentDearPerHead | 24000 |
+| TypedHomeTierShare_1 | 0.6 |
+| TypedHomeTierShare_2 | 0.8 |
+| TypedHomeTierShare_3 | 1 |
 | PartsOutsidePrice | 100 |
 | CateringOutsidePerStaff | 300 |
 | CateringInsidePerStaff | 240 |

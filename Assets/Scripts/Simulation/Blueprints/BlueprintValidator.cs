@@ -87,6 +87,9 @@ namespace Game.Simulation.Blueprints
                     errors.Add(name + ": unknown cohort '" + r.CohortArchetypeId + "'.");
                 if (r.OpenHour > 24 || r.CloseHour > 24) errors.Add(name + ": opening hours run past 24.");
                 if (r.MaxTenantTier > 3) errors.Add(name + ": MaxTenantTier is above 3.");
+                if (r.HousesShare < 0f || r.HousesShare > 1f) errors.Add(name + ": HousesShare is a share of the working residents and must be from 0 to 1.");
+                if ((r.HousesType != WorkerType.General) != (r.HousesShare > 0f)) errors.Add(name + ": a home for one type of worker needs both HousesType and HousesShare.");
+                if (r.HousesType != WorkerType.General && r.Category != RoomCategory.Residential) errors.Add(name + ": only a home can house a type of worker.");
                 if (r.ProvidesService && (r.ReachTicks <= 0f || r.ServiceCapacity <= 0f)) errors.Add(name + ": a service room needs ReachTicks and ServiceCapacity above zero.");
                 if (r.AmenityValue > 0f && r.AmenityRadius <= 0f) errors.Add(name + ": an amenity needs AmenityRadius above zero.");
                 if (r.InputSector != SectorKind.None && (r.RevenuePerStaff <= 0 || r.InputInsidePerStaff > r.InputOutsidePerStaff || r.InputOutsidePerStaff <= 0))

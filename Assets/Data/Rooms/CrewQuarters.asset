@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2dda44b9624f985e62c9da0a7e2be88, type: 3}
+  m_Name: CrewQuarters
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: room.crew_quarters
+    DisplayNameKey: room.crew_quarters.name
+    Category: 0
+    Width: 2
+    Depth: 1
+    MaxWidth: 0
+    InteriorStyles: 6
+    OpenHour: 0
+    CloseHour: 0
+    MinWidth: 0
+    Emitters: []
+    Sensitivity:
+    - 0.5
+    - 0.5
+    - 0.25
+    - 0.25
+    MaxTenantTier: 2
+    ProvidesService: 0
+    Service: 0
+    ReachTicks: 0
+    ServiceCapacity: 0
+    ServiceNeed:
+    - 1
+    - 1
+    - 0.5
+    ServiceWeight: 1
+    AmenityValue: 0
+    AmenityRadius: 0
+    AmenityWeight: 0.5
+    HeightWeight: 0
+    AccessWeight: 2
+    QuietWeight: 1
+    IsSkyLobby: 0
+    Doors:
+    - Column: 1
+      Row: 0
+      Facing: 2
+    PlacementRules: 0
+    MinFloor: 0
+    MaxFloor: 0
+    BuildCost: 200000
+    BaseUpkeep: 4500
+    UpkeepIsFixed: 0
+    BaseRent: 21000
+    CohortArchetypeId: cohort.resident
+    OccupantCapacity: 3
+    JobSlots: 0
+    VisitorCapacity: 0
+    SpendPerVisit: 0
+    ExpectedVisitsPerDay: 0
+    VisitPurpose: 2
+    MoveOutGraceDays: 0
+    ThroughputPerTick: 0
+    FeePerUse: 0
+    FarePerUse: 0
+    ArrivalEveryTicks: 0
+    OutsideWorkerPool: 0
+    OutsideJobPool: 0
+    RevenuePerStaff: 0
+    WagePerStaff: 0
+    SuppliesPerStaff: 0
+    LevyKind: 0
+    Sector: 0
+    InputSector: 0
+    InputInsidePerStaff: 0
+    InputOutsidePerStaff: 0
+    SupplyPerStaff: 0
+    RepairWorkPerStaff: 0
+    CycleSensitivity: 0
+    ShopKind: 0
+    GoodsPerVisit: 0
+    StockCapacity: 0
+    FreightPerHour: 0
+    ProducePerHour: 0
+    SpoilPerDay: 0
+    WasteCapacity: 0
+    StockKind: 0
+    GoodsPerHour: 0
+    ExportsSurplus: 0
+    WorkerType: 0
+    HousesType: 1
+    HousesShare: 0.8
+    ResearchPerStaff: 0
+    UnlockId: 
+    MealsPerDay: 0
+    InputKind: 0
+    InputPerUnit: 0
+    InputCapacity: 0
+    ExportFeeMult: 0
+    WasteCartsPerHour: 0
+    PowerDemand: 2
+    WaterDemand: 3
+    PowerSupply: 0
+    WaterSupply: 0
+    UtilityReachFloors: 0

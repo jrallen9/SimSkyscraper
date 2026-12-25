@@ -52,6 +52,35 @@ namespace Game.Simulation.Blueprints
         public const int Count = 5;
     }
 
+    /// <summary>
+    /// What the people of a worker type look for in a home (Formulas.md 58). The first four every home has a score for.
+    /// Work nearby counts for every home once the tower has a workplace that needs the type. The rest are things the tower
+    /// may or may not have, and count for a home only where they raise its fit.
+    /// </summary>
+    public enum ResidentWant
+    {
+        Quiet = 0,
+        Height = 1,
+        /// <summary>A quick way out to an entrance: lobby, garage or station.</summary>
+        WayOut = 2,
+        LowRent = 3,
+        /// <summary>A workplace whose jobs need their type, within their reach.</summary>
+        NearWork = 4,
+        Clinic = 5,
+        Garden = 6,
+        /// <summary>A food counter or a provisions shop within their reach.</summary>
+        Shops = 7,
+        /// <summary>A lounge or other leisure room within their reach.</summary>
+        Leisure = 8,
+    }
+
+    public static class ResidentWants
+    {
+        public const int Count = 9;
+        /// <summary>Wants below this index count whenever the tower offers them; from it on, only where they raise the fit.</summary>
+        public const int FirstOptional = 5;
+    }
+
     public enum SectorKind
     {
         None = 0,
@@ -369,6 +398,9 @@ namespace Game.Simulation.Blueprints
         public bool ExportsSurplus;
         /// <summary>The kind of worker this room's jobs need (Formulas.md 50).</summary>
         public WorkerType WorkerType;
+        /// <summary>A home built for one type of worker (Formulas.md 58): the type, and the share of its working residents who have that skill at the top tenant tier. General or 0: a mixed home, by tier alone.</summary>
+        public WorkerType HousesType;
+        public float HousesShare;
         /// <summary>Research points a day for each member of staff at work (Formulas.md 53). Zero for a room that does no research.</summary>
         public float ResearchPerStaff;
         /// <summary>The unlock a tower must hold to build this room (Formulas.md 54). Empty for a room a new tower starts with.</summary>
@@ -760,6 +792,58 @@ namespace Game.Simulation.Blueprints
         public float HomeSkillShare_Research_2;
         public float HomeSkillShare_Research_3;
         public float UnskilledOutput;
+
+        /// <summary>
+        /// Where each type of worker prefers to live (Formulas.md 58): the weight of each <see cref="ResidentWant"/>, indexed by want.
+        /// First numbers, the coordinator's suggestions and not the owner's rulings; change them here or in Balance.csv.
+        /// </summary>
+        public float[] ResidentWants_Trades = new float[ResidentWants.Count];
+        public float[] ResidentWants_Technical = new float[ResidentWants.Count];
+        public float[] ResidentWants_Professional = new float[ResidentWants.Count];
+        public float[] ResidentWants_Research = new float[ResidentWants.Count];
+        /// <summary>How far each type will go from home, in ticks of route cost, before a workplace, shop or lounge counts for nothing.</summary>
+        public float ResidentReach_Trades;
+        public float ResidentReach_Technical;
+        public float ResidentReach_Professional;
+        public float ResidentReach_Research;
+        /// <summary>The share of a type's reach within which a place counts in full; beyond it the score falls smoothly to nothing at the reach.</summary>
+        public float ResidentReachSoftStart;
+        /// <summary>A home's share of a type is multiplied by a factor from ResidentFitLow (nothing they want) to ResidentFitHigh (everything). Both 1 switches preferences off.</summary>
+        public float ResidentFitLow;
+        public float ResidentFitHigh;
+        /// <summary>Rent a day per occupant at which the low-rent score is 1, and at which it is 0.</summary>
+        public float RentCheapPerHead;
+        public float RentDearPerHead;
+        /// <summary>A home built for one type: how much of its HousesShare it reaches at tenant tiers 1, 2 and 3.</summary>
+        public float TypedHomeTierShare_1;
+        public float TypedHomeTierShare_2;
+        public float TypedHomeTierShare_3;
+
+        public float[] WantsOf(WorkerType type)
+        {
+            switch (type)
+            {
+                case WorkerType.Trades: return ResidentWants_Trades;
+                case WorkerType.Technical: return ResidentWants_Technical;
+                case WorkerType.Professional: return ResidentWants_Professional;
+                case WorkerType.Research: return ResidentWants_Research;
+                default: return null;
+            }
+        }
+
+        public float ReachOf(WorkerType type)
+        {
+            switch (type)
+            {
+                case WorkerType.Trades: return ResidentReach_Trades;
+                case WorkerType.Technical: return ResidentReach_Technical;
+                case WorkerType.Professional: return ResidentReach_Professional;
+                case WorkerType.Research: return ResidentReach_Research;
+                default: return 0f;
+            }
+        }
+
+        public float TypedHomeTierShare(int tier) { return tier <= 1 ? TypedHomeTierShare_1 : tier == 2 ? TypedHomeTierShare_2 : TypedHomeTierShare_3; }
 
         public float OutsideSkillShare(WorkerType type)
         {
