@@ -168,7 +168,7 @@ namespace Game.Presentation.UI
             }
         }
 
-        /// <summary>The Management Levies and Fees window: one slider per kind of business income the tower levies (Formulas.md 29). Goods and subscriptions show only once a room uses them. The fee tick boxes sit below the sliders (Formulas.md 42).</summary>
+        /// <summary>The Management Levies and Fees window: one slider per kind of business income the tower levies (Formulas.md 29). Goods and subscriptions show only once a room uses them. The fee tick boxes sit below the sliders (Formulas.md 45).</summary>
         private void BuildLevyWindow(VisualElement root)
         {
             _levyWindow = new VisualElement();

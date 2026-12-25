@@ -81,7 +81,7 @@ namespace Game.Simulation.Core
         Variety,
         /// <summary>Power and water reaching the room (Formulas.md 39).</summary>
         Utility,
-        /// <summary>The service fees the tenant pays (Formulas.md 42).</summary>
+        /// <summary>The service fees the tenant pays (Formulas.md 45).</summary>
         Fee,
     }
 

@@ -141,7 +141,7 @@ namespace Game.Simulation.Blueprints
     }
 
     /// <summary>
-    /// A fee the player can switch on or off (Formulas.md 42). Each is charged to the tenants a service reaches.
+    /// A fee the player can switch on or off (Formulas.md 45). Each is charged to the tenants a service reaches.
     /// A parking fee waits for a parking room; the game has none yet.
     /// </summary>
     public enum FeeKind
@@ -579,7 +579,7 @@ namespace Game.Simulation.Blueprints
         public float UtilityBufferHours;
         public float PowerMinSpeedShare;
         public float SatWeightUtility;
-        /// <summary>Service fees (Formulas.md 42): the share of a room's rent each fee charges at full coverage, the weight of the fee factor in satisfaction, the fee load at which it counts in full, and how far a tenant who pays full fees is marked down.</summary>
+        /// <summary>Service fees (Formulas.md 45): the share of a room's rent each fee charges at full coverage, the weight of the fee factor in satisfaction, the fee load at which it counts in full, and how far a tenant who pays full fees is marked down.</summary>
         public float FeeShare_Maintenance;
         public float FeeShare_Security;
         public float SatWeightFee;

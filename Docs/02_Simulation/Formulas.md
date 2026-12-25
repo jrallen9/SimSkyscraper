@@ -1332,7 +1332,7 @@ The factor still fades in from nothing, so a quiet room is scored exactly as bef
 
 **Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
 
-## 42. Service fees as built (milestone 3, fee switches; 25 December 2026)
+## 45. Service fees as built (milestone 3, fee switches; 25 December 2026)
 
 Save: no format change. `EconomyState.FeesOn` is one flag per `FeeKind`; a save without it reads every fee off. (The economy thread's pending PRs also change the save; a reference save for the next format is not made here.)
 

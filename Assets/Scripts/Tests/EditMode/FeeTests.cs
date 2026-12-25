@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Game.Tests
 {
-    /// <summary>Service fees the player switches on and off (Formulas.md 42).</summary>
+    /// <summary>Service fees the player switches on and off (Formulas.md 45).</summary>
     public sealed class FeeTests
     {
         private static TowerSim Stage(out RoomState home)

@@ -4,7 +4,7 @@ using Game.Simulation.Core;
 namespace Game.Simulation.Economy
 {
     /// <summary>
-    /// Service fees (Formulas.md 42). A fee the player has switched on is charged each day to every occupied room
+    /// Service fees (Formulas.md 45). A fee the player has switched on is charged each day to every occupied room
     /// that the matching service reaches, in proportion to the coverage it gets. It is a share of the rent the room pays.
     /// </summary>
     internal static class FeeSystem
