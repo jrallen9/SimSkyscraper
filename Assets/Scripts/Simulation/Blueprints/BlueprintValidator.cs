@@ -125,6 +125,7 @@ namespace Game.Simulation.Blueprints
                 if (r.OpenHour > 24 || r.CloseHour > 24) errors.Add(name + ": opening hours run past 24.");
                 if (r.MaxTenantTier > 3) errors.Add(name + ": MaxTenantTier is above 3.");
                 if (r.HousesShare < 0f || r.HousesShare > 1f) errors.Add(name + ": HousesShare is a share of the working residents and must be from 0 to 1.");
+                if (r.VisitorDraw > 0f && r.Category != RoomCategory.Entrance) errors.Add(name + ": VisitorDraw is for an entrance.");
                 if (r.ArrivalSize > 0 && r.ArrivalEveryTicks <= 1) errors.Add(name + ": ArrivalSize needs ArrivalEveryTicks above 1; a door with no schedule uses ThroughputPerTick.");
                 if (r.ArrivalSkillShare == null || r.ArrivalSkillShare.Length != WorkerTypes.Count) errors.Add(name + ": ArrivalSkillShare needs one slot for each worker type.");
                 else

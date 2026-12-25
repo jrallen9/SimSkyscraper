@@ -101,7 +101,8 @@ namespace Game.Simulation.Population
             float variety = (1f + b.VisitorVarietyBonus * (v.ShopKinds - 1)) * Math.Max(0f, 1f + b.SpendCycleGain * Game.Simulation.Economy.OutsideCycleModel.Today(sim));
             // A garage that charges a parking fee pulls in fewer visitors (Formulas.md 49).
             float welcome = 0f;
-            for (int i = 0; i < sim.Entrances.Count; i++) welcome += Game.Simulation.Economy.FeeSystem.Welcome(sim, sim.Entrances[i].Def) * Game.Simulation.Economy.FeeSystem.TransitReach(sim, sim.Entrances[i].Def);
+            // A skybridge counts as several doors: a neighbouring tower's shoppers are a walk away (Formulas.md 65).
+            for (int i = 0; i < sim.Entrances.Count; i++) welcome += Game.Simulation.Economy.FeeSystem.Welcome(sim, sim.Entrances[i].Def) * Game.Simulation.Economy.FeeSystem.TransitReach(sim, sim.Entrances[i].Def) * sim.Entrances[i].Def.VisitorDoors;
             float connections = Math.Max(0f, 1f + b.VisitorConnectionBonus * (welcome - 1f));
             return Math.Max(0f, people * variety * connections);
         }

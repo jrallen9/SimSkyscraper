@@ -381,6 +381,12 @@ namespace Game.Simulation.Blueprints
         public int ArrivalSize;
         /// <summary>People who can come or go through this entrance at one arrival, or in one tick for a door with no schedule.</summary>
         public int ArrivalBatch { get { return ArrivalEveryTicks <= 1 ? ThroughputPerTick : ArrivalSize > 0 ? ArrivalSize : ThroughputPerTick * ArrivalEveryTicks; } }
+        /// <summary>
+        /// How many ordinary doors this entrance counts as when the outside visitors are counted (Formulas.md 16 and 65).
+        /// A skybridge opens onto a neighbouring tower's shoppers, so it counts as several. 0 reads as 1.
+        /// </summary>
+        public float VisitorDraw;
+        public float VisitorDoors { get { return VisitorDraw > 0f ? VisitorDraw : 1f; } }
         /// <summary>The same as an average over time: people a tick.</summary>
         public float FlowPerTick { get { return ArrivalEveryTicks <= 1 ? ThroughputPerTick : (float)ArrivalBatch / ArrivalEveryTicks; } }
         /// <summary>People outside who would take a job in the tower, reached through this entrance (Formulas.md 28). A lobby is the door they use.</summary>

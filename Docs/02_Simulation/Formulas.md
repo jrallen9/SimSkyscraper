@@ -2230,6 +2230,47 @@ So on a full tower a station on the top floor costs a little and buys room to gr
 
 **Tests.** `MidTowerTests`: each room is an entrance that fits only in its band of floors and is earned through research; offices beside a station on floor 12 are staffed by train, pay the fare, and have shorter trips than without it; a deck raises the professionals and researchers who can come, never by more than its pool holds, leaves trades at the usual share, lifts the output and research of laboratories short of researchers, and lands four at a time; a station built for four offices loses most of its upkeep each day, keeps every tenant, and the tower earns as before once it is demolished.
 
+**Not built.** Flying traffic and maglev trains drawn past the tower: the skyline work (ADR008) draws them from research, and these two nodes can be added to it once it is merged. Pictures of the two rooms (they draw as plain rooms until the art is done). A limit on how many of each a tower may have, or a rule that a station must sit on an outside edge of the tower. Visitors who prefer one way in over another.
+
+## 65. The skybridge as built (milestone 4 step S4-06d; 25 December 2026)
+
+The third of the ways into the middle of the tower the owner said yes to on 25 December 2026 (section 64 has the first two). **The floor band, cost and what a neighbouring tower holds are first guesses, not his rulings.** Each is a cell in `Rooms.csv`.
+
+`room.skybridge` is an enclosed walkway to a neighbouring tower, and an entrance like the others (section 28).
+
+| | Value |
+|---|---|
+| Floors | 15 to 60 (`PlacementRules.MinFloor, MaxFloor`) |
+| Width | 4 cells (4 to 8) |
+| Build cost, upkeep | 5M; 50k a day, fixed |
+| People through | 6 a tick, at any moment: a door, not a schedule |
+| Fare | None |
+| Outside workers and outside jobs in reach | 400 and 400: the neighbour's people can work here, and residents can work there |
+| Visitors | `VisitorDraw` 3: it counts as three doors |
+| Crowd, power | 0.4 over 5 cells; 2 |
+| Research | `tech.skybridge`: 350 points, after elevated rail |
+
+**One new number on a room.** `VisitorDraw`. Section 16 grows the pool of outside visitors with the number of entrances: `connections = 1 + VisitorConnectionBonus × (doors − 1)`, where each entrance was one door (times the parking welcome of section 49 and the free transit reach of section 57). Now each entrance counts as `VisitorDraw` doors, 1 where the cell is 0. With the bonus at 0.25, a lobby and one skybridge give `1 + 0.25 × 3 = 1.75` times the visitors of the lobby alone. Visitors still walk in through the entrance with the best route to a shop with room, so the shops beside a bridge get them.
+
+The bridge gives off crowd, not noise, so homes beside it mind it and shops do not. Free transit does nothing for it, since it has no fare. Nothing is saved, so the save format does not change.
+
+**Measured** on the building bot's 136-room tower with one more floor added on top (floor 14, the bridge's lowest floor set to 14 for the measurement only), 20 days with nothing built:
+
+| | Without | With a skybridge |
+|---|---|---|
+| Net a day | 6.15M to 6.27M | 0 to 45k more |
+| Outside visitors a day | 130 to 151 | 227 to 263 |
+| Rent a day | 7.52M to 7.69M | 50k to 80k more |
+| Commercial demand | 0.44 to 0.50 | 0.48 to 0.54 |
+| Workplace demand | 0.81 to 0.83 | 0.85 to 0.86 |
+| Average trip, rooms on floors 10 and up | 20.9 to 22.7 minutes | 17.1 to 18.4 |
+
+So on a full tower it covers its upkeep and brings about three quarters more shoppers, with no shops built for them: this tower's shops are far below the bridge. A shopping floor built beside one is not measured yet. Not tuned in play.
+
+**Tests.** `MidTowerTests`: a bridge is an entrance for floors 15 to 60 only, earned through research, with no fare; people cross at any moment; the visitor pool is the lobby's times `1 + bonus × VisitorDraw`; more visitors come in and the food counters beside it are busier; built for four offices it loses most of its upkeep each day, nobody leaves, and the tower earns as before once it is demolished.
+
+**Not built.** A neighbouring tower that is finite: every further bridge adds another 400 workers and three more doors, so a limit per tower or falling returns may be wanted. A rule that a bridge must sit at an outside end of its floor. The neighbouring towers and the bridge itself drawn in the skyline (ADR008). A picture of the room. Goods carried across.
+
 **Not built.** Skybridges to neighbouring towers (the next pull request). Flying traffic and maglev trains drawn past the tower: the skyline work (ADR008) draws them from research, and these two nodes can be added to it once it is merged. Pictures of the two rooms (they draw as plain rooms until the art is done). A limit on how many of each a tower may have, or a rule that a station must sit on an outside edge of the tower. Visitors who prefer one way in over another.
 
 ## 66. Scenarios and sandbox start options as built (milestone 4 step S4-08; 25 December 2026)

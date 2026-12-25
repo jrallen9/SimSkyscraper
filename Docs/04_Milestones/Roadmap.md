@@ -125,7 +125,7 @@ Ordering principles:
 
 - Research rooms, research points, tech tree, unlock conditions (OD-11). Points and the tree are built (S4-02, Formulas.md 53); conditions and gated rooms are built too (S4-03, Formulas.md 54).
 - Policies as budget-for-modifier trades. First four built (S4-04, Formulas.md 55); the list is not yet the owner's ruling. Commerce levy slider if not already in.
-- Special entrances: garage, transit station, docking port (OD-10), with scheduled batch arrivals and fees. Garage (Formulas.md 49), transit station (Formulas.md 57) and docking port (Formulas.md 62, as an entrance and trade point; OD-10 not ruled) built. Ways into the middle of the tower: elevated rail station and air taxi deck built (S4-06c, Formulas.md 64); skybridges not yet.
+- Special entrances: garage, transit station, docking port (OD-10), with scheduled batch arrivals and fees. Garage (Formulas.md 49), transit station (Formulas.md 57) and docking port (Formulas.md 62, as an entrance and trade point; OD-10 not ruled) built. Ways into the middle of the tower: elevated rail station and air taxi deck (S4-06c, Formulas.md 64) and skybridge (S4-06d, Formulas.md 65) built.
 - High fixed-upkeep civic and education rooms.
 - Solvency states and receivership. Built (S4-01, Formulas.md 52).
 - Homes for each worker type and where each type prefers to live. Built (S4-06b, Formulas.md 58); the preferences are not yet the owner's ruling.
