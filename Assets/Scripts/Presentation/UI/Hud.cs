@@ -617,6 +617,7 @@ namespace Game.Presentation.UI
                 case FactorId.Quiet: return "Quiet";
                 case FactorId.Variety: return "Variety of shops";
                 case FactorId.Utility: return "Power and water";
+                case FactorId.Fee: return "Service fees";
                 default: return factor.ToString();
             }
         }
