@@ -37,6 +37,27 @@ namespace Game.Presentation.Views
         /// <summary>The cell the drawn door stands in.</summary>
         public const int DoorColumn = 1;
 
+        /// <summary>
+        /// True for a flipped room whose drawn door is in its very middle (the three-cell rooms). Flipping
+        /// the picture would leave that door where it was, so the door moves one cell to the right and
+        /// the furniture right of it closes up to the left, as the simulation's door cell does (Footprint.Door).
+        /// </summary>
+        public static bool DoorSteps(int width, bool mirrored) { return mirrored && width == DoorColumn * 2 + 1; }
+
+        /// <summary>The cell of the drawn door in a room of this width, flipped or not.</summary>
+        public static int DoorColumnOf(int width, bool mirrored)
+        {
+            if (!mirrored) return DoorColumn;
+            return DoorSteps(width, true) ? DoorColumn + 1 : width - 1 - DoorColumn;
+        }
+
+        /// <summary>Furniture left of a three-cell room's door ends here; what is right of the door starts one door's width further on.</summary>
+        private const float SteppedLeftEnd = 1.15f;
+        private const float SteppedShift = 0.7f;
+
+        /// <summary>Where something drawn at x stands in a room whose door has stepped right: left of the door it stays, right of it it closes up against the left half.</summary>
+        private static float SteppedX(float x) { return x <= SteppedLeftEnd ? x : Mathf.Max(SteppedLeftEnd, x - SteppedShift); }
+
         private const float Line = 0.028f;
         /// <summary>Each shape sits this much nearer the camera than the one before it.</summary>
         private const float Step = 0.0002f;
@@ -189,8 +210,9 @@ namespace Game.Presentation.Views
             Mesh mesh;
             if (Meshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
 
-            Builder built = Build(kind, style, state, lit, width, height);
-            if (mirrored) built.MirrorAcross(width * WorldSpace.CellSize);
+            bool stepped = DoorSteps(width, mirrored);
+            Builder built = Build(kind, style, state, lit, width, height, stepped);
+            if (mirrored && !stepped) built.MirrorAcross(width * WorldSpace.CellSize);
             mesh = built.ToMesh("Cel " + kind + " " + style + " " + state + (lit ? " lit " : " dim ") + width + (mirrored ? " flipped" : ""));
             Meshes[key] = mesh;
             return mesh;
@@ -327,7 +349,7 @@ namespace Game.Presentation.Views
             return p;
         }
 
-        private static Builder Build(Kind kind, int style, CelState state, bool lit, int width, float height)
+        private static Builder Build(Kind kind, int style, CelState state, bool lit, int width, float height, bool doorStepped = false)
         {
             Palette p = PaletteFor(kind, state);
             var b = new Builder();
@@ -363,6 +385,7 @@ namespace Game.Presentation.Views
                 b.Panel(x, ceiling - 0.1f, x + 0.8f, ceiling - 0.04f, 0.03f, p.Lamp);
 
             // The interiors are laid out for the four-cell office and the three-cell apartment and counter.
+            int furnitureFrom = b.VertexCount;
             switch (kind)
             {
                 case Kind.Apartment: Apartment(b, p, style); break;
@@ -396,14 +419,16 @@ namespace Game.Presentation.Views
             }
 
             // The two lobbies are open halls; the garden draws its own gate.
-            if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden) Door(b, p);
-            if (state == CelState.Broken) OutOfOrder(b, width, top);
+            int doorColumn = doorStepped ? DoorColumn + 1 : DoorColumn;
+            if (doorStepped) b.StepRight(furnitureFrom);
+            if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden) Door(b, p, doorColumn);
+            if (state == CelState.Broken) OutOfOrder(b, width, top, doorColumn);
             return b;
         }
 
-        private static void Door(Builder b, Palette p)
+        private static void Door(Builder b, Palette p, int column)
         {
-            float x = (DoorColumn + 0.5f) * WorldSpace.CellSize;
+            float x = (column + 0.5f) * WorldSpace.CellSize;
             b.Panel(x - 0.27f, 0f, x + 0.27f, 1.0f, 0.09f, p.Trim);
             b.Panel(x - 0.2f, 0.02f, x + 0.2f, 0.92f, 0.06f, p.Door);
             b.Panel(x - 0.11f, 0.62f, x + 0.11f, 0.8f, 0.05f, p.Glass);
@@ -566,6 +591,12 @@ namespace Game.Presentation.Views
             public void Clear()
             {
                 _vertices.Clear(); _colours.Clear(); _triangles.Clear(); _layer = 0;
+            }
+
+            /// <summary>Closes the furniture drawn from this vertex on up to the left, for a room whose door has stepped one cell right.</summary>
+            public void StepRight(int fromVertex)
+            {
+                for (int i = fromVertex; i < _vertices.Count; i++) { Vector3 v = _vertices[i]; v.x = SteppedX(v.x); _vertices[i] = v; }
             }
 
             /// <summary>Flips the picture left to right about a room of the given width, keeping faces turned the right way.</summary>

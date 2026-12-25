@@ -352,7 +352,7 @@ namespace Game.Presentation.Views
                 int column, row, stepColumn, stepRow;
                 Footprint.Door(room.Def, room.Rotation, room.Def.Doors[i], out column, out row, out stepColumn, out stepRow, room.Mirrored);
                 // A cel room draws its own door.
-                if (cel && column == (room.Mirrored ? room.Width - 1 - CelRooms.DoorColumn : CelRooms.DoorColumn)) continue;
+                if (cel && column == CelRooms.DoorColumnOf(room.Width, room.Mirrored)) continue;
                 Vector3 doorCentre, doorSize;
                 WorldSpace.DoorMarker(room.Column + column, room.Floor, WorldSpace.DoorZ, out doorCentre, out doorSize);
                 WorldSpace.NewBox("Door", root.transform, doorCentre, doorSize, DoorColour);

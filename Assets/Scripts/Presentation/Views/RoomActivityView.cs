@@ -100,7 +100,7 @@ namespace Game.Presentation.Views
                 }
                 int people = room.Def.VisitorCapacity > 0 ? room.Visitors : room.Present;
                 if (people <= 0 && room.Def.VisitorCapacity == 0) continue;
-                _painter.AddRoom(room.BlueprintId, room.Id, room.Column, room.Floor, room.Width, people, sim.IsLit(room), _time);
+                _painter.AddRoom(room.BlueprintId, room.Id, room.Column, room.Floor, room.Width, room.Mirrored, people, sim.IsLit(room), _time);
             }
             _painter.End(_mesh);
         }
