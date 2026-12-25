@@ -408,6 +408,8 @@ Consequences to work through in the revised spec: the plot grows from 40 floors 
 
 **Recommendation: A for 1.0, details to be written in a setting brief.** It keeps transit stations, garages and weather-free familiar reading of homes and offices, and leaves B as a strong scenario or expansion setting. All proper nouns (city, chartering body, currency, companies) are open and must be invented. Until the brief exists, docs and data use neutral words: "the city", "the charter", "credits".
 
+**Names decided 25 December 2026 (owner):** the city is Brackwater, the chartering body is the Seawall Commission, the currency is ripples (the owner's last word that day, after tally and then eddies), and companies are named as a founder and a trade. The brief is [SettingBrief.md](SettingBrief.md), written on option A; the owner has not ruled on A, B or C separately.
+
 ---
 
 ## OD-20. Incidents and disasters

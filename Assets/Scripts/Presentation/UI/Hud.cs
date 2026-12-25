@@ -339,7 +339,7 @@ namespace Game.Presentation.UI
             RefreshScenario(sim);
             if (DebugOpen) RefreshDebug(sim);
             long tick = sim.State.Clock.Tick;
-            _balance.text = "Balance " + sim.State.Economy.Balance.ToString("N0");
+            _balance.text = "Balance " + Setting.Money(sim.State.Economy.Balance);
             _clock.text = "Day " + (GameClock.Day(tick) + 1) + "  " + GameClock.Hour(tick).ToString("00") + ":" + GameClock.Minute(tick).ToString("00") +
                           (sim.CurrentDayType == DayType.WorkDay ? "  work day" : "  rest day");
             DemandState demand = sim.State.Demand;
@@ -614,6 +614,8 @@ namespace Game.Presentation.UI
                 _text.Append('\n');
                 if (room.Occupancy != OccupancyState.Vacant)
                 {
+                    string company = Setting.CompanyName(room);
+                    if (company.Length > 0) _text.Append("Tenant: ").Append(company).Append('\n');
                     _text.Append("People ").Append(room.OccupantCount).Append(": in ").Append(room.Present).Append(", outside ").Append(room.Outside)
                          .Append(", visiting ").Append(room.AtVisit).Append('\n');
                     long rent = SimMath.RoundMoney((double)def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category]);
