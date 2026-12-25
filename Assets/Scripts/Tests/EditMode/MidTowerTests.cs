@@ -6,12 +6,12 @@ namespace Game.Tests
 {
     /// <summary>
     /// Ways into the middle of the tower (Formulas.md 64): the elevated rail station on floors 5 to 30 and the air taxi deck
-    /// from floor 20 up. Each is a second lobby for the floors around it. The floor ranges, costs and who rides an air taxi
+    /// from floor 20 up, and the skybridge on floors 15 to 60 (Formulas.md 65). Each is a second lobby for the floors around it. The floor ranges, costs and who rides an air taxi
     /// are first guesses of 25 December 2026, kept as numbers in the room rows.
     /// </summary>
     public sealed class MidTowerTests
     {
-        private const int RailFloor = 12, DeckFloor = 22;
+        private const int RailFloor = 12, DeckFloor = 22, BridgeFloor = 16;
 
         /// <summary>A lobby, an elevator to the floor, two offices on floor 1, two rooms on the floor (offices, or laboratories), and optionally an entrance beside those.</summary>
         private static TowerSim Tower(int floor, string entrance, out RoomState door, out RoomState high, string highRoom = null)
@@ -138,6 +138,68 @@ namespace Game.Tests
             Assert.AreEqual(4, deck.Def.ArrivalBatch);
             Assert.AreEqual(0.5f, deck.Def.FlowPerTick, 0.0001f);
             StressTests.AssertSane(with);
+        }
+
+        [Test]
+        public void ASkybridgeIsAFreeDoorOnTheUpperFloorsThatCountsAsSeveralForVisitors()
+        {
+            RoomState bridge, shop, none, other;
+            TowerSim with = Tower(BridgeFloor, TestBlueprints.Skybridge, out bridge, out shop, TestBlueprints.FoodCounter);
+            TowerSim without = Tower(BridgeFloor, null, out none, out other, TestBlueprints.FoodCounter);
+            Assert.IsTrue(with.Entrances.Contains(bridge));
+            Assert.AreEqual(RejectReason.WrongFloor, with.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, 14, 0, bridge.Def.MinFloor - 1)));
+            Assert.AreEqual(RejectReason.WrongFloor, with.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, 14, 0, 0)));
+            Assert.AreEqual(TestBlueprints.UnlockSkybridge, bridge.Def.UnlockId);
+            Assert.IsTrue(bridge.Def.UpkeepIsFixed);
+            Assert.AreEqual(0, bridge.Def.FarePerUse, "A walkway has no fare.");
+
+            bool betweenTens = false;
+            int last = 0;
+            for (int t = 0; t < 4 * GameClock.TicksPerDay; t++)
+            {
+                long tick = with.State.Clock.Tick;
+                with.Tick();
+                if (bridge.PassedToday > last && (tick + 1) % 10 != 0) betweenTens = true;
+                last = bridge.PassedToday;
+            }
+            Days(without, 4);
+            Assert.IsTrue(betweenTens, "People walk across at any moment, not a train at a time.");
+            Assert.AreEqual(0L, Line(with, LedgerCategory.TransitFares));
+
+            // The lobby is one door; the bridge counts as VisitorDraw more (Formulas.md 16 and 65).
+            float bonus = with.Balance.VisitorConnectionBonus;
+            Assert.Greater(without.State.Visitors.PoolToday, 0f);
+            Assert.AreEqual(with.State.Visitors.PoolToday / without.State.Visitors.PoolToday,
+                            (1f + bonus * bridge.Def.VisitorDraw) * VisitorPeople(with) / VisitorPeople(without), 0.02f);
+            Assert.Greater(with.State.Visitors.EnteredYesterday, without.State.Visitors.EnteredYesterday, "More shoppers come.");
+            Assert.Greater(shop.VisitsYesterday, other.VisitsYesterday, "And the shops beside the bridge are busier for it.");
+            StressTests.AssertSane(with);
+        }
+
+        /// <summary>The part of the visitor pool that comes from the people in the tower, which a bridge changes only by filling rooms.</summary>
+        private static float VisitorPeople(TowerSim sim)
+        {
+            BalanceDef b = sim.Balance;
+            VisitorState v = sim.State.Visitors;
+            bool workDay = sim.CurrentDayType == DayType.WorkDay;
+            return b.VisitorBasePerDay + v.Residents * (workDay ? b.VisitorsPerResidentWorkDay : b.VisitorsPerResidentRestDay) + v.Workers * (workDay ? b.VisitorsPerWorkerWorkDay : b.VisitorsPerWorkerRestDay);
+        }
+
+        [Test]
+        public void ASkybridgeBuiltTooEarlyIsACashProblemTheTowerRecoversFrom()
+        {
+            RoomState bridge, high, none, far;
+            TowerSim with = Tower(BridgeFloor, TestBlueprints.Skybridge, out bridge, out high), without = Tower(BridgeFloor, null, out none, out far);
+            Days(with, 1); Days(without, 1);
+            long a0 = with.State.Economy.Balance, b0 = without.State.Economy.Balance;
+            Days(with, 5); Days(without, 5);
+            long withNet = (with.State.Economy.Balance - a0) / 5, withoutNet = (without.State.Economy.Balance - b0) / 5;
+            Assert.Less(withNet, withoutNet - bridge.Def.BaseUpkeep / 2, "Four offices cannot carry a bridge: most of its upkeep is a plain loss.");
+            foreach (RoomState room in with.State.Rooms) if (room.Def.Id == TestBlueprints.Office) Assert.AreEqual(OccupancyState.Occupied, room.Occupancy, "Nobody leaves over it.");
+            TestTower.Do(with, Command.Demolish(8, 0, BridgeFloor, bridge.Def.Width, 1));
+            long c0 = with.State.Economy.Balance;
+            Days(with, 3);
+            Assert.Greater((with.State.Economy.Balance - c0) / 3, withNet + bridge.Def.BaseUpkeep / 2, "Without it the tower earns as before.");
         }
 
         [Test]
