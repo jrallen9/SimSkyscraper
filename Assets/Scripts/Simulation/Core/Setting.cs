@@ -13,13 +13,13 @@ namespace Game.Simulation.Core
         public const string City = "Brackwater";
         public const string CharterBody = "the Seawall Commission";
         public const string CharterBodyShort = "the Commission";
-        /// <summary>The currency. It takes no plural: "36,000,000 tally".</summary>
-        public const string Currency = "tally";
+        /// <summary>The currency. Named here and nowhere else, so a change of name is this one line: "36,000,000 eddies".</summary>
+        public const string Currency = "eddies";
         /// <summary>The companies named in the game's own text: who runs the elevated line, and who flies from the docking port.</summary>
         public const string RailCompany = "Northspan Rail";
         public const string LaunchCompany = "Orrery Launch";
 
-        /// <summary>An amount as the game shows it where the currency is named: "36,000,000 tally".</summary>
+        /// <summary>An amount as the game shows it where the currency is named: "36,000,000 eddies".</summary>
         public static string Money(long amount)
         {
             return amount.ToString("N0", CultureInfo.InvariantCulture) + " " + Currency;

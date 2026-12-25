@@ -14,8 +14,8 @@ namespace Game.Tests
         {
             Assert.AreEqual("Brackwater", Setting.City);
             Assert.AreEqual("the Seawall Commission", Setting.CharterBody);
-            Assert.AreEqual("36,000,000 tally", Setting.Money(36000000));
-            Assert.AreEqual("-1,500 tally", Setting.Money(-1500));
+            Assert.AreEqual("36,000,000 " + Setting.Currency, Setting.Money(36000000));
+            Assert.AreEqual("-1,500 " + Setting.Currency, Setting.Money(-1500));
             ScenarioDef red, link;
             BlueprintDatabase db = TestBlueprints.Build();
             Assert.IsTrue(db.TryGetScenario(TestBlueprints.OutOfTheRed, out red));
