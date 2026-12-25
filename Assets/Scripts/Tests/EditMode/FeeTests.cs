@@ -38,7 +38,7 @@ namespace Game.Tests
             TestTower.Run(sim, 2 * GameClock.TicksPerDay);
             Assert.AreEqual(0, Booked(sim, LedgerCategory.MaintenanceFee));
             Assert.AreEqual(0, Booked(sim, LedgerCategory.SecurityFee));
-            Assert.IsNull(home.LastBreakdown.Find(e => e.Factor == FactorId.Fee), "A room that pays no fee is scored as before.");
+            Assert.IsFalse(home.LastBreakdown.Exists(e => e.Factor == FactorId.Fee), "A room that pays no fee is scored as before.");
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace Game.Tests
             long security = Booked(sim, LedgerCategory.SecurityFee);
             Assert.Greater(security, 0, "The home is covered, so it pays.");
             Assert.AreEqual(0, Booked(sim, LedgerCategory.MaintenanceFee), "The maintenance fee is still off.");
-            Assert.IsNotNull(home.LastBreakdown.Find(e => e.Factor == FactorId.Fee), "Paying costs a little satisfaction, shown in the breakdown.");
+            Assert.IsTrue(home.LastBreakdown.Exists(e => e.Factor == FactorId.Fee), "Paying costs a little satisfaction, shown in the breakdown.");
         }
 
         [Test]
@@ -68,7 +68,7 @@ namespace Game.Tests
             TestTower.Do(sim, Command.SetFee(FeeKind.Maintenance, false));
             TestTower.Run(sim, 2 * GameClock.TicksPerDay);
             Assert.AreEqual(booked, Booked(sim, LedgerCategory.MaintenanceFee), "Nothing more is booked once it is off.");
-            Assert.IsNull(home.LastBreakdown.Find(e => e.Factor == FactorId.Fee));
+            Assert.IsFalse(home.LastBreakdown.Exists(e => e.Factor == FactorId.Fee));
         }
 
         [Test]
