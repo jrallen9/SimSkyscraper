@@ -180,6 +180,7 @@ namespace Game.Presentation.UI
             VisualElement bottom = Bar(root);
             _status = Text(bottom, "");
             BuildOverlay(root);
+            BuildMinimap(root);
 
             Runner.StateChanged += Refresh;
             Runner.SpeedChanged += OnSpeedChanged;
@@ -264,6 +265,7 @@ namespace Game.Presentation.UI
                 Vector2 panelPoint = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(p.x, Screen.height - p.y));
                 inWorld = panel.Pick(panelPoint) == null;
             }
+            UpdateMinimap();
             Tool.PointerInWorld = inWorld;
             Rig.PointerInWorld = inWorld;
 
