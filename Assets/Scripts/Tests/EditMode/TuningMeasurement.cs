@@ -236,6 +236,39 @@ namespace Game.Tests
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
 
+        /// <summary>Each sector the grown tower has, chosen as its focus in a copy and kept forty days with nothing built, beside no focus and a focus changed half way (Formulas.md 56).</summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureTheSectorFocus()
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+            {
+                Grown g = Grow(seed, 20, true, null);
+                string save = Game.Simulation.Save.SaveCodec.Save(g.Sim, "0.1.0", "t", "");
+                int[] offices = new int[9];
+                foreach (RoomState r in g.Sim.State.Rooms) offices[(int)r.Def.Sector]++;
+                report.Append("Seed ").Append(seed).Append(", ").Append(g.Sim.State.Rooms.Count).Append(" rooms:\n");
+                for (int k = 0; k <= 9; k++)
+                {
+                    if (k >= 1 && k <= 8 && offices[k] == 0) continue;
+                    TowerSim sim; Game.Simulation.Save.SaveHeader header; string error;
+                    Assert.IsTrue(Game.Simulation.Save.SaveCodec.TryLoad(save, TestBlueprints.Build(), out sim, out header, out error), error);
+                    SectorKind first = k == 9 ? SectorKind.Software : (SectorKind)k;
+                    if (k > 0) TestTower.Do(sim, Command.SetFocus(first));
+                    long start = sim.State.Economy.Balance;
+                    TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                    if (k == 9) TestTower.Do(sim, Command.SetFocus(SectorKind.Construction));
+                    TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                    int staff = 0; foreach (RoomState r in sim.State.Rooms) if (r.Business.Valid && r.Def.Sector == first) staff += (int)r.Business.Staffed;
+                    report.Append("  ").Append(k == 0 ? "no focus" : k == 9 ? "software then construction at day 20" : first + " (" + offices[k] + " offices, " + staff + " staff)")
+                          .Append(": net/day ").Append(((sim.State.Economy.Balance - start) / 40 / 1000).ToString()).Append("k")
+                          .Append(", levy last day ").Append((Last(sim, LedgerCategory.BusinessLevy) / 1000).ToString()).Append("k")
+                          .Append(", bonus ").Append(sim.FocusBonus.ToString("0.000")).Append(", demand W ").Append(sim.State.Demand.Workplace.ToString("0.00")).Append("\n");
+                }
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
+
         private static long Last(TowerSim sim, LedgerCategory c)
         {
             var days = sim.State.Economy.LedgerDays;

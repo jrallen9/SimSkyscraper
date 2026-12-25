@@ -69,6 +69,14 @@ namespace Game.Presentation.UI
         };
         private readonly Toggle[] _policyToggles = new Toggle[PolicyKinds.Count];
         private readonly Label[] _policyNotes = new Label[PolicyKinds.Count];
+        /// <summary>Sector focus (Formulas.md 56): one button for each sector, in SectorKind order, with None first.</summary>
+        private static readonly SectorKind[] FocusChoices =
+        {
+            SectorKind.None, SectorKind.Construction, SectorKind.CivilEngineering, SectorKind.Software, SectorKind.Marketing,
+            SectorKind.Laboratory, SectorKind.MedicalDevices, SectorKind.Automotive, SectorKind.Repair,
+        };
+        private readonly Button[] _focusButtons = new Button[FocusChoices.Length];
+        private Label _focusNote;
         private static readonly string[] PolicyNames = { "Free transit passes", "Recycling", "Training grant", "Rent control" };
         private static readonly string[] PolicyHints =
         {
@@ -157,7 +165,7 @@ namespace Game.Presentation.UI
         {
             bool show = _levyWindow.style.display == DisplayStyle.None;
             _levyWindow.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (show && Runner.Sim != null) { RefreshLevySliders(Runner.Sim); RefreshFeeToggles(Runner.Sim); RefreshPolicyToggles(Runner.Sim); }
+            if (show && Runner.Sim != null) { RefreshLevySliders(Runner.Sim); RefreshFeeToggles(Runner.Sim); RefreshPolicyToggles(Runner.Sim); RefreshFocusChoice(Runner.Sim); }
         }
 
         private static void Ellipse(Painter2D p, float cx, float cy, float rx, float ry)
@@ -249,6 +257,69 @@ namespace Game.Presentation.UI
                 hint.style.maxWidth = 440;
             }
             BuildPolicyToggles(parent);
+            BuildFocusChoice(parent);
+        }
+
+        private void BuildFocusChoice(VisualElement parent)
+        {
+            Label heading = Text(parent, "Sector focus");
+            heading.style.unityFontStyleAndWeight = FontStyle.Bold;
+            heading.style.marginTop = 8;
+            Label hint = Text(parent, "Lead with one sector. Its businesses earn more the longer you stay with it, the sector it buys from shares in that, and every other sector earns a little less. Changing focus starts again from nothing.");
+            hint.style.fontSize = 11;
+            hint.style.whiteSpace = WhiteSpace.Normal;
+            hint.style.maxWidth = 440;
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.flexWrap = Wrap.Wrap;
+            row.style.maxWidth = 440;
+            parent.Add(row);
+            for (int k = 0; k < FocusChoices.Length; k++)
+            {
+                SectorKind sector = FocusChoices[k];
+                var button = new Button(() => { if (Runner != null) Runner.Enqueue(Command.SetFocus(sector)); });
+                button.text = sector == SectorKind.None ? "No focus" : SectorName(sector);
+                button.style.fontSize = 11;
+                row.Add(button);
+                _focusButtons[k] = button;
+            }
+            _focusNote = Text(parent, "");
+            _focusNote.style.fontSize = 11;
+            _focusNote.style.whiteSpace = WhiteSpace.Normal;
+            _focusNote.style.maxWidth = 440;
+        }
+
+        /// <summary>The focus, what it gives today and what it will give, and which sectors the tower has to choose from (Formulas.md 56).</summary>
+        private void RefreshFocusChoice(TowerSim sim)
+        {
+            if (_focusNote == null) return;
+            BalanceDef b = sim.Balance;
+            FocusState focus = sim.State.Economy.Focus;
+            for (int k = 0; k < FocusChoices.Length; k++)
+            {
+                SectorKind sector = FocusChoices[k];
+                // A sector shows once the tower has a business of it, so the player is not offered a focus with nothing behind it.
+                bool present = sector == SectorKind.None || sector == focus.Sector;
+                if (!present)
+                    foreach (RoomState room in sim.State.Rooms)
+                        if (room.Def.Sector == sector) { present = true; break; }
+                _focusButtons[k].style.display = present ? DisplayStyle.Flex : DisplayStyle.None;
+                _focusButtons[k].style.unityFontStyleAndWeight = sector == focus.Sector ? FontStyle.Bold : FontStyle.Normal;
+            }
+            if (focus.Sector == SectorKind.None)
+            {
+                _focusNote.text = "No focus chosen. A focus is worth up to " + SignedPercent(b.FocusBonusMax) + " revenue for its sector after " + b.FocusRampDays + " days.";
+                _focusNote.style.color = Neutral;
+                return;
+            }
+            SectorKind linked = sim.FocusLinkedSector;
+            float bonus = sim.FocusBonus;
+            _focusNote.text = "Focus: " + SectorName(focus.Sector) + ", day " + focus.Days + " of " + b.FocusRampDays + ". Revenue " + SignedPercent(bonus)
+                + " now, " + SignedPercent(b.FocusBonusMax) + " at full."
+                + (linked != SectorKind.None ? " " + SectorName(linked) + " gains " + SignedPercent(bonus * b.FocusLinkedShare) + "." : "")
+                + " Other sectors " + SignedPercent(-bonus * b.FocusOtherCut) + "."
+                + (focus.Days == 0 ? " Days count while a business of this sector is at work." : " Changing focus loses this.");
+            _focusNote.style.color = bonus > 0f ? Gain : Neutral;
         }
 
         private void BuildPolicyToggles(VisualElement parent)
@@ -384,6 +455,7 @@ namespace Game.Presentation.UI
             RefreshLevySliders(sim);
             RefreshFeeToggles(sim);
             RefreshPolicyToggles(sim);
+            RefreshFocusChoice(sim);
             _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days. In the charts the last day is today so far.";
         }
     }

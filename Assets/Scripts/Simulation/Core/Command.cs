@@ -23,6 +23,7 @@ namespace Game.Simulation.Core
         SetFee = 16,
         Research = 17,
         SetPolicy = 18,
+        SetFocus = 19,
     }
 
     /// <summary>
@@ -48,6 +49,7 @@ namespace Game.Simulation.Core
         /// <summary>Which fee, for SetFee. Scheduled says whether it is on.</summary>
         public FeeKind Fee;
         public PolicyKind Policy;
+        public SectorKind Sector;
         public float Value;
         /// <summary>Money, for the debug cash command. Negative takes cash away.</summary>
         public long Amount;
@@ -173,6 +175,12 @@ namespace Game.Simulation.Core
         public static Command SetLevyRate(LevyKind kind, float rate)
         {
             return new Command { Kind = CommandKind.SetLevyRate, Levy = kind, Value = rate };
+        }
+
+        /// <summary>Chooses the sector the tower leads with, or None (Formulas.md 56). Any change starts the bonus again from nothing.</summary>
+        public static Command SetFocus(SectorKind sector)
+        {
+            return new Command { Kind = CommandKind.SetFocus, Sector = sector };
         }
 
         /// <summary>Switches a policy on or off (Formulas.md 55).</summary>

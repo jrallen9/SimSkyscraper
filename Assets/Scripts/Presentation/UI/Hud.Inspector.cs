@@ -294,6 +294,11 @@ namespace Game.Presentation.UI
                 }
                 g.Stat(SignedPercent(biz.Cluster), biz.Cluster, "Cluster", "extra revenue from " + biz.LinkedStaff.ToString("0.#") + " linked staff nearby (best at " + bb.ClusterFullStaff.ToString("0") + ")");
             }
+            if (biz.Focus != 0f)
+                g.Stat(SignedPercent(biz.Focus), biz.Focus, "Sector focus", def.Sector == sim.State.Economy.Focus.Sector
+                    ? "extra revenue because the tower leads with this sector (day " + sim.State.Economy.Focus.Days + " of " + bb.FocusRampDays + ")"
+                    : biz.Focus > 0f ? "extra revenue because the tower's focus, " + SectorName(sim.State.Economy.Focus.Sector) + ", buys from this sector"
+                    : "less revenue because the tower leads with " + SectorName(sim.State.Economy.Focus.Sector) + ", not this sector");
             if (biz.Kitchen >= 0 && biz.Catered > 0f)
                 g.Stat(SignedMoney(biz.CateringSaved), biz.CateringSaved, "Staff meals", Percent(biz.Catered) + " cooked by the tower's kitchen (room " + biz.Kitchen + "), cheaper than the caterer outside; already taken off its supplies");
             g.Fact(Percent(biz.FullMargin), "Margin if fully hired", "it hires above " + Percent(bb.MarginHireLow) + " and lets staff go below " + Percent(bb.MarginFireHigh));
