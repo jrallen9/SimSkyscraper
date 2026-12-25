@@ -116,6 +116,9 @@ namespace Game.Simulation.Core
             if (Def.GoodsPerVisit > 0f && Stock < Def.GoodsPerVisit) return 0f;
             return SimMath.Smoothstep(0f, balance.LowStockShare, Stock / Def.StockCapacity);
         }
+        /// <summary>A maker's input shelf (Formulas.md 44): units of its InputKind held, and on their way with porters.</summary>
+        public float InputStock;
+        public float InputOnOrder;
         /// <summary>A tenant maker: what it made, and what its staff could have made with room on the shelf, today and yesterday (Formulas.md 43).</summary>
         public float MadeToday;
         public float MadeYesterday;
@@ -432,6 +435,8 @@ namespace Game.Simulation.Core
         public bool Collecting;
         /// <summary>Porters taking a maker's surplus to a dock or the lobby, to leave the tower (Formulas.md 43).</summary>
         public bool Exporting;
+        /// <summary>Porters bringing a maker its input, for the input shelf and not the shelf of what it makes (Formulas.md 44).</summary>
+        public bool ForInput;
     }
 
     /// <summary>

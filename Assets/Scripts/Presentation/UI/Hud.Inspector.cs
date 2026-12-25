@@ -66,18 +66,28 @@ namespace Game.Presentation.UI
                 _text.Append('\n');
             }
 
-            // Medical devices (Formulas.md 43): what a maker makes, holds and sends out, and what a clinic has to work with.
+            // Makers (Formulas.md 43, 44): what a maker makes, holds and sends out, the parts it needs, and what a clinic has to work with.
             if (def.IsProducer && def.RevenuePerStaff > 0)
             {
                 BalanceDef b = sim.Balance;
-                _text.Append("Makes up to ").Append(def.ProducePerHour.ToString("0.#")).Append(" devices an hour at full staff. On its shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0"))
-                     .Append(". Clinics and pharmacies in the tower take them first; what is above ").Append(Percent(b.ExportAboveShare)).Append(" of the shelf goes out through a dock or the lobby");
+                string goods = GoodsKindName(def.StockKind);
+                _text.Append("Makes up to ").Append(def.ProducePerHour.ToString("0.#")).Append(' ').Append(goods).Append(" an hour at full staff. On its shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0"))
+                     .Append(def.StockKind == GoodsKind.Devices ? ". Clinics and pharmacies in the tower take them first; what is above " : ". What is above ")
+                     .Append(Percent(b.ExportAboveShare)).Append(" of the shelf goes out through a dock or the lobby");
                 if (room.ExportedYesterday > 0f) _text.Append(" (").Append(room.ExportedYesterday.ToString("0")).Append(" yesterday, earning the tower a handling fee)");
                 _text.Append(".\n");
+                if (def.NeedsInput)
+                {
+                    _text.Append("Parts on hand: ").Append(room.InputStock.ToString("0")).Append(" of ").Append(def.InputCapacity.ToString("0")).Append(", ").Append(def.InputPerUnit.ToString("0.#"))
+                         .Append(" used for each one made. They come in from outside by freight, and it pays for them.\n");
+                    if (room.InputStock < def.InputPerUnit) _text.Append("It is out of parts, so it makes nothing. It needs a freight route from a dock or the lobby with carts to spare.\n");
+                }
                 float output = room.OutputFactor(b);
                 if (room.CouldMakeYesterday > 0f)
                     _text.Append("Yesterday it made ").Append(room.MadeYesterday.ToString("0")).Append(" of the ").Append(room.CouldMakeYesterday.ToString("0")).Append(" its staff could have.\n");
-                if (output < 1f) _text.Append("Unsold devices filled its shelf, so production slowed or stopped and it earns ").Append(Percent(output)).Append(" of what it could. If that goes on it lets staff go. It needs buyers in the tower or a freight route to a dock or the lobby.\n");
+                if (output < 1f)
+                    _text.Append("It made less than its staff could, because its shelf was full of unsold ").Append(goods).Append(" or it was short of parts, so it earns ").Append(Percent(output))
+                         .Append(" of what it could. If that goes on it lets staff go. It needs a freight route to a dock or the lobby, both to send goods out and to bring parts in.\n");
             }
             if (def.GoodsPerHour > 0f && def.StockCapacity > 0f)
             {
@@ -287,6 +297,18 @@ namespace Game.Presentation.UI
             _text.Append("  ").Append(name).Append(' ').Append(Percent(score)).Append("  (weight ").Append(Percent(weight / totalWeight)).Append(")\n");
         }
     
+        private static string GoodsKindName(GoodsKind kind)
+        {
+            switch (kind)
+            {
+                case GoodsKind.Devices: return "devices";
+                case GoodsKind.Parts: return "parts";
+                case GoodsKind.Vehicles: return "vehicles";
+                case GoodsKind.Food: return "food";
+                default: return "goods";
+            }
+        }
+
         private static string SectorName(SectorKind sector)
         {
             switch (sector)

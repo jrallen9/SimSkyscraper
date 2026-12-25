@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 19;
+        public const int CurrentFormatVersion = 20;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -113,10 +113,19 @@ namespace Game.Simulation.Save
                         if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.StockCapacity - room.Stock;
                         room.Stock = def.StockCapacity;
                     }
+                if (state != null && state.Rooms != null && state.Economy != null && version < 20)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        // A maker from before inputs existed starts with a full input shelf, counted as bought (before format 15 the goods ledger is rebuilt below from what is held).
+                        RoomDef def;
+                        if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def) || !def.NeedsInput || room.Occupancy != OccupancyState.Occupied) continue;
+                        if (state.Economy.Goods != null && version >= 15) state.Economy.Goods.Bought += def.InputCapacity;
+                        room.InputStock = def.InputCapacity;
+                    }
                 if (state != null && state.Economy != null && version < 15)
                 {
                     double held = 0.0;
-                    if (state.Rooms != null) foreach (RoomState room in state.Rooms) if (room != null) held += room.Stock;
+                    if (state.Rooms != null) foreach (RoomState room in state.Rooms) if (room != null) held += room.Stock + room.InputStock;
                     if (state.Batches != null)
                         foreach (BatchState b in state.Batches)
                             if (b != null && b.CohortRoomId == VisitorState.FreightCohort && !b.Returning) held += b.Count * (double)blueprints.Balance.CartLoad;
@@ -226,6 +235,8 @@ namespace Game.Simulation.Save
                     case 17: break;
                     // 18 to 19: medical devices as a kind of goods (Formulas.md 43). A facility that now uses goods (a clinic) starts with a full shelf, filled after binding below.
                     case 18: break;
+                    // 19 to 20: parts, vehicles and food as kinds of goods (Formulas.md 44). A maker that now needs an input starts with a full input shelf, filled below.
+                    case 19: break;
                     default: return false;
                 }
             }

@@ -653,6 +653,12 @@ namespace Game.Simulation.Population
             room.Satisfaction = sim.Balance.NewTenantSatisfaction;
             room.TierIndex = tier - 1;
             room.Unhired = 0f;
+            // A maker's new tenant arrives with its input shelf full (Formulas.md 44).
+            if (room.Def.NeedsInput && room.Def.InputCapacity > room.InputStock)
+            {
+                sim.State.Economy.Goods.Bought += room.Def.InputCapacity - room.InputStock;
+                room.InputStock = room.Def.InputCapacity;
+            }
             // A new tenant arrives with full shelves (Formulas.md 34).
             if (room.Def.GoodsPerVisit > 0f && room.Def.StockCapacity > room.Stock)
             {

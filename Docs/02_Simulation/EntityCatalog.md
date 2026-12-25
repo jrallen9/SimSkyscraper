@@ -278,6 +278,7 @@ The formulas that use them are in `Formulas.md`.
 | ExportCycleGain | 0.5 |
 | FullShelfStartShare | 0.8 |
 | HaltedRevenueShare | 0.5 |
+| PartsOutsidePrice | 100 |
 | CycleTurnDeadband | 0.05 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |

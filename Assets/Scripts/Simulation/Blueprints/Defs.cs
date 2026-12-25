@@ -121,6 +121,19 @@ namespace Game.Simulation.Blueprints
         General = 0,
         /// <summary>Medical devices: made by the medical devices sector, used by clinics in care and sold to residents by pharmacies, and exported.</summary>
         Devices = 1,
+        /// <summary>Parts (Formulas.md 44): brought in from outside, used up by makers. Nothing in the tower makes them.</summary>
+        Parts = 2,
+        /// <summary>Vehicles: made by the vehicle sector from parts, and exported.</summary>
+        Vehicles = 3,
+        /// <summary>Food: grown in the tower's own bay or brought in, sold by food counters and provisions shops, kept in storage rooms.</summary>
+        Food = 4,
+    }
+
+    public static class GoodsKinds
+    {
+        public const int Count = 5;
+        /// <summary>Goods the tower itself makes (the growing bay), so what a shop pays for the tower-made part comes to the tower. The other kinds are a tenant's.</summary>
+        public static bool TowerOwned(GoodsKind kind) { return kind == GoodsKind.General || kind == GoodsKind.Food; }
     }
 
     /// <summary>A door on the footprint edge: the cell it is in (unrotated, relative to the origin) and the side it opens to.</summary>
@@ -273,6 +286,13 @@ namespace Game.Simulation.Blueprints
         public float GoodsPerHour;
         /// <summary>A maker that sends what it cannot sell in the tower out through a dock or the lobby.</summary>
         public bool ExportsSurplus;
+        /// <summary>A maker's input (Formulas.md 44): the kind it uses up, how many units go into one unit made, and how many its input shelf holds. Zero capacity: it needs none.</summary>
+        public GoodsKind InputKind;
+        public float InputPerUnit;
+        public float InputCapacity;
+        public bool NeedsInput { get { return InputCapacity > 0f && InputPerUnit > 0f; } }
+        /// <summary>What the tower earns per unit this maker exports, as a multiple of the balance's ExportFeePerUnit. Zero reads as 1.</summary>
+        public float ExportFeeMult;
         /// <summary>A room that draws on its shelf: a shop by the visit or a facility by the hour.</summary>
         public bool UsesGoods { get { return StockCapacity > 0f && (GoodsPerVisit > 0f || GoodsPerHour > 0f); } }
         /// <summary>A sanitation room (Formulas.md 42): collection carts it can send out an hour to fetch waste from shops and storage rooms. What it brings back is dealt with in the tower, at no disposal fee.</summary>
@@ -620,6 +640,28 @@ namespace Game.Simulation.Blueprints
         /// <summary>A tenant maker slows from this share of a full shelf and halts when full; a day in which it made nothing leaves it this share of its revenue.</summary>
         public float FullShelfStartShare;
         public float HaltedRevenueShare;
+        /// <summary>What a maker pays per unit of parts brought in (Formulas.md 44), moved by the outside cycle like other outside prices.</summary>
+        public int PartsOutsidePrice;
+
+        /// <summary>The price per unit of a kind of goods brought in from outside, and of the part made in the tower.</summary>
+        public long OutsidePrice(GoodsKind kind)
+        {
+            switch (kind)
+            {
+                case GoodsKind.Devices: return DevicesOutsidePrice;
+                case GoodsKind.Parts: return PartsOutsidePrice;
+                default: return GoodsOutsidePrice;
+            }
+        }
+        public long InsidePrice(GoodsKind kind)
+        {
+            switch (kind)
+            {
+                case GoodsKind.Devices: return DevicesInsidePrice;
+                case GoodsKind.Parts: return PartsOutsidePrice;
+                default: return GoodsInsidePrice;
+            }
+        }
         /// <summary>A forecast day closer to the long-run level than this is not counted as a turn of the outside cycle.</summary>
         public float CycleTurnDeadband;
 
