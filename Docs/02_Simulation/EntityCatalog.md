@@ -18,6 +18,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.power_plant | Structure | 4 | 2,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.water_plant | Structure | 4 | 1,500,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.kitchen | Structure | 5 | 1,200,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.office_small | Workplace | 4 | 560,000 | 14,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
@@ -51,6 +52,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.power_plant | Noise 0.6 / 7, Vibration 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.water_plant | Odour 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.security_post | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.kitchen | Odour 0.3 / 4 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.clinic | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.office_small | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -303,6 +305,8 @@ The formulas that use them are in `Formulas.md`.
 | HomeSkillShare_Research_3 | 0.2 |
 | UnskilledOutput | 0.5 |
 | PartsOutsidePrice | 100 |
+| CateringOutsidePerStaff | 300 |
+| CateringInsidePerStaff | 240 |
 | CycleTurnDeadband | 0.05 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |
