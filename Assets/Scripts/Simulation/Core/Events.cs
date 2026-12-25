@@ -79,6 +79,8 @@ namespace Game.Simulation.Core
         Quiet,
         /// <summary>How many kinds of shop the tower has for its people (Formulas.md 32).</summary>
         Variety,
+        /// <summary>Power and water reaching the room (Formulas.md 39).</summary>
+        Utility,
     }
 
     public struct CommandAccepted { public int CommandId; }

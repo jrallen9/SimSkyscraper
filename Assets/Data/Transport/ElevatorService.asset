@@ -20,6 +20,7 @@ MonoBehaviour:
     MaxFloorsSpanned: 30
     MinFloorsSpanned: 0
     MaxCars: 2
+    PowerPerCar: 4
     CarCapacity: 12
     FloorsPerTick: 1.5
     StopTicks: 0.75

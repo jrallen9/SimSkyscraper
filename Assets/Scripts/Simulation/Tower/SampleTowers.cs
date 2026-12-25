@@ -54,6 +54,8 @@ namespace Game.Simulation.Tower
                 if (room.Occupancy == OccupancyState.Vacant && room.Def.BaseRent > 0) OccupancySystem.MoveIn(sim, room);
             sim.State.Economy.Balance = sim.Balance.StartingBalance;
             sim.State.Economy.LedgerDays.Clear();
+            // The sample towers come with a power and water connection sized to them (Formulas.md 39).
+            Game.Simulation.Economy.UtilitySystem.GrantForExistingTower(sim);
             return sim;
         }
 

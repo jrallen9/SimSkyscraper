@@ -483,6 +483,8 @@ namespace Game.Simulation.Core
         public float CyclePhaseShort;
         /// <summary>Running totals of goods and waste, in units, since the tower began (Formulas.md 37). They let the books be checked: nothing appears or vanishes.</summary>
         public GoodsLedger Goods = new GoodsLedger();
+        /// <summary>Power and water (Formulas.md 39).</summary>
+        public UtilityState Utilities = new UtilityState();
         /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
         [NonSerialized] public OutsideEconomy Outside = new OutsideEconomy();
     }
@@ -498,6 +500,36 @@ namespace Game.Simulation.Core
         public double Spoiled;
         public double WasteMade;
         public double WasteHauled;
+    }
+
+    public enum UtilityKind
+    {
+        Power = 0,
+        Water = 1,
+    }
+
+    /// <summary>Tower-wide power and water (Formulas.md 39). Indexed by <see cref="UtilityKind"/>.</summary>
+    public sealed class UtilityState
+    {
+        public const int Count = 2;
+        /// <summary>What is stored, in unit-hours. It fills while supply is above demand and drains in a shortfall.</summary>
+        public float[] Buffer = new float[Count];
+        /// <summary>Share of demand being met, 0 to 1: 1 while anything is stored.</summary>
+        public float[] Ratio = { 1f, 1f };
+        /// <summary>A connection sized to a tower that stood before utilities existed (an older save, a sample tower). Never grows.</summary>
+        public float[] Grant = new float[Count];
+        /// <summary>As of the last hourly run, for the player to read.</summary>
+        [NonSerialized] public float[] Supply = new float[Count];
+        [NonSerialized] public float[] Demand = new float[Count];
+        [NonSerialized] public float[] FromPlants = new float[Count];
+
+        public float RatioFor(RoomDef def)
+        {
+            float r = 1f;
+            if (def.PowerDemand > 0f && Ratio[0] < r) r = Ratio[0];
+            if (def.WaterDemand > 0f && Ratio[1] < r) r = Ratio[1];
+            return r;
+        }
     }
 
     public enum CyclePhase

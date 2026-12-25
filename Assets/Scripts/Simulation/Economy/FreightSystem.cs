@@ -102,7 +102,8 @@ namespace Game.Simulation.Economy
                 }
                 if (def.IsProducer && room.HasAccess)
                 {
-                    float made = Math.Min(def.ProducePerHour, def.StockCapacity - room.Stock);
+                    // Short of power or water it makes less in proportion (Formulas.md 39).
+                    float made = Math.Min(def.ProducePerHour * sim.State.Economy.Utilities.RatioFor(def), def.StockCapacity - room.Stock);
                     if (made > 0f) { room.Stock += made; room.StockInside += made; books.Made += made; }
                 }
             }

@@ -100,6 +100,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new TransportSystem());
             Scheduler.Add(new RoutingSystem(), Balance.RouteRefreshTicks);
             Scheduler.Add(new VisitSystem());
+            Scheduler.Add(new Game.Simulation.Economy.UtilitySystem(), GameClock.TicksPerHour);
             Scheduler.Add(new Game.Simulation.Economy.FreightSystem(), GameClock.TicksPerHour);
             Scheduler.Add(new Game.Simulation.Fields.DesirabilitySystem());
             Scheduler.Add(new SatisfactionSystem(), Balance.SatisfactionCadenceTicks);

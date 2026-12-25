@@ -257,6 +257,11 @@ namespace Game.Simulation.Blueprints
         public float SpoilPerDay;
         /// <summary>Waste the room can hold before it starts to put customers off, in units (Formulas.md 37). 0: waste never bothers it.</summary>
         public float WasteCapacity;
+        /// <summary>Power and water the room draws while it is let (a room with no tenant to find draws them always), and what a plant room supplies (Formulas.md 39).</summary>
+        public float PowerDemand;
+        public float WaterDemand;
+        public float PowerSupply;
+        public float WaterSupply;
     }
 
     [Serializable]
@@ -271,6 +276,8 @@ namespace Game.Simulation.Blueprints
         /// <summary>Fewest floors between the bottom and the top landing: 0 for an elevator that starts on one floor, 1 for a flight of stairs.</summary>
         public int MinFloorsSpanned;
         public int MaxCars;
+        /// <summary>Power each car draws (Formulas.md 39).</summary>
+        public float PowerPerCar;
         public int CarCapacity;
         public float FloorsPerTick;
         public float StopTicks;
@@ -542,6 +549,14 @@ namespace Game.Simulation.Blueprints
         public float SpendShare_Leisure;
         /// <summary>Weight of the variety of shops in a home's or a workplace's satisfaction.</summary>
         public float SatWeightVariety;
+        /// <summary>Utilities (Formulas.md 39): what the site's mains give free, how many hours of supply the buffers hold, how slow elevators get with no power,
+        /// the weight of a shortfall in satisfaction, and the headroom given to a tower that was built before utilities existed.</summary>
+        public float MainsPower;
+        public float MainsWater;
+        public float UtilityBufferHours;
+        public float PowerMinSpeedShare;
+        public float SatWeightUtility;
+        public float UtilityGrantHeadroom;
         /// <summary>Spending per visit and outside visitors gain this share at the top of a boom and lose it in a slump.</summary>
         public float SpendCycleGain;
         // 34. Goods and freight (Formulas.md 34)

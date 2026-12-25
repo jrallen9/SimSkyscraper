@@ -74,6 +74,8 @@ namespace Game.Tests
                 if (goodsRooms && g.Floor == 0 && !g.Dock && g.Shops >= 4) { blueprint = TestBlueprints.LoadingDock; kind = 3; }
                 else if (goodsRooms && !g.Bay && g.Shops >= 8) { blueprint = TestBlueprints.Hydroponics; kind = 4; }
                 else if (goodsRooms && !g.Store && g.Shops >= 6 && g.Floor >= 3) { blueprint = TestBlueprints.Storage; kind = 5; }
+                else if (Short(sim, 0)) { blueprint = TestBlueprints.PowerPlant; kind = 6; }
+                else if (Short(sim, 1)) { blueprint = TestBlueprints.WaterPlant; kind = 6; }
                 else
                 {
                     // A mix in step with demand: each kind earns credit at its demand and the one with most credit is built next.
@@ -103,6 +105,19 @@ namespace Game.Tests
                 if (kind == 0) g.Homes++; else if (kind == 1) { g.Offices++; g.OfficeTurn++; } else if (kind == 2) { g.Shops++; g.ShopTurn++; }
                 else { g.Others++; if (kind == 3) g.Dock = true; else if (kind == 4) g.Bay = true; else g.Store = true; }
             }
+        }
+
+        /// <summary>A sensible player adds a plant room when nine tenths of a supply is in use.</summary>
+        private static bool Short(TowerSim sim, int k)
+        {
+            UtilityState u = sim.State.Economy.Utilities;
+            float supply = (k == 0 ? sim.Balance.MainsPower : sim.Balance.MainsWater) + u.Grant[k], demand = 0f;
+            foreach (RoomState r in sim.State.Rooms)
+            {
+                supply += k == 0 ? r.Def.PowerSupply : r.Def.WaterSupply;
+                demand += k == 0 ? r.Def.PowerDemand : r.Def.WaterDemand;
+            }
+            return demand > 0.9f * supply;
         }
 
         internal static long Line(TowerSim sim, int day, LedgerCategory c)
@@ -142,7 +157,8 @@ namespace Game.Tests
                  + ", people " + people + ", income/day " + (Net(sim, y, false) / 1000.0).ToString("0") + "k (rent " + (Line(sim, y, LedgerCategory.Rent) / 1000.0).ToString("0") + "k levy " + (Line(sim, y, LedgerCategory.BusinessLevy) / 1000.0).ToString("0") + "k goods " + (Line(sim, y, LedgerCategory.GoodsSales) / 1000.0).ToString("0") + "k)"
                  + ", R " + d.Residential.ToString("0.00") + " C " + d.Commercial.ToString("0.00") + " W " + d.Workplace.ToString("0.00")
                  + ", office margin " + (offices > 0 ? margin / offices : 0f).ToString("0.00") + " unhired " + (offices > 0 ? unhired / offices : 0f).ToString("0.00")
-                 + " short-staffed " + shedding + "/" + offices + ", sat " + (let > 0 ? sat / let : 0f).ToString("0.00") + ", custom " + (shops > 0 ? custom / shops : 0f).ToString("0.00") + ", thin shelves " + emptyShelves + "/" + shops + ", cycle " + sim.State.Economy.Outside.Cycle.ToString("0.00");
+                 + " short-staffed " + shedding + "/" + offices + ", sat " + (let > 0 ? sat / let : 0f).ToString("0.00") + ", custom " + (shops > 0 ? custom / shops : 0f).ToString("0.00") + ", thin shelves " + emptyShelves + "/" + shops + ", cycle " + sim.State.Economy.Outside.Cycle.ToString("0.00")
+                 + ", power " + sim.State.Economy.Utilities.Demand[0].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[0].ToString("0") + " water " + sim.State.Economy.Utilities.Demand[1].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[1].ToString("0") + " met " + Math.Min(sim.State.Economy.Utilities.Ratio[0], sim.State.Economy.Utilities.Ratio[1]).ToString("0.00");
         }
 
         internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report)

@@ -65,6 +65,18 @@ namespace Game.Presentation.UI
                 _text.Append('\n');
             }
 
+            // Power and water (Formulas.md 39): what the room draws or supplies, and a shortfall when there is one.
+            if (def.PowerSupply > 0f || def.WaterSupply > 0f)
+                _text.Append("Supplies ").Append(def.PowerSupply > 0f ? def.PowerSupply.ToString("0") + " power" : def.WaterSupply.ToString("0") + " water").Append(" to the whole tower\n");
+            if (def.PowerDemand > 0f || def.WaterDemand > 0f)
+            {
+                UtilityState utilities = sim.State.Economy.Utilities;
+                _text.Append("Draws ").Append(def.PowerDemand.ToString("0")).Append(" power, ").Append(def.WaterDemand.ToString("0")).Append(" water");
+                float met = utilities.RatioFor(def);
+                if (met < 1f) _text.Append("  The tower is short: this room gets ").Append(Percent(met)).Append(". See the demand window.");
+                _text.Append('\n');
+            }
+
             // Tenant business (Formulas.md 29): yesterday's books, and why it is hiring or letting staff go.
             if (room.Business.Valid && def.RevenuePerStaff > 0)
             {
