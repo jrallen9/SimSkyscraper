@@ -163,7 +163,7 @@ raw_k(c)     = sum over emitters of contrib_e(c)
 Nuisance_k(c)= SoftCap(raw_k(c))
 ```
 
-A room's nuisance load is the sensitivity-weighted mean over the kinds, each kind averaged over the room's cells:
+(Replaced on 25 December 2026 by the stacking rule of section 41; the mean below is how it stood before.) A room's nuisance load is the sensitivity-weighted mean over the kinds, each kind averaged over the room's cells:
 
 ```
 NuisanceLoad_r = sum_k(Sensitivity_r,k * Nuisance_k(r)) / sum_k(Sensitivity_r,k)
@@ -694,7 +694,7 @@ Sections 4 and 5 as specified, with these decisions. Service and amenity scores 
 
 **Layers.** `TowerSim.GetLayer(FieldLayerId)` returns a `FieldLayer`: one float per column and floor, 0 to 1, with a `Valid` flag per cell. Ids: Noise, Odour, Vibration, Crowd (nuisance, valid everywhere), Desirability (valid only on cells under a room) and Satisfaction (valid only under occupied rented rooms). Layers are derived data, never saved. Nuisance is rebuilt whenever a room that emits or is bothered by nuisance is placed, removed or resized, and on first use after a load, so a loaded tower and one that never stopped hold identical values. The room-based layers (desirability, satisfaction) are repainted from the rooms' current values whenever `GetLayer` is called for them, so they are never an hour stale.
 
-**Nuisance.** As section 4: `contrib = S * max(0, 1 - dist / R)^2`, `dist = columns from the emitter's nearest cell + FloorDistanceWeight_k * floors`, summed over emitters then `SoftCap`. A room's per-kind value is the mean over its cells. `NuisanceLoad` is the sensitivity-weighted mean over kinds, 0 if the room has no sensitivities. Rooms are bothered only by kinds they list in `Sensitivity` (index order noise, odour, vibration, crowd). Constants: `FloorDistanceWeight_Noise/Odour/Vibration/Crowd` = 3, 2, 4, 6.
+**Nuisance.** As section 4: `contrib = S * max(0, 1 - dist / R)^2`, `dist = columns from the emitter's nearest cell + FloorDistanceWeight_k * floors`, summed over emitters then `SoftCap`. A room's per-kind value is the mean over its cells. `NuisanceLoad` was the sensitivity-weighted mean over kinds (since section 41 the kinds stack), 0 if the room has no sensitivities. Rooms are bothered only by kinds they list in `Sensitivity` (index order noise, odour, vibration, crowd). Constants: `FloorDistanceWeight_Noise/Odour/Vibration/Crowd` = 3, 2, 4, 6.
 
 **Desirability.** Hourly, `target = (wH*Height + wA*Access + wQ*Quiet) / (wH + wA + wQ)` with the room's `HeightWeight`, `AccessWeight`, `QuietWeight`. Height is `Smoothstep(0, HeightFullFloor = 80, floor)`, zero at or below ground. Access is `1 - Smoothstep(AccessGoodTicks = 5, AccessBadTicks = 40, cost)` where cost is the cheapest route to any entrance, 0 for a room with no access. Quiet is `1 - NuisanceLoad`. `Desirability` approaches the target with `DesirabilityTauDays = 3`. A room whose weights are all zero keeps its current value. Entrances have none. The existing uses (fair rent, move-in rate) read the same field as before.
 
