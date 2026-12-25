@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 21;
+        public const int CurrentFormatVersion = 22;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -241,6 +241,8 @@ namespace Game.Simulation.Save
                     case 19: break;
                     // 20 to 21 (25 December 2026): faults in rooms and the Repairs ledger line (Formulas.md 46). An older room reads as working; an older ledger day gets the new line at zero when the state is checked after binding.
                     case 20: break;
+                    // 21 to 22 (25 December 2026): elevator car wear and faults (Formulas.md 48). An older car reads as unworn and running.
+                    case 21: break;
                     default: return false;
                 }
             }

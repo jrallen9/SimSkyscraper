@@ -1549,7 +1549,7 @@ Both go to the `Repairs` ledger line and into the day's expense. A finished repa
 
 **Measured (shipped numbers, bays absent, seed 7; day counts as run).** Small sample tower (47 rooms): 7 faults by day 30, 16 by day 60, 2 down at a time, repairs 474,000 in 60 days. Large sample tower (365 rooms): 49 by day 30, 135 by day 60, about 13 rooms (3.5%) down at a time, repairs 3.56 million in 60 days. Untuned; the numbers are for the owner's playtest.
 
-**Not built.** Elevator breakdowns and stuck cars; fires; a debug command to force a fault; repair business staff walking to the room; an alert on the HUD when a room breaks (the inspector and the Repairs line in the budget show it).
+**Not built.** Fires (elevators are in section 48); a debug command to force a fault; repair business staff walking to the room; an alert on the HUD when a room breaks (the inspector and the Repairs line in the budget show it).
 
 ## 47. Goods tuning: making food in the tower pays, as built (25 December 2026)
 
@@ -1583,3 +1583,36 @@ A bay feeds about ten food shops. Below four or five it does not sell enough to 
 **Tests.** `AGrowingBayAndASanitationRoomAddedToAnImportingTowerPayForThemselvesInAboutAMonth` (pays back within 35 days and not within 8; the importer stays sound) and `AShopTakesTheTowersCheaperFoodBeforeGoodsFromOutsideEvenWhenTheLobbyIsNearer`.
 
 **Left alone.** Device, parts and export prices; shop spending; storage; spoilage; the numbers of the open fee-switch and breakdown work.
+
+## 48. Elevator breakdowns and the out-of-order alert as built (milestone 3 step S3-12; 25 December 2026)
+
+Save format 22: each elevator car saves `Wear`, `Fault`, `FaultDays` and `FaultWork`; an older car reads as unworn and running. There is no new ledger line: repairs go to the `Repairs` line of section 46. Fires are not built.
+
+**Wear and breaking.** Once a day, in the same system as section 46, each car of each elevator shaft (stairs and escalators do not break) wears and may break:
+
+```
+usage  = clamp01(riders of the shaft yesterday / (cars × ElevatorBusyRidersPerCar))      120 riders a car is "busy"
+Wear  += ElevatorWearPerDay × (1 + ElevatorWearUsageFactor × usage) - MaintenanceRepairPerDay × bayReach
+chance = ElevatorBreakdownPerDay × (1 + ElevatorBreakdownWearGain × Wear)                0.002 × (1 + 6 × Wear)
+```
+
+A car draws once a day from the seeded generator, after the rooms; the same draw sets the work (`BreakdownWorkMin` to `BreakdownWorkMax`, as for rooms). `ElevatorWearPerDay` is 0.003.
+
+**What a fault does.** A broken car moves at `FaultSpeedShare` (0.35) of its speed, multiplied with the power shortfall slow-down of section 39. It never stops: its riders arrive and it still answers calls, so a tower with a single shaft and a single car is slowed, not stranded. The other cars of the shaft carry on at full speed.
+
+**Mending.** As for rooms, in the same order: a maintenance bay in reach, repair technicians in reach, an outside crew once the fault is `OutsideCallDays` old. Work starts the day after the break. There is no room to route to, so reach is a straight-line stand-in:
+
+```
+cost  = |facility column - shaft column| / WalkCellsPerTick + |facility floor - shaft entry floor| × ElevatorServiceFloorTicks     4 ticks a floor
+reach = 1 - Smoothstep(ReachSoftStart × R, R, cost)     R is the bay's ReachTicks, or InputReachTicks for technicians
+bay    = BayRepairPerDay × best bay reach               a bay's capacity is not charged for cars
+tech   = min(TechRepairPerRoomDay × reach, what the office has left today after its rooms)
+```
+
+Fees, the outside multiple and the outside price level are the same as section 46. A finished repair takes `RepairWearRelief` off the car's wear.
+
+**Alerts and inspector.** The alert panel (it floats, so nothing else moves) gains one row per broken room and per broken car, after the crowded landings and before the unhappy rooms, and a summary line "Out of order: N rooms, M elevator cars". A click goes to it. The elevator inspector shows each broken car's work left, what each source did yesterday and the bill, and a worn car's wear when it passes 40%.
+
+**Measured (shipped numbers, seed 7, large sample tower, 60 days, no bay).** 10 cars: 4 breakdowns, none down at day 60, mean car wear 0.28. Untuned.
+
+**Not built.** Fires; stuck or stopped cars; elevator wear raising shaft upkeep (section 10's `WearUpkeepFactor` is still for rooms only); a debug command to force a fault.

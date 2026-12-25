@@ -425,15 +425,45 @@ namespace Game.Presentation.UI
                 });
             }
 
+            // Things out of order (Formulas.md 46 and 48): after the crowded landings, before the unhappy rooms. The panel floats, so a new row shifts nothing else.
+            int brokenRooms = 0, brokenCars = 0;
+            for (int i = 0; i < transports.Count; i++)
+            {
+                TransportState transport = transports[i];
+                if (transport.Closing || transport.Def.Kind != TransportKind.Elevator) continue;
+                for (int c = 0; c < transport.Cars.Count; c++)
+                {
+                    if (transport.Cars[c].Fault <= 0f) continue;
+                    _alerts.Insert(crowded + brokenRooms + brokenCars, new Alert
+                    {
+                        Column = transport.Column, Floor = transport.EntryFloor, TransportId = transport.Id,
+                        Text = PlacementTool.DisplayName(transport.Def.Id) + " car " + (c + 1) + ": out of order, running slowly (" + transport.Cars[c].Fault.ToString("0.0") + " days of repair left)",
+                    });
+                    brokenCars++;
+                }
+            }
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Fault <= 0f) continue;
+                _alerts.Insert(crowded + brokenRooms + brokenCars, new Alert
+                {
+                    Column = room.Column, Floor = room.Floor, RoomId = room.Id,
+                    Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + ": out of order (" + room.Fault.ToString("0.0") + " days of repair left)",
+                });
+                brokenRooms++;
+            }
+
             // The outside economy is about to turn, by the forecast (Formulas.md 42): time to lean in or brace.
             OutsideEconomy outside = sim.State.Economy.Outside;
             bool turning = outside != null && outside.Valid && outside.TurnInDays > 0;
-            bool any = crowded + unhappy + leaving + left > 0 || turning;
+            bool any = crowded + unhappy + leaving + left + brokenRooms + brokenCars > 0 || turning;
             _alertPanel.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
             if (!any) return;
             _text.Length = 0;
             _text.Append("ALERTS");
             if (crowded > 0) _text.Append("\nCrowded elevators: ").Append(crowded);
+            if (brokenRooms + brokenCars > 0) _text.Append("\nOut of order: ").Append(brokenRooms).Append(brokenRooms == 1 ? " room" : " rooms").Append(", ").Append(brokenCars).Append(brokenCars == 1 ? " elevator car" : " elevator cars");
             if (unhappy > 0) _text.Append("\nTenants thinking of leaving: ").Append(unhappy).Append(" (yellow rooms)");
             if (leaving > 0) _text.Append("\nTenants moving out: ").Append(leaving).Append(" (orange rooms)");
             if (turning)
@@ -589,6 +619,21 @@ namespace Game.Presentation.UI
             if (transport.Closing) _text.Append("Closing: no new riders\n");
             if (!transport.Closing && transport.BottomFloor <= 0 && transport.TopFloor >= 0 && !Runner.Sim.TransportOpensAt(transport, 0))
                 _text.Append("Shut on the ground floor: an elevator takes people on at ground level only inside a lobby. Build a lobby around it, or drag a new lobby across it.\n");
+            for (int c = 0; c < transport.Cars.Count; c++)
+            {
+                CarState car = transport.Cars[c];
+                if (car.Fault > 0f)
+                {
+                    _text.Append("Car ").Append(c + 1).Append(" OUT OF ORDER  ").Append(car.Fault.ToString("0.0")).Append(" of ").Append(car.FaultWork.ToString("0.0")).Append(" days of repair left; it runs at ").Append(Percent(Runner.Sim.Balance.FaultSpeedShare)).Append(" speed\n");
+                    RepairDay rd = car.Repair;
+                    if (rd.FromBay > 0f) _text.Append("  Maintenance bay: ").Append(rd.FromBay.ToString("0.0")).Append(" yesterday\n");
+                    if (rd.FromTech > 0f) _text.Append("  Repair technicians: ").Append(rd.FromTech.ToString("0.0")).Append(" yesterday\n");
+                    if (rd.FromOutside > 0f) _text.Append("  Outside crew: ").Append(rd.FromOutside.ToString("0.0")).Append(" yesterday\n");
+                    if (rd.Fee > 0) _text.Append("  Repair bill yesterday: ").Append((-rd.Fee).ToString("+#,##0;-#,##0;0")).Append('\n');
+                    if (rd.FromBay <= 0f && rd.FromTech <= 0f && rd.FromOutside <= 0f) _text.Append("  Nobody in reach is mending it; an outside crew is called after ").Append(Runner.Sim.Balance.OutsideCallDays).Append(" days.\n");
+                }
+                else if (car.Wear > 0.4f) _text.Append("Car ").Append(c + 1).Append(" wear ").Append(Percent(car.Wear)).Append(": breakdowns are likelier. A maintenance bay near the shaft repairs it.\n");
+            }
             if (transport.Cars.Count > 0) _text.Append("Cars ").Append(transport.Cars.Count).Append(" of ").Append(transport.Def.MaxCars).Append('\n');
             if (!transport.Closing && transport.Def.MaxFloorsSpanned > transport.Def.MinFloorsSpanned)
                 _text.Append("To extend it, drag either green handle: up from its top or down from its bottom, or use the buttons.\n");

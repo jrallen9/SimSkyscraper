@@ -299,6 +299,8 @@ namespace Game.Simulation.Transport
             }
             // Short of power the cars slow in proportion; they never stop (Formulas.md 39).
             float move = t.Def.FloorsPerTick * (t.Def.PowerPerCar > 0f ? SimMath.Lerp(sim.Balance.PowerMinSpeedShare, 1f, sim.State.Economy.Utilities.Ratio[(int)UtilityKind.Power]) : 1f);
+            // A broken car crawls; it never stops, so a tower with one shaft is slowed, not stranded (Formulas.md 48).
+            if (car.Fault > 0f) move *= sim.Balance.FaultSpeedShare;
             // A car passes at most FloorsPerTick floors a tick; the guard is that many decisions plus the start.
             for (int guard = 0; guard < 64; guard++)
             {

@@ -122,6 +122,8 @@ namespace Game.Simulation.Core
 
     /// <summary>A room broke down, or was repaired (Formulas.md 46).</summary>
     public struct RoomFaultChanged { public int RoomId; public bool Broken; public float Work; }
+    /// <summary>An elevator car broke down, or was repaired (Formulas.md 48).</summary>
+    public struct CarFaultChanged { public int TransportId; public int CarIndex; public bool Broken; public float Work; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
     public struct LevyRateChanged { public LevyKind Kind; public float Value; }
