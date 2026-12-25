@@ -28,7 +28,7 @@ namespace Game.Tests
 
         private const int Width = 46, PerFloor = 11, TopFloor = 14;
         private static readonly string[] OfficeKinds = { TestBlueprints.Office, TestBlueprints.Construction, TestBlueprints.CivilEngineering, TestBlueprints.SoftwareSystems, TestBlueprints.Office, TestBlueprints.Marketing, TestBlueprints.Laboratory, TestBlueprints.MedicalDevices, TestBlueprints.Automotive };
-        private static readonly string[] ShopKinds = { TestBlueprints.FoodCounter, TestBlueprints.Provisions, TestBlueprints.Lounge };
+        private static readonly string[] ShopKinds = { TestBlueprints.FoodCounter, TestBlueprints.Provisions, TestBlueprints.Lounge, TestBlueprints.Pharmacy };
 
         internal static Grown Start(ulong seed)
         {
@@ -295,9 +295,9 @@ namespace Game.Tests
         {
             TowerSim sim = g.Sim;
             GoodsLedger books = sim.State.Economy.Goods;
-            return string.Format("day {0,3}: rooms {1,3} (shops {2}), cash {3,6:0.0}M, net/day {4,5:0}k, rent {5,5:0}k, levy {6,4:0}k, goods sold {7,3:0}k, room upkeep {8,5:0}k, waste fee {9,4:0}k; goods bought {10:0}, made {11:0}, spoiled {12:0}, waste out {13:0}",
+            return string.Format("day {0,3}: rooms {1,3} (shops {2}), cash {3,6:0.0}M, net/day {4,5:0}k, rent {5,5:0}k, levy {6,4:0}k, goods sold {7,3:0}k, room upkeep {8,5:0}k, waste fee {9,4:0}k, export fees {14:0}k, clinic supplies {15:0}k; goods bought {10:0}, made {11:0}, spoiled {12:0}, waste out {13:0}, exported {16:0}",
                 day, g.Homes + g.Offices + g.Shops + g.Others, g.Shops, sim.State.Economy.Balance / 1e6, Net(sim, day - 1, false) / 1e3, Line(sim, day - 1, LedgerCategory.Rent) / 1e3, Line(sim, day - 1, LedgerCategory.BusinessLevy) / 1e3,
-                Line(sim, day - 1, LedgerCategory.GoodsSales) / 1e3, Line(sim, day - 1, LedgerCategory.Upkeep) / 1e3, Line(sim, day - 1, LedgerCategory.WasteDisposal) / 1e3, books.Bought, books.Made, books.Spoiled, books.WasteHauled);
+                Line(sim, day - 1, LedgerCategory.GoodsSales) / 1e3, Line(sim, day - 1, LedgerCategory.Upkeep) / 1e3, Line(sim, day - 1, LedgerCategory.WasteDisposal) / 1e3, books.Bought, books.Made, books.Spoiled, books.WasteHauled, Line(sim, day - 1, LedgerCategory.ExportFees) / 1e3, Line(sim, day - 1, LedgerCategory.FacilitySupplies) / 1e3, books.Exported);
         }
 
         [Test, Explicit("A measurement, not a check.")]

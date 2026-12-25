@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 18;
+        public const int CurrentFormatVersion = 19;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -103,6 +103,15 @@ namespace Game.Simulation.Save
                     {
                         RoomDef def;
                         if (room != null && blueprints.TryGetRoom(room.BlueprintId, out def)) room.Stock = def.StockCapacity;
+                    }
+                if (state != null && state.Rooms != null && state.Economy != null && version >= 15 && version < 19)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        // A clinic from before devices existed starts with a full shelf, counted as bought.
+                        RoomDef def;
+                        if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def) || def.GoodsPerHour <= 0f || def.StockCapacity <= room.Stock) continue;
+                        if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.StockCapacity - room.Stock;
+                        room.Stock = def.StockCapacity;
                     }
                 if (state != null && state.Economy != null && version < 15)
                 {
@@ -215,6 +224,8 @@ namespace Game.Simulation.Save
                     case 16: break;
                     // 17 to 18: sanitation rooms and the waste disposal fee (Formulas.md 42). The new fields start at zero and the ledger gains a column on reading.
                     case 17: break;
+                    // 18 to 19: medical devices as a kind of goods (Formulas.md 43). A facility that now uses goods (a clinic) starts with a full shelf, filled after binding below.
+                    case 18: break;
                     default: return false;
                 }
             }

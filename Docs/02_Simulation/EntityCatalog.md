@@ -22,6 +22,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.office_small | Workplace | 4 | 560,000 | 14,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.shop_provisions | Commercial | 3 | 380,000 | 9,000 | 40,000 | 0 | 3 | 10 | 900 | 0 |
+| room.shop_pharmacy | Commercial | 3 | 420,000 | 10,000 | 45,000 | 0 | 3 | 8 | 1,400 | 0 |
 | room.lounge | Commercial | 4 | 630,000 | 14,000 | 50,000 | 0 | 4 | 16 | 1,500 | 0 |
 | room.office_construction | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_civil_engineering | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
@@ -53,6 +54,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.office_small | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.shop_provisions | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
+| room.shop_pharmacy | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
 | room.lounge | Noise 0.9 / 8 | 0, 0, 0, 0 | 0, 2, 0.3, 0.5, 0 | 1, 0, 1 |
 | room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -242,9 +244,9 @@ The formulas that use them are in `Formulas.md`.
 | OutsidePriceCycleGain | 0.25 |
 | ForecastDays | 7 |
 | ForecastErrorPerDay | 0.03 |
-| SpendShare_Meals | 0.5 |
-| SpendShare_Provisions | 0.3 |
-| SpendShare_Leisure | 0.2 |
+| SpendShare_Meals | 0.45 |
+| SpendShare_Provisions | 0.27 |
+| SpendShare_Leisure | 0.18 |
 | SatWeightVariety | 1 |
 | MainsPower | 450 |
 | MainsWater | 260 |
@@ -267,6 +269,15 @@ The formulas that use them are in `Formulas.md`.
 | DirtyFullShare | 1.5 |
 | DirtyMaxPenalty | 0.6 |
 | WasteDisposalFee | 100 |
+| SpendShare_Health | 0.1 |
+| DevicesOutsidePrice | 600 |
+| DevicesInsidePrice | 400 |
+| ClinicNoDevicesShare | 0.6 |
+| ExportAboveShare | 0.5 |
+| ExportFeePerUnit | 150 |
+| ExportCycleGain | 0.5 |
+| FullShelfRevenuePenalty | 0.3 |
+| FullShelfStartShare | 0.8 |
 | CycleTurnDeadband | 0.05 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |

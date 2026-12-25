@@ -113,7 +113,7 @@ namespace Game.Presentation.UI
             }
         }
 
-        private static readonly string[] ShopKindName = { "", "Meals", "Everyday goods", "Leisure" };
+        private static readonly string[] ShopKindName = { "", "Meals", "Everyday goods", "Leisure", "Health" };
 
         /// <summary>Shop kinds (Formulas.md 32): what people want to spend on each, what the shops can take, and what leaves the tower. Red where money leaves.</summary>
         private static void AddShopKindRows(StatGrid g, ShopKindDay[] kinds)

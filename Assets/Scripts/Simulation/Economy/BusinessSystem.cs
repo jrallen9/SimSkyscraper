@@ -135,7 +135,8 @@ namespace Game.Simulation.Economy
                     double inputPerStaff = def.InputSector == SectorKind.None ? 0.0
                         : (inside * def.InputInsidePerStaff + (1f - inside) * def.InputOutsidePerStaff * outsidePrice) * tier;
                     // The cluster and the outside cycle both scale what a staffed job earns (Formulas.md 30, 31).
-                    double clusterMult = (1.0 + _cluster[i]) * Math.Max(0.0, 1.0 + def.CycleSensitivity * cycle);
+                    // A maker with nowhere to put its goods earns less (Formulas.md 43).
+                    double clusterMult = (1.0 + _cluster[i]) * Math.Max(0.0, 1.0 + def.CycleSensitivity * cycle) * room.OutputFactor(balance);
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;

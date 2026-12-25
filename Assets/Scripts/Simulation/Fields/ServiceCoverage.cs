@@ -63,7 +63,10 @@ namespace Game.Simulation.Fields
                 {
                     if (bestFacility[i] < 0) continue;
                     RoomDef fd = Facilities[bestFacility[i]].Def;
-                    float fulfil = Math.Min(1f, fd.ServiceCapacity / Math.Max(_load[bestFacility[i]], 1e-6f));
+                    // A facility short of the goods it uses serves fewer people (Formulas.md 43): a clinic without devices.
+                    RoomState facility = Facilities[bestFacility[i]];
+                    float supplied = fd.UsesGoods ? SimMath.Lerp(sim.Balance.ClinicNoDevicesShare, 1f, facility.StockFactor(sim.Balance)) : 1f;
+                    float fulfil = Math.Min(1f, fd.ServiceCapacity * supplied / Math.Max(_load[bestFacility[i]], 1e-6f));
                     rooms[i].Coverage[k] = best[i] * fulfil;
                 }
             }

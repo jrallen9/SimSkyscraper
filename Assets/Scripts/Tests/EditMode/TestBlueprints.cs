@@ -31,6 +31,7 @@ namespace Game.Tests
         public const string Storage = "room.storage";
         public const string Hydroponics = "room.hydroponics";
         public const string Sanitation = "room.sanitation";
+        public const string Pharmacy = "room.shop_pharmacy";
         public const string FreightElevator = "transport.elevator_freight";
         public const string PowerPlant = "room.power_plant";
         public const string WaterPlant = "room.water_plant";
@@ -82,6 +83,13 @@ namespace Game.Tests
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
             return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
+        }
+
+        /// <summary>A sector office that makes a physical good (Formulas.md 43): so many units an hour at full staff, onto its own shelf, with carts to send them out.</summary>
+        private static RoomDef Maker(RoomDef office, GoodsKind kind, float perHour, float shelf, int cartsPerHour)
+        {
+            office.StockKind = kind; office.ProducePerHour = perHour; office.StockCapacity = shelf; office.FreightPerHour = cartsPerHour; office.ExportsSurplus = true;
+            return office;
         }
 
         /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
@@ -195,6 +203,8 @@ namespace Game.Tests
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 3000000, BaseUpkeep = 40000, UpkeepIsFixed = true,
                     ProvidesService = true, Service = ServiceKind.Medical, ReachTicks = 90f, ServiceCapacity = 24f,
+                    // Uses devices in care (Formulas.md 43): half a unit an hour. Without them it serves fewer people.
+                    StockKind = GoodsKind.Devices, StockCapacity = 40f, GoodsPerHour = 0.5f,
                 },
                 new RoomDef
                 {
@@ -226,6 +236,18 @@ namespace Game.Tests
                 },
                 new RoomDef
                 {
+                    // Sells devices to residents for everyday health (Formulas.md 43). Its shelf fills from a medical devices office in the tower, or from outside at a higher price.
+                    Id = Pharmacy, PowerDemand = 3f, WaterDemand = 1f, DisplayNameKey = "room.shop_pharmacy.name", Category = RoomCategory.Commercial,
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 420000, BaseUpkeep = 10000, BaseRent = 45000,
+                    JobSlots = 3, VisitorCapacity = 8, SpendPerVisit = 1400, ExpectedVisitsPerDay = 30,
+                    VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Health, InteriorStyles = 4, OpenHour = 8, CloseHour = 22,
+                    StockKind = GoodsKind.Devices, GoodsPerVisit = 0.5f, StockCapacity = 60f, WasteCapacity = 30f,
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.5f,
+                },
+                new RoomDef
+                {
                     Id = Lounge, PowerDemand = 3f, WaterDemand = 2f, DisplayNameKey = "room.lounge.name", Category = RoomCategory.Commercial,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 630000, BaseUpkeep = 14000, BaseRent = 50000,
@@ -241,7 +263,7 @@ namespace Game.Tests
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
                 SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
                 SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f),
-                SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods),
+                Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6),
                 SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods),
                 new RoomDef
                 {
@@ -413,9 +435,9 @@ namespace Game.Tests
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, CommutePeakHours = 3f, UnemployedSpendShare = 0.4f,
                 MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
-                SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
+                SpendShare_Meals = 0.45f, SpendShare_Provisions = 0.27f, SpendShare_Leisure = 0.18f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
                 MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, UtilityGrantHeadroom = 0.1f, MainsReachFloors = 20, BandBlendFloors = 5, OutOfBandShare = 0.5f,
-                GoodsOutsidePrice = 250, GoodsInsidePrice = 200, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 100, CycleTurnDeadband = 0.05f,
+                GoodsOutsidePrice = 250, GoodsInsidePrice = 200, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 100, SpendShare_Health = 0.1f, DevicesOutsidePrice = 600, DevicesInsidePrice = 400, ClinicNoDevicesShare = 0.6f, ExportAboveShare = 0.5f, ExportFeePerUnit = 150, ExportCycleGain = 0.5f, FullShelfRevenuePenalty = 0.3f, FullShelfStartShare = 0.8f, CycleTurnDeadband = 0.05f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,
