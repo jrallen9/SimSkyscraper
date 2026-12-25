@@ -111,6 +111,8 @@ namespace Game.Presentation.UI
                 AppendTierRows(g, sim, c);
                 g.End();
             }
+            // One figure column down the whole window, so every block's names line up.
+            StatGrid.ShareFigureColumn(_outsideGrid, _labourGrid, _utilityGrid, _demandGrid[0], _demandGrid[1], _demandGrid[2]);
         }
 
         private static readonly string[] ShopKindName = { "", "Meals", "Everyday goods", "Leisure", "Health" };
