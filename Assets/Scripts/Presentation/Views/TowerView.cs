@@ -293,6 +293,7 @@ namespace Game.Presentation.Views
         {
             if (!room.Reachable) return CelState.Unreachable;
             if (room.Occupancy == OccupancyState.Vacant) return CelState.Vacant;
+            if (room.Fault > 0f) return CelState.Broken;
             if (room.Occupancy == OccupancyState.MovingOut) return CelState.MovingOut;
             return room.WarningActive ? CelState.Warned : CelState.Occupied;
         }
@@ -313,7 +314,7 @@ namespace Game.Presentation.Views
             if (room.Def.Category == RoomCategory.Entrance || room.Def.Category == RoomCategory.Structure)
             {
                 int hour = GameClock.Hour(_sim.State.Clock.Tick);
-                CelState state = room.Reachable ? CelState.Occupied : CelState.Unreachable;
+                CelState state = !room.Reachable ? CelState.Unreachable : room.Fault > 0f ? CelState.Broken : CelState.Occupied;
                 return CelRooms.MeshFor(room.BlueprintId, CelRooms.CommonLook(room.Id), state, CelRooms.CommonRoomLit(room.BlueprintId, hour, room.Visitors), room.Width, ClearHeight - 0.06f, room.Mirrored);
             }
             // One rule for the lights, kept by the simulation: who is in, who is awake, a shop's opening hours.

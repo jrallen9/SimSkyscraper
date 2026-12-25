@@ -87,6 +87,8 @@ namespace Game.Presentation.Views
                 if (room.Def == null) continue;
                 bool common = room.Def.Category == RoomCategory.Structure;
                 if (!common && room.Occupancy == OccupancyState.Vacant) continue;
+                // Nobody works in, or shops at, a room that is out of order.
+                if (room.Fault > 0f) continue;
                 float x0 = room.Column * WorldSpace.CellSize, y0 = WorldSpace.FloorY(room.Floor);
                 if (x0 + room.Width < left || x0 > right || y0 + WorldSpace.FloorHeight < bottom || y0 > top) continue;
                 if (common)

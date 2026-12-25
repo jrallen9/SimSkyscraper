@@ -13,6 +13,8 @@ namespace Game.Presentation.Views
         Warned,
         MovingOut,
         Unreachable,
+        /// <summary>Out of order: a fault the repair crews have not mended yet.</summary>
+        Broken,
     }
 
     /// <summary>
@@ -177,10 +179,10 @@ namespace Game.Presentation.Views
             // A room with no tenant is never bare, and its light follows the time of day. One nobody can
             // reach is still shown red, except the two lobbies: they are halls with no door of their own.
             bool common = IsCommon(kind);
-            if (common) state = kind != Kind.Lobby && kind != Kind.SkyLobby && state == CelState.Unreachable ? CelState.Unreachable : CelState.Occupied;
+            if (common) state = kind != Kind.Lobby && kind != Kind.SkyLobby && (state == CelState.Unreachable || state == CelState.Broken) ? state : CelState.Occupied;
             bool bare = state == CelState.Vacant || state == CelState.Unreachable;
             int style = bare ? 0 : Mathf.Clamp(interior, 1, IsShop(kind) ? 4 : kind == Kind.Lobby ? 1 : common ? CommonLooks : 6);
-            bool lit = !bare && occupantsPresent;
+            bool lit = !bare && occupantsPresent && state != CelState.Broken;
             int key = ((((width * 32 + (int)kind) * 8 + style) * 8 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
             Mesh mesh;
             if (Meshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
@@ -381,6 +383,7 @@ namespace Game.Presentation.Views
 
             // The two lobbies are open halls; the garden draws its own gate.
             if (kind != Kind.Lobby && kind != Kind.SkyLobby && kind != Kind.Garden) Door(b, p);
+            if (state == CelState.Broken) OutOfOrder(b, width, top);
             return b;
         }
 
