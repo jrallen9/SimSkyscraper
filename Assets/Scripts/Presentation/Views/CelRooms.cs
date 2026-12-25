@@ -32,6 +32,7 @@ namespace Game.Presentation.Views
             Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
             ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant, Pharmacy, Sanitation,
             OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen, TransitStation, DockingPort,
+            HomeCrew, HomeStudio, HomeSuite, HomeResidence,
         }
 
         /// <summary>The cell the drawn door stands in.</summary>
@@ -93,6 +94,10 @@ namespace Game.Presentation.Views
             {
                 case "room.office_small": kind = Kind.Office; return true;
                 case "room.apartment_small": kind = Kind.Apartment; return true;
+                case "room.crew_quarters": kind = Kind.HomeCrew; return true;
+                case "room.technician_studio": kind = Kind.HomeStudio; return true;
+                case "room.professional_suite": kind = Kind.HomeSuite; return true;
+                case "room.research_residence": kind = Kind.HomeResidence; return true;
                 case "room.food_counter": kind = Kind.FoodCounter; return true;
                 case "room.lobby": kind = Kind.Lobby; return true;
                 case "room.sky_lobby": kind = Kind.SkyLobby; return true;
@@ -135,8 +140,11 @@ namespace Game.Presentation.Views
         /// <summary>A room the tower runs itself: no tenant, so never bare, and it does not show tenants' activity.</summary>
         private static bool IsCommon(Kind kind)
         {
-            return !IsOffice(kind) && !IsShop(kind) && kind != Kind.Apartment;
+            return !IsOffice(kind) && !IsShop(kind) && !IsHome(kind);
         }
+
+        /// <summary>The apartment and the four homes built for one kind of worker: crew quarters, studio, suite, residence.</summary>
+        private static bool IsHome(Kind kind) { return kind == Kind.Apartment || (kind >= Kind.HomeCrew && kind <= Kind.HomeResidence); }
 
         /// <summary>The small office and the seven sector offices: rooms a firm rents, with workers at desks.</summary>
         private static bool IsOffice(Kind kind) { return kind == Kind.Office || kind >= Kind.OfficeConstruction || kind == Kind.Lab; }
@@ -326,6 +334,28 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(226, 232, 244, 255); p.Wall = new Color32(140, 154, 190, 255); p.Wainscot = new Color32(94, 106, 146, 255);
                 p.Floor = new Color32(50, 58, 86, 255); p.Glass = new Color32(22, 28, 64, 255); p.Desk = new Color32(210, 218, 232, 255);
             }
+            else if (kind == Kind.HomeCrew)
+            {
+                // The ladder of homes: steel and orange for the crew, teal for technicians, warm wood and cream for professionals, emerald and plum for researchers.
+                p.Ceiling = new Color32(206, 212, 200, 255); p.Wall = new Color32(136, 150, 128, 255); p.Wainscot = new Color32(92, 100, 98, 255);
+                p.Floor = new Color32(52, 56, 56, 255); p.Wood = new Color32(128, 136, 140, 255); p.Plant = new Color32(36, 108, 62, 255);
+            }
+            else if (kind == Kind.HomeStudio)
+            {
+                p.Ceiling = new Color32(208, 240, 232, 255); p.Wall = new Color32(104, 186, 166, 255); p.Wainscot = new Color32(64, 134, 124, 255);
+                p.Floor = new Color32(40, 84, 80, 255); p.Plant = new Color32(36, 108, 62, 255);
+            }
+            else if (kind == Kind.HomeSuite)
+            {
+                p.Ceiling = new Color32(244, 244, 220, 255); p.Wall = new Color32(150, 198, 132, 255); p.Wainscot = new Color32(178, 150, 104, 255);
+                p.Floor = new Color32(110, 84, 58, 255); p.Trim = new Color32(250, 236, 180, 255); p.Plant = new Color32(36, 108, 62, 255);
+            }
+            else if (kind == Kind.HomeResidence)
+            {
+                p.Ceiling = new Color32(232, 226, 246, 255); p.Wall = new Color32(72, 140, 114, 255); p.Wainscot = new Color32(92, 70, 118, 255);
+                p.Floor = new Color32(58, 40, 70, 255); p.Trim = new Color32(250, 216, 130, 255); p.Plant = new Color32(60, 170, 90, 255);
+                p.Glow = new Color32(196, 160, 255, 255);
+            }
             else if (kind == Kind.TransitStation)
             {
                 p.Ceiling = new Color32(236, 240, 244, 255); p.Wall = new Color32(170, 184, 200, 255); p.Wainscot = new Color32(116, 132, 152, 255);
@@ -401,6 +431,10 @@ namespace Game.Presentation.Views
             switch (kind)
             {
                 case Kind.Apartment: Apartment(b, p, style); break;
+                case Kind.HomeCrew: HomeCrew(b, p, style); break;
+                case Kind.HomeStudio: HomeStudio(b, p, style); break;
+                case Kind.HomeSuite: HomeSuite(b, p, style); break;
+                case Kind.HomeResidence: HomeResidence(b, p, style); break;
                 case Kind.FoodCounter: FoodCounter(b, p, style); break;
                 case Kind.Lobby: Lobby(b, p, lit, width, top); break;
                 case Kind.SkyLobby: SkyLobby(b, p, lit, width, style); break;
