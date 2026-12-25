@@ -94,6 +94,7 @@ MonoBehaviour:
     GoodsPerHour: 0
     ExportsSurplus: 0
     WorkerType: 0
+    MealsPerDay: 0
     InputKind: 0
     InputPerUnit: 0
     InputCapacity: 0

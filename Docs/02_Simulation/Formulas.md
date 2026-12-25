@@ -1619,7 +1619,7 @@ Fees, the outside multiple and the outside price level are the same as section 4
 
 ## 49. The parking garage and the parking fee as built (25 December 2026)
 
-Save format 23: each entrance counts `PassedToday`, and `EconomyState.FeesOn` has a third switch. An older save keeps the switches it had and reads parking as off. Format 22 (elevator car wear and faults) came from the breakdowns work.
+Save format 25: each entrance counts `PassedToday`, and `EconomyState.FeesOn` has a third switch. An older save keeps the switches it had and reads parking as off. Formats 22 to 24 came from other work (elevator wear, worker types, the shared kitchen).
 
 **Design choices.**
 
@@ -1697,3 +1697,32 @@ So a tower with more than about six laboratories needs tier 3 homes for the rese
 **Tests.** `WorkerTypeTests`: each sector's type; a few labs earn in full; more labs than researchers lose output step by step and never below the floor; tier 3 homes raise it; a short sector sheds staff and recovers; a load recomputes the same market.
 
 **Not built.** Trips that follow who fills which job (section 28's gap stays); wages by type; residents preferring jobs that match their skill over outside jobs; an outside cycle per type; schools or training that raise a home's shares.
+
+## 51. The shared kitchen as built (25 December 2026)
+
+From the outside economy spec (the common grown-food kitchen, a common service every sector can use) and milestone 3 step S3-03, where it was left for when food is a good. Built on the coordinator's call; every number is a first guess. Save format 24: `RoomState.MealsYesterday` (format 23 is kept for work in another thread).
+
+**Staff meals.** Every business (a room with `RevenuePerStaff`) already buys its staff's meals outside, inside its supplies of section 29: `CateringOutsidePerStaff` (300) a staffed job a day. Nothing changes for a business with no kitchen in reach.
+
+**The kitchen** (`room.kitchen`, a tower room with no tenant: 5 wide, 1.2M, 20,000 a day fixed upkeep, `MealsPerDay` 400, a food shelf of 120). Each day, in `BusinessSystem`:
+
+```
+kitchen of a business = the kitchen with the best reach to it (section 30's reach, by passenger route)
+asked_j     = sum over its businesses of Staffed × reach
+capacity_j  = MealsPerDay × StockFactor                      StockFactor: section 34, full until the shelf is thin
+Catered_i   = reach × min(1, capacity_j / asked_j)           the kitchen's meals are shared in proportion
+Meals_j     = min(asked_j, capacity_j)                        kept as MealsYesterday
+
+business:  Supplies −= Staffed × Catered × (CateringOutsidePerStaff − CateringInsidePerStaff)
+tower:     + Staffed × Catered × CateringInsidePerStaff       on the ledger line GoodsSales ("Income: goods and meals sold")
+```
+
+`CateringInsidePerStaff` is 240. The saving is also in the business's full-staff margin, so fed businesses hire a little more readily.
+
+**Food.** The kitchen is built with a full shelf and uses `GoodsPerHour × Meals / MealsPerDay` units an hour (`GoodsPerHour` 4, so 96 units a day when it cooks all 400 meals, about a quarter of a unit a meal). It reorders like a shop: from a shelf of food in the tower first (section 47), else from outside. The tower pays for its deliveries on `FacilitySupplies` ("Clinic and kitchen supplies"). For food from the tower's own hydroponics bay the same amount comes back as the bay's sales, so the tower pays itself. Its food spoils at 5% a day and what it uses leaves waste. Thin on food it cooks fewer meals in proportion; with none it cooks none, and the businesses buy outside again with no other effect.
+
+**Measured.** With food bought outside: under 8 offices (96 jobs) a kitchen nets about −3,000 a day after food and upkeep; under 36 offices (432 jobs) about +52,000 a day, paying back its 1.2M in about 23 days. A tower grown from nothing is unchanged on days 3, 6 and 10 (the test bot builds no kitchen).
+
+**Tests.** `KitchenTests`: nothing changes without a kitchen; a kitchen in reach feeds staff, the business saves and the tower is paid; meals are shared when too many ask and fall with thin food; the bay's food makes the tower pay itself; the size at which it pays; save and older saves.
+
+**Not built.** Meals for residents or shop staff; satisfaction from being fed; a kitchen run by a tenant; the other common services of the spec (fabrication, data links, brokerage).

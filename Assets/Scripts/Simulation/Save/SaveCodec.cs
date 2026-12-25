@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 23;
+        public const int CurrentFormatVersion = 25;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -248,9 +248,13 @@ namespace Game.Simulation.Save
                     case 20: break;
                     // 21 to 22 (25 December 2026): elevator car wear and faults (Formulas.md 48). An older car reads as unworn and running.
                     case 21: break;
-                    // 22 to 23 (25 December 2026): each entrance counts the people who came in today for the parking fee (Formulas.md 49), and the fee list gains parking.
-                    // An older entrance reads 0; an older save's fee switches keep their place and parking starts off, set when the economy is checked after binding.
+                    // 22 to 23: kept for the parking work in another thread, which lands first.
                     case 22: break;
+                    // 23 to 24: the shared kitchen (Formulas.md 51): RoomState.MealsYesterday, zero in an older save.
+                    case 23: break;
+                    // 24 to 25 (25 December 2026): each entrance counts the people who came in today for the parking fee (Formulas.md 49), and the fee list gains parking.
+                    // An older entrance reads 0; an older save's fee switches keep their place and parking starts off, set when the economy is checked after binding.
+                    case 24: break;
                     default: return false;
                 }
             }

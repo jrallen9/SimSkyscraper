@@ -170,5 +170,19 @@ namespace Game.Tests
             Assert.IsTrue(again.State.Economy.FeesOn[(int)FeeKind.Maintenance]);
             Assert.IsFalse(again.State.Economy.FeesOn[(int)FeeKind.Parking]);
         }
+
+        [Test]
+        public void AFormat24SaveLoadsWithParkingOffAndItsOtherFeeSwitchesKept()
+        {
+            string path = System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format24SmallTower.sav");
+            TowerSim sim; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.ReadFile(path), TestBlueprints.Build(), out sim, out header, out error), error);
+            Assert.AreEqual(24, header.SaveFormatVersion, "The header keeps the format the file was written in.");
+            Assert.AreEqual(FeeKinds.Count, sim.State.Economy.FeesOn.Length);
+            Assert.IsFalse(sim.State.Economy.FeesOn[(int)FeeKind.Parking], "Parking starts off.");
+            foreach (RoomState room in sim.State.Rooms) Assert.AreEqual(0, room.PassedToday, "An older entrance has counted nobody.");
+            TestTower.Run(sim, GameClock.TicksPerDay);
+            Assert.AreEqual(0L, Booked(sim, LedgerCategory.ParkingFee));
+        }
     }
 }

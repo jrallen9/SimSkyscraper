@@ -23,6 +23,9 @@ namespace Game.Simulation.Economy
         private float[] _linked = new float[0];
         private int[] _supplier = new int[0];
         private float[] _load = new float[0];
+        private float[] _catered = new float[0];
+        private int[] _kitchen = new int[0];
+        private float[] _meals = new float[0];
 
         /// <summary>
         /// Sector inputs and clusters (Formulas.md 30). A business buys its input from the supplier in the tower that reaches it
@@ -38,6 +41,7 @@ namespace Game.Simulation.Economy
             {
                 _staffed = new float[n]; _inside = new float[n]; _cluster = new float[n]; _linked = new float[n];
                 _supplier = new int[n]; _load = new float[n];
+                _catered = new float[n]; _kitchen = new int[n]; _meals = new float[n];
             }
             for (int i = 0; i < n; i++)
             {
@@ -69,6 +73,32 @@ namespace Game.Simulation.Economy
                 float served = Math.Min(1f, capacity / Math.Max(_load[j], 1e-6f));
                 _inside[i] = Reach(sim, rooms[j], rooms[i]) * served;
             }
+            // Staff meals (Formulas.md 51): each business is fed by the shared kitchen it reaches best, as far as the kitchen's
+            // capacity and food go round. The kitchen's capacity is shared in proportion among the staff that ask.
+            for (int i = 0; i < n; i++) { _catered[i] = 0f; _kitchen[i] = -1; _meals[i] = 0f; }
+            for (int i = 0; i < n; i++)
+            {
+                if (_staffed[i] <= 0f) continue;
+                float best = 0f;
+                for (int j = 0; j < n; j++)
+                {
+                    RoomState k = rooms[j];
+                    if (!k.Def.IsKitchen || !k.HasAccess || k.Fault > 0f) continue;
+                    float reach = Reach(sim, k, rooms[i]);
+                    if (reach > best) { best = reach; _kitchen[i] = j; }
+                }
+                if (_kitchen[i] >= 0) _meals[_kitchen[i]] += _staffed[i] * best;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int j = _kitchen[i];
+                if (j < 0) continue;
+                float capacity = rooms[j].Def.MealsPerDay * rooms[j].StockFactor(balance);
+                float served = Math.Min(1f, capacity / Math.Max(_meals[j], 1e-6f));
+                _catered[i] = Reach(sim, rooms[j], rooms[i]) * served;
+            }
+            for (int j = 0; j < n; j++)
+                if (rooms[j].Def.IsKitchen) rooms[j].MealsYesterday = Math.Min(_meals[j], rooms[j].Def.MealsPerDay * rooms[j].StockFactor(balance));
             // The cluster: staff of the sectors a business buys from or sells to, within reach.
             for (int i = 0; i < n; i++)
             {
@@ -120,7 +150,7 @@ namespace Game.Simulation.Economy
             OutsideEconomy outside = sim.State.Economy.Outside;
             float cycle = outside.Cycle;
             double outsidePrice = 1.0 + balance.OutsidePriceCycleGain * cycle;
-            double inputOutside = 0.0, inputAll = 0.0, revenueAll = 0.0, revenueSwing = 0.0;
+            double inputOutside = 0.0, inputAll = 0.0, revenueAll = 0.0, revenueSwing = 0.0, mealIncome = 0.0;
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -152,6 +182,13 @@ namespace Game.Simulation.Economy
                     day.InputCost = SimMath.RoundMoney(staffed * inputPerStaff);
                     // A maker also pays for the parts delivered to it that day (Formulas.md 44).
                     day.Supplies = SimMath.RoundMoney(staffed * (double)def.SuppliesPerStaff * tier) + day.InputCost + room.GoodsCostYesterday;
+                    // Meals from a shared kitchen cost the business less than the caterer outside, and the tower is paid for them (Formulas.md 51).
+                    float catered = _catered[i];
+                    day.Catered = catered;
+                    day.Kitchen = _kitchen[i] >= 0 ? rooms[_kitchen[i]].Id : -1;
+                    day.CateringSaved = Math.Min(day.Supplies, SimMath.RoundMoney(staffed * (double)catered * (balance.CateringOutsidePerStaff - balance.CateringInsidePerStaff)));
+                    day.Supplies -= day.CateringSaved;
+                    mealIncome += staffed * (double)catered * balance.CateringInsidePerStaff;
                     if (def.InputSector != SectorKind.None)
                     {
                         inputAll += staffed * inputPerStaff;
@@ -170,7 +207,7 @@ namespace Game.Simulation.Economy
                     day.Margin = day.Revenue > 0 ? (float)((double)day.Profit / day.Revenue) : -1f;
                     double levyRate = levies[(int)def.LevyKind];
                     double fullRevenue = def.JobSlots * (double)fill * def.RevenuePerStaff * tier * clusterMult;
-                    double fullProfit = fullRevenue * (1.0 - levyRate) - def.JobSlots * (double)fill * ((def.WagePerStaff + def.SuppliesPerStaff) * tier + inputPerStaff) - day.Rent;
+                    double fullProfit = fullRevenue * (1.0 - levyRate) - def.JobSlots * (double)fill * ((def.WagePerStaff + def.SuppliesPerStaff) * tier + inputPerStaff - catered * (double)(balance.CateringOutsidePerStaff - balance.CateringInsidePerStaff)) - day.Rent;
                     day.FullMargin = fullRevenue > 0.0 ? (float)(fullProfit / fullRevenue) : -1f;
                     room.Business = day;
 
@@ -193,6 +230,9 @@ namespace Game.Simulation.Economy
                     room.Business = day;
                 }
             }
+            // What the businesses paid the tower's kitchens for their staff's meals: the tower's own goods, sold.
+            long meals = SimMath.RoundMoney(mealIncome);
+            if (meals > 0) sim.Post(LedgerCategory.GoodsSales, meals);
             float filled = labour.FilledByResidents + labour.FilledByOutside;
             outside.JobsFilledFromOutside = filled > 0f ? labour.FilledByOutside / filled : 0f;
             outside.ResidentsWorkingOutside = labour.ResidentWorkers > 0f ? labour.WorkOutside / labour.ResidentWorkers : 0f;
