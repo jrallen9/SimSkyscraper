@@ -24,7 +24,7 @@ namespace Game.Presentation.UI
         private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction", "Power", "Water" };
 
         // The overlay panel is collapsed into a menu icon at the lower right. MinimapSlotWidth is room kept to the
-        // right of the icon for a minimap, which does not exist yet.
+        // right of the icon for the minimap (Hud.Minimap.cs).
         private const float MinimapSlotWidth = 180f, OverlayIconSize = 34f, OverlayIconBottom = 34f;
         private const float OverlayIconRight = 12f + MinimapSlotWidth;
         private VisualElement _overlayPanel;
