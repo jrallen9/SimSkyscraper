@@ -402,7 +402,7 @@ namespace Game.Tests
                 WarningShare = 0.3f, MoveInRatePerDay = 6f, MoveInDesirabilityFloor = 0.2f, NewTenantSatisfaction = 0.6f,
                 RelistDays = 5, RelistRateFactor = 0.3f, DefaultDesirability = 0.5f,
                 FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
-                DesirabilityTauDays = 3f, SatWeightQuiet = 3f, ReachSoftStart = 0.6f,
+                DesirabilityTauDays = 3f, SatWeightQuiet = 6f, ReachSoftStart = 0.6f,
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
                 TierUp_1 = 0.7f, TierUp_2 = 0.85f, TierDown_2 = 0.62f, TierDown_3 = 0.78f, TierDwellDays = 10,
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.4f, TierRentMult_3 = 2f,

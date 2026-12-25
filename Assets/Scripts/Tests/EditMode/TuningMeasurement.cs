@@ -251,6 +251,45 @@ namespace Game.Tests
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
 
+        /// <summary>How much nuisance tenants live with, and what it costs their satisfaction.</summary>
+        internal static void NoiseRows(TowerSim sim, string name, StringBuilder report)
+        {
+            sim.Fields.EnsureCurrent();
+            report.AppendLine(name);
+            foreach (RoomCategory cat in new[] { RoomCategory.Residential, RoomCategory.Workplace, RoomCategory.Commercial })
+            {
+                int n = 0, any = 0, heavy = 0, unhappy = 0, leaving = 0; float sum = 0f, max = 0f, sat = 0f, satNoisy = 0f; int noisy = 0;
+                foreach (RoomState r in sim.State.Rooms)
+                {
+                    if (r.Def.Category != cat || r.Occupancy == OccupancyState.Vacant) continue;
+                    n++; sum += r.NuisanceLoad; if (r.NuisanceLoad > max) max = r.NuisanceLoad;
+                    if (r.NuisanceLoad > 0.05f) any++;
+                    if (r.NuisanceLoad > 0.3f) { heavy++; satNoisy += r.Satisfaction; noisy++; }
+                    sat += r.Satisfaction;
+                    if (r.Satisfaction < sim.Balance.RecoverThreshold) unhappy++;
+                    if (r.Occupancy == OccupancyState.MovingOut) leaving++;
+                }
+                if (n == 0) continue;
+                report.AppendLine(string.Format("  {0,-12} rooms {1,4}, load mean {2:0.00} max {3:0.00}, over 0.05: {4,4}, over 0.3: {5,4}, satisfaction mean {6:0.00}, of the over-0.3 rooms {7:0.00}, under content {8}, moving out {9}",
+                    cat, n, sum / n, max, any, heavy, sat / n, noisy > 0 ? satNoisy / noisy : 0f, unhappy, leaving));
+            }
+        }
+
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureNoise()
+        {
+            StringBuilder report = new StringBuilder();
+            Grown g = Grow(7, 30, true, null);
+            NoiseRows(g.Sim, "Grown tower, day 30", report);
+            foreach (SampleTower kind in new[] { SampleTower.Small, SampleTower.Large })
+            {
+                TowerSim sim = SampleTowers.Build(kind, TestBlueprints.Build(), 7);
+                TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                NoiseRows(sim, kind + " sample tower, day 20", report);
+            }
+            System.IO.File.WriteAllText("/tmp/tuning-MeasureNoise.txt", report.ToString());
+        }
+
         /// <summary>One day's books in the lines that differ between a tower that imports its goods and one that makes some.</summary>
         internal static string GoodsRow(Grown g, int day)
         {

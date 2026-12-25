@@ -163,7 +163,7 @@ raw_k(c)     = sum over emitters of contrib_e(c)
 Nuisance_k(c)= SoftCap(raw_k(c))
 ```
 
-A room's nuisance load is the sensitivity-weighted mean over the kinds, each kind averaged over the room's cells:
+(Replaced on 25 December 2026 by the stacking rule of section 41; the mean below is how it stood before.) A room's nuisance load is the sensitivity-weighted mean over the kinds, each kind averaged over the room's cells:
 
 ```
 NuisanceLoad_r = sum_k(Sensitivity_r,k * Nuisance_k(r)) / sum_k(Sensitivity_r,k)
@@ -694,7 +694,7 @@ Sections 4 and 5 as specified, with these decisions. Service and amenity scores 
 
 **Layers.** `TowerSim.GetLayer(FieldLayerId)` returns a `FieldLayer`: one float per column and floor, 0 to 1, with a `Valid` flag per cell. Ids: Noise, Odour, Vibration, Crowd (nuisance, valid everywhere), Desirability (valid only on cells under a room) and Satisfaction (valid only under occupied rented rooms). Layers are derived data, never saved. Nuisance is rebuilt whenever a room that emits or is bothered by nuisance is placed, removed or resized, and on first use after a load, so a loaded tower and one that never stopped hold identical values. The room-based layers (desirability, satisfaction) are repainted from the rooms' current values whenever `GetLayer` is called for them, so they are never an hour stale.
 
-**Nuisance.** As section 4: `contrib = S * max(0, 1 - dist / R)^2`, `dist = columns from the emitter's nearest cell + FloorDistanceWeight_k * floors`, summed over emitters then `SoftCap`. A room's per-kind value is the mean over its cells. `NuisanceLoad` is the sensitivity-weighted mean over kinds, 0 if the room has no sensitivities. Rooms are bothered only by kinds they list in `Sensitivity` (index order noise, odour, vibration, crowd). Constants: `FloorDistanceWeight_Noise/Odour/Vibration/Crowd` = 3, 2, 4, 6.
+**Nuisance.** As section 4: `contrib = S * max(0, 1 - dist / R)^2`, `dist = columns from the emitter's nearest cell + FloorDistanceWeight_k * floors`, summed over emitters then `SoftCap`. A room's per-kind value is the mean over its cells. `NuisanceLoad` was the sensitivity-weighted mean over kinds (since section 41 the kinds stack), 0 if the room has no sensitivities. Rooms are bothered only by kinds they list in `Sensitivity` (index order noise, odour, vibration, crowd). Constants: `FloorDistanceWeight_Noise/Odour/Vibration/Crowd` = 3, 2, 4, 6.
 
 **Desirability.** Hourly, `target = (wH*Height + wA*Access + wQ*Quiet) / (wH + wA + wQ)` with the room's `HeightWeight`, `AccessWeight`, `QuietWeight`. Height is `Smoothstep(0, HeightFullFloor = 80, floor)`, zero at or below ground. Access is `1 - Smoothstep(AccessGoodTicks = 5, AccessBadTicks = 40, cost)` where cost is the cheapest route to any entrance, 0 for a room with no access. Quiet is `1 - NuisanceLoad`. `Desirability` approaches the target with `DesirabilityTauDays = 3`. A room whose weights are all zero keeps its current value. Entrances have none. The existing uses (fair rent, move-in rate) read the same field as before.
 
@@ -1301,6 +1301,36 @@ So the mains serve the ground to floor 20 in full and fade to floor 25; a pair o
 
 **Not built.** Separate pools per band (a plant high up still adds to the one tower-wide total). A plant room does not need its own floor. Untuned.
 
+## 41. Noise refinement as built (milestone 3 step S3-09; 25 December 2026)
+
+No save format change: the load is worked out from the layout.
+
+**What was measured first.** With the rooms milestone 3 added (lounge, dock, plant rooms, hydroponics), nuisance still barely mattered. In a tower grown for 30 days no home had a load over 0.21, and the homes with any load lost about 0.02 of satisfaction. The cause was the load formula of section 4: a mean over all four kinds weighted by sensitivity, so a home (sensitivities 1, 0.5, 0.5, 0.5) beside a loud room with no smell felt 40% of the noise.
+
+**Load.** Each kind bothers by its own sensitivity and the kinds stack:
+
+```
+NuisanceLoad_r = 1 - product over kinds k of (1 - clamp01(Sensitivity_r,k × Nuisance_k(r)))
+```
+
+One loud neighbour counts in full for a home (noise sensitivity 1) and by half for an office (0.5). A second kind adds to it and never thins it. `QuietScore`, and so desirability and the tier, follow the same load as before.
+
+**Satisfaction.** A tenant of a higher tier hears the same nuisance as more, and the weight is doubled:
+
+```
+heard  = clamp01(NuisanceLoad × TierExpectationMult[tier])          1, 1.3, 1.7
+Quiet factor: weight SatWeightQuiet × heard, value 1 - heard         SatWeightQuiet 6 (was 3)
+```
+
+The factor still fades in from nothing, so a quiet room is scored exactly as before.
+
+**What noise can and cannot do.** Noise alone still does not empty a room. A home at the third tier between two lounges (load 0.53) sits at satisfaction 0.60, against 0.85 quiet and a move-out line of 0.45; the same home at the first tier sits at 0.69. It costs the tier first (section 20's bad-neighbour chain is unchanged and its test passes), leaves the tenant at or under the level they are content at, and so makes any second grievance (a power shortfall, a long commute) enough to start the grace period. Whether noise alone should ever empty a room is still the owner's to rule.
+
+**Sources.** `FieldSet.Sources(room)` lists the rooms the nuisance comes from, strongest first: each emitter's mean contribution over the room's cells before the soft cap, times the tenant's sensitivity to that kind. The inspector names the top three with the kind and how many floors away.
+
+**Measured (same grown tower, day 30).** Homes with a load over 0.3: 9 of 61 (before: none); their mean satisfaction 0.90 against 0.98 for all homes; highest load 0.51 (before 0.21). Offices: highest load 0.26 (before 0.32). Nobody is under the content line or moving out. The large sample tower: 3 of 204 homes over 0.3, at 0.79 against 0.85. Days 3, 6 and 10 of a grown tower are unchanged (60, 73, 92 rooms).
+
+**Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
 ## 42. Finishing goods as built: sanitation, the freight elevator, the stock overlay and the cycle's turn (milestone 3 steps S3-06, S3-07 and S3-10; 25 December 2026)
 
 Save format 18. Saved: `RoomState.WasteOnCall`, `BatchState.Collecting`, and a twelfth ledger column, `WasteDisposal`.

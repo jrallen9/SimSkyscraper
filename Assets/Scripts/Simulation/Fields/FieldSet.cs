@@ -104,19 +104,55 @@ namespace Game.Simulation.Fields
             {
                 RoomState room = rooms[i];
                 RoomDef def = room.Def;
-                float weighted = 0f, total = 0f;
+                float spared = 1f;
                 for (int k = 0; k < NuisanceKinds.Count; k++)
                 {
                     FieldLayer layer = _layers[k];
                     float sum = 0f;
                     for (int c = 0; c < room.Width; c++) sum += layer.At(room.Column + c, room.Floor);
                     room.Nuisance[k] = room.Width > 0 ? sum / room.Width : 0f;
-                    float s = def.Sensitivity[k];
-                    weighted += s * room.Nuisance[k];
-                    total += s;
+                    spared *= 1f - SimMath.Clamp01(def.Sensitivity[k] * room.Nuisance[k]);
                 }
-                room.NuisanceLoad = total > 0f ? SimMath.Clamp01(weighted / total) : 0f;
+                // Formulas.md 41: each kind bothers by its own sensitivity and the kinds stack, so one loud neighbour counts in full
+                // and is not thinned by the kinds that are absent.
+                room.NuisanceLoad = SimMath.Clamp01(1f - spared);
             }
+        }
+
+        /// <summary>
+        /// Which rooms the nuisance reaching a room comes from (Formulas.md 41), strongest first: for each emitting room and kind,
+        /// what it adds to the room's cells on average, times how much that kind bothers the tenant. Before the soft cap, so the
+        /// entries rank the sources; they do not add up to the load. Kinds that do not bother the tenant are left out.
+        /// </summary>
+        public void Sources(RoomState room, List<NuisanceSource> into)
+        {
+            into.Clear();
+            EnsureCurrent();
+            BalanceDef balance = _sim.Balance;
+            for (int e = 0; e < _emitters.Count; e++)
+            {
+                RoomState from = _emitters[e];
+                if (from == room) continue;
+                int left = from.Column, right = from.Column + from.Width - 1;
+                List<EmitterDef> defs = from.Def.Emitters;
+                for (int d = 0; d < defs.Count; d++)
+                {
+                    EmitterDef em = defs[d];
+                    float sensitivity = room.Def.Sensitivity[(int)em.Kind];
+                    if (sensitivity <= 0f || em.Radius <= 0f || em.Strength <= 0f) continue;
+                    float vertical = balance.FloorDistanceWeight((int)em.Kind) * Math.Abs(room.Floor - from.Floor);
+                    float sum = 0f;
+                    for (int c = room.Column; c < room.Column + room.Width; c++)
+                    {
+                        int dc = c < left ? left - c : (c > right ? c - right : 0);
+                        float t = 1f - (dc + vertical) / em.Radius;
+                        if (t > 0f) sum += em.Strength * t * t;
+                    }
+                    float bother = room.Width > 0 ? sensitivity * sum / room.Width : 0f;
+                    if (bother > 0.005f) into.Add(new NuisanceSource { Room = from, Kind = em.Kind, Bother = bother });
+                }
+            }
+            into.Sort((a, b) => b.Bother != a.Bother ? b.Bother.CompareTo(a.Bother) : a.Room.Id.CompareTo(b.Room.Id));
         }
 
         private static void AddEmitter(FieldLayer layer, int left, int right, int floor, EmitterDef em, float floorWeight)
@@ -345,5 +381,13 @@ namespace Game.Simulation.Fields
             p.TotalWeight = own + (p.ServiceCounted ? p.ServiceWeight : 0f) + (p.AmenityCounted ? p.AmenityWeight : 0f);
             return p;
         }
+    }
+
+    /// <summary>One room's part in the nuisance reaching another (see <see cref="FieldSet.Sources"/>).</summary>
+    public struct NuisanceSource
+    {
+        public RoomState Room;
+        public NuisanceKind Kind;
+        public float Bother;
     }
 }

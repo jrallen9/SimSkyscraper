@@ -14,6 +14,7 @@ namespace Game.Presentation.UI
     public sealed partial class Hud
     {
         private static readonly string[] NuisanceNames = { "Noise", "Odour", "Vibration", "Crowd" };
+        private readonly System.Collections.Generic.List<NuisanceSource> _nuisanceSources = new System.Collections.Generic.List<NuisanceSource>();
         private static readonly string[] ServiceNames = { "Security", "Medical", "Maintenance" };
 
         private void DescribeSurroundings(TowerSim sim, RoomState room)
@@ -156,6 +157,18 @@ namespace Game.Presentation.UI
                     else _text.Append("  (does not bother them)");
                     _text.Append('\n');
                 }
+                // Where it comes from, strongest first, so the player knows what to move.
+                sim.NuisanceSources(room, _nuisanceSources);
+                for (int i = 0; i < _nuisanceSources.Count && i < 3; i++)
+                {
+                    NuisanceSource source = _nuisanceSources[i];
+                    int floors = source.Room.Floor - room.Floor;
+                    _text.Append(i == 0 ? "  Mostly from: " : "  Then: ").Append(Game.Presentation.Controllers.PlacementTool.DisplayName(source.Room.Def.Id)).Append(" (").Append(NuisanceNames[(int)source.Kind].ToLowerInvariant()).Append("), ");
+                    if (floors == 0) _text.Append("on this floor");
+                    else _text.Append(System.Math.Abs(floors)).Append(System.Math.Abs(floors) == 1 ? " floor " : " floors ").Append(floors > 0 ? "above" : "below");
+                    _text.Append('\n');
+                }
+                if (_nuisanceSources.Count > 0) _text.Append("  A floor between costs it more reach than a few rooms along the corridor. A tenant of a higher tier minds it more.\n");
             }
 
             // Tenant tier (Formulas.md 20): where it is, and how far along toward the next one.
