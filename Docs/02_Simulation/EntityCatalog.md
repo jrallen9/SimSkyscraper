@@ -175,7 +175,7 @@ The formulas that use them are in `Formulas.md`.
 | AccessGoodTicks | 5 |
 | AccessBadTicks | 40 |
 | DesirabilityTauDays | 3 |
-| SatWeightQuiet | 3 |
+| SatWeightQuiet | 6 |
 | ReachSoftStart | 0.6 |
 | WearPerDay | 0.003 |
 | WearUsageFactor | 1 |
