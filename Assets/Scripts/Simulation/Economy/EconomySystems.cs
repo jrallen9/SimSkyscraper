@@ -37,7 +37,7 @@ namespace Game.Simulation.Economy
             for (int i = 0; i < sim.Entrances.Count; i++)
             {
                 RoomDef def = sim.Entrances[i].Def;
-                supply += def.OutsideWorkerPool;
+                supply += def.OutsideWorkerPool * FeeSystem.Welcome(sim, def);
                 outsideJobs += def.OutsideJobPool;
                 capacity += (float)def.ThroughputPerTick * GameClock.TicksPerHour * sim.Balance.CommutePeakHours;
             }
@@ -228,10 +228,12 @@ namespace Game.Simulation.Economy
             long levy = 0;
             for (int i = 0; i < rooms.Count; i++)
                 if (rooms[i].Business.Valid && rooms[i].Occupancy == OccupancyState.Occupied) levy += rooms[i].Business.Levy;
-            long maintenanceFee = FeeSystem.Collect(sim, FeeKind.Maintenance), securityFee = FeeSystem.Collect(sim, FeeKind.Security);
+            long maintenanceFee = FeeSystem.Collect(sim, FeeKind.Maintenance), securityFee = FeeSystem.Collect(sim, FeeKind.Security), parkingFee = FeeSystem.Collect(sim, FeeKind.Parking);
+            FeeSystem.EndOfDay(sim);
             sim.Post(LedgerCategory.Rent, rent);
             sim.Post(LedgerCategory.MaintenanceFee, maintenanceFee);
             sim.Post(LedgerCategory.SecurityFee, securityFee);
+            sim.Post(LedgerCategory.ParkingFee, parkingFee);
             if (levy != 0) sim.Post(LedgerCategory.BusinessLevy, levy);
             sim.Post(LedgerCategory.Upkeep, -upkeep);
             sim.Post(LedgerCategory.TransportUpkeep, -transportUpkeep);
@@ -249,7 +251,7 @@ namespace Game.Simulation.Economy
             sim.Events.Raise(new DaySettled
             {
                 Day = sim.CurrentDay,
-                Income = rent + levy + maintenanceFee + securityFee,
+                Income = rent + levy + maintenanceFee + securityFee + parkingFee,
                 Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest + repairs,
                 Balance = economy.Balance,
             });

@@ -27,6 +27,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Income: export handling", Category = LedgerCategory.ExportFees },
             new BudgetRow { Label = "Income: maintenance fee", Category = LedgerCategory.MaintenanceFee },
             new BudgetRow { Label = "Income: security fee", Category = LedgerCategory.SecurityFee },
+            new BudgetRow { Label = "Income: parking fee", Category = LedgerCategory.ParkingFee },
             new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
             new BudgetRow { Label = "Clinic supplies", Category = LedgerCategory.FacilitySupplies },
             new BudgetRow { Label = "Waste taken away", Category = LedgerCategory.WasteDisposal },
@@ -57,11 +58,12 @@ namespace Game.Presentation.UI
         private VisualElement _budget, _levyWindow;
         private readonly Toggle[] _feeToggles = new Toggle[FeeKinds.Count];
         private readonly VisualElement[] _feeRows = new VisualElement[FeeKinds.Count];
-        private static readonly string[] FeeNames = { "Maintenance fee", "Security fee" };
+        private static readonly string[] FeeNames = { "Maintenance fee", "Security fee", "Parking fee" };
         private static readonly string[] FeeHints =
         {
             "Tenants pay a share of their rent for the upkeep cover they get from maintenance bays. Costs a little satisfaction. Rooms no bay reaches pay nothing.",
             "Tenants pay a share of their rent for the guard cover they get from security posts. Costs a little satisfaction. Rooms no post reaches pay nothing.",
+            "Everyone who comes in through a parking garage pays at the gate. It earns money for each person, but fewer outside workers and visitors come through a garage that charges.",
         };
         private Label[,] _budgetCells;
         private Label _budgetNote;
@@ -256,11 +258,11 @@ namespace Game.Presentation.UI
         {
             for (int k = 0; k < FeeKinds.Count; k++)
             {
-                ServiceKind service = FeeKinds.Service((FeeKind)k);
+                bool service = FeeKinds.IsServiceFee((FeeKind)k);
                 bool offered = sim.State.Economy.FeesOn[k];
                 if (!offered)
                     foreach (RoomState room in sim.State.Rooms)
-                        if (room.Def.ProvidesService && room.Def.Service == service) { offered = true; break; }
+                        if (service ? room.Def.ProvidesService && room.Def.Service == FeeKinds.Service((FeeKind)k) : room.Def.FeePerUse > 0) { offered = true; break; }
                 _feeRows[k].style.display = offered ? DisplayStyle.Flex : DisplayStyle.None;
                 _feeToggles[k].SetValueWithoutNotify(sim.State.Economy.FeesOn[k]);
             }

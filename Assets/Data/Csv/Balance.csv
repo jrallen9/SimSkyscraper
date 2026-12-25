@@ -165,6 +165,7 @@ FeeShare_Security,0.04
 SatWeightFee,1
 FeeLoadFull,0.08
 FeeDispleasure,0.5
+ParkingFeeDeterrent,0.15
 UtilityGrantHeadroom,0.1
 MainsReachFloors,20
 BandBlendFloors,5

@@ -225,6 +225,8 @@ namespace Game.Simulation.Core
         [NonSerialized] public int AccessRow;
         /// <summary>Entrances: people who may still pass this tick.</summary>
         [NonSerialized] public int ThroughputLeft;
+        /// <summary>Entrances: people who have come in through this one today. The parking fee is charged on them at the end of the day (Formulas.md 49).</summary>
+        public int PassedToday;
 
         public int Tier { get { return TierIndex + 1; } }
 
@@ -513,7 +515,9 @@ namespace Game.Simulation.Core
         SecurityFee = 15,
         /// <summary>What repair businesses and outside crews charged the tower for repairs (Formulas.md 46).</summary>
         Repairs = 16,
-        Count = 17,
+        /// <summary>The parking fee people pay to come in through a garage (Formulas.md 49).</summary>
+        ParkingFee = 17,
+        Count = 18,
     }
 
     public sealed class LedgerDay

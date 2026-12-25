@@ -62,6 +62,7 @@ namespace Game.Simulation.Population
                 if (go > 0)
                 {
                     door.ThroughputLeft -= go;
+                    door.PassedToday += go;
                     v.Accumulator -= go;
                     v.Inside += go;
                     v.EnteredToday += go;
@@ -98,7 +99,10 @@ namespace Game.Simulation.Population
                            residents * (workDay ? b.VisitorsPerResidentWorkDay : b.VisitorsPerResidentRestDay) +
                            workers * (workDay ? b.VisitorsPerWorkerWorkDay : b.VisitorsPerWorkerRestDay);
             float variety = (1f + b.VisitorVarietyBonus * (v.ShopKinds - 1)) * Math.Max(0f, 1f + b.SpendCycleGain * Game.Simulation.Economy.OutsideCycleModel.Today(sim));
-            float connections = 1f + b.VisitorConnectionBonus * (v.Connections - 1);
+            // A garage that charges a parking fee pulls in fewer visitors (Formulas.md 49).
+            float welcome = 0f;
+            for (int i = 0; i < sim.Entrances.Count; i++) welcome += Game.Simulation.Economy.FeeSystem.Welcome(sim, sim.Entrances[i].Def);
+            float connections = Math.Max(0f, 1f + b.VisitorConnectionBonus * (welcome - 1f));
             return Math.Max(0f, people * variety * connections);
         }
     }

@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 21;
+        public const int CurrentFormatVersion = 23;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -136,8 +136,13 @@ namespace Game.Simulation.Save
                     UtilityState u = state.Economy.Utilities;
                     if (u == null || u.Buffer.Length != UtilityState.Count || u.Ratio.Length != UtilityState.Count || u.Grant.Length != UtilityState.Count) { error = "The save has a damaged utilities section."; return false; }
                     if (state.Economy.RentSliders.Length != 4 || state.Economy.LevyRates.Length != 4) { error = "The save has a damaged economy section."; return false; }
-                    // Fees arrived after format 20 without a format change: a save without them reads as every fee off.
-                    if (state.Economy.FeesOn == null || state.Economy.FeesOn.Length != FeeKinds.Count) state.Economy.FeesOn = new bool[FeeKinds.Count];
+                    // A save from before the fee list grew (maintenance and security, then parking) keeps the switches it has and reads the rest as off.
+                    if (state.Economy.FeesOn == null || state.Economy.FeesOn.Length != FeeKinds.Count)
+                    {
+                        var fees = new bool[FeeKinds.Count];
+                        if (state.Economy.FeesOn != null) Array.Copy(state.Economy.FeesOn, fees, Math.Min(fees.Length, state.Economy.FeesOn.Length));
+                        state.Economy.FeesOn = fees;
+                    }
                     // Before format 12 there were no levies: start every rate at the default.
                     if (version < 12) for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = blueprints.Balance.LevyDefaultRate;
                     foreach (LedgerDay day in state.Economy.LedgerDays)
@@ -241,6 +246,11 @@ namespace Game.Simulation.Save
                     case 19: break;
                     // 20 to 21 (25 December 2026): faults in rooms and the Repairs ledger line (Formulas.md 46). An older room reads as working; an older ledger day gets the new line at zero when the state is checked after binding.
                     case 20: break;
+                    // 21 to 22: reserved for the breakdowns thread's follow-up; no change to the data here.
+                    case 21: break;
+                    // 22 to 23 (25 December 2026): each entrance counts the people who came in today for the parking fee (Formulas.md 49), and the fee list gains parking.
+                    // An older entrance reads 0; an older save's fee switches keep their place and parking starts off, set when the economy is checked after binding.
+                    case 22: break;
                     default: return false;
                 }
             }

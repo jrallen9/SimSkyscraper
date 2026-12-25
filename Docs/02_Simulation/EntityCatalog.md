@@ -9,6 +9,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | Id | Category | Width | Build cost | Upkeep | Rent | Occupants | Jobs | Visitors | Spend per visit | Top tier |
 |---|---|---|---|---|---|---|---|---|---|---|
 | room.lobby | Entrance | 8 | 500,000 | 5,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.parking_garage | Entrance | 10 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.sky_lobby | Structure | 16 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -42,6 +43,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | Id | Emits | Sensitivity | Desirability weights | Service needs (security, medical, maintenance) |
 |---|---|---|---|---|
 | room.lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.parking_garage | Noise 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sky_lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -260,6 +262,7 @@ The formulas that use them are in `Formulas.md`.
 | SatWeightFee | 1 |
 | FeeLoadFull | 0.08 |
 | FeeDispleasure | 0.5 |
+| ParkingFeeDeterrent | 0.15 |
 | UtilityGrantHeadroom | 0.1 |
 | MainsReachFloors | 20 |
 | BandBlendFloors | 5 |

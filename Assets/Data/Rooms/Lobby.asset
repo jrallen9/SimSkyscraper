@@ -63,6 +63,7 @@ MonoBehaviour:
     VisitPurpose: 2
     MoveOutGraceDays: 0
     ThroughputPerTick: 20
+    FeePerUse: 0
     OutsideWorkerPool: 1500
     OutsideJobPool: 500
     RevenuePerStaff: 0

@@ -70,6 +70,7 @@ namespace Game.Presentation.UI
             { "room.shop_pharmacy", "A pharmacy. Residents buy medical devices here for everyday health. Its shelf fills from a medical devices office in the tower, or from outside at a higher price." },
             { "room.sanitation", "A sanitation room. Its carts fetch waste from shops and storage rooms and deal with it in the tower, so you pay no fee to have it taken away (the fee is 200 a unit of waste) and shops stay clean between deliveries. It smells, so keep it away from homes." },
             { "room.storage", "A storage room. It fills with food from the docks and hydroponics bays in quiet hours, and nearby food counters and provisions shops restock from it instead of waiting for carts from the ground floor. It starts empty." },
+            { "room.parking_garage", "A parking garage. A second door into the tower for people who drive: more outside workers can reach your offices and more outside visitors come to the shops. It costs a fixed upkeep and makes a little noise. With the parking fee on, everyone who comes in pays at the gate, but fewer come." },
             { "room.loading_dock", "A loading dock. Goods for the shops come in here and porters cart them through the tower. It sends many more carts an hour than the lobby can. Ground floor only." },
             { "room.garden", "A garden. Tenants nearby are happier, and people visit on rest days." },
             { "room.security_post", "Security. Covers rooms within walking reach, up to a daily limit of calls." },
