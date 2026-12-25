@@ -67,6 +67,8 @@ namespace Game.Simulation.Economy
         private readonly RoomState[][] _workRoom = new RoomState[WorkerTypes.Count][];
         private readonly float[][] _workNear = new float[WorkerTypes.Count][];
         internal readonly float[] SharesScratch = new float[WorkerTypes.Count];
+        /// <summary>Extra skilled people the entrances bring, by worker type, while the skill market is worked out (Formulas.md 64).</summary>
+        internal readonly float[] ArrivalScratch = new float[WorkerTypes.Count];
 
         public ResidentModel()
         {

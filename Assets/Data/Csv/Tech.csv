@@ -11,6 +11,8 @@ tech.marketing,tech.marketing.name,Marketing offices,A sector that buys software
 tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories.",150
 tech.school,tech.school.name,Trade school,Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.,80
 tech.university,tech.university.name,University,Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.,250
+tech.elevated_rail,tech.elevated_rail.name,Elevated rail,"A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.",250
+tech.air_taxi,tech.air_taxi.name,Air taxi deck,"A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.",300
 tech.docking_port,tech.docking_port.name,Docking port,"A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.",400
 tech.vehicles,tech.vehicles.name,Vehicle makers,Offices that turn parts into vehicles for export. They buy from marketing.,200
 tech.destination_control,tech.destination_control.name,Destination control,"Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.",80

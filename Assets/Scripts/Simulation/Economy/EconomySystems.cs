@@ -121,7 +121,7 @@ namespace Game.Simulation.Economy
                 float reach = FeeSystem.TransitReach(sim, def);
                 supply += def.OutsideWorkerPool * FeeSystem.Welcome(sim, def) * reach;
                 outsideJobs += def.OutsideJobPool * reach;
-                capacity += (float)def.ThroughputPerTick * GameClock.TicksPerHour * sim.Balance.CommutePeakHours;
+                capacity += def.FlowPerTick * GameClock.TicksPerHour * sim.Balance.CommutePeakHours;
             }
             // The outside cycle (Formulas.md 31): in a boom there are more jobs outside and fewer people free to come in; in a slump the reverse.
             float cycle = OutsideCycleModel.Today(sim);
@@ -193,9 +193,26 @@ namespace Game.Simulation.Economy
             float fill = labour.Jobs > 0f ? (labour.FilledByResidents + labour.FilledByOutside) / labour.Jobs : 0f;
             into[0].Output = 1f;
             into[0].Matched = into[0].Jobs * fill;
+            // Entrances that carry more of a skill than the usual mix (Formulas.md 64): the extra skilled people in their pools,
+            // cut by the same factor as everyone outside when the cycle or the commute limit lets fewer in.
+            float pools = 0f;
+            float[] extra = sim.Residents.ArrivalScratch;
+            Array.Clear(extra, 0, extra.Length);
+            for (int i = 0; i < sim.Entrances.Count; i++)
+            {
+                RoomDef def = sim.Entrances[i].Def;
+                float pool = def.OutsideWorkerPool * FeeSystem.Welcome(sim, def) * FeeSystem.TransitReach(sim, def);
+                pools += pool;
+                for (int k = 1; k < WorkerTypes.Count; k++)
+                {
+                    float above = def.ArrivalSkillShare[k] - balance.OutsideSkillShare((WorkerType)k);
+                    if (above > 0f) extra[k] += pool * above;
+                }
+            }
+            float riding = pools > 0f ? inbound / pools : 0f;
             for (int k = 1; k < WorkerTypes.Count; k++)
             {
-                into[k].Outside = inbound * balance.OutsideSkillShare((WorkerType)k);
+                into[k].Outside = inbound * balance.OutsideSkillShare((WorkerType)k) + extra[k] * riding;
                 float worked = into[k].Jobs * fill;
                 into[k].Matched = Math.Min(worked, into[k].Residents + into[k].Outside);
                 float share = worked > 0f ? into[k].Matched / worked : 1f;

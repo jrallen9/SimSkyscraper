@@ -49,6 +49,8 @@ namespace Game.Tests
         public const string DockingPort = "room.docking_port";
         public const string School = "room.school";
         public const string University = "room.university";
+        public const string ElevatedRail = "room.elevated_rail_station";
+        public const string AirTaxiDeck = "room.air_taxi_deck";
         public const string Stairs = "transport.stairs";
         public const string Escalator = "transport.escalator";
         public const string Elevator = "transport.elevator_standard";
@@ -135,7 +137,7 @@ namespace Game.Tests
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
-            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
+            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
 
         /// <summary>
@@ -155,6 +157,8 @@ namespace Game.Tests
             { DockingPort, UnlockDockingPort },
             { School, UnlockSchool },
             { University, UnlockUniversity },
+            { ElevatedRail, UnlockElevatedRail },
+            { AirTaxiDeck, UnlockAirTaxi },
             { FreightElevator, UnlockFreightElevator },
             { RepairTechnicians, UnlockRepairServices },
             { Marketing, UnlockMarketing },
@@ -197,6 +201,8 @@ namespace Game.Tests
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
                 When(Node("tech.school", "Trade school", "Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.", 80, UnlockSchool), TechMetric.Residents, 60),
                 When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
+                Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
+                Node("tech.air_taxi", "Air taxi deck", "A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.", 300, UnlockAirTaxi, "tech.transit"),
                 Node("tech.docking_port", "Docking port", "A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.", 400, UnlockDockingPort, "tech.transit", "tech.freight_elevator"),
                 When(Node("tech.vehicles", "Vehicle makers", "Offices that turn parts into vehicles for export. They buy from marketing.", 200, UnlockVehicles, "tech.marketing", "tech.freight_elevator"), TechMetric.SectorStaff, 12, SectorKind.Marketing),
                 Node(Game.Simulation.Core.Unlocks.TechDestinationControl, "Destination control", "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.", 80, Game.Simulation.Core.Unlocks.DestinationControl),
@@ -268,6 +274,27 @@ namespace Game.Tests
                     ThroughputPerTick = 4, ArrivalEveryTicks = 30, OutsideWorkerPool = 600, OutsideJobPool = 600, FarePerUse = 150,
                     FreightPerHour = 20, ExportFeeBonus = 1f,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.8f, Radius = 10f } },
+                },
+                new RoomDef
+                {
+                    // A maglev stop part way up the tower (Formulas.md 64): the transit station lifted onto an elevated line. A second lobby for
+                    // the middle floors that carries many people for a low fare. Dearer than the ground station because the line has to be held up.
+                    Id = ElevatedRail, DisplayNameKey = "room.elevated_rail_station.name", Category = RoomCategory.Entrance,
+                    Width = 14, Depth = 1, MinWidth = 12, MaxWidth = 40, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor, MinFloor = 5, MaxFloor = 30,
+                    BuildCost = 9000000, BaseUpkeep = 100000, UpkeepIsFixed = true, PowerDemand = 8f,
+                    ThroughputPerTick = 20, ArrivalEveryTicks = 10, OutsideWorkerPool = 2500, OutsideJobPool = 1200, FarePerUse = 40,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 9f } },
+                },
+                new RoomDef
+                {
+                    // A landing bay for flying cars (Formulas.md 64): few people, a high fare, and far more professionals and researchers among them
+                    // than come in by any other door. Small and cheap beside a station, so a neighbourhood of labs high up can have one of its own.
+                    Id = AirTaxiDeck, DisplayNameKey = "room.air_taxi_deck.name", Category = RoomCategory.Entrance,
+                    Width = 6, Depth = 1, MinWidth = 6, MaxWidth = 12, PlacementRules = PlacementRules.MinFloor, MinFloor = 20,
+                    BuildCost = 4000000, BaseUpkeep = 60000, UpkeepIsFixed = true, PowerDemand = 4f,
+                    ThroughputPerTick = 1, ArrivalEveryTicks = 8, ArrivalSize = 4, OutsideWorkerPool = 200, OutsideJobPool = 100, FarePerUse = 400,
+                    ArrivalSkillShare = new[] { 0f, 0f, 0f, 0.5f, 0.3f },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f } },
                 },
                 new RoomDef
                 {

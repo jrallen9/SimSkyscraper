@@ -75,8 +75,15 @@ MonoBehaviour:
     FeePerUse: 0
     FarePerUse: 40
     ArrivalEveryTicks: 10
+    ArrivalSize: 0
     OutsideWorkerPool: 3000
     OutsideJobPool: 1500
+    ArrivalSkillShare:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
     RevenuePerStaff: 0
     WagePerStaff: 0
     SuppliesPerStaff: 0
