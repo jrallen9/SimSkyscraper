@@ -173,7 +173,7 @@ namespace Game.Tests
                     // Fetches waste from shops and storage rooms and deals with it in the tower (Formulas.md 42): no disposal fee, cleaner shops, a fixed upkeep and a smell.
                     Id = Sanitation, PowerDemand = 4f, WaterDemand = 3f, DisplayNameKey = "room.sanitation.name", Category = RoomCategory.Structure,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 1000000, BaseUpkeep = 12000, UpkeepIsFixed = true, WasteCartsPerHour = 8,
+                    BuildCost = 800000, BaseUpkeep = 9000, UpkeepIsFixed = true, WasteCartsPerHour = 8,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.5f, Radius = 5f } },
                 },
                 new RoomDef
@@ -181,7 +181,7 @@ namespace Game.Tests
                     // Makes goods in the tower (Formulas.md 37): shops that buy them pay the tower, not the outside. High fixed upkeep whether the goods sell or not.
                     Id = Hydroponics, PowerDemand = 8f, WaterDemand = 10f, DisplayNameKey = "room.hydroponics.name", Category = RoomCategory.Structure,
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true,
+                    BuildCost = 1000000, BaseUpkeep = 12000, UpkeepIsFixed = true,
                     StockCapacity = 300f, FreightPerHour = 10, ProducePerHour = 15f, SpoilPerDay = 0.05f, StockKind = GoodsKind.Food,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.4f, Radius = 6f } },
                 },
@@ -452,7 +452,7 @@ namespace Game.Tests
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
                 SpendShare_Meals = 0.45f, SpendShare_Provisions = 0.27f, SpendShare_Leisure = 0.18f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
                 MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, FeeShare_Maintenance = 0.04f, FeeShare_Security = 0.04f, SatWeightFee = 1f, FeeLoadFull = 0.08f, FeeDispleasure = 0.5f, UtilityGrantHeadroom = 0.1f, MainsReachFloors = 20, BandBlendFloors = 5, OutOfBandShare = 0.5f,
-                GoodsOutsidePrice = 250, GoodsInsidePrice = 200, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 100, SpendShare_Health = 0.1f, DevicesOutsidePrice = 600, DevicesInsidePrice = 400, ClinicNoDevicesShare = 0.6f, ExportAboveShare = 0.5f, ExportFeePerUnit = 150, ExportCycleGain = 0.5f, FullShelfStartShare = 0.8f, HaltedRevenueShare = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
+                GoodsOutsidePrice = 250, GoodsInsidePrice = 225, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 200, SpendShare_Health = 0.1f, DevicesOutsidePrice = 600, DevicesInsidePrice = 400, ClinicNoDevicesShare = 0.6f, ExportAboveShare = 0.5f, ExportFeePerUnit = 150, ExportCycleGain = 0.5f, FullShelfStartShare = 0.8f, HaltedRevenueShare = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

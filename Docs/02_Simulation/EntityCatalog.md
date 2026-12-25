@@ -13,8 +13,8 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.storage | Structure | 4 | 900,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
-| room.sanitation | Structure | 4 | 1,000,000 | 12,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
-| room.hydroponics | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.sanitation | Structure | 4 | 800,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.hydroponics | Structure | 5 | 1,000,000 | 12,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.power_plant | Structure | 4 | 2,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.water_plant | Structure | 4 | 1,500,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -270,12 +270,12 @@ The formulas that use them are in `Formulas.md`.
 | LowStockShare | 0.25 |
 | FreightPassengerCarPenaltyTicks | 40 |
 | GoodsOutsidePrice | 250 |
-| GoodsInsidePrice | 200 |
+| GoodsInsidePrice | 225 |
 | WastePerUnit | 0.5 |
 | DirtyStartShare | 0.5 |
 | DirtyFullShare | 1.5 |
 | DirtyMaxPenalty | 0.6 |
-| WasteDisposalFee | 100 |
+| WasteDisposalFee | 200 |
 | SpendShare_Health | 0.1 |
 | DevicesOutsidePrice | 600 |
 | DevicesInsidePrice | 400 |
