@@ -67,7 +67,7 @@ namespace Game.Presentation.Views
                         Figure(home, walker ? 0.7f : 0f, 22f, seed, i, time, !walker, walker);
                     }
                 }
-                else if (kind == Kind.Apartment)
+                else if (IsHome(kind))
                 {
                     int n = people >= 3 ? 2 : 1;
                     for (int i = 0; i < n; i++)
