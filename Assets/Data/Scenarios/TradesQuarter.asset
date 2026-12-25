@@ -16,7 +16,7 @@ MonoBehaviour:
     Id: scenario.trades_quarter
     DisplayNameKey: scenario.trades_quarter.name
     Title: Trades quarter
-    Brief: The builders working on the district need somewhere to live and work. Give the trades a quarter of their own, crew quarters beside the construction offices, and have money in hand at the end of it.
+    Brief: The crews raising the seawall's next section need somewhere to live and work. Give the trades a quarter of their own, crew quarters beside the construction offices, and have money in hand at the end of it.
     Start: 1
     ResearchStart: 0
     StartingBalance: 12000000

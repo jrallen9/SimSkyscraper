@@ -361,10 +361,10 @@ namespace Game.Tests
             ScenarioDef def = sim.Scenario;
             Assert.AreEqual("Goals 1 of 2, 30 days left", ScenarioText.Short(sim), "The homes are let; the loan is not repaid.");
             string full = ScenarioText.Full(sim);
-            StringAssert.Contains("[not yet] the receivership loan repaid: 66,000,000 still owed", full);
+            StringAssert.Contains("[not yet] the receivership loan repaid: 66,000,000 tally still owed", full);
             StringAssert.Contains("[met] 60 residents: now 63", full);
             StringAssert.Contains("30 days left of 30", full);
-            StringAssert.Contains("66,000,000 owed to the lender", ScenarioText.Describe(def, db.Balance));
+            StringAssert.Contains("66,000,000 tally owed to the lender", ScenarioText.Describe(def, db.Balance));
             foreach (ScenarioDef s in db.Scenarios)
                 for (int i = 0; i < ScenarioDef.GoalSlots; i++)
                     Assert.AreEqual(s.GoalMetric[i] == ScenarioMetric.None, ScenarioText.Goal(s, i).Length == 0, s.Id + " goal " + i);

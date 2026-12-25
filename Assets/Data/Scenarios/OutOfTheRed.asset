@@ -16,7 +16,7 @@ MonoBehaviour:
     Id: scenario.out_of_the_red
     DisplayNameKey: scenario.out_of_the_red.name
     Title: Out of the red
-    Brief: You take over a let tower whose last owner borrowed too much. The lender is in, building is on a daily allowance, and the term is running. Clear the loan before the term runs out, and keep the homes let while you do it.
+    Brief: The Seawall Commission has passed you the charter of a let tower whose last holder borrowed too much. The lender is in, building is on a daily allowance, and the term is running. Clear the loan before the term runs out, and keep the homes let while you do it.
     Start: 1
     ResearchStart: 0
     StartingBalance: 500000
