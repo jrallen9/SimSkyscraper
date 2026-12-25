@@ -44,6 +44,11 @@ namespace Game.Presentation.Views
         /// <summary>An express shaft is a darker, warmer panel with a bright edge, so the trunk of a tall tower is told from its local shafts.</summary>
         private static readonly Color32 ExpressShaftColour = new Color32(96, 70, 118, 255);
         private static readonly Color32 ExpressTrimColour = new Color32(236, 196, 96, 255);
+        /// <summary>A service shaft (porters only) is a green-grey panel with a cyan edge; a freight shaft a rust-brown one with a hazard-orange edge.</summary>
+        private static readonly Color32 ServiceShaftColour = new Color32(58, 100, 98, 255);
+        private static readonly Color32 ServiceTrimColour = new Color32(120, 224, 230, 255);
+        private static readonly Color32 FreightShaftColour = new Color32(120, 82, 58, 255);
+        private static readonly Color32 FreightTrimColour = new Color32(255, 168, 40, 255);
         private static readonly Color32 EscalatorBodyColour = new Color32(86, 96, 116, 255);
         private static readonly Color32 EscalatorStepColour = new Color32(40, 44, 56, 255);
         private static readonly Color32 EscalatorRailColour = new Color32(120, 214, 226, 255);
@@ -90,6 +95,9 @@ namespace Game.Presentation.Views
             /// <summary>Fixed trim that belongs to the transport and goes when it goes.</summary>
             public readonly List<GameObject> Extras = new List<GameObject>();
             public bool Express;
+            /// <summary>The colour of the shaft panel and of the strip down its edges; the trim is drawn only when <see cref="HasTrim"/>.</summary>
+            public Color32 Shaft = ShaftColour, Trim;
+            public bool HasTrim;
         }
 
         private TowerSim _sim;
@@ -542,18 +550,21 @@ namespace Game.Presentation.Views
             var view = new TransportView { BottomFloor = transport.BottomFloor, IsElevator = def.Kind == TransportKind.Elevator, Express = def.Kind == TransportKind.Elevator && def.StopEvery > 0 };
             if (view.IsElevator)
             {
+                if (view.Express) { view.Shaft = ExpressShaftColour; view.Trim = ExpressTrimColour; view.HasTrim = true; }
+                else if (def.Id == "transport.elevator_service") { view.Shaft = ServiceShaftColour; view.Trim = ServiceTrimColour; view.HasTrim = true; }
+                else if (def.Id == "transport.elevator_freight") { view.Shaft = FreightShaftColour; view.Trim = FreightTrimColour; view.HasTrim = true; }
                 for (int floor = transport.BottomFloor; floor <= transport.TopFloor; floor++)
                 {
                     // A shaft is a thin panel from slab to ceiling in front of whatever room is behind it; cars and people are drawn in front of it.
                     float height = ClearHeight - 0.02f;
                     Vector3 centre = WorldSpace.LayerCentre(transport.Column, floor, def.Width, height, WorldSpace.ShaftZ);
                     var size = new Vector3(def.Width * WorldSpace.CellSize - 0.1f, height, 0.04f);
-                    view.Segments.Add(WorldSpace.NewBox("Transport " + transport.Id + " floor " + floor, FloorRoot(floor), centre, size, ShaftColour));
-                    if (view.Express)
+                    view.Segments.Add(WorldSpace.NewBox("Transport " + transport.Id + " floor " + floor, FloorRoot(floor), centre, size, view.Shaft));
+                    if (view.HasTrim)
                     {
-                        // A bright strip down each edge of an express shaft.
+                        // A bright strip down each edge of an express, service or freight shaft.
                         for (int side = -1; side <= 1; side += 2)
-                            view.Extras.Add(WorldSpace.NewBox("Express edge", FloorRoot(floor), centre + new Vector3(side * (size.x * 0.5f - 0.03f), 0f, -0.025f), new Vector3(0.04f, height, 0.01f), ExpressTrimColour));
+                            view.Extras.Add(WorldSpace.NewBox("Express edge", FloorRoot(floor), centre + new Vector3(side * (size.x * 0.5f - 0.03f), 0f, -0.025f), new Vector3(0.04f, height, 0.01f), view.Trim));
                     }
                     view.Kiosks.Add(NewKiosk(transport, floor));
                 }
@@ -759,7 +770,7 @@ namespace Game.Presentation.Views
                 }
                 for (int s = 0; s < view.Segments.Count; s++)
                 {
-                    Color32 colour = view.Express ? ExpressShaftColour : ShaftColour;
+                    Color32 colour = view.Shaft;
                     if (_overlay)
                     {
                         int floor = view.BottomFloor + s;
