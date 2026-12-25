@@ -14,8 +14,12 @@ namespace Game.Presentation.UI
     /// </summary>
     public sealed partial class Hud
     {
+        /// <summary>What the New game window lists: both kinds from the top bar, one kind from each entry of the title screen.</summary>
+        private enum NewGameMode { Both, Sandbox, Scenarios }
+
         private VisualElement _newGamePanel, _newGameRows, _goalsPanel;
-        private Label _goalsText;
+        private Label _goalsText, _newGameHeading;
+        private NewGameMode _newGameMode;
         private Button _goalsButton, _fundsButton, _roomsButton, _economyButton;
         private SandboxOptions _sandbox;
         private TowerSim _scenarioSim;
@@ -48,6 +52,7 @@ namespace Game.Presentation.UI
         private void BuildScenarioPanels(VisualElement root)
         {
             _newGamePanel = NewWindow(root, "New game", () => ToggleNewGame(), 520);
+            _newGameHeading = _newGamePanel.Q<Label>();
             var scroll = new ScrollView();
             scroll.style.maxHeight = 560;
             _newGamePanel.Add(scroll);
@@ -63,9 +68,34 @@ namespace Game.Presentation.UI
 
         private void ToggleNewGame()
         {
-            bool show = !NewGameOpen;
-            _newGamePanel.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (show) { _goalsPanel.style.display = DisplayStyle.None; FillNewGame(); }
+            if (NewGameOpen) CloseNewGame();
+            else OpenNewGame(NewGameMode.Both);
+        }
+
+        private void CloseNewGame()
+        {
+            _newGamePanel.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>
+        /// Opens the window on the sandbox, the scenarios or both. On the title screen it stands beside the menu column and
+        /// above the title's layer; in a game it stands where it always did.
+        /// </summary>
+        private void OpenNewGame(NewGameMode mode)
+        {
+            _newGameMode = mode;
+            _newGameHeading.text = mode == NewGameMode.Sandbox ? TitleMenu.Label(TitleChoice.NewTower) : mode == NewGameMode.Scenarios ? TitleMenu.Label(TitleChoice.ChallengeMode) : "New game";
+            bool onTitle = TitleOpen;
+            _newGamePanel.style.left = onTitle ? TitleColumnWidth + 32f : 250f;
+            _newGamePanel.style.top = onTitle ? 96f : 56f;
+            _newGamePanel.style.display = DisplayStyle.Flex;
+            if (onTitle)
+            {
+                _newGamePanel.style.visibility = Visibility.Visible;
+                _newGamePanel.BringToFront();
+            }
+            _goalsPanel.style.display = DisplayStyle.None;
+            FillNewGame();
         }
 
         private void ToggleGoals()
@@ -105,17 +135,22 @@ namespace Game.Presentation.UI
             TowerSim sim = Runner.Sim;
             if (sim == null) return;
             BalanceDef balance = sim.Balance;
-
-            Label sandbox = Text(_newGameRows, "Sandbox\nBuild what you like for as long as you like. A sandbox cannot be lost: a tower that cannot pay gets a loan and a way back. Each button below changes one choice.");
-            sandbox.style.whiteSpace = WhiteSpace.Normal;
-            sandbox.style.marginBottom = 4;
-            _fundsButton = NewButton(_newGameRows, "", () => { _sandbox.Funds = (SandboxFunds)(((int)_sandbox.Funds + 1) % 3); RefreshSandboxButtons(balance); });
-            _roomsButton = NewButton(_newGameRows, "", () => { _sandbox.EverythingOpen = !_sandbox.EverythingOpen; RefreshSandboxButtons(balance); });
-            _economyButton = NewButton(_newGameRows, "", () => { _sandbox.Economy = (SandboxEconomy)(((int)_sandbox.Economy + 1) % 3); RefreshSandboxButtons(balance); });
-            RefreshSandboxButtons(balance);
-            Button start = NewButton(_newGameRows, "Start a sandbox (replaces this tower)", () => { ToggleNewGame(); Flash(World.NewSandbox(_sandbox)); });
-            start.style.backgroundColor = Active;
-            start.style.marginBottom = 12;
+            // From the title screen nothing is replaced: the tower behind it is not the player's.
+            string replaces = TitleOpen ? "" : " (replaces this tower)";
+            if (_newGameMode != NewGameMode.Scenarios)
+            {
+                Label sandbox = Text(_newGameRows, "Sandbox\nBuild what you like for as long as you like. A sandbox cannot be lost: a tower that cannot pay gets a loan and a way back. Each button below changes one choice.");
+                sandbox.style.whiteSpace = WhiteSpace.Normal;
+                sandbox.style.marginBottom = 4;
+                _fundsButton = NewButton(_newGameRows, "", () => { _sandbox.Funds = (SandboxFunds)(((int)_sandbox.Funds + 1) % 3); RefreshSandboxButtons(balance); });
+                _roomsButton = NewButton(_newGameRows, "", () => { _sandbox.EverythingOpen = !_sandbox.EverythingOpen; RefreshSandboxButtons(balance); });
+                _economyButton = NewButton(_newGameRows, "", () => { _sandbox.Economy = (SandboxEconomy)(((int)_sandbox.Economy + 1) % 3); RefreshSandboxButtons(balance); });
+                RefreshSandboxButtons(balance);
+                Button start = NewButton(_newGameRows, "Start a sandbox" + replaces, () => { CloseNewGame(); AfterStart(World.NewSandbox(_sandbox)); });
+                start.style.backgroundColor = Active;
+                start.style.marginBottom = 12;
+            }
+            if (_newGameMode == NewGameMode.Sandbox) return;
 
             IReadOnlyList<ScenarioDef> scenarios = sim.Blueprints.Scenarios;
             if (scenarios.Count > 0)
@@ -130,7 +165,7 @@ namespace Game.Presentation.UI
                 Label text = Text(_newGameRows, ScenarioText.Describe(def, balance));
                 text.style.whiteSpace = WhiteSpace.Normal;
                 string id = def.Id;
-                Button play = NewButton(_newGameRows, "Play " + def.Title + " (replaces this tower)", () => { ToggleNewGame(); Flash(World.NewScenario(id)); });
+                Button play = NewButton(_newGameRows, "Play " + def.Title + replaces, () => { CloseNewGame(); AfterStart(World.NewScenario(id)); });
                 play.style.backgroundColor = Active;
                 play.style.marginBottom = 10;
             }

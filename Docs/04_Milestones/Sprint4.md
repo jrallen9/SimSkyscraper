@@ -38,6 +38,8 @@ It also has to answer the owner's play notes that are still open: the opening is
 | S4-09 | Setting brief, applied to names and text | Invented names for the city, the charter, the currency and the companies | Reviewed for originality; no borrowed names or terms |
 | S4-10 | Close milestone 4 | Balance runs and a fixture save | No point where income outruns costs without player action; earlier fixture saves load |
 
+**Added on the owner's request, 25 December 2026:** a title screen (New Tower, Challenge Mode, Load Game, Exit Game) and a menu on the red cross for leaving a game (Exit to Menu, Save and Main Menu, Save and Exit Game). Built over S4-08's New game window; see ADR009. Written without Unity and not yet seen on screen.
+
 Why this order: solvency first, because every later step adds a way to spend more than the tower earns, and today nothing happens when it does. Research and unlocks next, because they change what a new game looks like and everything after them is content behind an unlock. Policies and sector focus use systems that exist. Entrances and civic rooms are the largest new content and want unlocks to sit behind. Scenarios come last because they are built out of everything else. The setting brief can be written at any time and is listed late only because it blocks nothing.
 
 ## Housing and residents (S4-06b)
