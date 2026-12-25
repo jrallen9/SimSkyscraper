@@ -605,6 +605,20 @@ namespace Game.Presentation.UI
                 _text.Append("Facility: it takes no tenant, so nothing is let here");
                 if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
                 _text.Append('\n');
+                if (def.Teaches != TeachLevel.None)
+                {
+                    // Education (Formulas.md 63): who it teaches, how full it is, and what it costs whoever attends.
+                    _text.Append(def.Teaches == TeachLevel.Vocational ? "Teaches trades and technical skills" : "Teaches professional and research skills")
+                         .Append(" to residents who live close by: up to +").Append((def.TeachGain * 100f).ToString("0")).Append("% of each.\n");
+                    _text.Append("Students: ").Append(room.Students.ToString("0")).Append(" of ").Append(def.StudentCapacity.ToString("0")).Append(" places");
+                    if (room.Students > def.StudentCapacity) _text.Append(". Over full, so each learns less. Build another or house fewer nearby");
+                    else if (room.Students <= 0f) _text.Append(". No home is close enough to it");
+                    _text.Append(".\n");
+                    if (def.ResearchGain > 0f)
+                        _text.Append("Laboratory staff working with it: ").Append(room.ResearchStaffTaught.ToString("0")).Append(" of ").Append(def.ResearchStaffServed.ToString("0"))
+                             .Append(". Research of laboratories close by: up to +").Append((def.ResearchGain * 100f).ToString("0")).Append("%.\n");
+                    _text.Append("Upkeep ").Append(def.BaseUpkeep.ToString("N0")).Append(" a day whoever attends.\n");
+                }
             }
             else
             {

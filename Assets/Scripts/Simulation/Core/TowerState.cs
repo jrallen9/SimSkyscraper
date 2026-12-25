@@ -123,6 +123,15 @@ namespace Game.Simulation.Core
         /// <summary>Derived each day, not saved (Formulas.md 59). A home: the share of its working residents who have matching work within their reach. A workplace: skilled residents of its type living within their reach of it.</summary>
         [NonSerialized] public float NearWorkShare;
         [NonSerialized] public float LocalStaff;
+        /// <summary>Education (Formulas.md 63), worked out each day: for a home, what a school and a university in reach add to its skilled shares; for a laboratory, what a university adds to its research.</summary>
+        [NonSerialized] public float TaughtVocational;
+        [NonSerialized] public float TaughtHigher;
+        [NonSerialized] public float StudyGain;
+        /// <summary>For a home: the rent premium its school and university earn it (Formulas.md 63), as a share of rent.</summary>
+        [NonSerialized] public float TaughtRentPremium;
+        /// <summary>For a room that teaches: the working residents (and for a university the laboratory staff) who look to it, against its capacity.</summary>
+        [NonSerialized] public float Students;
+        [NonSerialized] public float ResearchStaffTaught;
         public int TierIndex;
         /// <summary>Share of the room's job slots a business has not hired, 0 to 1 less MinHeadcountShare. Zero means every job is hired, so an older save reads as fully hired (Formulas.md 29).</summary>
         public float Unhired;
@@ -836,6 +845,8 @@ namespace Game.Simulation.Core
         public float SkillOutput;
         /// <summary>Revenue gained from the tower's sector focus (Formulas.md 56), up to FocusBonusMax; below zero for a sector outside the focus.</summary>
         public float Focus;
+        /// <summary>Research gained from a university within reach (Formulas.md 63), up to its ResearchGain.</summary>
+        public float Study;
         /// <summary>Revenue gained from staff who live nearby (Formulas.md 59), up to LocalStaffBonus, and how many of them there are.</summary>
         public float Local;
         public float LocalStaff;

@@ -38,6 +38,16 @@ namespace Game.Simulation.Blueprints
     /// The kind of worker a room's jobs need (Formulas.md 50). General jobs can be done by anyone. The other four need people
     /// with that skill, who live in the tower's homes in shares that depend on the home's tier, or come in from outside.
     /// </summary>
+    /// <summary>What a school or university teaches (Formulas.md 63): which skilled types it raises among the residents it reaches.</summary>
+    public enum TeachLevel
+    {
+        None = 0,
+        /// <summary>A school: trades and technical skills.</summary>
+        Vocational = 1,
+        /// <summary>A university: professional and research skills.</summary>
+        Higher = 2,
+    }
+
     public enum WorkerType
     {
         General = 0,
@@ -308,6 +318,18 @@ namespace Game.Simulation.Blueprints
         public ServiceKind Service;
         public float ReachTicks;
         public float ServiceCapacity;
+        /// <summary>
+        /// Education (Formulas.md 63). A room that teaches raises, by up to <see cref="TeachGain"/>, the skilled shares of its
+        /// <see cref="Teaches"/> level in homes within <see cref="ReachTicks"/>, for up to <see cref="StudentCapacity"/> working residents.
+        /// </summary>
+        public TeachLevel Teaches;
+        public float TeachGain;
+        public float StudentCapacity;
+        /// <summary>What a home fully taught by this room pays on top of its rent, as a share: people pay to live by a school.</summary>
+        public float TeachRentPremium;
+        /// <summary>A university also lifts the research of laboratories within its reach by up to this share, for up to ResearchStaffServed of their staff.</summary>
+        public float ResearchGain;
+        public float ResearchStaffServed;
         /// <summary>Units of each <see cref="ServiceKind"/> this room needs per day, indexed by kind. 0: it does not need that service.</summary>
         public float[] ServiceNeed = new float[ServiceKinds.Count];
         /// <summary>Weight of service coverage in desirability (Formulas.md 5). Ignored while no service the room needs has a facility.</summary>

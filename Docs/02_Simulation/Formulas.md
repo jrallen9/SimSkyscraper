@@ -2128,6 +2128,55 @@ So on a full tower that exports, the port just about pays its 150k a day and tak
 
 **Not built.** Off-map contracts and a second play space (options B and C of choice 8); goods that can only be bought or sold through the port; shuttles that are full or late; a picture of the port (it draws as a plain room until the art is done); a limit of one port per tower.
 
+## 63. The trade school and the university as built (milestone 4 step S4-07; 25 December 2026)
+
+Rooms the tower runs, costly whatever their use, that raise the skills of residents who live close by. They build on sections 58 and 59: a place of learning belongs inside a cluster of homes of the types it teaches. Asked for by the coordinator from the roadmap; **every number is a first guess, not the owner's ruling.** The transit depot of the roadmap's list is left out, since the transit station (section 57) covers it. Nothing is saved: it is worked out from the layout each day, and the save format does not change.
+
+| | Trade school | University |
+|---|---|---|
+| Cells, build cost | 6; 4M | 12; 14M |
+| Upkeep a day, fixed | 60k | 150k |
+| Teaches (`Teaches`) | trades and technical | professional and research |
+| Gain at full service (`TeachGain`) | 0.5 | 0.6 |
+| Places (`StudentCapacity`), in working residents | 60 | 80 |
+| Reach (`ReachTicks`), in ticks of route cost without queue waits | 36 | 30 |
+| Rent premium of a fully served home (`TeachRentPremium`) | 0.15 | 0.2 |
+| Research of laboratories in reach (`ResearchGain`), for up to `ResearchStaffServed` staff | none | 0.4, 96 staff |
+| Research | `tech.school`: 80 points, 60 residents | `tech.university`: 250 points, after the school, 24 laboratory staff |
+
+```
+Reach(room, home)   = 1 - smoothstep(ResidentReachSoftStart × ReachTicks, ReachTicks, route cost)     soft start 0.25, as section 58
+Each let home looks to the school that reaches it best, and to the university that reaches it best.
+Students(room)      = sum of working residents of the homes that look to it
+Served(home, room)  = Reach × min(1, StudentCapacity / Students)
+Taught_k(home)      = TeachGain × Served            k trades or technical for a school, professional or research for a university
+Share_k(home)       = section 58's share with `trained` replaced by trained × (1 + Taught_k)
+Rent charged        = section 59's rent, with its premium factor + sum over the home's school and university of TeachRentPremium × Served
+
+Each let laboratory looks to the university that reaches it best.
+Study(lab)          = ResearchGain × Reach × min(1, ResearchStaffServed / hired staff of the laboratories that look to it)
+Research(lab)       = section 53's points × (1 + Study)
+```
+
+- **Reach is short on purpose.** A room across an elevator ride is about 25 ticks off in the test towers, so a school serves its own floor and the next by stairs in full and little beyond. That is what makes it part of a cluster: crew quarters and studios around a school, suites, research residences and laboratories around a university.
+- **Crowding is proportional, not a cliff.** More students than places and every home is served that much less, as with a clinic (section 6).
+- **Where the shares would pass everyone**, section 58's scaling applies, so a school also thins the other skilled types in a home that was already full of skilled people.
+- A room that is out of order (section 46) teaches nobody until it is mended.
+- **Seen by the player.** A home's inspector says what the school and the university in reach add to its skills and its rent; a laboratory's says what the university adds to its research; the school's and university's own say how many students they have against their places, and that their upkeep is owed whoever attends.
+
+**Measured** in scripted towers over ten days.
+
+| Tower | Without | With | What moved |
+|---|---|---|---|
+| 15 laboratories, a few research residences above (8, or 6 and a university) | 1,177k net a day | 956k | research 94.5 to 107.5 points a day; resident researchers 6.8 to 7.3 with two fewer homes |
+| 15 construction offices, crew quarters above (22, or 19 and a school) | 1,167k | 1,115k | resident tradespeople 30.0 to 33.6 with three fewer homes |
+| Two wide floors of research residences (34, or 32 and a university) | 2,031k | 2,057k | 96 students for 80 places; rent 2,720k to 2,870k a day |
+| Two wide floors of technician's studios (58, or 56 and a school) | 1,476k | 1,506k | 101 students for 60 places; rent 2,434k to 2,516k |
+
+So a school or a university with few homes around it is a plain cost, 50k to 220k a day here, and one with as many homes in reach as it has places just pays for itself through rent, with the skills and the research on top. That is the debt-trap shape the roadmap asks for. The skill gain itself stays modest, for the reason given in section 58: a home holds few people beside a workplace's jobs. In `EducationTests` a university in a tower of four offices loses all of its upkeep each day, nobody leaves, and the tower earns as before once it is demolished.
+
+**Not built.** Students as people who walk to class (no trips are made); children and a school-age population; a tier bonus for taught homes beyond the rent premium; a school as one of the wants of section 58; fees; pictures for the two rooms (plain rooms until the art is done); the transit depot.
+
 ## 64. Ways into the middle of the tower as built: elevated rail and the air taxi deck (milestone 4 step S4-06c; 25 December 2026)
 
 (Section 63 is kept for the school and university, S4-07, in another thread.)
