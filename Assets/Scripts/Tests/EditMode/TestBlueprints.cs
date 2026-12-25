@@ -30,6 +30,8 @@ namespace Game.Tests
         public const string LoadingDock = "room.loading_dock";
         public const string Storage = "room.storage";
         public const string Hydroponics = "room.hydroponics";
+        public const string PowerPlant = "room.power_plant";
+        public const string WaterPlant = "room.water_plant";
         public const string Provisions = "room.shop_provisions";
         public const string Lounge = "room.lounge";
         public const string SkyLobby = "room.sky_lobby";
@@ -90,6 +92,7 @@ namespace Game.Tests
                 BuildCost = 630000, BaseUpkeep = 15000, BaseRent = 60000,
                 CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
                 RevenuePerStaff = revenue, WagePerStaff = wage, SuppliesPerStaff = supplies, LevyKind = levy,
+                PowerDemand = 4f, WaterDemand = 1f,
                 Sector = sector, InputSector = input, InputInsidePerStaff = inside, InputOutsidePerStaff = outside, SupplyPerStaff = supplyPerStaff, CycleSensitivity = cycle,
                 Sensitivity = Sens(0.5f, 0f, 0.3f, 0f), AccessWeight = 2f, QuietWeight = 1f, HeightWeight = 0.5f, MaxTenantTier = 3,
                 ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
@@ -123,7 +126,7 @@ namespace Game.Tests
                 // An amenity: a garden anyone in the tower may walk to for a while, mostly on rest days. No tenant, no rent.
                 new RoomDef
                 {
-                    Id = Garden, DisplayNameKey = "room.garden.name", Category = RoomCategory.Structure,
+                    Id = Garden, PowerDemand = 1f, WaterDemand = 4f, DisplayNameKey = "room.garden.name", Category = RoomCategory.Structure,
                     Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 2000000, BaseUpkeep = 12000, UpkeepIsFixed = true,
                     VisitorCapacity = 20, VisitPurpose = TripPurpose.ToLeisure,
@@ -132,7 +135,7 @@ namespace Game.Tests
                 new RoomDef
                 {
                     // Where goods come in. No tenant, no rent, upkeep whether used or not; sends many more carts an hour than a lobby can.
-                    Id = LoadingDock, DisplayNameKey = "room.loading_dock.name", Category = RoomCategory.Structure,
+                    Id = LoadingDock, PowerDemand = 3f, DisplayNameKey = "room.loading_dock.name", Category = RoomCategory.Structure,
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true, FreightPerHour = 30,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 8f } },
@@ -140,44 +143,59 @@ namespace Game.Tests
                 new RoomDef
                 {
                     // Holds goods inside the tower (Formulas.md 36). Fills from the docks with the carts shops leave over; shops nearby order from it.
-                    Id = Storage, DisplayNameKey = "room.storage.name", Category = RoomCategory.Structure,
+                    Id = Storage, PowerDemand = 2f, DisplayNameKey = "room.storage.name", Category = RoomCategory.Structure,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 900000, BaseUpkeep = 9000, UpkeepIsFixed = true, StockCapacity = 600f, FreightPerHour = 12, SpoilPerDay = 0.02f,
                 },
                 new RoomDef
                 {
                     // Makes goods in the tower (Formulas.md 37): shops that buy them pay the tower, not the outside. High fixed upkeep whether the goods sell or not.
-                    Id = Hydroponics, DisplayNameKey = "room.hydroponics.name", Category = RoomCategory.Structure,
+                    Id = Hydroponics, PowerDemand = 8f, WaterDemand = 10f, DisplayNameKey = "room.hydroponics.name", Category = RoomCategory.Structure,
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true,
                     StockCapacity = 300f, FreightPerHour = 10, ProducePerHour = 15f, SpoilPerDay = 0.05f,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.4f, Radius = 6f } },
                 },
+                // Plant rooms (Formulas.md 39): supply beyond what the site's mains give. No tenant, fixed upkeep, and neighbours hear them.
+                new RoomDef
+                {
+                    Id = PowerPlant, DisplayNameKey = "room.power_plant.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 2000000, BaseUpkeep = 60000, UpkeepIsFixed = true, PowerSupply = 300f, WaterDemand = 2f,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 7f }, new EmitterDef { Kind = NuisanceKind.Vibration, Strength = 0.5f, Radius = 5f } },
+                },
+                new RoomDef
+                {
+                    Id = WaterPlant, DisplayNameKey = "room.water_plant.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1500000, BaseUpkeep = 40000, UpkeepIsFixed = true, WaterSupply = 220f, PowerDemand = 6f,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.5f, Radius = 6f } },
+                },
                 // Service facilities: no tenant, no rent, upkeep whether used or not (Formulas.md 6 and 21).
                 new RoomDef
                 {
-                    Id = SecurityPost, DisplayNameKey = "room.security_post.name", Category = RoomCategory.Structure,
+                    Id = SecurityPost, PowerDemand = 2f, DisplayNameKey = "room.security_post.name", Category = RoomCategory.Structure,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true,
                     ProvidesService = true, Service = ServiceKind.Security, ReachTicks = 70f, ServiceCapacity = 30f,
                 },
                 new RoomDef
                 {
-                    Id = Clinic, DisplayNameKey = "room.clinic.name", Category = RoomCategory.Structure,
+                    Id = Clinic, PowerDemand = 3f, WaterDemand = 2f, DisplayNameKey = "room.clinic.name", Category = RoomCategory.Structure,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 3000000, BaseUpkeep = 40000, UpkeepIsFixed = true,
                     ProvidesService = true, Service = ServiceKind.Medical, ReachTicks = 90f, ServiceCapacity = 24f,
                 },
                 new RoomDef
                 {
-                    Id = MaintenanceBay, DisplayNameKey = "room.maintenance_bay.name", Category = RoomCategory.Structure,
+                    Id = MaintenanceBay, PowerDemand = 2f, WaterDemand = 1f, DisplayNameKey = "room.maintenance_bay.name", Category = RoomCategory.Structure,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1200000, BaseUpkeep = 15000, UpkeepIsFixed = true,
                     ProvidesService = true, Service = ServiceKind.Maintenance, ReachTicks = 70f, ServiceCapacity = 40f,
                 },
                 new RoomDef
                 {
-                    Id = Office, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
+                    Id = Office, PowerDemand = 4f, WaterDemand = 1f, DisplayNameKey = "room.office_small.name", Category = RoomCategory.Workplace,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 560000, BaseUpkeep = 14000, BaseRent = 60000,
                     CohortArchetypeId = OfficeWorker, OccupantCapacity = 12, JobSlots = 12, InteriorStyles = 6,
@@ -187,7 +205,7 @@ namespace Game.Tests
                 },
                 new RoomDef
                 {
-                    Id = Provisions, DisplayNameKey = "room.shop_provisions.name", Category = RoomCategory.Commercial,
+                    Id = Provisions, PowerDemand = 3f, WaterDemand = 1f, DisplayNameKey = "room.shop_provisions.name", Category = RoomCategory.Commercial,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 380000, BaseUpkeep = 9000, BaseRent = 40000,
                     JobSlots = 3, VisitorCapacity = 10, SpendPerVisit = 900, ExpectedVisitsPerDay = 40,
@@ -198,7 +216,7 @@ namespace Game.Tests
                 },
                 new RoomDef
                 {
-                    Id = Lounge, DisplayNameKey = "room.lounge.name", Category = RoomCategory.Commercial,
+                    Id = Lounge, PowerDemand = 3f, WaterDemand = 2f, DisplayNameKey = "room.lounge.name", Category = RoomCategory.Commercial,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 630000, BaseUpkeep = 14000, BaseRent = 50000,
                     JobSlots = 4, VisitorCapacity = 16, SpendPerVisit = 1500, ExpectedVisitsPerDay = 30,
@@ -217,7 +235,7 @@ namespace Game.Tests
                 SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods),
                 new RoomDef
                 {
-                    Id = Apartment, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
+                    Id = Apartment, PowerDemand = 2f, WaterDemand = 3f, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 350000, BaseUpkeep = 7000, BaseRent = 36000,
                     CohortArchetypeId = Resident, OccupantCapacity = 3, InteriorStyles = 6,
@@ -226,7 +244,7 @@ namespace Game.Tests
                 },
                 new RoomDef
                 {
-                    Id = FoodCounter, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
+                    Id = FoodCounter, PowerDemand = 3f, WaterDemand = 3f, DisplayNameKey = "room.food_counter.name", Category = RoomCategory.Commercial,
                     Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 420000, BaseUpkeep = 11000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
@@ -263,7 +281,7 @@ namespace Game.Tests
                 },
                 new TransportDef
                 {
-                    Id = Elevator, DisplayNameKey = "transport.elevator_standard.name", Kind = TransportKind.Elevator,
+                    Id = Elevator, PowerPerCar = 5f, DisplayNameKey = "transport.elevator_standard.name", Kind = TransportKind.Elevator,
                     Width = 1, MaxFloorsSpanned = 30, MaxCars = 5, CarCapacity = 20, FloorsPerTick = 2f, StopTicks = 0.5f,
                     BuildCostBase = 2000000, BuildCostPerFloor = 300000, BuildCostPerCar = 1000000,
                     UpkeepBase = 20000, UpkeepPerFloor = 2000, UpkeepPerCar = 10000,
@@ -271,7 +289,7 @@ namespace Game.Tests
                 new TransportDef
                 {
                     // Goods only: porters ride it and people cannot. Smaller, slower and cheaper than a passenger shaft.
-                    Id = ServiceElevator, DisplayNameKey = "transport.elevator_service.name", Kind = TransportKind.Elevator, ServiceOnly = true,
+                    Id = ServiceElevator, PowerPerCar = 4f, DisplayNameKey = "transport.elevator_service.name", Kind = TransportKind.Elevator, ServiceOnly = true,
                     Width = 1, MaxFloorsSpanned = 30, MaxCars = 2, CarCapacity = 12, FloorsPerTick = 1.5f, StopTicks = 0.75f,
                     BuildCostBase = 1200000, BuildCostPerFloor = 200000, BuildCostPerCar = 600000,
                     UpkeepBase = 12000, UpkeepPerFloor = 1500, UpkeepPerCar = 6000,
@@ -280,7 +298,7 @@ namespace Game.Tests
                 {
                     // The trunk of a tall tower: stops at the ground, every 30th floor and floor 100. Held for research (M4);
                     // about three times the price of a standard shaft, a maintenance debt trap if built early.
-                    Id = ExpressElevator, DisplayNameKey = "transport.elevator_express.name", Kind = TransportKind.Elevator,
+                    Id = ExpressElevator, PowerPerCar = 10f, DisplayNameKey = "transport.elevator_express.name", Kind = TransportKind.Elevator,
                     Width = 1, MaxFloorsSpanned = 100, MaxCars = 4, CarCapacity = 50, FloorsPerTick = 4f, StopTicks = 0.75f,
                     StopEvery = 30, ExtraStops = new List<int> { 100 }, UnlockId = Game.Simulation.Core.Unlocks.ExpressElevator,
                     BuildCostBase = 6000000, BuildCostPerFloor = 900000, BuildCostPerCar = 3000000,
@@ -378,6 +396,7 @@ namespace Game.Tests
                 MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
                 SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
+                MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, UtilityGrantHeadroom = 0.1f,
                 GoodsOutsidePrice = 250, GoodsInsidePrice = 200, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,

@@ -16,7 +16,7 @@ namespace Game.Presentation.UI
     {
         private VisualElement _demandPanel;
         private readonly StatGrid[] _demandGrid = new StatGrid[3];
-        private StatGrid _outsideGrid, _labourGrid;
+        private StatGrid _outsideGrid, _labourGrid, _utilityGrid;
         private static readonly string[] DemandCategoryNames = { "Homes", "Shops", "Offices" };
         // What a positive and a negative balance term means, by category: homes, shops, offices.
         private static readonly string[] BalanceName = { "Open jobs against jobless residents", "Spending against shop space", "Workers available against vacant jobs" };
@@ -66,6 +66,7 @@ namespace Game.Presentation.UI
             _demandPanel.Add(scroll);
             _outsideGrid = new StatGrid(scroll, 4);
             _labourGrid = new StatGrid(scroll, 4);
+            _utilityGrid = new StatGrid(scroll, 4);
             for (int c = 0; c < 3; c++) _demandGrid[c] = new StatGrid(scroll, 4);
         }
 
@@ -84,6 +85,7 @@ namespace Game.Presentation.UI
             float[] now = { demand.Residential, demand.Commercial, demand.Workplace };
             RefreshOutside(sim.State.Economy.Outside);
             RefreshLabour(demand.Labour);
+            RefreshUtilities(sim);
             for (int c = 0; c < 3; c++)
             {
                 DemandTerms t = demand.Terms[c];
@@ -150,6 +152,36 @@ namespace Game.Presentation.UI
             g.Fact(Whole(m.SpareInbound), "Outside workers who could still come",
                    "limit: " + (doorLimits ? "what the entrances can carry in at the rush (" + Whole(m.CommuteCapacity) + " a day)" : "the people available outside (" + Whole(m.OutsideSupply) + ")"));
             g.Fact(Whole(m.OutsideJobs), "Outside jobs open to residents", "the entrances carry " + Whole(m.CommuteCapacity) + " a day out");
+            g.End();
+        }
+
+        private static readonly string[] UtilityNames = { "Power", "Water" };
+
+        /// <summary>Power and water (Formulas.md 39): what the tower draws against the mains and its plant rooms, what is stored, and what a shortfall is doing.</summary>
+        private void RefreshUtilities(TowerSim sim)
+        {
+            UtilityState u = sim.State.Economy.Utilities;
+            StatGrid g = _utilityGrid;
+            g.Begin();
+            g.Heading("", 0f, "Power and water");
+            for (int k = 0; k < UtilityState.Count; k++)
+            {
+                float mains = k == 0 ? sim.Balance.MainsPower : sim.Balance.MainsWater;
+                float supply = u.Supply[k], demand = u.Demand[k];
+                if (supply <= 0f && demand <= 0f) { g.Note(UtilityNames[k] + ": available after the next hour."); continue; }
+                string sources = "mains " + Whole(mains) + (u.FromPlants[k] > 0f ? ", plant rooms " + Whole(u.FromPlants[k]) : "") + (u.Grant[k] > 0f ? ", the connection this tower came with " + Whole(u.Grant[k]) : "");
+                float spare = supply - demand;
+                string state;
+                if (u.Ratio[k] < 1f)
+                    state = "short: only " + Percent(u.Ratio[k]) + " of what is drawn is met. " + (k == 0 ? "Elevators run slower and tenants are less satisfied" : "Tenants are less satisfied and rooms that make goods make less") + ". Build a " + (k == 0 ? "power plant" : "water plant") + ".";
+                else if (spare < 0f)
+                    state = "drawing more than is supplied; " + Whole(u.Buffer[k] / -spare) + " hours of reserve left before anyone goes short. Build a " + (k == 0 ? "power plant" : "water plant") + ".";
+                else if (spare < 0.1f * supply)
+                    state = "nearly all in use; the next rooms will need a " + (k == 0 ? "power plant" : "water plant");
+                else
+                    state = "room for more";
+                g.Stat(Whole(demand) + " of " + Whole(supply), u.Ratio[k] < 1f || spare < 0f ? -1f : spare < 0.1f * supply ? 0f : 1f, UtilityNames[k] + " drawn", sources + "; " + state);
+            }
             g.End();
         }
 

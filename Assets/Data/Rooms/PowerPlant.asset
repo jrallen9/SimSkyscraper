@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2dda44b9624f985e62c9da0a7e2be88, type: 3}
+  m_Name: PowerPlant
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: room.power_plant
+    DisplayNameKey: room.power_plant.name
+    Category: 4
+    Width: 4
+    Depth: 1
+    MaxWidth: 0
+    InteriorStyles: 0
+    OpenHour: 0
+    CloseHour: 0
+    MinWidth: 0
+    Emitters:
+    - Kind: 0
+      Strength: 0.6
+      Radius: 7
+    - Kind: 2
+      Strength: 0.5
+      Radius: 5
+    Sensitivity:
+    - 0
+    - 0
+    - 0
+    - 0
+    MaxTenantTier: 0
+    ProvidesService: 0
+    Service: 0
+    ReachTicks: 0
+    ServiceCapacity: 0
+    ServiceNeed:
+    - 0
+    - 0
+    - 0
+    ServiceWeight: 0
+    AmenityValue: 0
+    AmenityRadius: 0
+    AmenityWeight: 0
+    HeightWeight: 0
+    AccessWeight: 0
+    QuietWeight: 0
+    IsSkyLobby: 0
+    Doors:
+    - Column: 1
+      Row: 0
+      Facing: 2
+    PlacementRules: 0
+    MinFloor: 0
+    MaxFloor: 0
+    BuildCost: 2000000
+    BaseUpkeep: 60000
+    UpkeepIsFixed: 1
+    BaseRent: 0
+    CohortArchetypeId: 
+    OccupantCapacity: 0
+    JobSlots: 0
+    VisitorCapacity: 0
+    SpendPerVisit: 0
+    ExpectedVisitsPerDay: 0
+    VisitPurpose: 2
+    MoveOutGraceDays: 0
+    ThroughputPerTick: 0
+    OutsideWorkerPool: 0
+    OutsideJobPool: 0
+    RevenuePerStaff: 0
+    WagePerStaff: 0
+    SuppliesPerStaff: 0
+    LevyKind: 0
+    Sector: 0
+    InputSector: 0
+    InputInsidePerStaff: 0
+    InputOutsidePerStaff: 0
+    SupplyPerStaff: 0
+    CycleSensitivity: 0
+    ShopKind: 0
+    GoodsPerVisit: 0
+    StockCapacity: 0
+    FreightPerHour: 0
+    ProducePerHour: 0
+    SpoilPerDay: 0
+    WasteCapacity: 0
+    PowerDemand: 0
+    WaterDemand: 2
+    PowerSupply: 300
+    WaterSupply: 0

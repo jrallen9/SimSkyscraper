@@ -20,6 +20,7 @@ MonoBehaviour:
     MaxFloorsSpanned: 1
     MinFloorsSpanned: 1
     MaxCars: 0
+    PowerPerCar: 0
     CarCapacity: 0
     FloorsPerTick: 0
     StopTicks: 0

@@ -43,6 +43,7 @@ namespace Game.Tests
         [TestCase(13)]
         [TestCase(14)]
         [TestCase(15)]
+        [TestCase(16)]
         public void AnOlderSaveLoadsAndKeepsRunning(int format)
         {
             SaveHeader header;

@@ -63,6 +63,8 @@ namespace Game.Presentation.UI
             { "room.food_counter", "A food counter. Workers and residents come to eat here, and it earns rent and sales from the lunch rush." },
             { "room.shop_provisions", "A provisions shop. Residents stop here for everyday goods. Without one, that spending leaves the tower." },
             { "room.lounge", "A lounge. People come to relax and spend in the evening and on rest days. It is noisy for its neighbours." },
+            { "room.power_plant", "A power plant. It adds power beyond what the site's mains give. Build one when the demand window shows power nearly all in use. It is noisy and shakes its neighbours, so keep it away from homes." },
+            { "room.water_plant", "A water plant. It adds water beyond what the site's mains give. Build one when the demand window shows water nearly all in use. It smells, so keep it away from homes and shops." },
             { "room.hydroponics", "A hydroponics bay. It grows goods in the tower every hour. Shops and storage rooms nearby take them, and the shops pay the tower instead of an outside supplier. Its upkeep is high whether the goods sell or not, so build it once there are shops enough to buy them." },
             { "room.storage", "A storage room. It fills with goods from the docks in quiet hours, and nearby shops restock from it instead of waiting for carts from the ground floor. It starts empty." },
             { "room.loading_dock", "A loading dock. Goods for the shops come in here and porters cart them through the tower. It sends many more carts an hour than the lobby can. Ground floor only." },

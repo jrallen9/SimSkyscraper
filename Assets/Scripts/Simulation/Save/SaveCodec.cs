@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 15;
+        public const int CurrentFormatVersion = 16;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -115,6 +115,8 @@ namespace Game.Simulation.Save
                 }
                 if (state != null && state.Economy != null)
                 {
+                    UtilityState u = state.Economy.Utilities;
+                    if (u == null || u.Buffer.Length != UtilityState.Count || u.Ratio.Length != UtilityState.Count || u.Grant.Length != UtilityState.Count) { error = "The save has a damaged utilities section."; return false; }
                     if (state.Economy.RentSliders.Length != 4 || state.Economy.LevyRates.Length != 4) { error = "The save has a damaged economy section."; return false; }
                     // Before format 12 there were no levies: start every rate at the default.
                     if (version < 12) for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = blueprints.Balance.LevyDefaultRate;
@@ -143,7 +145,10 @@ namespace Game.Simulation.Save
                             }
                         }
                 }
-                return TowerSim.TryFromState(blueprints, state, out sim, out error);
+                if (!TowerSim.TryFromState(blueprints, state, out sim, out error)) return false;
+                // A tower from before power and water existed gets a connection sized to it, so nothing in it goes short (Formulas.md 39).
+                if (version < 16) Game.Simulation.Economy.UtilitySystem.GrantForExistingTower(sim);
+                return true;
             }
             catch (SaveFormatException e)
             {
@@ -203,6 +208,8 @@ namespace Game.Simulation.Save
                     // 14 to 15: goods made in the tower, waste, what shops pay for goods, and the goods ledger (Formulas.md 37).
                     // An older save has no waste; its goods ledger starts from what is on the shelves and with porters, set after binding.
                     case 14: break;
+                    // 15 to 16: power and water (Formulas.md 39). An older tower gets a connection sized to what it draws, set once the tower is rebuilt from the save.
+                    case 15: break;
                     default: return false;
                 }
             }

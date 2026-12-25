@@ -1223,3 +1223,50 @@ a straight line from 1 with nobody living in the tower to 0 where residents matc
 - With a bay, tower-made goods bring 50,000 to 100,000 a day from ten shops against 20,000 upkeep.
 
 **Still open.** The sample towers are left alone, so their cash piles up; income falls over 120 days as rooms wear with no maintenance bay. The grown tower stops at 133 rooms because the measuring player's plot is full, not because of the economy. A shop tenant's own result still drives nothing. Sliders (rent, levies) were left at their defaults in every run.
+
+## 39. Power and water as built (milestone 3 step S3-08; 25 December 2026)
+
+Save format 16. Saved: `Economy.Utilities` with, per utility, `Buffer`, `Ratio` and `Grant`. This is section 12 (OD-15 option A) without floor bands and without waste processing; where the two differ this section is current.
+
+**Pools.** Two utilities, power and water, each one tower-wide total. Once an hour (`UtilitySystem`, before freight):
+
+```
+Supply_u  = Mains_u + Grant_u + sum of plant rooms' supply
+Demand_u  = sum over let rooms and rooms with no tenant of their demand  (+ PowerPerCar for every elevator car, for power)
+Buffer_u  = clamp(Buffer_u + Supply_u - Demand_u, 0, Supply_u × UtilityBufferHours)
+Ratio_u   = 1                                 while Buffer_u > 0 or Demand_u <= Supply_u
+          = clamp01(Supply_u / Demand_u)      otherwise
+```
+
+A vacant rentable room draws nothing. Plant rooms supply from the hour they are built; they need no staff and no route.
+
+**Mains.** Every site gives `MainsPower` and `MainsWater` free. At the shipped numbers that carries about 125 rooms of an ordinary mix, so a new tower meets utilities in its third week, not its first.
+
+**A tower older than utilities.** A save from format 15 or earlier, and each sample tower, gets a `Grant`: `ceil(max(0, demand with every room let × (1 + UtilityGrantHeadroom) - supply))`, set once. Nothing in such a tower goes short on loading. The grant never grows, so what is built later needs plant rooms.
+
+**What a shortfall does**, all in proportion and only once the buffer is empty:
+- Satisfaction: a room that draws the short utility gets a `Utility` factor with weight `SatWeightUtility × (1 - ratio)` and value `ratio`, where `ratio` is the lower of the utilities it draws. As with quiet, a supplied room is scored exactly as before.
+- Elevators: a car that draws power moves at `FloorsPerTick × lerp(PowerMinSpeedShare, 1, Ratio_power)`. They slow; they do not stop. Route costs are not repriced.
+- Rooms that make goods make `ProducePerHour × ratio`.
+
+So a shortfall passes the buffer, the satisfaction smoother and the grievance grace period before anyone leaves.
+
+| Constant | Start |
+|---|---|
+| `MainsPower`, `MainsWater` | 450, 260 |
+| `UtilityBufferHours` | 6 |
+| `PowerMinSpeedShare` | 0.5 |
+| `SatWeightUtility` | 8 |
+| `UtilityGrantHeadroom` | 0.1 |
+| Power plant: width, supply, build, upkeep a day | 4, 300 power, 2,000,000, 60,000 (draws 2 water) |
+| Water plant: width, supply, build, upkeep a day | 4, 220 water, 1,500,000, 40,000 (draws 6 power) |
+| Draw, power / water: apartment | 2 / 3 |
+| offices of every sector | 4 / 1 |
+| food counter, provisions, lounge | 3 / 3, 3 / 1, 3 / 2 |
+| hydroponics bay | 8 / 10 |
+| garden, clinic, maintenance bay, security post, dock, storage | 1 / 4, 3 / 2, 2 / 1, 2 / 0, 3 / 0, 2 / 0 |
+| elevator car: standard, service, express | 5, 4, 10 power |
+
+**Measured on the final code** (same runs as section 38). The grown tower is unchanged through day 10: 60 / 73 / 92 rooms on days 3 / 6 / 10 for seed 7 and 60 / 73 / 88 for seed 11, drawing 283 of 450 power and 175 of 260 water on day 10. It builds one plant of each kind between days 10 and 20 and is never short; income on day 20 is 5.46M against 5.66M before (two plant rooms where two rented rooms stood, and 100,000 a day of upkeep). The sample towers are unchanged: small draws 149 / 94, large draws 1,078 of 1,186 power and 794 of 874 water with its grant.
+
+**Not built.** Floor bands and mechanical floors (reach). Waste processing as a utility. An overlay. A daily profile of demand (it is flat, so the buffer is a grace period and not a peak shaver). Buying extra mains from outside. Shops and offices do not earn less when short; only satisfaction, elevators and rooms that make goods react. Plant rooms have no cel art.

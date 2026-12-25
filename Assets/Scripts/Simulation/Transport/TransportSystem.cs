@@ -297,7 +297,8 @@ namespace Game.Simulation.Transport
                 if (car.StopTicksLeft > 0f) return;
                 car.StopTicksLeft = 0f;
             }
-            float move = t.Def.FloorsPerTick;
+            // Short of power the cars slow in proportion; they never stop (Formulas.md 39).
+            float move = t.Def.FloorsPerTick * (t.Def.PowerPerCar > 0f ? SimMath.Lerp(sim.Balance.PowerMinSpeedShare, 1f, sim.State.Economy.Utilities.Ratio[(int)UtilityKind.Power]) : 1f);
             // A car passes at most FloorsPerTick floors a tick; the guard is that many decisions plus the start.
             for (int guard = 0; guard < 64; guard++)
             {
