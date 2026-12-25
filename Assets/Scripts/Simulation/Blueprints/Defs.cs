@@ -824,5 +824,18 @@ namespace Game.Simulation.Blueprints
         public float RepairWearRelief;
         /// <summary>Weight of a fault in a room's satisfaction while it is out of order.</summary>
         public float SatWeightFault;
+
+        // 48. Elevator breakdowns (Formulas.md 48)
+        /// <summary>A car's chance in a day of breaking down when unworn; wear multiplies it by 1 + ElevatorBreakdownWearGain * Wear.</summary>
+        public float ElevatorBreakdownPerDay;
+        public float ElevatorBreakdownWearGain;
+        /// <summary>A car's wear a day, times 1 + ElevatorWearUsageFactor * usage, where usage is the day's riders per car over ElevatorBusyRidersPerCar.</summary>
+        public float ElevatorWearPerDay;
+        public float ElevatorWearUsageFactor;
+        public float ElevatorBusyRidersPerCar;
+        /// <summary>The share of its speed a broken car keeps.</summary>
+        public float FaultSpeedShare;
+        /// <summary>Ticks a floor counts for when a bay or technicians reach a shaft.</summary>
+        public float ElevatorServiceFloorTicks;
     }
 }
