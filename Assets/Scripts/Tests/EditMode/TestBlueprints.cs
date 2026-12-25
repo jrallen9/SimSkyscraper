@@ -105,10 +105,28 @@ namespace Game.Tests
         }
 
         /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
+        /// <summary>The worker type a sector's jobs need (Formulas.md 50).</summary>
+        private static WorkerType WorkerTypeOf(SectorKind sector)
+        {
+            switch (sector)
+            {
+                case SectorKind.Construction: return WorkerType.Trades;
+                case SectorKind.MedicalDevices:
+                case SectorKind.Automotive:
+                case SectorKind.Repair: return WorkerType.Technical;
+                case SectorKind.CivilEngineering:
+                case SectorKind.Software:
+                case SectorKind.Marketing: return WorkerType.Professional;
+                case SectorKind.Laboratory: return WorkerType.Research;
+                default: return WorkerType.General;
+            }
+        }
+
         private static RoomDef SectorOffice(string id, string key, SectorKind sector, SectorKind input, long revenue, long wage, long supplies, long inside, long outside, float supplyPerStaff, float cycle, LevyKind levy = LevyKind.Services)
         {
             return new RoomDef
             {
+                WorkerType = WorkerTypeOf(sector),
                 Id = id, DisplayNameKey = key + ".name", Category = RoomCategory.Workplace,
                 Width = 4, Depth = 1, Doors = new List<DoorDef> { new DoorDef { Column = 1, Row = 0, Facing = Facing.South } },
                 BuildCost = 630000, BaseUpkeep = 15000, BaseRent = 60000,
@@ -451,6 +469,7 @@ namespace Game.Tests
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
                 BreakdownBasePerDay = 0.003f, BreakdownWearGain = 6f, BreakdownWorkMin = 0.5f, BreakdownWorkMax = 3f, BayRepairPerDay = 1f, TechRepairPerRoomDay = 1f,
                 OutsideRepairPerDay = 0.5f, OutsideCallDays = 2, RepairFeePerWork = 8000, OutsideFeeMult = 3f, RepairWearRelief = 0.15f, SatWeightFault = 4f,
+                ElevatorBreakdownPerDay = 0.002f, ElevatorBreakdownWearGain = 6f, ElevatorWearPerDay = 0.003f, ElevatorWearUsageFactor = 1f, ElevatorBusyRidersPerCar = 120f, FaultSpeedShare = 0.35f, ElevatorServiceFloorTicks = 4f,
                 TierUp_1 = 0.7f, TierUp_2 = 0.85f, TierDown_2 = 0.62f, TierDown_3 = 0.78f, TierDwellDays = 10,
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.4f, TierRentMult_3 = 2f,
                 TierSpendMult_1 = 1f, TierSpendMult_2 = 1.4f, TierSpendMult_3 = 2f,
@@ -462,7 +481,13 @@ namespace Game.Tests
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
                 SpendShare_Meals = 0.45f, SpendShare_Provisions = 0.27f, SpendShare_Leisure = 0.18f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
                 MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, FeeShare_Maintenance = 0.04f, FeeShare_Security = 0.04f, SatWeightFee = 1f, FeeLoadFull = 0.08f, FeeDispleasure = 0.5f, UtilityGrantHeadroom = 0.1f, MainsReachFloors = 20, BandBlendFloors = 5, OutOfBandShare = 0.5f,
-                GoodsOutsidePrice = 250, GoodsInsidePrice = 225, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 200, SpendShare_Health = 0.1f, DevicesOutsidePrice = 600, DevicesInsidePrice = 400, ClinicNoDevicesShare = 0.6f, ExportAboveShare = 0.5f, ExportFeePerUnit = 150, ExportCycleGain = 0.5f, FullShelfStartShare = 0.8f, HaltedRevenueShare = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
+                GoodsOutsidePrice = 250, GoodsInsidePrice = 225, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 200, SpendShare_Health = 0.1f, DevicesOutsidePrice = 600, DevicesInsidePrice = 400, ClinicNoDevicesShare = 0.6f, ExportAboveShare = 0.5f, ExportFeePerUnit = 150, ExportCycleGain = 0.5f, FullShelfStartShare = 0.8f, HaltedRevenueShare = 0.5f,
+                OutsideSkillShare_Trades = 0.3f, OutsideSkillShare_Technical = 0.2f, OutsideSkillShare_Professional = 0.2f, OutsideSkillShare_Research = 0.05f,
+                HomeSkillShare_Trades_1 = 0.45f, HomeSkillShare_Trades_2 = 0.2f, HomeSkillShare_Trades_3 = 0.05f,
+                HomeSkillShare_Technical_1 = 0.2f, HomeSkillShare_Technical_2 = 0.3f, HomeSkillShare_Technical_3 = 0.2f,
+                HomeSkillShare_Professional_1 = 0.1f, HomeSkillShare_Professional_2 = 0.3f, HomeSkillShare_Professional_3 = 0.45f,
+                HomeSkillShare_Research_1 = 0.01f, HomeSkillShare_Research_2 = 0.05f, HomeSkillShare_Research_3 = 0.2f,
+                UnskilledOutput = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
                 CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,

@@ -1549,7 +1549,7 @@ Both go to the `Repairs` ledger line and into the day's expense. A finished repa
 
 **Measured (shipped numbers, bays absent, seed 7; day counts as run).** Small sample tower (47 rooms): 7 faults by day 30, 16 by day 60, 2 down at a time, repairs 474,000 in 60 days. Large sample tower (365 rooms): 49 by day 30, 135 by day 60, about 13 rooms (3.5%) down at a time, repairs 3.56 million in 60 days. Untuned; the numbers are for the owner's playtest.
 
-**Not built.** Elevator breakdowns and stuck cars; fires; a debug command to force a fault; repair business staff walking to the room; an alert on the HUD when a room breaks (the inspector and the Repairs line in the budget show it).
+**Not built.** Fires (elevators are in section 48); a debug command to force a fault; repair business staff walking to the room; an alert on the HUD when a room breaks (the inspector and the Repairs line in the budget show it).
 
 ## 47. Goods tuning: making food in the tower pays, as built (25 December 2026)
 
@@ -1584,9 +1584,92 @@ A bay feeds about ten food shops. Below four or five it does not sell enough to 
 
 **Left alone.** Device, parts and export prices; shop spending; storage; spoilage; the numbers of the open fee-switch and breakdown work.
 
+## 48. Elevator breakdowns and the out-of-order alert as built (milestone 3 step S3-12; 25 December 2026)
+
+Save format 22: each elevator car saves `Wear`, `Fault`, `FaultDays` and `FaultWork`; an older car reads as unworn and running. There is no new ledger line: repairs go to the `Repairs` line of section 46. Fires are not built.
+
+**Wear and breaking.** Once a day, in the same system as section 46, each car of each elevator shaft (stairs and escalators do not break) wears and may break:
+
+```
+usage  = clamp01(riders of the shaft yesterday / (cars × ElevatorBusyRidersPerCar))      120 riders a car is "busy"
+Wear  += ElevatorWearPerDay × (1 + ElevatorWearUsageFactor × usage) - MaintenanceRepairPerDay × bayReach
+chance = ElevatorBreakdownPerDay × (1 + ElevatorBreakdownWearGain × Wear)                0.002 × (1 + 6 × Wear)
+```
+
+A car draws once a day from the seeded generator, after the rooms; the same draw sets the work (`BreakdownWorkMin` to `BreakdownWorkMax`, as for rooms). `ElevatorWearPerDay` is 0.003.
+
+**What a fault does.** A broken car moves at `FaultSpeedShare` (0.35) of its speed, multiplied with the power shortfall slow-down of section 39. It never stops: its riders arrive and it still answers calls, so a tower with a single shaft and a single car is slowed, not stranded. The other cars of the shaft carry on at full speed.
+
+**Mending.** As for rooms, in the same order: a maintenance bay in reach, repair technicians in reach, an outside crew once the fault is `OutsideCallDays` old. Work starts the day after the break. There is no room to route to, so reach is a straight-line stand-in:
+
+```
+cost  = |facility column - shaft column| / WalkCellsPerTick + |facility floor - shaft entry floor| × ElevatorServiceFloorTicks     4 ticks a floor
+reach = 1 - Smoothstep(ReachSoftStart × R, R, cost)     R is the bay's ReachTicks, or InputReachTicks for technicians
+bay    = BayRepairPerDay × best bay reach               a bay's capacity is not charged for cars
+tech   = min(TechRepairPerRoomDay × reach, what the office has left today after its rooms)
+```
+
+Fees, the outside multiple and the outside price level are the same as section 46. A finished repair takes `RepairWearRelief` off the car's wear.
+
+**Alerts and inspector.** The alert panel (it floats, so nothing else moves) gains one row per broken room and per broken car, after the crowded landings and before the unhappy rooms, and a summary line "Out of order: N rooms, M elevator cars". A click goes to it. The elevator inspector shows each broken car's work left, what each source did yesterday and the bill, and a worn car's wear when it passes 40%.
+
+**Measured (shipped numbers, seed 7, large sample tower, 60 days, no bay).** 10 cars: 4 breakdowns, none down at day 60, mean car wear 0.28. Untuned.
+
+**Not built.** Fires; stuck or stopped cars; elevator wear raising shaft upkeep (section 10's `WearUpkeepFactor` is still for rooms only); a debug command to force a fault.
+
+## 50. Worker types as built (25 December 2026)
+
+From the outside economy spec (section 4.3a, "worker types") and milestone 3 step S3-03, where they were left out. Built on the coordinator's call; the types, which sector needs which, and every share are first guesses for the owner to change. Nothing is saved: the market is worked out each day by `BusinessSystem` into `DemandState.Skills`, and the save format does not change. (Sections 48 and 49 are taken by work in other threads.)
+
+**Types.** `RoomDef.WorkerType`: `General`, `Trades`, `Technical`, `Professional`, `Research`.
+
+| Type | Rooms whose jobs need it |
+|---|---|
+| General (anyone) | plain office, shops, civic rooms |
+| Trades | construction |
+| Technical | medical devices, vehicles, repair technicians |
+| Professional | civil engineering, software and systems, marketing |
+| Research | laboratory |
+
+**Who has a skill.** Of the people who can come in from outside today (section 28's inbound: the outside pool after the cycle, capped by what the entrances carry), a fixed share has each skill. Of the working residents of a home, a share has each skill by the home's tier; the rest are general.
+
+| Share with the skill | Outside | Tier 1 home | Tier 2 home | Tier 3 home |
+|---|---|---|---|---|
+| Trades | 0.30 | 0.45 | 0.20 | 0.05 |
+| Technical | 0.20 | 0.20 | 0.30 | 0.20 |
+| Professional | 0.20 | 0.10 | 0.30 | 0.45 |
+| Research | 0.05 | 0.01 | 0.05 | 0.20 |
+
+With one lobby (1,500 people outside) that is 450 tradespeople, 300 technicians, 300 professionals and 75 researchers from outside.
+
+**The market, per skilled type k, each day.** Section 28 still decides how many jobs are filled, and by whom in total. This section decides how many of a type's jobs are done by someone who has the skill:
+
+```
+Jobs_k      = hired jobs in occupied rooms of type k
+Worked_k    = Jobs_k × fill                                   fill is section 29's tower-wide fill
+Residents_k = sum over homes of working residents × HomeSkillShare(k, tier)
+Outside_k   = Inbound × OutsideSkillShare_k
+Matched_k   = min(Worked_k, Residents_k + Outside_k)
+Output_k    = lerp(UnskilledOutput, 1, Matched_k / Worked_k)   1 when no job of the type is worked
+```
+
+`UnskilledOutput` is 0.5: a job done by someone without the skill earns half. General jobs always have `Output` 1.
+
+**Effect.** A business's revenue (section 29) is multiplied by its type's `Output`, alongside the cluster, the cycle and section 43's output factor; wages and supplies are unchanged, because the people still come to work. The same factor is in the full-staff margin, so a sector short of its workers sheds staff by section 29's hiring rule, 5% of its jobs a day down to its core staff, until the skilled people it has cover more of the jobs left. It never shuts from this alone. There is no cliff: each job beyond the skilled people available takes the same small step off.
+
+So a tower with more than about six laboratories needs tier 3 homes for the researchers the outside does not have, and a tower of construction firms does well with plain homes. Demand (section 8) and the labour balances of section 28 are unchanged.
+
+**Seen by the player.** The room inspector's business grid says which workers the room's jobs need and, when short, what it loses and which homes house them. The demand window lists, for each skilled type with jobs, the jobs against the residents and outside workers who have the skill.
+
+**Measured.** A tower grown from nothing has 60, 73 to 74 and 89 to 91 rooms on days 3, 6 and 10, the same as before: a young tower's skilled jobs are well inside the outside shares. The grown tower at day 30 and day 60 (59 offices, seven of them laboratories) still nets 5.5M to 5.8M a day.
+
+**Tests.** `WorkerTypeTests`: each sector's type; a few labs earn in full; more labs than researchers lose output step by step and never below the floor; tier 3 homes raise it; a short sector sheds staff and recovers; a load recomputes the same market.
+
+**Not built.** Trips that follow who fills which job (section 28's gap stays); wages by type; residents preferring jobs that match their skill over outside jobs; an outside cycle per type; schools or training that raise a home's shares.
+
 ## 51. The shared kitchen as built (25 December 2026)
 
-From the outside economy spec (the common grown-food kitchen, a common service every sector can use) and milestone 3 step S3-03, where it was left for when food is a good. Built on the coordinator's call; every number is a first guess. Save format 24: `RoomState.MealsYesterday` (formats 22 and 23 are kept for work in other threads).
+From the outside economy spec (the common grown-food kitchen, a common service every sector can use) and milestone 3 step S3-03, where it was left for when food is a good. Built on the coordinator's call; every number is a first guess. Save format 24: `RoomState.MealsYesterday` (format 23 is kept for work in another thread).
 
 **Staff meals.** Every business (a room with `RevenuePerStaff`) already buys its staff's meals outside, inside its supplies of section 29: `CateringOutsidePerStaff` (300) a staffed job a day. Nothing changes for a business with no kitchen in reach.
 

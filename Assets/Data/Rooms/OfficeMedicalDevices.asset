@@ -89,6 +89,7 @@ MonoBehaviour:
     StockKind: 1
     GoodsPerHour: 0
     ExportsSurplus: 1
+    WorkerType: 2
     MealsPerDay: 0
     InputKind: 2
     InputPerUnit: 1

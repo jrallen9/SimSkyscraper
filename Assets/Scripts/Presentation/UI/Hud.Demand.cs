@@ -84,7 +84,7 @@ namespace Game.Presentation.UI
             DemandState demand = sim.State.Demand;
             float[] now = { demand.Residential, demand.Commercial, demand.Workplace };
             RefreshOutside(sim.State.Economy.Outside);
-            RefreshLabour(demand.Labour);
+            RefreshLabour(demand.Labour, demand.Skills);
             RefreshUtilities(sim);
             for (int c = 0; c < 3; c++)
             {
@@ -134,7 +134,7 @@ namespace Game.Presentation.UI
         }
 
         /// <summary>Jobs and workers (Formulas.md 28): who fills the tower's jobs, who works outside, and what limits each flow.</summary>
-        private void RefreshLabour(LabourMarket m)
+        private void RefreshLabour(LabourMarket m, SkillMarket[] skills)
         {
             StatGrid g = _labourGrid;
             g.Begin();
@@ -152,6 +152,19 @@ namespace Game.Presentation.UI
             g.Fact(Whole(m.SpareInbound), "Outside workers who could still come",
                    "limit: " + (doorLimits ? "what the entrances can carry in at the rush (" + Whole(m.CommuteCapacity) + " a day)" : "the people available outside (" + Whole(m.OutsideSupply) + ")"));
             g.Fact(Whole(m.OutsideJobs), "Outside jobs open to residents", "the entrances carry " + Whole(m.CommuteCapacity) + " a day out");
+            // Worker types (Formulas.md 50): for each kind of skilled job, the jobs against the people who have the skill.
+            if (skills != null)
+            {
+                g.Heading("", 0f, "Skilled jobs");
+                for (int k = 1; k < WorkerTypes.Count && k < skills.Length; k++)
+                {
+                    SkillMarket s = skills[k];
+                    if (s.Jobs <= 0f) continue;
+                    float shortOf = s.Output - 1f;
+                    g.Stat(Whole(s.Jobs), shortOf, "Jobs for " + WorkerTypeName((WorkerType)k),
+                           Whole(s.Residents) + " live in the tower, " + Whole(s.Outside) + " can come from outside" + (shortOf < -0.005f ? "; too few, so these jobs earn " + Percent(s.Output) + " of the usual" : ""));
+                }
+            }
             g.End();
         }
 

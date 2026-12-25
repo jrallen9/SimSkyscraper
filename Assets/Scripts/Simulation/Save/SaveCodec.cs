@@ -241,8 +241,9 @@ namespace Game.Simulation.Save
                     case 19: break;
                     // 20 to 21 (25 December 2026): faults in rooms and the Repairs ledger line (Formulas.md 46). An older room reads as working; an older ledger day gets the new line at zero when the state is checked after binding.
                     case 20: break;
-                    // 21 to 23: kept for work in other threads that lands first (breakdowns 22, parking 23).
+                    // 21 to 22 (25 December 2026): elevator car wear and faults (Formulas.md 48). An older car reads as unworn and running.
                     case 21: break;
+                    // 22 to 23: kept for the parking work in another thread, which lands first.
                     case 22: break;
                     // 23 to 24: the shared kitchen (Formulas.md 51): RoomState.MealsYesterday, zero in an older save.
                     case 23: break;

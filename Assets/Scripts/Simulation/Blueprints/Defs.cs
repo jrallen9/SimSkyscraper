@@ -34,6 +34,24 @@ namespace Game.Simulation.Blueprints
     /// The economic sectors a business room can belong to (Formulas.md 30). A sector's rooms buy their inputs from the sector
     /// that feeds them: construction from civil engineering, civil engineering from software and systems.
     /// </summary>
+    /// <summary>
+    /// The kind of worker a room's jobs need (Formulas.md 50). General jobs can be done by anyone. The other four need people
+    /// with that skill, who live in the tower's homes in shares that depend on the home's tier, or come in from outside.
+    /// </summary>
+    public enum WorkerType
+    {
+        General = 0,
+        Trades = 1,
+        Technical = 2,
+        Professional = 3,
+        Research = 4,
+    }
+
+    public static class WorkerTypes
+    {
+        public const int Count = 5;
+    }
+
     public enum SectorKind
     {
         None = 0,
@@ -311,6 +329,8 @@ namespace Game.Simulation.Blueprints
         public float GoodsPerHour;
         /// <summary>A maker that sends what it cannot sell in the tower out through a dock or the lobby.</summary>
         public bool ExportsSurplus;
+        /// <summary>The kind of worker this room's jobs need (Formulas.md 50).</summary>
+        public WorkerType WorkerType;
         /// <summary>A shared kitchen (Formulas.md 51): the meals a day it can cook for the staff of businesses within reach. Zero: not a kitchen.</summary>
         public int MealsPerDay;
         public bool IsKitchen { get { return MealsPerDay > 0; } }
@@ -675,6 +695,51 @@ namespace Game.Simulation.Blueprints
         /// <summary>A tenant maker slows from this share of a full shelf and halts when full; a day in which it made nothing leaves it this share of its revenue.</summary>
         public float FullShelfStartShare;
         public float HaltedRevenueShare;
+        /// <summary>
+        /// Worker types (Formulas.md 50). The share of the people available outside who have each skill, the share of working
+        /// residents who have it by the tier of their home, and what a job earns when someone without the skill does it.
+        /// </summary>
+        public float OutsideSkillShare_Trades;
+        public float OutsideSkillShare_Technical;
+        public float OutsideSkillShare_Professional;
+        public float OutsideSkillShare_Research;
+        public float HomeSkillShare_Trades_1;
+        public float HomeSkillShare_Trades_2;
+        public float HomeSkillShare_Trades_3;
+        public float HomeSkillShare_Technical_1;
+        public float HomeSkillShare_Technical_2;
+        public float HomeSkillShare_Technical_3;
+        public float HomeSkillShare_Professional_1;
+        public float HomeSkillShare_Professional_2;
+        public float HomeSkillShare_Professional_3;
+        public float HomeSkillShare_Research_1;
+        public float HomeSkillShare_Research_2;
+        public float HomeSkillShare_Research_3;
+        public float UnskilledOutput;
+
+        public float OutsideSkillShare(WorkerType type)
+        {
+            switch (type)
+            {
+                case WorkerType.Trades: return OutsideSkillShare_Trades;
+                case WorkerType.Technical: return OutsideSkillShare_Technical;
+                case WorkerType.Professional: return OutsideSkillShare_Professional;
+                case WorkerType.Research: return OutsideSkillShare_Research;
+                default: return 0f;
+            }
+        }
+
+        public float HomeSkillShare(WorkerType type, int tier)
+        {
+            switch (type)
+            {
+                case WorkerType.Trades: return tier <= 1 ? HomeSkillShare_Trades_1 : tier == 2 ? HomeSkillShare_Trades_2 : HomeSkillShare_Trades_3;
+                case WorkerType.Technical: return tier <= 1 ? HomeSkillShare_Technical_1 : tier == 2 ? HomeSkillShare_Technical_2 : HomeSkillShare_Technical_3;
+                case WorkerType.Professional: return tier <= 1 ? HomeSkillShare_Professional_1 : tier == 2 ? HomeSkillShare_Professional_2 : HomeSkillShare_Professional_3;
+                case WorkerType.Research: return tier <= 1 ? HomeSkillShare_Research_1 : tier == 2 ? HomeSkillShare_Research_2 : HomeSkillShare_Research_3;
+                default: return 0f;
+            }
+        }
         /// <summary>What a maker pays per unit of parts brought in (Formulas.md 44), moved by the outside cycle like other outside prices.</summary>
         public int PartsOutsidePrice;
         /// <summary>
@@ -768,5 +833,18 @@ namespace Game.Simulation.Blueprints
         public float RepairWearRelief;
         /// <summary>Weight of a fault in a room's satisfaction while it is out of order.</summary>
         public float SatWeightFault;
+
+        // 48. Elevator breakdowns (Formulas.md 48)
+        /// <summary>A car's chance in a day of breaking down when unworn; wear multiplies it by 1 + ElevatorBreakdownWearGain * Wear.</summary>
+        public float ElevatorBreakdownPerDay;
+        public float ElevatorBreakdownWearGain;
+        /// <summary>A car's wear a day, times 1 + ElevatorWearUsageFactor * usage, where usage is the day's riders per car over ElevatorBusyRidersPerCar.</summary>
+        public float ElevatorWearPerDay;
+        public float ElevatorWearUsageFactor;
+        public float ElevatorBusyRidersPerCar;
+        /// <summary>The share of its speed a broken car keeps.</summary>
+        public float FaultSpeedShare;
+        /// <summary>Ticks a floor counts for when a bay or technicians reach a shaft.</summary>
+        public float ElevatorServiceFloorTicks;
     }
 }

@@ -18,13 +18,16 @@ namespace Game.Simulation.Economy
 
         private int[] _tech = new int[0];
         private float[] _load = new float[0];
+        /// <summary>Work each technician office has already done today, so elevators only get what is left (Formulas.md 48).</summary>
+        private float[] _spent = new float[0];
 
         public void Run(TowerSim sim)
         {
             BalanceDef balance = sim.Balance;
             List<RoomState> rooms = sim.State.Rooms;
             int n = rooms.Count;
-            if (_tech.Length < n) { _tech = new int[n]; _load = new float[n]; }
+            if (_tech.Length < n) { _tech = new int[n]; _load = new float[n]; _spent = new float[n]; }
+            Array.Clear(_spent, 0, n);
 
             // New faults. One draw per room that can break, in list order, so the same seed breaks the same rooms.
             for (int i = 0; i < n; i++)
@@ -82,6 +85,7 @@ namespace Game.Simulation.Economy
                     float reach = BusinessSystem.Reach(sim, tech, room);
                     day.FromTech = Math.Min(left, balance.TechRepairPerRoomDay * reach * served);
                     left -= day.FromTech;
+                    _spent[t] += day.FromTech;
                     day.Technician = tech.Id;
                     long fee = SimMath.RoundMoney(day.FromTech * (double)balance.RepairFeePerWork);
                     tech.Repair.Earned += fee; // the technician's revenue for the day, read by the business run
@@ -106,7 +110,107 @@ namespace Game.Simulation.Economy
                 }
                 room.Repair = day;
             }
+            fees += RunElevators(sim, outsidePrice);
             sim.Post(LedgerCategory.Repairs, -fees);
+        }
+
+        /// <summary>Straight-line reach of a facility to a shaft (Formulas.md 48): there is no room to route to, so walking along the floor plus a fixed cost per floor stand in.</summary>
+        private static float ShaftReach(TowerSim sim, RoomState facility, float reachTicks, TransportState shaft)
+        {
+            BalanceDef balance = sim.Balance;
+            if (!facility.HasAccess || facility.Fault > 0f || reachTicks <= 0f) return 0f;
+            float cost = Math.Abs(facility.AccessColumn - shaft.Column) / Math.Max(balance.WalkCellsPerTick, 1e-3f) + Math.Abs(facility.Floor - shaft.EntryFloor) * balance.ElevatorServiceFloorTicks;
+            return 1f - SimMath.Smoothstep(balance.ReachSoftStart * reachTicks, reachTicks, cost);
+        }
+
+        /// <summary>
+        /// Elevator cars wear, break down and are mended like rooms (Formulas.md 48). A broken car crawls; it never stops, so a tower
+        /// with one shaft is slowed, not stranded. Returns what the tower paid for repairs today.
+        /// </summary>
+        private long RunElevators(TowerSim sim, double outsidePrice)
+        {
+            BalanceDef balance = sim.Balance;
+            List<RoomState> rooms = sim.State.Rooms;
+            List<TransportState> transports = sim.State.Transports;
+            long fees = 0;
+            for (int ti = 0; ti < transports.Count; ti++)
+            {
+                TransportState shaft = transports[ti];
+                if (shaft.Closing || shaft.Def == null || shaft.Def.Kind != TransportKind.Elevator || shaft.Cars.Count == 0) continue;
+                // The best maintenance bay and technician office in reach of this shaft.
+                float bay = 0f, techReach = 0f;
+                int tech = -1;
+                for (int j = 0; j < rooms.Count; j++)
+                {
+                    RoomState r = rooms[j];
+                    if (r.Def.ProvidesService && r.Def.Service == ServiceKind.Maintenance)
+                        bay = Math.Max(bay, ShaftReach(sim, r, r.Def.ReachTicks, shaft));
+                    if (CanRepair(r))
+                    {
+                        float reach = ShaftReach(sim, r, balance.InputReachTicks, shaft);
+                        if (reach > techReach) { techReach = reach; tech = j; }
+                    }
+                }
+                int riders = 0;
+                for (int h = 0; h < 24; h++) riders += shaft.RidersFromEntryYesterday[h] + shaft.RidersToEntryYesterday[h] + shaft.RidersBetweenYesterday[h];
+                float usage = SimMath.Clamp01(riders / Math.Max(1f, shaft.Cars.Count * balance.ElevatorBusyRidersPerCar));
+                int broken = 0;
+                for (int c = 0; c < shaft.Cars.Count; c++) if (shaft.Cars[c].Fault > 0f) broken++;
+                for (int c = 0; c < shaft.Cars.Count; c++)
+                {
+                    CarState car = shaft.Cars[c];
+                    car.Repair = default(RepairDay);
+                    car.Repair.Technician = -1;
+                    car.Wear = SimMath.Clamp01(car.Wear + balance.ElevatorWearPerDay * (1f + balance.ElevatorWearUsageFactor * usage) - balance.MaintenanceRepairPerDay * bay);
+                    if (car.Fault <= 0f)
+                    {
+                        float chance = balance.ElevatorBreakdownPerDay * (1f + balance.ElevatorBreakdownWearGain * car.Wear);
+                        float draw = chance > 0f ? SimRandom.NextFloat(ref sim.State.Rng.State) : 1f;
+                        if (draw >= chance) continue;
+                        car.FaultWork = SimMath.Lerp(balance.BreakdownWorkMin, balance.BreakdownWorkMax, draw / chance);
+                        car.Fault = car.FaultWork;
+                        car.FaultDays = 0f;
+                        sim.Events.Raise(new CarFaultChanged { TransportId = shaft.Id, CarIndex = c, Broken = true, Work = car.Fault });
+                        continue; // work starts tomorrow
+                    }
+                    RepairDay day = default(RepairDay);
+                    day.Technician = -1;
+                    float left = car.Fault;
+                    day.FromBay = Math.Min(left, balance.BayRepairPerDay * bay);
+                    left -= day.FromBay;
+                    if (tech >= 0 && left > 0f)
+                    {
+                        RoomState office = rooms[tech];
+                        float capacity = Math.Max(0f, office.Headcount * office.Def.RepairWorkPerStaff - _spent[tech]);
+                        day.FromTech = Math.Min(left, Math.Min(balance.TechRepairPerRoomDay * techReach, capacity));
+                        left -= day.FromTech;
+                        _spent[tech] += day.FromTech;
+                        day.Technician = office.Id;
+                        long fee = SimMath.RoundMoney(day.FromTech * (double)balance.RepairFeePerWork);
+                        office.Repair.Earned += fee;
+                        day.Fee += fee;
+                    }
+                    if (car.FaultDays >= balance.OutsideCallDays && left > 0f)
+                    {
+                        day.Called = true;
+                        day.FromOutside = Math.Min(left, balance.OutsideRepairPerDay);
+                        left -= day.FromOutside;
+                        day.Fee += SimMath.RoundMoney(day.FromOutside * (double)balance.RepairFeePerWork * balance.OutsideFeeMult * outsidePrice);
+                    }
+                    fees += day.Fee;
+                    car.Fault = Math.Max(0f, car.Fault - (day.FromBay + day.FromTech + day.FromOutside));
+                    car.FaultDays += 1f;
+                    if (car.Fault <= 1e-4f)
+                    {
+                        car.Fault = 0f;
+                        car.FaultDays = 0f;
+                        car.Wear = SimMath.Clamp01(car.Wear - balance.RepairWearRelief);
+                        sim.Events.Raise(new CarFaultChanged { TransportId = shaft.Id, CarIndex = c, Broken = false, Work = 0f });
+                    }
+                    car.Repair = day;
+                }
+            }
+            return fees;
         }
 
         private static bool CanRepair(RoomState room)
