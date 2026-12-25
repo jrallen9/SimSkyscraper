@@ -10,6 +10,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 |---|---|---|---|---|---|---|---|---|---|---|
 | room.lobby | Entrance | 8 | 500,000 | 5,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.parking_garage | Entrance | 10 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.transit_station | Entrance | 16 | 6,000,000 | 70,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.sky_lobby | Structure | 16 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.garden | Structure | 6 | 2,000,000 | 12,000 fixed | 0 | 0 | 0 | 20 | 0 | 0 |
 | room.loading_dock | Structure | 5 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -45,6 +46,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 |---|---|---|---|---|
 | room.lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.parking_garage | Noise 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.transit_station | Noise 0.6 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sky_lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -102,6 +104,7 @@ Bought with research points (Formulas.md 53).
 | tech.repair_services | Repair services | 40 | nothing | nothing | unlock.repair_services | room.office_repair |
 | tech.health | Health care | 60 | nothing | 60 residents | unlock.health | room.clinic, room.shop_pharmacy |
 | tech.growing | Growing bay | 60 | nothing | 4 shops | unlock.growing | room.hydroponics |
+| tech.transit | Transit station | 150 | nothing | 90 residents | unlock.transit | room.transit_station |
 | tech.parking | Parking garage | 60 | nothing | 90 residents | unlock.parking | room.parking_garage |
 | tech.kitchen | Shared kitchen | 80 | tech.growing | nothing | unlock.kitchen | room.kitchen |
 | tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | transport.elevator_freight |
@@ -356,7 +359,6 @@ The formulas that use them are in `Formulas.md`.
 | FocusRampDays | 30 |
 | FocusLinkedShare | 0.5 |
 | FocusOtherCut | 0.25 |
-| FreeTransitFarePerCommuter | 60 |
 | FreeTransitPoolGain | 0.25 |
 | RecyclingCostPerRoom | 60 |
 | RecyclingWasteCut | 0.4 |
@@ -375,12 +377,14 @@ The formulas that use them are in `Formulas.md`.
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |
+| BreakdownWearStart | 0.1 |
+| BreakdownWearFull | 0.3 |
 | BreakdownWorkMin | 0.5 |
 | BreakdownWorkMax | 3 |
-| BayRepairPerDay | 1 |
-| TechRepairPerRoomDay | 1 |
-| OutsideRepairPerDay | 0.5 |
-| OutsideCallDays | 2 |
+| BayRepairPerDay | 3 |
+| TechRepairPerRoomDay | 2 |
+| OutsideRepairPerDay | 1 |
+| OutsideCallDays | 1 |
 | RepairFeePerWork | 8000 |
 | OutsideFeeMult | 3 |
 | RepairWearRelief | 0.15 |

@@ -1894,6 +1894,8 @@ A policy is a switch with a cost every day it is on and one effect on a number t
 
 `Economy.PolicyCost` holds what each cost at the last daily run (for rent control, the rent not taken) so the window can show it. Costs use the day's labour market, worked out earlier in the same daily run.
 
+**Superseded for free transit by section 57:** the transit station now exists and the policy acts on it alone. The rest of this paragraph and the free transit rows of the tables describe what was built before it.
+
 **There is no transit station yet** (step S4-06), so "free transit" has no room to act on. It is built as a fare subsidy on the commute through whatever entrances the tower has, which is real today: it widens the pools section 28 already has. When the station exists the policy should move to it (free rides through the station, with the station's own capacity and fee), and the name should follow.
 
 **Measured** on a tower grown for 20 days by the building bot (136 rooms, every room let, every job filled from outside, demand already near its ceiling), each policy switched on in a copy and left 20 days with nothing built, against 5.82M net a day with none:
@@ -1931,3 +1933,41 @@ The tower can lead with one sector. **How hard the focus locks in is the owner's
 **Save format 30.** `Economy.Focus`.
 
 **Not built.** A hard choice at the start of a game (option B); focus changing which workers arrive or what research costs; a focus bonus on the goods a sector makes; a cool-down on changing.
+
+## 57. The transit station as built (milestone 4 step S4-06, first half; 25 December 2026)
+
+`room.transit_station` is an entrance on the ground floor: a rail stop. The docking port, the other half of S4-06, is not built.
+
+| | Lobby | Parking garage | Transit station |
+|---|---|---|---|
+| Build cost | 0.5M | 1.2M | 6M |
+| Upkeep a day, fixed | 5k | 15k | 70k |
+| Outside workers in reach (section 28) | 1,500 | 600 | 3,000 |
+| Outside jobs in reach | 500 | 0 | 1,500 |
+| People through, per tick | 20 | 12 | 24, as a train of 240 every 10 ticks |
+| Charge on each person in | none | parking fee 250 if switched on | fare 40, always |
+
+- **Trains.** `ArrivalEveryTicks` (10): the station's throughput for a tick is `ThroughputPerTick × ArrivalEveryTicks` on every tenth tick of the clock and 0 between. People bound for a room wait outside until a train and then come in together, so elevators near a station see a surge every ten minutes. The hourly total and the commute capacity of section 28 are unchanged. It is a function of the clock, so nothing is saved for it.
+- **Fare.** `FarePerUse` (40) × everyone who came in through the station today (workers and visitors; the same count the parking fee uses, section 49), posted on the new `TransitFares` ledger line at the daily run.
+- **Which door.** As for every entrance, a person uses the entrance with the cheapest route to their room (nothing new). A station at the far end of the ground floor from the elevators carries few people and earns few fares, while still widening the pools.
+- **Research.** Behind `tech.transit`: 150 points and 90 residents. Existing saves and towers not started on research have it, as with every gated room (section 54).
+- **Noise** 0.6 over 8 cells; power demand 6.
+
+**Free transit moves onto the station** (it replaces the fare subsidy of section 55, and `FreeTransitFarePerCommuter` is gone). With the policy on, for each entrance that has a fare:
+- the fare is not taken. The fares given up are `Economy.PolicyCost[FreeTransit]`; nothing is posted on the `Policies` line, as with rent control;
+- its outside worker pool, its outside job pool and its part of the visitor connection (section 49) are × (1 + `FreeTransitPoolGain` 0.25).
+
+With no station the policy does nothing and costs nothing, and the window says so.
+
+**Measured** by adding a station at the first free stretch of ground to towers grown 6 and 20 days by the building bot, then 20 days with nothing built:
+
+| Tower | Net a day without | With a station | With free transit too | What moved |
+|---|---|---|---|---|
+| 76 rooms (day 6) | 3.15M | 3.10M | 3.10M | outside workers in reach 1,700 to 5,100 (6,000 free); visitors a day 77 to 96 (101); office demand 0.89 to 0.93 |
+| 136 rooms (day 20) | 5.82M | 5.78M | 5.78M | outside workers in reach 1,260 to 3,790 (4,420); visitors 147 to 184 (193); office demand 0.81 to 0.91 |
+
+On a tower that builds nothing more, the station is a cost of about 40k to 50k a day: its upkeep less what the extra visitors bring. These towers had no vacant jobs, so the wider pool filled nothing, and the bot put the station at the far end of the ground floor, where almost nobody's cheapest way in is the station, so fares were about 1k a day. Its worth is headroom: the day-20 tower was already using half the workers its lobby could reach. In `TransitTests` a four-office tower with a station nets less than the same tower without, keeps every tenant, and earns as before once the station is demolished: a cash problem, not a spiral. Not tuned in play; the numbers are first guesses. The fare in particular is small beside the upkeep.
+
+**Save format 31.** The `TransitFares` ledger line. `RoomDef.FarePerUse`, `RoomDef.ArrivalEveryTicks`.
+
+**Not built.** The docking port. A timetable the player sets, trains that are full or late, a fare slider, residents leaving through the station counted for the fare, a picture of the station (it draws as a plain room until the art is done), an alert when a train's surge overwhelms the elevators (the existing queue alerts cover it).

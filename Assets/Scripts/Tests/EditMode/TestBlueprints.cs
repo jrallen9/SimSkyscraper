@@ -41,6 +41,7 @@ namespace Game.Tests
         public const string Lounge = "room.lounge";
         public const string SkyLobby = "room.sky_lobby";
         public const string ParkingGarage = "room.parking_garage";
+        public const string TransitStation = "room.transit_station";
         public const string Stairs = "transport.stairs";
         public const string Escalator = "transport.escalator";
         public const string Elevator = "transport.elevator_standard";
@@ -127,7 +128,7 @@ namespace Game.Tests
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
-            UnlockParking = "unlock.parking", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
+            UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
 
         /// <summary>
@@ -143,6 +144,7 @@ namespace Game.Tests
             { Hydroponics, UnlockGrowing },
             { Kitchen, UnlockKitchen },
             { ParkingGarage, UnlockParking },
+            { TransitStation, UnlockTransit },
             { FreightElevator, UnlockFreightElevator },
             { RepairTechnicians, UnlockRepairServices },
             { Marketing, UnlockMarketing },
@@ -177,6 +179,7 @@ namespace Game.Tests
                 Node("tech.repair_services", "Repair services", "An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.", 40, UnlockRepairServices),
                 When(Node("tech.health", "Health care", "The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.", 60, UnlockHealth), TechMetric.Residents, 60),
                 When(Node("tech.growing", "Growing bay", "Food grown in the tower, cheaper for its shops than food brought in.", 60, UnlockGrowing), TechMetric.Shops, 4),
+                When(Node("tech.transit", "Transit station", "A rail stop under the tower. Far more workers and outside jobs in reach, arriving a train at a time, for a high fixed upkeep.", 150, UnlockTransit), TechMetric.Residents, 90),
                 When(Node("tech.parking", "Parking garage", "A second way in for workers and visitors, with a fee at the gate.", 60, UnlockParking), TechMetric.Residents, 90),
                 Node("tech.kitchen", "Shared kitchen", "Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.", 80, UnlockKitchen, "tech.growing"),
                 Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
@@ -231,6 +234,16 @@ namespace Game.Tests
                     BuildCost = 1200000, BaseUpkeep = 15000, UpkeepIsFixed = true, PowerDemand = 2f,
                     ThroughputPerTick = 12, OutsideWorkerPool = 600, FeePerUse = 250,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f } },
+                },
+                new RoomDef
+                {
+                    // A rail stop (Formulas.md 57): a much wider reach than a lobby and a fare on everyone who rides in, but people arrive a train at a time
+                    // and its upkeep is high whatever its use, so it is a debt trap for a tower too small to fill it.
+                    Id = TransitStation, DisplayNameKey = "room.transit_station.name", Category = RoomCategory.Entrance,
+                    Width = 16, Depth = 1, MinWidth = 12, MaxWidth = 40, PlacementRules = PlacementRules.GroundOnly,
+                    BuildCost = 6000000, BaseUpkeep = 70000, UpkeepIsFixed = true, PowerDemand = 6f,
+                    ThroughputPerTick = 24, ArrivalEveryTicks = 10, OutsideWorkerPool = 3000, OutsideJobPool = 1500, FarePerUse = 40,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 8f } },
                 },
                 new RoomDef
                 {
@@ -547,8 +560,8 @@ namespace Game.Tests
                 FloorDistanceWeight_Noise = 3f, FloorDistanceWeight_Odour = 2f, FloorDistanceWeight_Vibration = 4f, FloorDistanceWeight_Crowd = 6f, HeightFullFloor = 80f, AccessGoodTicks = 5f, AccessBadTicks = 40f,
                 DesirabilityTauDays = 3f, SatWeightQuiet = 6f, ReachSoftStart = 0.6f,
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
-                BreakdownBasePerDay = 0.003f, BreakdownWearGain = 6f, BreakdownWorkMin = 0.5f, BreakdownWorkMax = 3f, BayRepairPerDay = 1f, TechRepairPerRoomDay = 1f,
-                OutsideRepairPerDay = 0.5f, OutsideCallDays = 2, RepairFeePerWork = 8000, OutsideFeeMult = 3f, RepairWearRelief = 0.15f, SatWeightFault = 4f,
+                BreakdownBasePerDay = 0.003f, BreakdownWearGain = 6f, BreakdownWorkMin = 0.5f, BreakdownWorkMax = 3f, BreakdownWearStart = 0.1f, BreakdownWearFull = 0.3f, BayRepairPerDay = 3f, TechRepairPerRoomDay = 2f,
+                OutsideRepairPerDay = 1f, OutsideCallDays = 1, RepairFeePerWork = 8000, OutsideFeeMult = 3f, RepairWearRelief = 0.15f, SatWeightFault = 4f,
                 ElevatorBreakdownPerDay = 0.002f, ElevatorBreakdownWearGain = 6f, ElevatorWearPerDay = 0.003f, ElevatorWearUsageFactor = 1f, ElevatorBusyRidersPerCar = 120f, FaultSpeedShare = 0.35f, ElevatorServiceFloorTicks = 4f,
                 TierUp_1 = 0.7f, TierUp_2 = 0.85f, TierDown_2 = 0.62f, TierDown_3 = 0.78f, TierDwellDays = 10,
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.4f, TierRentMult_3 = 2f,
@@ -570,7 +583,7 @@ namespace Game.Tests
                 UnskilledOutput = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
                 CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
                 FocusBonusMax = 0.2f, FocusRampDays = 30, FocusLinkedShare = 0.5f, FocusOtherCut = 0.25f,
-                FreeTransitFarePerCommuter = 60, FreeTransitPoolGain = 0.25f, RecyclingCostPerRoom = 60, RecyclingWasteCut = 0.4f,
+                FreeTransitPoolGain = 0.25f, RecyclingCostPerRoom = 60, RecyclingWasteCut = 0.4f,
                 TrainingCostPerWorker = 80, TrainingSkillGain = 0.5f, RentControlCut = 0.15f, RentControlDemand = 0.15f,
                 DebtLimitBase = 3000000, DebtLimitPerCell = 10000, InsolvencyGraceDays = 7, SolvencyRecoverBalance = 500000,
                 ReceivershipSpendPerDay = 700000, ReceivershipTermDays = 30, LoanInterestPerDay = 0.004f, LoanInterestStep = 0.5f,

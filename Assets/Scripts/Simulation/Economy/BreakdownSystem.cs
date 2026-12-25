@@ -20,13 +20,15 @@ namespace Game.Simulation.Economy
         private float[] _load = new float[0];
         /// <summary>Work each technician office has already done today, so elevators only get what is left (Formulas.md 48).</summary>
         private float[] _spent = new float[0];
+        /// <summary>Rooms that broke in this run: work on them starts tomorrow, so the player sees every fault.</summary>
+        private bool[] _fresh = new bool[0];
 
         public void Run(TowerSim sim)
         {
             BalanceDef balance = sim.Balance;
             List<RoomState> rooms = sim.State.Rooms;
             int n = rooms.Count;
-            if (_tech.Length < n) { _tech = new int[n]; _load = new float[n]; _spent = new float[n]; }
+            if (_tech.Length < n) { _tech = new int[n]; _load = new float[n]; _spent = new float[n]; _fresh = new bool[n]; }
             Array.Clear(_spent, 0, n);
 
             // New faults. One draw per room that can break, in list order, so the same seed breaks the same rooms.
@@ -35,8 +37,10 @@ namespace Game.Simulation.Economy
                 RoomState room = rooms[i];
                 room.Repair = default(RepairDay);
                 room.Repair.Technician = -1;
+                room.Repair.Bay = -1;
+                _fresh[i] = false;
                 if (room.Fault > 0f || room.Def.Category == RoomCategory.Entrance || balance.BreakdownBasePerDay <= 0f) continue;
-                float chance = balance.BreakdownBasePerDay * (1f + balance.BreakdownWearGain * room.Wear);
+                float chance = Chance(balance, balance.BreakdownBasePerDay, balance.BreakdownWearGain, room.Wear);
                 float draw = SimRandom.NextFloat(ref sim.State.Rng.State);
                 if (draw >= chance) continue;
                 // The same draw sets how bad it is: a rare break is a bad one. Position inside the chance, 0 to 1.
@@ -44,6 +48,7 @@ namespace Game.Simulation.Economy
                 room.FaultWork = SimMath.Lerp(balance.BreakdownWorkMin, balance.BreakdownWorkMax, severity);
                 room.Fault = room.FaultWork;
                 room.FaultDays = 0f;
+                _fresh[i] = true;
                 sim.Events.Raise(new RoomFaultChanged { RoomId = room.Id, Broken = true, Work = room.Fault });
             }
 
@@ -75,8 +80,11 @@ namespace Game.Simulation.Economy
                 RepairDay day = default(RepairDay);
                 day.Technician = -1;
                 float left = room.Fault;
-                // Bays first: their staff are already on the tower's books.
-                day.FromBay = Math.Min(left, balance.BayRepairPerDay * room.Coverage[(int)ServiceKind.Maintenance]);
+                // Bays first: their staff are already on the tower's books. A crew walks over when the elevators are quiet,
+                // so the bay's reach is by the route without queues: a crowded shaft does not leave a room unmended.
+                day.BayReach = BayReach(sim, room, out day.Bay);
+                if (_fresh[i]) { room.Repair = day; continue; } // work starts tomorrow
+                day.FromBay = Math.Min(left, balance.BayRepairPerDay * day.BayReach);
                 left -= day.FromBay;
                 int t = _tech[i];
                 if (t >= 0 && left > 0f)
@@ -166,7 +174,7 @@ namespace Game.Simulation.Economy
                     car.Wear = SimMath.Clamp01(car.Wear + balance.ElevatorWearPerDay * (1f + balance.ElevatorWearUsageFactor * usage) - balance.MaintenanceRepairPerDay * bay);
                     if (car.Fault <= 0f)
                     {
-                        float chance = balance.ElevatorBreakdownPerDay * (1f + balance.ElevatorBreakdownWearGain * car.Wear);
+                        float chance = Chance(balance, balance.ElevatorBreakdownPerDay, balance.ElevatorBreakdownWearGain, car.Wear);
                         float draw = chance > 0f ? SimRandom.NextFloat(ref sim.State.Rng.State) : 1f;
                         if (draw >= chance) continue;
                         car.FaultWork = SimMath.Lerp(balance.BreakdownWorkMin, balance.BreakdownWorkMax, draw / chance);
@@ -213,6 +221,32 @@ namespace Game.Simulation.Economy
                 }
             }
             return fees;
+        }
+
+        /// <summary>The chance of a breakdown in a day (Formulas.md 46): nothing below BreakdownWearStart, so new and well-kept rooms and cars never break.</summary>
+        internal static float Chance(BalanceDef balance, float basePerDay, float wearGain, float wear)
+        {
+            return basePerDay * (1f + wearGain * wear) * SimMath.Smoothstep(balance.BreakdownWearStart, balance.BreakdownWearFull, wear);
+        }
+
+        /// <summary>How well the best working maintenance bay reaches a room, 0 to 1, by the route without queues, and which bay it is (-1 for none).</summary>
+        internal static float BayReach(TowerSim sim, RoomState room, out int bayId)
+        {
+            bayId = -1;
+            float best = 0f;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int j = 0; j < rooms.Count; j++)
+            {
+                RoomState bay = rooms[j];
+                RoomDef def = bay.Def;
+                if (bay == room || !def.ProvidesService || def.Service != ServiceKind.Maintenance || bay.Fault > 0f || def.ReachTicks <= 0f) continue;
+                if (!bay.HasAccess || !room.HasAccess) continue;
+                RouteEntry route = sim.FreeFlowRoutes.Get(bay, room);
+                if (!route.Found) continue;
+                float reach = 1f - SimMath.Smoothstep(sim.Balance.ReachSoftStart * def.ReachTicks, def.ReachTicks, route.Cost);
+                if (reach > best) { best = reach; bayId = bay.Id; }
+            }
+            return best;
         }
 
         private static bool CanRepair(RoomState room)

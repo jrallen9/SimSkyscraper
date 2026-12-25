@@ -103,7 +103,7 @@ Entrances (lobby, garage, transit station, loading dock, docking port) are rooms
 | `Carries` | flags | `Passengers`, `Freight` |
 | `ThroughputPerTick` | int | People or freight units that can enter or leave per tick |
 | `ArrivalPattern` | enum | `Continuous`, `Scheduled` |
-| `ScheduleIntervalTicks`, `BatchSize` | int | For scheduled arrivals (transit, docking port, OD-10) |
+| `ScheduleIntervalTicks`, `BatchSize` | int | For scheduled arrivals (transit, docking port, OD-10). As built for the transit station (Formulas.md 57): `ArrivalEveryTicks`, with the batch being `ThroughputPerTick` times it, and `FarePerUse` |
 | `OutsideWorkerPool`, `OutsideJobPool` | int | People outside who would take a job in the tower, and outside jobs residents could take, through this entrance (Formulas 28) |
 | `CatchmentVisitors` | int | Outside people this entrance can supply per day (OD-13) |
 | `FeePerUse` | money | Parking, docking |

@@ -316,6 +316,13 @@ namespace Game.Simulation.Blueprints
         public int ThroughputPerTick;
         /// <summary>What the parking fee charges for each person who comes in through this entrance (Formulas.md 49). Zero for an entrance with no parking.</summary>
         public long FeePerUse;
+        /// <summary>The fare the tower keeps for each person who comes in through this entrance (Formulas.md 57). Above zero only for a transit station; the free transit policy gives it up.</summary>
+        public long FarePerUse;
+        /// <summary>
+        /// Scheduled arrivals (Formulas.md 57): above 1, people come through this entrance only on every such tick, a whole
+        /// train at a time (ThroughputPerTick × this many). 0 or 1 is a door anyone walks through at any moment.
+        /// </summary>
+        public int ArrivalEveryTicks;
         /// <summary>People outside who would take a job in the tower, reached through this entrance (Formulas.md 28). A lobby is the door they use.</summary>
         public int OutsideWorkerPool;
         /// <summary>Jobs outside the tower that residents could take, reached through this entrance (Formulas.md 28).</summary>
@@ -862,7 +869,6 @@ namespace Game.Simulation.Blueprints
         public float FocusLinkedShare;
         /// <summary>What every other sector's revenue loses at full focus, as a share of the bonus reached: the price of leading with one.</summary>
         public float FocusOtherCut;
-        public long FreeTransitFarePerCommuter;
         public float FreeTransitPoolGain;
         public long RecyclingCostPerRoom;
         public float RecyclingWasteCut;
@@ -890,6 +896,9 @@ namespace Game.Simulation.Blueprints
         /// <summary>Chance in a day that a room which has not worn at all breaks down; wear multiplies it by 1 + BreakdownWearGain * Wear.</summary>
         public float BreakdownBasePerDay;
         public float BreakdownWearGain;
+        /// <summary>Wear below which nothing breaks, and the wear from which the chance counts in full (Formulas.md 46).</summary>
+        public float BreakdownWearStart;
+        public float BreakdownWearFull;
         /// <summary>The work a repair takes, in technician days, for the mildest and the worst fault.</summary>
         public float BreakdownWorkMin;
         public float BreakdownWorkMax;

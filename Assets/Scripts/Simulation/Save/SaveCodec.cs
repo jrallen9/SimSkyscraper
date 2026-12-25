@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 30;
+        public const int CurrentFormatVersion = 31;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -275,6 +275,8 @@ namespace Game.Simulation.Save
                     case 28: break;
                     // 29 to 30 (25 December 2026): sector focus (Formulas.md 56). An older save has none.
                     case 29: break;
+                    // 30 to 31 (25 December 2026): the transit fares ledger line (Formulas.md 57). Older days read nothing on it.
+                    case 30: break;
                     default: return false;
                 }
             }

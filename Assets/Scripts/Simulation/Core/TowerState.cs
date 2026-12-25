@@ -544,7 +544,9 @@ namespace Game.Simulation.Core
         Loan = 18,
         /// <summary>What the policies that are switched on cost (Formulas.md 55). Rent control is not here: it shows as lower rent.</summary>
         Policies = 19,
-        Count = 20,
+        /// <summary>Fares kept from people who come in through a transit station (Formulas.md 57).</summary>
+        TransitFares = 20,
+        Count = 21,
     }
 
     public sealed class LedgerDay
@@ -843,6 +845,9 @@ namespace Game.Simulation.Core
     public struct RepairDay
     {
         public float FromBay, FromTech, FromOutside;
+        /// <summary>How well the best working maintenance bay reaches the room, 0 to 1, and that bay's room id (-1 for none).</summary>
+        public float BayReach;
+        public int Bay;
         public long Fee;
         /// <summary>For a repair business: what the tower paid it today for repairs (Formulas.md 46). Part of its revenue.</summary>
         public long Earned;

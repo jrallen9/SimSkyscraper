@@ -51,6 +51,20 @@ namespace Game.Simulation.Economy
             return total;
         }
 
+        /// <summary>The fares on everyone who came in through a transit station today, whether or not the tower keeps them (Formulas.md 57).</summary>
+        public static long Fares(TowerSim sim)
+        {
+            long total = 0;
+            for (int i = 0; i < sim.Entrances.Count; i++) total += (long)sim.Entrances[i].PassedToday * sim.Entrances[i].Def.FarePerUse;
+            return total;
+        }
+
+        /// <summary>What free transit does to a station's reach: 1, or more for an entrance with a fare while the policy pays it (Formulas.md 57).</summary>
+        public static float TransitReach(TowerSim sim, RoomDef entrance)
+        {
+            return entrance.FarePerUse > 0 && sim.PolicyOn(PolicyKind.FreeTransit) ? 1f + sim.Balance.FreeTransitPoolGain : 1f;
+        }
+
         /// <summary>The day's count of people through each entrance starts again from nothing.</summary>
         public static void EndOfDay(TowerSim sim)
         {

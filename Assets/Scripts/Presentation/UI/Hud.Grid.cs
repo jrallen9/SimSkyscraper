@@ -16,6 +16,8 @@ namespace Game.Presentation.UI
         private static readonly Color GridMuted = new Color(0.62f, 0.65f, 0.72f, 1f);
         private static readonly Color GridHeading = new Color(0.16f, 0.19f, 0.26f, 1f);
         private const float GridFigureWidth = 70f;
+        private const float GridFigurePadding = 10f;
+        private const float GridFigureCharWidth = 7.5f;
         private const float GridEpsilon = 0.005f;
 
         private sealed class StatGrid
@@ -30,6 +32,9 @@ namespace Game.Presentation.UI
             private readonly List<Row> _rows = new List<Row>();
             private int _used;
 
+            /// <summary>The figure column width this grid's current rows need, worked out by End.</summary>
+            public float FigureWidthNeeded { get; private set; } = GridFigureWidth;
+
             public StatGrid(VisualElement parent, float topMargin)
             {
                 Root.style.marginTop = topMargin;
@@ -42,6 +47,38 @@ namespace Game.Presentation.UI
             {
                 for (int i = _used; i < _rows.Count; i++) _rows[i].Box.style.display = DisplayStyle.None;
                 Root.style.display = _used > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                // The figure column is as wide as its longest figure ("233 of 450"), never narrower than the
+                // usual width, so a long figure is not cut off at the window's edge.
+                float needed = GridFigureWidth;
+                for (int i = 0; i < _used; i++) needed = Mathf.Max(needed, FigureWidth(_rows[i].Figure));
+                FigureWidthNeeded = needed;
+                SetFigureWidth(needed);
+            }
+
+            /// <summary>Sets the figure column width on every row, so several grids in one window can share a column.</summary>
+            public void SetFigureWidth(float width)
+            {
+                for (int i = 0; i < _rows.Count; i++) _rows[i].Figure.style.width = width;
+            }
+
+            /// <summary>Gives the grids of one window the same figure column, as wide as the widest needs. Call after each has ended.</summary>
+            public static void ShareFigureColumn(params StatGrid[] grids)
+            {
+                float width = GridFigureWidth;
+                foreach (StatGrid g in grids) if (g != null) width = Mathf.Max(width, g.FigureWidthNeeded);
+                foreach (StatGrid g in grids) if (g != null) g.SetFigureWidth(width);
+            }
+
+            private static float FigureWidth(Label figure)
+            {
+                string text = figure.text;
+                if (string.IsNullOrEmpty(text)) return 0f;
+                // Measured once the label is in a window; before that, a generous estimate per character.
+                float measured = figure.panel != null
+                    ? figure.MeasureTextSize(text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x
+                    : 0f;
+                if (float.IsNaN(measured) || measured <= 0f) measured = text.Length * GridFigureCharWidth;
+                return Mathf.Ceil(measured) + GridFigurePadding + 2f;
             }
 
             /// <summary>The colour a signed figure takes: green above zero, red below, grey at zero.</summary>
@@ -121,7 +158,10 @@ namespace Game.Presentation.UI
                 r.Figure.style.flexShrink = 0;
                 r.Figure.style.unityTextAlign = TextAnchor.UpperRight;
                 r.Figure.style.unityFontStyleAndWeight = FontStyle.Bold;
-                r.Figure.style.paddingRight = 10;
+                r.Figure.style.paddingRight = GridFigurePadding;
+                r.Figure.style.paddingLeft = 0;
+                r.Figure.style.marginLeft = r.Figure.style.marginRight = 0;
+                r.Figure.style.whiteSpace = WhiteSpace.NoWrap;
                 r.Figure.style.fontSize = 12;
 
                 var text = new VisualElement();

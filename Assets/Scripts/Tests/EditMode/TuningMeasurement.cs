@@ -269,6 +269,50 @@ namespace Game.Tests
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
 
+        /// <summary>A transit station added to the same grown tower, with and without free transit, beside the tower without one (Formulas.md 57).</summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureTheTransitStation()
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+                foreach (int grownDays in new[] { 6, 20 })
+                {
+                    Grown g = Grow(seed, grownDays, true, null);
+                    string save = Game.Simulation.Save.SaveCodec.Save(g.Sim, "0.1.0", "t", "");
+                    report.Append("Seed ").Append(seed).Append(", grown ").Append(grownDays).Append(" days, ").Append(g.Sim.State.Rooms.Count).Append(" rooms:\n");
+                    for (int k = 0; k < 3; k++)
+                    {
+                        TowerSim sim; Game.Simulation.Save.SaveHeader header; string error;
+                        Assert.IsTrue(Game.Simulation.Save.SaveCodec.TryLoad(save, TestBlueprints.Build(), out sim, out header, out error), error);
+                        sim.State.Economy.Balance += 100000000;
+                        bool placed = false;
+                        if (k > 0)
+                        {
+                            // The first free stretch of ground floor, or new ground laid past the end of the tower.
+                            for (int c = 0; c < 400 && !placed; c++)
+                            {
+                                sim.Enqueue(Command.PlaceFloor(c, 0, 0, 16, 1)); sim.Tick();
+                                if (sim.Validate(Command.PlaceRoom(TestBlueprints.TransitStation, c, 0, 0)) == RejectReason.None) { TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.TransitStation, c, 0, 0)); placed = true; }
+                            }
+                            if (k == 2) TestTower.Do(sim, Command.SetPolicy(PolicyKind.FreeTransit, true));
+                        }
+                        long start = sim.State.Economy.Balance;
+                        TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                        long fares = 0; foreach (LedgerDay d in sim.State.Economy.LedgerDays) fares += d.Amounts[(int)LedgerCategory.TransitFares];
+                        int let = 0; foreach (RoomState r in sim.State.Rooms) if (r.Occupancy == OccupancyState.Occupied) let++;
+                        DemandState dm = sim.State.Demand;
+                        report.Append("  ").Append(k == 0 ? "no station" : k == 1 ? "station" + (placed ? "" : " (NOT PLACED)") : "station, free transit")
+                              .Append(": net/day ").Append(((sim.State.Economy.Balance - start) / 20 / 1000).ToString()).Append("k")
+                              .Append(", fares/day ").Append((fares / Math.Max(1, sim.State.Economy.LedgerDays.Count) / 1000).ToString()).Append("k")
+                              .Append(", fares given up last day ").Append((sim.State.Economy.PolicyCost[(int)PolicyKind.FreeTransit] / 1000).ToString()).Append("k")
+                              .Append(", let ").Append(let).Append(", demand R ").Append(dm.Residential.ToString("0.00")).Append(" C ").Append(dm.Commercial.ToString("0.00")).Append(" W ").Append(dm.Workplace.ToString("0.00"))
+                              .Append(", outside supply ").Append(dm.Labour.OutsideSupply.ToString("0")).Append(" filled by outside ").Append(dm.Labour.FilledByOutside.ToString("0")).Append(" vacant ").Append(dm.Labour.Vacant.ToString("0"))
+                              .Append(", visitors/day ").Append(sim.State.Visitors.PoolToday.ToString("0")).Append("\n");
+                    }
+                }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
+
         private static long Last(TowerSim sim, LedgerCategory c)
         {
             var days = sim.State.Economy.LedgerDays;
