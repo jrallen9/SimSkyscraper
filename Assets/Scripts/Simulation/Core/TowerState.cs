@@ -845,6 +845,9 @@ namespace Game.Simulation.Core
     public struct RepairDay
     {
         public float FromBay, FromTech, FromOutside;
+        /// <summary>How well the best working maintenance bay reaches the room, 0 to 1, and that bay's room id (-1 for none).</summary>
+        public float BayReach;
+        public int Bay;
         public long Fee;
         /// <summary>For a repair business: what the tower paid it today for repairs (Formulas.md 46). Part of its revenue.</summary>
         public long Earned;

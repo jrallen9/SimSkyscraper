@@ -166,6 +166,37 @@ namespace Game.Tests
         }
 
         [Test]
+        public void AThreeCellRoomStepsItsMiddleDoorAsideToFitBehindAShaft()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            TestTower.Do(sim, TestTower.UpperFloor(1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 13, 0, 0, 1));
+
+            // Apartment at 12 to 14: its door is the middle cell, 13, under the shaft. Flipped, the door steps to 14.
+            Command behind = Command.PlaceRoom(TestBlueprints.Apartment, 12, 0, 1);
+            Assert.IsTrue(sim.WouldMirrorRoom(behind));
+            TestTower.Do(sim, behind);
+            RoomState home = sim.State.Rooms[sim.State.Rooms.Count - 1];
+            Assert.IsTrue(home.Mirrored);
+            Assert.AreEqual(14, home.AccessColumn);
+            // The stepped door is protected like any other; the cell the door left is not.
+            Assert.AreEqual(RejectReason.BlocksDoor, sim.Validate(Command.PlaceTransport(TestBlueprints.Stairs, 14, 0, 1, 2)));
+
+            // A shaft over an end cell leaves the middle door alone.
+            Command beside = Command.PlaceRoom(TestBlueprints.Apartment, 15, 0, 1);
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Stairs, 15, 0, 0, 1));
+            Assert.IsFalse(sim.WouldMirrorRoom(beside));
+            TestTower.Do(sim, beside);
+            Assert.AreEqual(16, sim.State.Rooms[sim.State.Rooms.Count - 1].AccessColumn);
+
+            // Shafts over the middle and the cell after it: nowhere for the door.
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 21, 0, 0, 1));
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 22, 0, 0, 1));
+            Assert.AreEqual(RejectReason.BlocksDoor, sim.Validate(Command.PlaceRoom(TestBlueprints.Apartment, 20, 0, 1)));
+        }
+
+        [Test]
         public void StairsAndElevatorsStandInFrontOfRoomsButNotInFrontOfADoor()
         {
             TowerSim sim = TestTower.NewSim();

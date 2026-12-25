@@ -43,6 +43,10 @@ namespace Game.Presentation.UI
         private readonly List<PaletteCategory> _categories = new List<PaletteCategory>();
         private PaletteCategory _openCategory;
         private PaletteItem _pickedItem;
+        /// <summary>A locked item the player clicked: its details show in the info panel, but it is not the tool in hand.</summary>
+        private PaletteItem _lockedItem;
+        /// <summary>How many unlocks the tower held when the flyout was last drawn, so research bought since redraws it.</summary>
+        private int _paletteUnlockCount = -1;
         private VisualElement _flyout, _infoPanel;
         private Label _infoTitle, _infoBody;
         private ScrollView _infoScroll;
@@ -91,30 +95,36 @@ namespace Game.Presentation.UI
             _categories.Clear();
             _openCategory = null;
             _pickedItem = null;
+            _lockedItem = null;
             BlueprintDatabase blueprints = Runner.Sim.Blueprints;
 
             var select = new PaletteCategory { Name = "Select / inspect", Glyph = "*", HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = "Click rooms and elevators to see how they are doing." };
-            var structure = new PaletteCategory { Name = "Structure", Glyph = "*", HotKey = Key.F, HotKeyText = "F", Description = "Floor and lobbies: the space everything else stands on." };
+            var structure = new PaletteCategory { Name = "Infrastructure", Glyph = "*", HotKey = Key.F, HotKeyText = "F", Description = "Floor, lobbies and the ways in: the space everything else stands on." };
             var transport = new PaletteCategory { Name = "Transport", Glyph = "*", HotKey = Key.T, HotKeyText = "T", Description = "Stairs, escalators and elevators that move people between floors." };
             var homes = new PaletteCategory { Name = "Homes", Glyph = "*", HotKey = Key.H, HotKeyText = "H", Description = "Places to live." };
             var work = new PaletteCategory { Name = "Offices", Glyph = "*", HotKey = Key.J, HotKeyText = "J", Description = "Places to work." };
             var shops = new PaletteCategory { Name = "Shops", Glyph = "*", HotKey = Key.C, HotKeyText = "C", Description = "Places to eat and spend." };
-            var services = new PaletteCategory { Name = "Services", Glyph = "*", HotKey = Key.V, HotKeyText = "V", Description = "Security, medical, maintenance and amenities." };
+            var services = new PaletteCategory { Name = "Services", Glyph = "*", HotKey = Key.V, HotKeyText = "V", Description = "Rooms that serve the tower: security, medical, maintenance, goods handling and amenities." };
+            var utilities = new PaletteCategory { Name = "Utilities", Glyph = "*", HotKey = Key.U, HotKeyText = "U", Description = "Power and water plants." };
             var demolish = new PaletteCategory { Name = "Demolish", Glyph = "*", HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = "Remove rooms, transport and bare floor." };
             select.Tint = new Color(0.55f, 0.75f, 1f); structure.Tint = new Color(0.8f, 0.8f, 0.85f); transport.Tint = new Color(0.95f, 0.8f, 0.4f);
             homes.Tint = new Color(0.6f, 0.9f, 0.6f); work.Tint = new Color(0.6f, 0.8f, 1f); shops.Tint = new Color(1f, 0.7f, 0.5f);
-            services.Tint = new Color(1f, 0.6f, 0.65f); demolish.Tint = new Color(1f, 0.5f, 0.5f);
+            services.Tint = new Color(1f, 0.6f, 0.65f); utilities.Tint = new Color(1f, 0.9f, 0.35f); demolish.Tint = new Color(1f, 0.5f, 0.5f);
 
             structure.Items.Add(new PaletteItem { Name = "Floor", Glyph = "Fl", Kind = ToolKind.Floor, Description = "Bare floor, laid by dragging sideways. Rooms and elevators need floor under them." });
             for (int i = 0; i < blueprints.Rooms.Count; i++)
             {
                 RoomDef def = blueprints.Rooms[i];
                 PaletteCategory home;
-                if (def.Category == RoomCategory.Entrance || def.Category == RoomCategory.Structure) home = structure;
-                else if (def.Category == RoomCategory.Residential) home = homes;
-                else if (def.Category == RoomCategory.Workplace) home = work;
-                else if (def.Category == RoomCategory.Commercial && !def.ProvidesService && def.AmenityValue <= 0f) home = shops;
-                else home = services;
+                switch (BuildMenu.GroupOf(def))
+                {
+                    case BuildGroup.Infrastructure: home = structure; break;
+                    case BuildGroup.Homes: home = homes; break;
+                    case BuildGroup.Offices: home = work; break;
+                    case BuildGroup.Shops: home = shops; break;
+                    case BuildGroup.Utilities: home = utilities; break;
+                    default: home = services; break;
+                }
                 string name = PlacementTool.DisplayName(def.Id);
                 home.Items.Add(new PaletteItem { Name = name, Glyph = Initials(name), Kind = ToolKind.Room, BlueprintId = def.Id, Room = def });
             }
@@ -125,7 +135,7 @@ namespace Game.Presentation.UI
                 transport.Items.Add(new PaletteItem { Name = name, Glyph = Initials(name), Kind = ToolKind.Transport, BlueprintId = def.Id, Transport = def });
             }
             _categories.Add(select);
-            foreach (PaletteCategory c in new[] { structure, transport, homes, work, shops, services }) if (c.Items.Count > 0) _categories.Add(c);
+            foreach (PaletteCategory c in new[] { structure, transport, homes, work, shops, services, utilities }) if (c.Items.Count > 0) _categories.Add(c);
             _categories.Add(demolish);
 
             var column = new VisualElement();
@@ -237,11 +247,73 @@ namespace Game.Presentation.UI
                     case "Homes": Poly(false, -r, 0, 0, -r, r, 0, r, r, -r, r); break;
                     case "Offices": Poly(false, -r, -r, r, -r, r, r, -r, r); Poly(true, -4, -4, 4, -4, 4, 4, -4, 4); break;
                     case "Shops": Poly(false, -r, -4, r, -4, r, r, -r, r); Line(-r, -4, -r + 3, -r); Line(r, -4, r - 3, -r); Line(-r + 3, -r, r - 3, -r); break;
-                    case "Structure": Line(-r, -6, r, -6); Line(-r, 0, r, 0); Line(-r, 6, r, 6); break;
+                    case "Utilities": Poly(true, 2, -r - 1, -7, 2, -1, 2, -3, r + 1, 7, -3, 1, -3); break; // a lightning bolt
+                    case "Infrastructure": Line(-r, -6, r, -6); Line(-r, 0, r, 0); Line(-r, 6, r, 6); break;
                     case "Transport": Poly(true, -6, -1, -2, -1, -2, -r, -10, -r + 1, -6, -r - 3); Poly(true, 6, 1, 2, 1, 2, r, 10, r - 1, 6, r + 3); break;
                     default: Poly(true, -6, -r, -6, r, 0, 5, 3, r, 6, r - 2, 3, 4, 8, 4); break; // Select / inspect: a pointer
                 }
             };
+        }
+
+        /// <summary>
+        /// The mark of a room that research has not opened yet: a laboratory flask, drawn as a vector shape for the same reason
+        /// as the category icons. It takes the place of the item's initials until the research is bought.
+        /// </summary>
+        private static void AttachFlaskIcon(Button button, Color tint)
+        {
+            button.generateVisualContent += ctx =>
+            {
+                Painter2D p = ctx.painter2D;
+                float c = IconSize * 0.5f;
+                p.strokeColor = tint;
+                p.fillColor = tint;
+                p.lineWidth = 2.5f;
+                p.lineJoin = LineJoin.Round;
+                p.lineCap = LineCap.Round;
+                // The outline: a narrow neck that widens to a flat base.
+                p.BeginPath();
+                p.MoveTo(new Vector2(c - 4, c - 12));
+                p.LineTo(new Vector2(c - 4, c - 3));
+                p.LineTo(new Vector2(c - 11, c + 10));
+                p.LineTo(new Vector2(c + 11, c + 10));
+                p.LineTo(new Vector2(c + 4, c - 3));
+                p.LineTo(new Vector2(c + 4, c - 12));
+                p.Stroke();
+                // The rim.
+                p.BeginPath();
+                p.MoveTo(new Vector2(c - 7, c - 12));
+                p.LineTo(new Vector2(c + 7, c - 12));
+                p.Stroke();
+                // The liquid in the bottom half.
+                p.BeginPath();
+                p.MoveTo(new Vector2(c - 7.5f, c + 3.5f));
+                p.LineTo(new Vector2(c + 7.5f, c + 3.5f));
+                p.LineTo(new Vector2(c + 11, c + 10));
+                p.LineTo(new Vector2(c - 11, c + 10));
+                p.ClosePath();
+                p.Fill();
+            };
+        }
+
+        private static readonly Color LockedTint = new Color(0.62f, 0.66f, 0.74f, 1f);
+
+        private static string UnlockIdOf(PaletteItem item)
+        {
+            return item.Room != null ? item.Room.UnlockId : item.Transport != null ? item.Transport.UnlockId : "";
+        }
+
+        /// <summary>True while research has not opened this item. The simulation would refuse to build it (RejectReason.Locked).</summary>
+        private bool IsLocked(PaletteItem item)
+        {
+            return Runner.Sim != null && !Runner.Sim.IsUnlocked(UnlockIdOf(item));
+        }
+
+        /// <summary>One line naming the research that opens a locked item, for its tooltip and the info panel.</summary>
+        private string LockLine(PaletteItem item)
+        {
+            TechNodeDef node = BuildMenu.NodeGranting(Runner.Sim.Blueprints, UnlockIdOf(item));
+            if (node == null) return "Locked: needs research. Open the Research window.";
+            return "Locked: needs the research \"" + node.Title + "\" (" + node.ResearchCost.ToString("N0") + " points). Open the Research window.";
         }
 
         private static string Initials(string name)
@@ -257,11 +329,13 @@ namespace Game.Presentation.UI
             {
                 _openCategory = null;
                 _pickedItem = null;
+                _lockedItem = null;
                 Tool.SetTool(category.DirectTool);
                 RefreshPalette();
                 return;
             }
             _openCategory = _openCategory == category ? null : category;
+            _lockedItem = null;
             RebuildFlyout();
             RefreshPalette();
         }
@@ -269,19 +343,39 @@ namespace Game.Presentation.UI
         private void RebuildFlyout()
         {
             _flyout.Clear();
+            _paletteUnlockCount = Runner.Sim != null ? Runner.Sim.State.Unlocked.Count : -1;
             if (_openCategory == null) { _flyout.style.display = DisplayStyle.None; return; }
             _flyout.style.display = DisplayStyle.Flex;
             for (int i = 0; i < _openCategory.Items.Count; i++)
             {
                 PaletteItem item = _openCategory.Items[i];
-                item.Button = IconButton(_flyout, item.Glyph, _openCategory.Tint, () => PickItem(item));
+                bool locked = IsLocked(item);
+                item.Button = IconButton(_flyout, locked ? "" : item.Glyph, locked ? LockedTint : _openCategory.Tint, () => PickItem(item));
                 string hot = i < 9 ? "  (Shift+" + (i + 1) + ")" : "";
-                item.Button.tooltip = item.Name + hot + "\n" + CostLine(item);
+                if (locked)
+                {
+                    AttachFlaskIcon(item.Button, LockedTint);
+                    item.Button.tooltip = item.Name + "\n" + LockLine(item) + "\n" + CostLine(item);
+                }
+                else item.Button.tooltip = item.Name + hot + "\n" + CostLine(item);
             }
         }
 
+        /// <summary>
+        /// Picks the thing to build. A locked item is not picked: the tool in hand goes back to select, so no blueprint the
+        /// simulation would refuse follows the pointer, and the info panel says what the item is and which research opens it.
+        /// </summary>
         private void PickItem(PaletteItem item)
         {
+            if (IsLocked(item))
+            {
+                _pickedItem = null;
+                _lockedItem = item;
+                if (Tool.Tool != ToolKind.Select) Tool.SetTool(ToolKind.Select);
+                RefreshPalette();
+                return;
+            }
+            _lockedItem = null;
             _pickedItem = item;
             Tool.SetTool(item.Kind, item.BlueprintId);
             RefreshPalette();
@@ -303,9 +397,16 @@ namespace Game.Presentation.UI
                     if (item.Button != null) item.Button.style.backgroundColor = item == _pickedItem && Tool.Tool != ToolKind.Select && Tool.Tool != ToolKind.Demolish ? Active : Idle;
 
             if (Tool.Tool == ToolKind.Select || Tool.Tool == ToolKind.Demolish) _pickedItem = null;
+            // A locked item's details stay up only while nothing else has been taken in hand.
+            if (Tool.Tool != ToolKind.Select || (_lockedItem != null && !IsLocked(_lockedItem))) _lockedItem = null;
             PaletteCategory direct = Tool.Tool == ToolKind.Select ? _categories[0] : Tool.Tool == ToolKind.Demolish ? _categories[_categories.Count - 1] : null;
             _infoPanel.style.display = DisplayStyle.Flex;
-            if (_pickedItem != null)
+            if (_lockedItem != null)
+            {
+                _infoTitle.text = _lockedItem.Name + "  (locked)";
+                _infoBody.text = ItemInfo(_lockedItem);
+            }
+            else if (_pickedItem != null)
             {
                 _infoTitle.text = _pickedItem.Name;
                 _infoBody.text = ItemInfo(_pickedItem);
@@ -322,6 +423,14 @@ namespace Game.Presentation.UI
             }
         }
 
+        /// <summary>Called when the simulation's state changes: research bought since the flyout was drawn takes the flasks off.</summary>
+        private void RefreshPaletteLocks()
+        {
+            if (_flyout == null || Runner.Sim == null || Runner.Sim.State.Unlocked.Count == _paletteUnlockCount) return;
+            RebuildFlyout();
+            RefreshPalette();
+        }
+
         private string CostLine(PaletteItem item)
         {
             if (item.Room != null) return "Build " + item.Room.BuildCost.ToString("N0") + "  Upkeep " + item.Room.BaseUpkeep.ToString("N0");
@@ -332,6 +441,8 @@ namespace Game.Presentation.UI
         private string ItemInfo(PaletteItem item)
         {
             var sb = new StringBuilder();
+            bool locked = IsLocked(item);
+            if (locked) sb.Append(LockLine(item)).Append("\n\n");
             string description;
             if (item.BlueprintId != null && Descriptions.TryGetValue(item.BlueprintId, out description)) sb.Append(description);
             else if (item.Kind == ToolKind.Floor) sb.Append(item.Description);
@@ -347,7 +458,6 @@ namespace Game.Presentation.UI
                 sb.Append('\n');
                 if (r.OccupantCapacity > 0) sb.Append("Holds ").Append(r.OccupantCapacity).Append(" people\n");
                 if (r.JobSlots > 0) sb.Append("Jobs: ").Append(r.JobSlots).Append('\n');
-                if (!string.IsNullOrEmpty(r.UnlockId) && Runner.Sim != null && !Runner.Sim.IsUnlocked(r.UnlockId)) sb.Append("Locked: needs research. Open the Research window.\n");
             }
             else if (item.Transport != null)
             {
@@ -358,7 +468,6 @@ namespace Game.Presentation.UI
                 sb.Append("Operating cost: ").Append(t.UpkeepBase.ToString("N0")).Append(" + ").Append(t.UpkeepPerFloor.ToString("N0")).Append(" a floor");
                 if (t.UpkeepPerCar > 0) sb.Append(" + ").Append(t.UpkeepPerCar.ToString("N0")).Append(" a car");
                 sb.Append('\n');
-                if (!string.IsNullOrEmpty(t.UnlockId) && !Runner.Sim.IsUnlocked(t.UnlockId)) sb.Append("Locked: needs research. Open the Research window.\n");
             }
             else
             {
@@ -369,7 +478,7 @@ namespace Game.Presentation.UI
             {
                 sb.Append(_openCategory.HotKeyText).Append(" opens ").Append(_openCategory.Name);
                 int index = _openCategory.Items.IndexOf(item);
-                if (index >= 0 && index < 9) sb.Append(", Shift+").Append(index + 1).Append(" picks this");
+                if (index >= 0 && index < 9 && !locked) sb.Append(", Shift+").Append(index + 1).Append(" picks this");
                 sb.Append(", ");
             }
             sb.Append("Esc back to select");
@@ -391,7 +500,7 @@ namespace Game.Presentation.UI
             }
             for (int i = 0; i < _categories.Count; i++)
                 if (keys[_categories[i].HotKey].wasPressedThisFrame) OnCategoryClicked(_categories[i]);
-            if (keys.escapeKey.wasPressedThisFrame && Tool.Tool == ToolKind.Select) { _openCategory = null; RebuildFlyout(); RefreshPalette(); }
+            if (keys.escapeKey.wasPressedThisFrame && Tool.Tool == ToolKind.Select) { _openCategory = null; _lockedItem = null; RebuildFlyout(); RefreshPalette(); }
         }
     }
 }

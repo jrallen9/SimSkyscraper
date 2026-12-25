@@ -346,6 +346,7 @@ namespace Game.Presentation.UI
         {
             TowerSim sim = Runner.Sim;
             if (sim == null || _balance == null) return;
+            RefreshPaletteLocks();
             if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
             if (DemandPanelOpen) RefreshDemand(sim);
             if (ResearchPanelOpen) RefreshResearch(sim);

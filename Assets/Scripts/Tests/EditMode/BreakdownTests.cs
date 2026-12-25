@@ -64,11 +64,45 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ANewOrWellKeptRoomNeverBreaks()
+        {
+            TowerSim sim = Ground(0.9f);
+            RoomState garden = Place(sim, TestBlueprints.Garden, 0);
+            for (int i = 0; i < 30; i++) { garden.Wear = sim.Balance.BreakdownWearStart * 0.9f; Days(sim, 1); Assert.AreEqual(0f, garden.Fault, "Below the starting wear nothing breaks, whatever the chance."); }
+        }
+
+        [Test]
+        public void AFaultIsSeenForADayThenABayBesideItMendsTheWorstOneInADay()
+        {
+            TowerSim sim = Ground();
+            RoomState home = Place(sim, TestBlueprints.Apartment, 4);
+            Place(sim, TestBlueprints.MaintenanceBay, 0);
+            Days(sim, 1);
+            int bayId;
+            Assert.AreEqual(1f, sim.MaintenanceReach(home, out bayId), 1e-4f);
+            Assert.Greater(bayId, 0);
+            Break(home, sim.Balance.BreakdownWorkMax);
+            Days(sim, 1);
+            Assert.AreEqual(0f, home.Fault, "The bay does the worst fault in one day.");
+        }
+
+        [Test]
+        public void WithNothingBuiltTheWorstFaultIsMendedByAnOutsideCrewInsideFourDays()
+        {
+            TowerSim sim = Ground();
+            RoomState home = Place(sim, TestBlueprints.Apartment, 4);
+            Days(sim, 1);
+            Break(home, sim.Balance.BreakdownWorkMax);
+            Days(sim, 4);
+            Assert.AreEqual(0f, home.Fault);
+        }
+
+        [Test]
         public void SeveritySetsHowMuchWorkAFaultTakes()
         {
             TowerSim sim = Ground(0.5f);
             RoomState garden = Place(sim, TestBlueprints.Garden, 0);
-            for (int i = 0; i < 40 && garden.Fault <= 0f; i++) Days(sim, 1);
+            for (int i = 0; i < 40 && garden.Fault <= 0f; i++) { garden.Wear = 0.5f; Days(sim, 1); }
             Assert.Greater(garden.Fault, 0f, "With this chance a garden breaks inside forty days.");
             Assert.That(garden.FaultWork, Is.InRange(sim.Balance.BreakdownWorkMin - 1e-3f, sim.Balance.BreakdownWorkMax + 1e-3f));
         }

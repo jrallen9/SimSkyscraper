@@ -896,6 +896,9 @@ namespace Game.Simulation.Blueprints
         /// <summary>Chance in a day that a room which has not worn at all breaks down; wear multiplies it by 1 + BreakdownWearGain * Wear.</summary>
         public float BreakdownBasePerDay;
         public float BreakdownWearGain;
+        /// <summary>Wear below which nothing breaks, and the wear from which the chance counts in full (Formulas.md 46).</summary>
+        public float BreakdownWearStart;
+        public float BreakdownWearFull;
         /// <summary>The work a repair takes, in technician days, for the mildest and the worst fault.</summary>
         public float BreakdownWorkMin;
         public float BreakdownWorkMax;

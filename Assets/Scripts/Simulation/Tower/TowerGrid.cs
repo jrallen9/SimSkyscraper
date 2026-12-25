@@ -229,7 +229,13 @@ namespace Game.Simulation.Tower
                 facing = (facing + 1) & 3;
             }
             // A mirrored room is flipped left to right, so its door sits the same distance from the other end.
-            if (mirrored) { x = w - 1 - x; if (facing == (int)Facing.East) facing = (int)Facing.West; else if (facing == (int)Facing.West) facing = (int)Facing.East; }
+            // A door in the very middle (a three-cell apartment) would not move at all, so it steps one cell on instead.
+            if (mirrored)
+            {
+                int flipped = w - 1 - x;
+                x = flipped == x && x + 1 < w ? x + 1 : flipped;
+                if (facing == (int)Facing.East) facing = (int)Facing.West; else if (facing == (int)Facing.West) facing = (int)Facing.East;
+            }
             column = x; row = z;
             stepColumn = facing == (int)Facing.East ? 1 : (facing == (int)Facing.West ? -1 : 0);
             stepRow = facing == (int)Facing.North ? 1 : (facing == (int)Facing.South ? -1 : 0);
