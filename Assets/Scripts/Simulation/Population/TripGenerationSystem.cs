@@ -103,6 +103,7 @@ namespace Game.Simulation.Population
             if (pass > 0)
             {
                 entrance.ThroughputLeft -= pass;
+                entrance.PassedToday += pass;
                 room.Outside -= pass;
                 Trips.Spawn(sim, room, entrance, room, purpose, pass, path.Legs);
             }

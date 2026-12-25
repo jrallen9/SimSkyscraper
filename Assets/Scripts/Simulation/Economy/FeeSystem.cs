@@ -12,6 +12,7 @@ namespace Game.Simulation.Economy
         /// <summary>What a room pays today for one fee: nothing if the fee is off, the room is empty, or no cover reaches it.</summary>
         public static long Charge(TowerSim sim, RoomState room, FeeKind kind)
         {
+            if (!FeeKinds.IsServiceFee(kind)) return 0;
             if (!sim.State.Economy.FeesOn[(int)kind] || room.Occupancy != OccupancyState.Occupied) return 0;
             float coverage = room.Coverage[(int)FeeKinds.Service(kind)];
             if (coverage <= 0f) return 0;
@@ -27,6 +28,7 @@ namespace Game.Simulation.Economy
             for (int k = 0; k < FeeKinds.Count; k++)
             {
                 var kind = (FeeKind)k;
+                if (!FeeKinds.IsServiceFee(kind)) continue;
                 if (!sim.State.Economy.FeesOn[k] || room.Occupancy != OccupancyState.Occupied) continue;
                 float coverage = room.Coverage[(int)FeeKinds.Service(kind)];
                 if (coverage > 0f) load += sim.Balance.FeeShare(kind) * coverage;
@@ -38,9 +40,28 @@ namespace Game.Simulation.Economy
         public static long Collect(TowerSim sim, FeeKind kind)
         {
             long total = 0;
+            if (kind == FeeKind.Parking)
+            {
+                if (!sim.State.Economy.FeesOn[(int)FeeKind.Parking]) return 0;
+                for (int i = 0; i < sim.Entrances.Count; i++) total += (long)sim.Entrances[i].PassedToday * sim.Entrances[i].Def.FeePerUse;
+                return total;
+            }
             var rooms = sim.State.Rooms;
             for (int i = 0; i < rooms.Count; i++) total += Charge(sim, rooms[i], kind);
             return total;
+        }
+
+        /// <summary>The day's count of people through each entrance starts again from nothing.</summary>
+        public static void EndOfDay(TowerSim sim)
+        {
+            for (int i = 0; i < sim.Entrances.Count; i++) sim.Entrances[i].PassedToday = 0;
+        }
+
+        /// <summary>How much of an entrance's pull is left: 1, or less for a garage while the parking fee is on (Formulas.md 49).</summary>
+        public static float Welcome(TowerSim sim, RoomDef entrance)
+        {
+            if (entrance.FeePerUse <= 0 || !sim.State.Economy.FeesOn[(int)FeeKind.Parking]) return 1f;
+            return 1f - sim.Balance.ParkingFeeDeterrent;
         }
     }
 }

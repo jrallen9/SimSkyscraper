@@ -97,5 +97,92 @@ namespace Game.Tests
             Assert.IsFalse(again.State.Economy.FeesOn[(int)FeeKind.Security]);
             Assert.AreEqual(RejectReason.InvalidValue, sim.Validate(new Command { Kind = CommandKind.SetFee, Fee = (FeeKind)9 }));
         }
+
+        // ---- The parking fee (Formulas.md 49) ----
+
+        private static TowerSim WithGarage(out RoomState garage)
+        {
+            RoomState home;
+            TowerSim sim = Stage(out home);
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.ParkingGarage, 13, 0, 0));
+            garage = TestTower.LastRoom(sim);
+            return sim;
+        }
+
+        [Test]
+        public void AGarageIsAnEntranceThatCountsWhoComesInThroughIt()
+        {
+            RoomState garage;
+            TowerSim sim = WithGarage(out garage);
+            Assert.IsTrue(sim.Entrances.Contains(garage));
+            Assert.AreEqual(0, garage.PassedToday);
+            garage.PassedToday = 40;
+            Assert.AreEqual(0L, Game.Simulation.Economy.FeeSystem.Collect(sim, FeeKind.Parking), "The fee is off, so the gate takes nothing.");
+            TestTower.Do(sim, Command.SetFee(FeeKind.Parking, true));
+            Assert.AreEqual(40L * garage.Def.FeePerUse, Game.Simulation.Economy.FeeSystem.Collect(sim, FeeKind.Parking));
+        }
+
+        [Test]
+        public void TheParkingFeeIsBookedForTheDayAndTheCountStartsAgain()
+        {
+            RoomState garage;
+            TowerSim sim = WithGarage(out garage);
+            TestTower.Do(sim, Command.SetFee(FeeKind.Parking, true));
+            TestTower.Run(sim, 2 * GameClock.TicksPerDay);
+            long booked = Booked(sim, LedgerCategory.ParkingFee);
+            Assert.Greater(booked, 0, "People came in through the garage and paid.");
+            Assert.AreEqual(0L, booked % garage.Def.FeePerUse, "Every payment is a whole number of gate charges.");
+            Assert.Less(garage.PassedToday, 2000, "Today's count is only today's.");
+        }
+
+        [Test]
+        public void AParkingFeeKeepsSomeOfTheGaragesWorkersAndVisitorsAway()
+        {
+            RoomState garage;
+            TowerSim sim = WithGarage(out garage);
+            Assert.AreEqual(1f, Game.Simulation.Economy.FeeSystem.Welcome(sim, garage.Def));
+            TestTower.Do(sim, Command.SetFee(FeeKind.Parking, true));
+            Assert.AreEqual(1f - sim.Balance.ParkingFeeDeterrent, Game.Simulation.Economy.FeeSystem.Welcome(sim, garage.Def), 1e-5f);
+            RoomState lobby = null;
+            foreach (RoomState e in sim.Entrances) if (e.Def.FeePerUse <= 0) lobby = e;
+            Assert.AreEqual(1f, Game.Simulation.Economy.FeeSystem.Welcome(sim, lobby.Def), "A lobby has no parking to charge for.");
+        }
+
+        [Test]
+        public void ASaveFromBeforeParkingKeepsItsOtherFeeSwitches()
+        {
+            RoomState garage;
+            TowerSim sim = WithGarage(out garage);
+            TestTower.Do(sim, Command.SetFee(FeeKind.Maintenance, true));
+            TestTower.Do(sim, Command.SetFee(FeeKind.Parking, true));
+            string json = SaveCodec.Save(sim, "0.1.0", "Parking", "");
+            TowerSim again; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(json, TestBlueprints.Build(), out again, out header, out error), error);
+            Assert.IsTrue(again.State.Economy.FeesOn[(int)FeeKind.Parking]);
+            Assert.IsTrue(again.State.Economy.FeesOn[(int)FeeKind.Maintenance]);
+            // A save from before parking has a two-entry list: the switches it had stay, parking reads as off.
+            int at = json.IndexOf("\"FeesOn\"");
+            Assert.Greater(at, 0);
+            int open = json.IndexOf('[', at), close = json.IndexOf(']', open);
+            string oldJson = json.Substring(0, open) + "[true, false" + json.Substring(close);
+            Assert.IsTrue(SaveCodec.TryLoad(oldJson, TestBlueprints.Build(), out again, out header, out error), error);
+            Assert.AreEqual(FeeKinds.Count, again.State.Economy.FeesOn.Length);
+            Assert.IsTrue(again.State.Economy.FeesOn[(int)FeeKind.Maintenance]);
+            Assert.IsFalse(again.State.Economy.FeesOn[(int)FeeKind.Parking]);
+        }
+
+        [Test]
+        public void AFormat24SaveLoadsWithParkingOffAndItsOtherFeeSwitchesKept()
+        {
+            string path = System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format24SmallTower.sav");
+            TowerSim sim; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.ReadFile(path), TestBlueprints.Build(), out sim, out header, out error), error);
+            Assert.AreEqual(24, header.SaveFormatVersion, "The header keeps the format the file was written in.");
+            Assert.AreEqual(FeeKinds.Count, sim.State.Economy.FeesOn.Length);
+            Assert.IsFalse(sim.State.Economy.FeesOn[(int)FeeKind.Parking], "Parking starts off.");
+            foreach (RoomState room in sim.State.Rooms) Assert.AreEqual(0, room.PassedToday, "An older entrance has counted nobody.");
+            TestTower.Run(sim, GameClock.TicksPerDay);
+            Assert.AreEqual(0L, Booked(sim, LedgerCategory.ParkingFee));
+        }
     }
 }

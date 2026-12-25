@@ -1617,6 +1617,37 @@ Fees, the outside multiple and the outside price level are the same as section 4
 
 **Not built.** Fires; stuck or stopped cars; elevator wear raising shaft upkeep (section 10's `WearUpkeepFactor` is still for rooms only); a debug command to force a fault.
 
+## 49. The parking garage and the parking fee as built (25 December 2026)
+
+Save format 25: each entrance counts `PassedToday`, and `EconomyState.FeesOn` has a third switch. An older save keeps the switches it had and reads parking as off. Formats 22 to 24 came from other work (elevator wear, worker types, the shared kitchen).
+
+**Design choices.**
+
+- A garage is an entrance like the lobby (`Category = Entrance`, ground floor only), so everything that reads the entrance list sees it with no new rule: commuters pick the cheapest entrance for their route, visitors the best pairing of an entrance and a shop, and every extra entrance adds `VisitorConnectionBonus` to the visitor pool (section 16).
+- What it brings that a lobby does not: a second door with its own throughput (12 a tick, against a lobby's 20 for five times the cost), and 600 more outside workers a day for the labour market (section 28). It has a fixed upkeep (15,000 a day), draws power, and makes a little noise (strength 0.4, radius 6). It has no tenant, no rent and no inside rooms, so it earns nothing on its own: its value is the labour and visitors it lets in, and the fee.
+- The fee is per person, not a share of rent, because the people who pay are visitors and commuters, who belong to no room. It is a gate charge, `FeePerUse` (250) on the garage's definition, so a later transit station or docking port can charge its own.
+- The cost of the fee is in people, not satisfaction: nobody in the tower is marked down. A charging garage keeps some of its pull away.
+
+**Count and charge.** Every person who is let in through an entrance by the visitor system or by commuter trip generation adds one to that entrance's `PassedToday`. At the end of each day:
+
+```
+ParkingFee = sum over entrances of PassedToday × FeePerUse        (0 while the fee is off)
+```
+
+It is posted as `LedgerCategory.ParkingFee` (budget row "Income: parking fee", counted as income in `DaySettled`), then every count starts again from 0, fee on or off. A lobby has `FeePerUse` 0 and never pays.
+
+**Deterrent.** While the fee is on, a garage's pull is scaled by `Welcome = 1 - ParkingFeeDeterrent` (0.15). It applies to the garage's `OutsideWorkerPool` in `LabourMarketModel`, and it counts for `Welcome` rather than 1 in the visitor connection term: `connections = 1 + VisitorConnectionBonus × (sum of Welcome - 1)`. The fee is therefore a real choice: at the shipped numbers a garage with the fee on brings 510 workers instead of 600, and a visitor pool a few percent lower, in return for 250 a head.
+
+| Constant | Start |
+|---|---|
+| garage `ThroughputPerTick`, `OutsideWorkerPool`, `FeePerUse` | 12, 600, 250 |
+| garage `BuildCost`, `BaseUpkeep` | 1,200,000, 15,000 a day |
+| `ParkingFeeDeterrent` | 0.15 |
+
+All untuned. **Switch:** the third tick box in the Management Levies & Fees window (section 45), shown once a room with a `FeePerUse` exists.
+
+**Not built.** Cars as a kind of traffic, parking spaces with a limited number of bays, a fee that varies by hour, fees at a transit station or docking port, the people who leave being charged.
+
 ## 50. Worker types as built (25 December 2026)
 
 From the outside economy spec (section 4.3a, "worker types") and milestone 3 step S3-03, where they were left out. Built on the coordinator's call; the types, which sector needs which, and every share are first guesses for the owner to change. Nothing is saved: the market is worked out each day by `BusinessSystem` into `DemandState.Skills`, and the save format does not change. (Sections 48 and 49 are taken by work in other threads.)

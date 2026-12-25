@@ -191,13 +191,21 @@ namespace Game.Simulation.Blueprints
     {
         Maintenance = 0,
         Security = 1,
+        /// <summary>A charge per person who comes in through a garage (Formulas.md 49).</summary>
+        Parking = 2,
     }
 
     public static class FeeKinds
     {
-        public const int Count = 2;
+        public const int Count = 3;
 
-        /// <summary>The service a fee pays for: a tenant is charged only for coverage it gets.</summary>
+        /// <summary>True for the fees that pay for a service and are charged to the tenants it reaches; the parking fee is charged to the people who come in through a garage.</summary>
+        public static bool IsServiceFee(FeeKind kind)
+        {
+            return kind != FeeKind.Parking;
+        }
+
+        /// <summary>The service a fee pays for: a tenant is charged only for coverage it gets. Only for service fees.</summary>
         public static ServiceKind Service(FeeKind kind)
         {
             return kind == FeeKind.Maintenance ? ServiceKind.Maintenance : ServiceKind.Security;
@@ -285,6 +293,8 @@ namespace Game.Simulation.Blueprints
         public float MoveOutGraceDays;
         // EntranceSpec, used when Category is Entrance.
         public int ThroughputPerTick;
+        /// <summary>What the parking fee charges for each person who comes in through this entrance (Formulas.md 49). Zero for an entrance with no parking.</summary>
+        public long FeePerUse;
         /// <summary>People outside who would take a job in the tower, reached through this entrance (Formulas.md 28). A lobby is the door they use.</summary>
         public int OutsideWorkerPool;
         /// <summary>Jobs outside the tower that residents could take, reached through this entrance (Formulas.md 28).</summary>
@@ -653,6 +663,8 @@ namespace Game.Simulation.Blueprints
         public float SatWeightFee;
         public float FeeLoadFull;
         public float FeeDispleasure;
+        /// <summary>With the parking fee on, the share of the outside workers and of the visitor connection a garage brings that stays away (Formulas.md 49).</summary>
+        public float ParkingFeeDeterrent;
         public float FeeShare(FeeKind kind) { return kind == FeeKind.Maintenance ? FeeShare_Maintenance : FeeShare_Security; }
         public float UtilityGrantHeadroom;
         /// <summary>Floor bands (Formulas.md 40): floors the mains reach in full from the ground, floors over which a band's edge fades, and the share of the tower's supply a floor outside every band still gets.</summary>
