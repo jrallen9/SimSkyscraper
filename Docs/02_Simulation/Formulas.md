@@ -1971,3 +1971,43 @@ On a tower that builds nothing more, the station is a cost of about 40k to 50k a
 **Save format 31.** The `TransitFares` ledger line. `RoomDef.FarePerUse`, `RoomDef.ArrivalEveryTicks`.
 
 **Not built.** The docking port. A timetable the player sets, trains that are full or late, a fare slider, residents leaving through the station counted for the fare, a picture of the station (it draws as a plain room until the art is done), an alert when a train's surge overwhelms the elevators (the existing queue alerts cover it).
+
+## 62. The docking port as built (milestone 4 step S4-06, second half; 25 December 2026)
+
+(Sections 58 to 61 are kept for the housing work in another thread.)
+
+**How deep the docking port goes is the owner's choice 8 in Sprint4.md (OD-10) and is not ruled yet.** This is option A, an entrance and a trade point high in the tower and nothing more, on the coordinator's pick so that work could go on. It is one room row and one multiplier, so it is easy to change or extend.
+
+`room.docking_port` is an entrance (section 28) and a goods dock (section 34) in one room, placed on floor 10 or higher.
+
+| | Value |
+|---|---|
+| Build cost, upkeep | 15M; 150k a day, fixed |
+| Floors | 10 and up (`PlacementRules.MinFloor`, `MinFloor` 10) |
+| Outside workers and outside jobs in reach | 600 and 600 |
+| People through | 4 a tick, as a shuttle of 120 every 30 ticks (`ArrivalEveryTicks`, section 57) |
+| Landing fee | `FarePerUse` 150 on each person in, on the same ledger line as transit fares |
+| Goods | `FreightPerHour` 20 carts, in and out, like a loading dock |
+| Exports | `ExportFeeBonus` 1: goods that leave through it earn the handling fee of section 43 × (1 + bonus), so double |
+| Noise, power | 0.8 over 10 cells; 10 |
+| Research | `tech.docking_port`: 400 points, after the transit station and the freight elevator |
+
+- **A second way in at the top.** Everyone uses the entrance with the cheapest route to their room, and porters and makers the nearest dock by freight route (both as before). So rooms near the port fill and empty through it, and the elevators below carry less of the upper tower.
+- **Free transit** (section 57) covers the landing fee as it does the station's fare: the fee is given up and the port's reach widens.
+- Nothing is saved for it, so the save format does not change.
+
+**Measured** on the building bot's 136-room tower (seven sectors, makers that export) with one more floor added on top, with and without a port on that floor, 20 days with nothing built:
+
+| | Without | With the port |
+|---|---|---|
+| Net a day | 5.76M to 5.85M | 7k to 19k more |
+| Landing fees a day | 0 | 26k to 32k |
+| Export fees a day | 111k to 155k | 177k to 229k |
+| Average trip, rooms on floors 10 and up | 19.7 to 20.5 minutes | 16.4 to 17.2 |
+| Average trip, rooms below | 16.8 | 16.8 to 17.0 |
+| Visitors a day | 128 to 150 | 160 to 188 |
+| Office demand | 0.80 to 0.82 | 0.85 to 0.86 |
+
+So on a full tower that exports, the port just about pays its 150k a day and takes three to four minutes off every trip to the upper floors. In `DockTests`, a tower of four offices with a port loses most of the port's upkeep each day, keeps every tenant, and earns as before once the port is demolished: built too early it is a visible cash problem and not a spiral. Not tuned in play; the numbers are first guesses.
+
+**Not built.** Off-map contracts and a second play space (options B and C of choice 8); goods that can only be bought or sold through the port; shuttles that are full or late; a picture of the port (it draws as a plain room until the art is done); a limit of one port per tower.
