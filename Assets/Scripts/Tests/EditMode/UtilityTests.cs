@@ -178,5 +178,116 @@ namespace Game.Tests
             TestTower.Run(loaded, GameClock.TicksPerDay);
             Assert.AreEqual(b.ComputeStateHash(), loaded.ComputeStateHash());
         }
+
+        // Floor bands (Formulas.md 40).
+
+        /// <summary>A lobby, an elevator and one apartment on each of the named floors, on a site with plenty of mains.</summary>
+        private static TowerSim TallTower(int top, out RoomState[] homes, params int[] floors)
+        {
+            BlueprintDatabase blueprints = TestBlueprints.BuildRich();
+            blueprints.Balance.MainsPower = 5000f; blueprints.Balance.MainsWater = 5000f;
+            TowerSim sim = TestTower.NewSim(1, blueprints);
+            TestTower.BuildGround(sim);
+            for (int f = 1; f <= top; f++) TestTower.Do(sim, TestTower.UpperFloor(f));
+            homes = new RoomState[floors.Length];
+            for (int i = 0; i < floors.Length; i++)
+            {
+                TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Apartment, 2, 0, floors[i]));
+                homes[i] = TestTower.LastRoom(sim);
+            }
+            return sim;
+        }
+
+        [Test]
+        public void TheMainsReachTheLowFloorsInFullAndFadeOverAFewFloorsAboveThat()
+        {
+            RoomState[] homes;
+            TowerSim sim = TallTower(40, out homes, 5, 20, 22, 24, 30, 40);
+            TestTower.Run(sim, GameClock.TicksPerHour + 1);
+            UtilityState u = sim.State.Economy.Utilities;
+            BalanceDef b = sim.Balance;
+            Assert.AreEqual(1f, u.Ratio[Water], "The tower as a whole has plenty.");
+            Assert.AreEqual(1f, u.RatioFor(homes[0].Def, 5, b));
+            Assert.AreEqual(1f, u.RatioFor(homes[1].Def, b.MainsReachFloors, b), "Full up to the reach.");
+            float a = u.RatioFor(homes[2].Def, 22, b), c = u.RatioFor(homes[3].Def, 24, b);
+            Assert.Less(a, 1f); Assert.Less(c, a); Assert.Greater(c, b.OutOfBandShare);
+            Assert.AreEqual(b.OutOfBandShare, u.RatioFor(homes[4].Def, 30, b), 1e-4f, "Beyond the fade a floor still gets the out-of-band share, never nothing.");
+            Assert.AreEqual(b.OutOfBandShare, u.RatioFor(homes[5].Def, 40, b), 1e-4f);
+        }
+
+        [Test]
+        public void APlantRoomServesABandOfFloorsAroundItForItsOwnUtilityOnly()
+        {
+            RoomState[] homes;
+            TowerSim sim = TallTower(60, out homes, 35, 50);
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.WaterPlant, 8, 0, 40));
+            TestTower.Run(sim, GameClock.TicksPerHour + 1);
+            UtilityState u = sim.State.Economy.Utilities;
+            BalanceDef b = sim.Balance;
+            Assert.AreEqual(1f, u.Met(Water, 35, b), "Five floors below the plant.");
+            Assert.AreEqual(1f, u.Met(Water, 50, b), "Ten floors above it.");
+            Assert.AreEqual(1f, u.Met(Water, 55, b), "At its reach.");
+            Assert.AreEqual(b.OutOfBandShare, u.Met(Water, 60, b), 1e-4f, "Past its fade.");
+            Assert.AreEqual(b.OutOfBandShare, u.Met(Power, 40, b), 1e-4f, "A water plant brings no power.");
+            Assert.AreEqual(b.OutOfBandShare, u.RatioFor(homes[0].Def, 35, b), 1e-4f, "A home needs both.");
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.PowerPlant, 14, 0, 40));
+            TestTower.Run(sim, GameClock.TicksPerHour);
+            Assert.AreEqual(1f, u.RatioFor(homes[0].Def, 35, b));
+            Assert.AreEqual(1f, u.RatioFor(homes[1].Def, 50, b));
+        }
+
+        [Test]
+        public void TenantsOnAFloorOutOfReachAreLessSatisfiedAndTheOverlayShowsWhy()
+        {
+            RoomState[] homes;
+            TowerSim sim = TallTower(14, out homes, 3, 12);
+            sim.Balance.MainsReachFloors = 4; sim.Balance.BandBlendFloors = 2; // a short reach, so a low tower shows it
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, TestTower.ElevatorColumn, 0, 0, 14, 2));
+            TestTower.Occupy(sim, homes[0]); TestTower.Occupy(sim, homes[1]);
+            TestTower.Run(sim, 5 * GameClock.TicksPerDay);
+            Assert.Less(homes[1].Satisfaction, homes[0].Satisfaction - 0.03f);
+            bool low = false, high = false;
+            foreach (FactorEntry e in homes[0].LastBreakdown) low |= e.Factor == FactorId.Utility;
+            foreach (FactorEntry e in homes[1].LastBreakdown) high |= e.Factor == FactorId.Utility;
+            Assert.IsFalse(low); Assert.IsTrue(high);
+            Assert.Greater(homes[1].Satisfaction, sim.Balance.MoveOutThreshold, "Out of reach costs comfort; on its own it does not empty the room.");
+            Game.Simulation.Fields.FieldLayer layer = sim.GetLayer(Game.Simulation.Fields.FieldLayerId.Water);
+            Assert.IsTrue(layer.Valid[layer.Index(2, 12)]);
+            Assert.AreEqual(sim.Balance.OutOfBandShare, layer.Values[layer.Index(2, 12)], 1e-4f);
+            Assert.AreEqual(1f, layer.Values[layer.Index(2, 3)], 1e-4f);
+            Assert.IsFalse(layer.Valid[layer.Index(60, 12)], "No floor there.");
+        }
+
+        [Test]
+        public void ATowerSavedBeforeFloorBandsKeepsEveryFloorItHadFullyReached()
+        {
+            string path = System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format16SmallTower.sav");
+            BlueprintDatabase blueprints = TestBlueprints.Build();
+            blueprints.Balance.MainsReachFloors = 2; blueprints.Balance.BandBlendFloors = 1; // a reach that would leave most of it out
+            TowerSim sim; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.ReadFile(path), blueprints, out sim, out header, out error), error);
+            UtilityState u = sim.State.Economy.Utilities;
+            Assert.IsTrue(u.HasLegacyFloors);
+            TestTower.Run(sim, 2 * GameClock.TicksPerDay);
+            foreach (RoomState r in sim.State.Rooms) Assert.AreEqual(1f, u.RatioFor(r.Def, r.Floor, sim.Balance), "Room on floor " + r.Floor);
+            Assert.AreEqual(sim.Balance.OutOfBandShare, u.Met(Water, u.LegacyTopFloor + 10, sim.Balance), 1e-4f, "Floors added above it later are not covered.");
+            // Saved in the current format and loaded again, the floors are still kept.
+            TowerSim again;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(sim, "0.1.0", "t", ""), blueprints, out again, out header, out error), error);
+            Assert.AreEqual(u.LegacyTopFloor, again.State.Economy.Utilities.LegacyTopFloor);
+            Assert.AreEqual(sim.ComputeStateHash(), again.ComputeStateHash());
+        }
+
+        [Test]
+        public void TheLargeSampleTowerAndTheBenchmarkTowerAreReachedOnEveryFloor()
+        {
+            foreach (SampleTower kind in new[] { SampleTower.Large, SampleTower.Benchmark })
+            {
+                TowerSim sim = SampleTowers.Build(kind, TestBlueprints.Build(), 7);
+                TestTower.Run(sim, GameClock.TicksPerHour + 1);
+                UtilityState u = sim.State.Economy.Utilities;
+                foreach (RoomState r in sim.State.Rooms) Assert.AreEqual(1f, u.RatioFor(r.Def, r.Floor, sim.Balance), kind + ", floor " + r.Floor);
+            }
+        }
     }
 }

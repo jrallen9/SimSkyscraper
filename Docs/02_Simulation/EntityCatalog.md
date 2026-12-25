@@ -249,6 +249,9 @@ The formulas that use them are in `Formulas.md`.
 | PowerMinSpeedShare | 0.5 |
 | SatWeightUtility | 8 |
 | UtilityGrantHeadroom | 0.1 |
+| MainsReachFloors | 20 |
+| BandBlendFloors | 5 |
+| OutOfBandShare | 0.5 |
 | SpendCycleGain | 0.2 |
 | CartLoad | 20 |
 | ReorderShare | 0.5 |

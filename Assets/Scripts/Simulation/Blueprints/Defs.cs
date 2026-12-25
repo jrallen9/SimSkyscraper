@@ -262,6 +262,8 @@ namespace Game.Simulation.Blueprints
         public float WaterDemand;
         public float PowerSupply;
         public float WaterSupply;
+        /// <summary>Floors above and below a plant room that its supply reaches in full (Formulas.md 40).</summary>
+        public int UtilityReachFloors;
     }
 
     [Serializable]
@@ -557,6 +559,10 @@ namespace Game.Simulation.Blueprints
         public float PowerMinSpeedShare;
         public float SatWeightUtility;
         public float UtilityGrantHeadroom;
+        /// <summary>Floor bands (Formulas.md 40): floors the mains reach in full from the ground, floors over which a band's edge fades, and the share of the tower's supply a floor outside every band still gets.</summary>
+        public int MainsReachFloors;
+        public int BandBlendFloors;
+        public float OutOfBandShare;
         /// <summary>Spending per visit and outside visitors gain this share at the top of a boom and lose it in a slump.</summary>
         public float SpendCycleGain;
         // 34. Goods and freight (Formulas.md 34)

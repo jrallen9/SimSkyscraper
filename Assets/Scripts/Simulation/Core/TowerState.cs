@@ -523,11 +523,34 @@ namespace Game.Simulation.Core
         [NonSerialized] public float[] Demand = new float[Count];
         [NonSerialized] public float[] FromPlants = new float[Count];
 
-        public float RatioFor(RoomDef def)
+        /// <summary>Floor bands (Formulas.md 40): how well each floor is reached, 0 to 1, by the mains and plant rooms. Index is the floor less FirstFloor. Empty until the first hourly run: every floor reads as reached.</summary>
+        public float[] CoverPower = new float[0];
+        public float[] CoverWater = new float[0];
+        public int FirstFloor;
+        /// <summary>Floors that stood before floor bands existed (an older save, a sample tower) stay fully reached.</summary>
+        public bool HasLegacyFloors;
+        public int LegacyBottomFloor;
+        public int LegacyTopFloor;
+
+        public float Cover(int kind, int floor)
+        {
+            float[] cover = kind == 0 ? CoverPower : CoverWater;
+            int i = floor - FirstFloor;
+            return i >= 0 && i < cover.Length ? cover[i] : 1f;
+        }
+
+        /// <summary>Share of what a room on this floor draws of one utility that it gets: the tower's share met, less for a floor outside every band.</summary>
+        public float Met(int kind, int floor, BalanceDef balance)
+        {
+            return Ratio[kind] * SimMath.Lerp(balance.OutOfBandShare, 1f, Cover(kind, floor));
+        }
+
+        /// <summary>The lower of the utilities a room draws.</summary>
+        public float RatioFor(RoomDef def, int floor, BalanceDef balance)
         {
             float r = 1f;
-            if (def.PowerDemand > 0f && Ratio[0] < r) r = Ratio[0];
-            if (def.WaterDemand > 0f && Ratio[1] < r) r = Ratio[1];
+            if (def.PowerDemand > 0f) r = Math.Min(r, Met(0, floor, balance));
+            if (def.WaterDemand > 0f) r = Math.Min(r, Met(1, floor, balance));
             return r;
         }
     }

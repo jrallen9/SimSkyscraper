@@ -1270,3 +1270,33 @@ So a shortfall passes the buffer, the satisfaction smoother and the grievance gr
 **Measured on the final code** (same runs as section 38). The grown tower is unchanged through day 10: 60 / 73 / 92 rooms on days 3 / 6 / 10 for seed 7 and 60 / 73 / 88 for seed 11, drawing 283 of 450 power and 175 of 260 water on day 10. It builds one plant of each kind between days 10 and 20 and is never short; income on day 20 is 5.46M against 5.66M before (two plant rooms where two rented rooms stood, and 100,000 a day of upkeep). The sample towers are unchanged: small draws 149 / 94, large draws 1,078 of 1,186 power and 794 of 874 water with its grant.
 
 **Not built.** Floor bands and mechanical floors (reach). Waste processing as a utility. An overlay. A daily profile of demand (it is flat, so the buffer is a grace period and not a peak shaver). Buying extra mains from outside. Shops and offices do not earn less when short; only satisfaction, elevators and rooms that make goods react. Plant rooms have no cel art.
+
+## 40. Floor bands and the utility overlays as built (milestone 3 step S3-08, second part; 25 December 2026)
+
+Save format 17. Saved in `Economy.Utilities`: `CoverPower`, `CoverWater` (one value per floor), `FirstFloor`, and the legacy floor range `HasLegacyFloors`, `LegacyBottomFloor`, `LegacyTopFloor`.
+
+**Reach.** The pools of section 39 stay tower-wide. What changes is how much of the tower's supply a floor gets. Each hour, per utility and floor `f`:
+
+```
+band(d, reach) = 1 - smoothstep(reach, reach + BandBlendFloors, d)
+Cover_u(f)     = max( band(|f|, MainsReachFloors),                       the mains, from the ground floor
+                      band(|f - plantFloor|, UtilityReachFloors) ... )   each plant room of that utility
+Met_u(f)       = Ratio_u × lerp(OutOfBandShare, 1, Cover_u(f))
+```
+
+A room's share is the lowest `Met` among the utilities it draws; it feeds the satisfaction factor and goods production of section 39. A band's edge fades over `BandBlendFloors`, and a floor beyond every band still gets `OutOfBandShare` of the tower's supply, never nothing. Elevator speed still follows the tower-wide power ratio. A plant room reaches for its own utility only, so a high block of homes needs one of each. The grant of section 39 has no reach of its own; it rides the bands and the legacy floors.
+
+**Existing towers.** A save from format 16 or earlier, and each sample tower, records the lowest and highest floor it has. Those floors are always fully reached (`Cover = 1`), wherever its plant rooms stand, so nothing that already works stops working. Floors built above or below that range later follow the bands.
+
+**Overlays.** Two more layers, `Power` and `Water`: on every built cell, `Met_u` of that floor, red (short) to green (full). They show both a tower-wide shortfall and the bands.
+
+| Constant | Start |
+|---|---|
+| `MainsReachFloors` | 20 |
+| `BandBlendFloors` | 5 |
+| `OutOfBandShare` | 0.5 |
+| `UtilityReachFloors`, power plant and water plant | 15 |
+
+So the mains serve the ground to floor 20 in full and fade to floor 25; a pair of plant rooms on floor 35 carries floors 20 to 50; the sky lobby rule (every 15 floors) and a plant pair every 30 floors fit together. A new tower's first weeks are below floor 20 and are not affected: the grown tower of section 38 is 14 floors and measures the same as in section 39.
+
+**Not built.** Separate pools per band (a plant high up still adds to the one tower-wide total). A plant room does not need its own floor. Untuned.

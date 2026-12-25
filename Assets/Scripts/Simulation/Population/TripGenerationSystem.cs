@@ -327,7 +327,7 @@ namespace Game.Simulation.Population
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = balance.SatWeightQuiet * room.NuisanceLoad, Value = 1f - room.NuisanceLoad });
 
                 // Power and water (Formulas.md 39): like quiet, the weight grows with the shortfall, so a supplied room is scored exactly as before.
-                float utilityShort = 1f - sim.State.Economy.Utilities.RatioFor(def);
+                float utilityShort = 1f - sim.State.Economy.Utilities.RatioFor(def, room.Floor, balance);
                 if (utilityShort > 0f)
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Utility, Weight = balance.SatWeightUtility * utilityShort, Value = 1f - utilityShort });
 

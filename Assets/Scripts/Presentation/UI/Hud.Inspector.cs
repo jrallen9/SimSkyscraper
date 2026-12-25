@@ -67,13 +67,17 @@ namespace Game.Presentation.UI
 
             // Power and water (Formulas.md 39): what the room draws or supplies, and a shortfall when there is one.
             if (def.PowerSupply > 0f || def.WaterSupply > 0f)
-                _text.Append("Supplies ").Append(def.PowerSupply > 0f ? def.PowerSupply.ToString("0") + " power" : def.WaterSupply.ToString("0") + " water").Append(" to the whole tower\n");
+                _text.Append("Supplies ").Append(def.PowerSupply > 0f ? def.PowerSupply.ToString("0") + " power" : def.WaterSupply.ToString("0") + " water").Append(" to the tower, and reaches ").Append(def.UtilityReachFloors).Append(" floors above and below it in full\n");
             if (def.PowerDemand > 0f || def.WaterDemand > 0f)
             {
                 UtilityState utilities = sim.State.Economy.Utilities;
                 _text.Append("Draws ").Append(def.PowerDemand.ToString("0")).Append(" power, ").Append(def.WaterDemand.ToString("0")).Append(" water");
-                float met = utilities.RatioFor(def);
-                if (met < 1f) _text.Append("  The tower is short: this room gets ").Append(Percent(met)).Append(". See the demand window.");
+                float met = utilities.RatioFor(def, room.Floor, sim.Balance);
+                float reach = 1f;
+                if (def.PowerDemand > 0f) reach = System.Math.Min(reach, utilities.Cover(0, room.Floor));
+                if (def.WaterDemand > 0f) reach = System.Math.Min(reach, utilities.Cover(1, room.Floor));
+                if (reach < 1f) _text.Append("  This floor is beyond the reach of the mains and of every plant room, so the room gets ").Append(Percent(met)).Append(". Build a power plant and a water plant on a floor near it. The Power and Water overlays show the bands.");
+                else if (met < 1f) _text.Append("  The tower is short: this room gets ").Append(Percent(met)).Append(". See the demand window.");
                 _text.Append('\n');
             }
 

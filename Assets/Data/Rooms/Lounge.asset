@@ -92,3 +92,4 @@ MonoBehaviour:
     WaterDemand: 2
     PowerSupply: 0
     WaterSupply: 0
+    UtilityReachFloors: 0
