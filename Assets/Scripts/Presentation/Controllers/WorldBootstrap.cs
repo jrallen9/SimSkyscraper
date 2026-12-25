@@ -27,6 +27,7 @@ namespace Game.Presentation.Controllers
         public CameraRig Rig { get; private set; }
         public PlacementTool Tool { get; private set; }
         public PlotView Plot { get; private set; }
+        public SkylineView Skyline { get; private set; }
         public RoomActivityView Activity { get; private set; }
         public ShaftLabelsView ShaftLabels { get; private set; }
 
@@ -66,12 +67,15 @@ namespace Game.Presentation.Controllers
             Runner = Child<SimulationRunner>("Simulation");
             View = Child<TowerView>("Tower view");
             Plot = Child<PlotView>("Plot");
+            Skyline = Child<SkylineView>("Skyline");
             Rig = Child<CameraRig>("Camera rig");
             Activity = Child<RoomActivityView>("Room activity");
             ShaftLabels = Child<ShaftLabelsView>("Shaft labels");
             Tool = Child<PlacementTool>("Placement tool");
 
             Rig.Camera = cam;
+            Skyline.Runner = Runner;
+            Skyline.Camera = cam;
             Activity.Runner = Runner;
             Activity.Camera = cam;
             ShaftLabels.Runner = Runner;
