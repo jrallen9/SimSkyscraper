@@ -20,6 +20,7 @@ namespace Game.Simulation.Core
         Unlock = 13,
         DebugAddCash = 14,
         SetLevyRate = 15,
+        SetFee = 16,
     }
 
     /// <summary>
@@ -42,6 +43,8 @@ namespace Game.Simulation.Core
         public RoomCategory Category;
         /// <summary>Which levy, for SetLevyRate.</summary>
         public LevyKind Levy;
+        /// <summary>Which fee, for SetFee. Scheduled says whether it is on.</summary>
+        public FeeKind Fee;
         public float Value;
         /// <summary>Money, for the debug cash command. Negative takes cash away.</summary>
         public long Amount;
@@ -161,6 +164,11 @@ namespace Game.Simulation.Core
         public static Command SetLevyRate(LevyKind kind, float rate)
         {
             return new Command { Kind = CommandKind.SetLevyRate, Levy = kind, Value = rate };
+        }
+
+        public static Command SetFee(FeeKind fee, bool on)
+        {
+            return new Command { Kind = CommandKind.SetFee, Fee = fee, Scheduled = on };
         }
 
         public static Command SetRentSlider(RoomCategory category, float value)

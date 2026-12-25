@@ -228,7 +228,10 @@ namespace Game.Simulation.Economy
             long levy = 0;
             for (int i = 0; i < rooms.Count; i++)
                 if (rooms[i].Business.Valid && rooms[i].Occupancy == OccupancyState.Occupied) levy += rooms[i].Business.Levy;
+            long maintenanceFee = FeeSystem.Collect(sim, FeeKind.Maintenance), securityFee = FeeSystem.Collect(sim, FeeKind.Security);
             sim.Post(LedgerCategory.Rent, rent);
+            sim.Post(LedgerCategory.MaintenanceFee, maintenanceFee);
+            sim.Post(LedgerCategory.SecurityFee, securityFee);
             if (levy != 0) sim.Post(LedgerCategory.BusinessLevy, levy);
             sim.Post(LedgerCategory.Upkeep, -upkeep);
             sim.Post(LedgerCategory.TransportUpkeep, -transportUpkeep);
@@ -246,7 +249,7 @@ namespace Game.Simulation.Economy
             sim.Events.Raise(new DaySettled
             {
                 Day = sim.CurrentDay,
-                Income = rent + levy,
+                Income = rent + levy + maintenanceFee + securityFee,
                 Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest + repairs,
                 Balance = economy.Balance,
             });

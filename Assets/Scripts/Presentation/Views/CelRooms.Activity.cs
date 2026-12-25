@@ -118,6 +118,7 @@ namespace Game.Presentation.Views
                 else if (kind == Kind.LoadingDock) Figure(2.0f, Mathf.Min(1.5f, w - 2.6f), 26f, seed, 0, time, false, true); // a porter, between the door and the bay
                 else if (kind == Kind.Storage) Figure(1.98f, Mathf.Min(1.0f, w - 2.9f), 30f, seed, 0, time, false, true); // the stock clerk, in the aisle
                 else if (kind == Kind.Hydroponics) Figure(2.1f, Mathf.Min(2.0f, w - 2.9f), 34f, seed, 0, time, false, true); // the grower, along the racks
+                else if (kind == Kind.Sanitation) Figure(2.0f, Mathf.Min(1.0f, w - 2.9f), 28f, seed, 0, time, false, true); // the sanitation worker, between the door and the compactor
                 else if (kind == Kind.PowerPlant || kind == Kind.WaterPlant) Figure(2.0f, Mathf.Min(0.9f, w - 2.9f), 30f, seed, 0, time, false, true); // the plant operator, at the board
                 else Figure(w - 0.75f, Mathf.Min(1.9f, w - 1.35f), 28f, seed, 1, time, false, true); // the technician, between the bench and the tool board
                 _flipWidth = -1f;

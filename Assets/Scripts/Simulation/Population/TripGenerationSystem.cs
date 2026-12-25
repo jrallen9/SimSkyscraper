@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
+using Game.Simulation.Economy;
 using Game.Simulation.Tower;
 using Game.Simulation.Transport;
 
@@ -334,6 +335,11 @@ namespace Game.Simulation.Population
                 float utilityShort = 1f - sim.State.Economy.Utilities.RatioFor(def, room.Floor, balance);
                 if (utilityShort > 0f)
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Utility, Weight = balance.SatWeightUtility * utilityShort, Value = 1f - utilityShort });
+
+                // Service fees (Formulas.md 45): like quiet, the weight grows with the load, so a room that pays nothing is scored exactly as before.
+                float feeLoad = FeeSystem.Load(sim, room);
+                if (feeLoad > 0f)
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Fee, Weight = balance.SatWeightFee * SimMath.Clamp01(feeLoad / balance.FeeLoadFull), Value = 1f - balance.FeeDispleasure });
 
                 // A room out of order is a plain fault the tenant sees every day it lasts (Formulas.md 46).
                 if (room.Fault > 0f && balance.SatWeightFault > 0f)
