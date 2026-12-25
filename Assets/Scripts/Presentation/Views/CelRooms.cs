@@ -28,7 +28,7 @@ namespace Game.Presentation.Views
         private enum Kind
         {
             Office, Apartment, FoodCounter, Lobby, SkyLobby, Garden, SecurityPost, Clinic, MaintenanceBay,
-            ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics,
+            ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant,
             OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive,
         }
 
@@ -82,6 +82,8 @@ namespace Game.Presentation.Views
                 case "room.loading_dock": kind = Kind.LoadingDock; return true;
                 case "room.storage": kind = Kind.Storage; return true;
                 case "room.hydroponics": kind = Kind.Hydroponics; return true;
+                case "room.power_plant": kind = Kind.PowerPlant; return true;
+                case "room.water_plant": kind = Kind.WaterPlant; return true;
                 case "room.office_construction": kind = Kind.OfficeConstruction; return true;
                 case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
                 case "room.office_software": kind = Kind.OfficeSoftware; return true;
@@ -127,7 +129,7 @@ namespace Game.Presentation.Views
         }
 
         /// <summary>
-        /// Whether a room with no tenant has its lights on. The security post, the clinic and the hydroponics bay (its grow lights) never close.
+        /// Whether a room with no tenant has its lights on. The security post, the clinic and the hydroponics bay (its grow lights) never close. So do the power and water plants.
         /// The lobbies and the maintenance bay are lit from 05:00 to 23:00, and the garden by its daylight
         /// lamps from 06:00 to 21:00 or whenever somebody is in it.
         /// </summary>
@@ -139,7 +141,9 @@ namespace Game.Presentation.Views
             {
                 case Kind.SecurityPost:
                 case Kind.Clinic:
-                case Kind.Hydroponics: return true;
+                case Kind.Hydroponics:
+                case Kind.PowerPlant:
+                case Kind.WaterPlant: return true;
                 case Kind.Garden: return visitors > 0 || (hour >= 6 && hour < 21);
                 default: return hour >= 5 && hour < 23;
             }
@@ -261,6 +265,16 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(214, 186, 240, 255); p.Wall = new Color32(70, 128, 120, 255); p.Wainscot = new Color32(44, 88, 90, 255);
                 p.Floor = new Color32(32, 58, 62, 255); p.Desk = new Color32(196, 226, 220, 255); p.Glow = new Color32(214, 140, 255, 255);
             }
+            else if (kind == Kind.PowerPlant)
+            {
+                p.Ceiling = new Color32(220, 210, 190, 255); p.Wall = new Color32(150, 134, 112, 255); p.Wainscot = new Color32(104, 90, 74, 255);
+                p.Floor = new Color32(56, 48, 42, 255); p.Desk = new Color32(196, 186, 168, 255); p.Glow = new Color32(255, 214, 90, 255);
+            }
+            else if (kind == Kind.WaterPlant)
+            {
+                p.Ceiling = new Color32(214, 238, 244, 255); p.Wall = new Color32(96, 150, 170, 255); p.Wainscot = new Color32(60, 106, 130, 255);
+                p.Floor = new Color32(36, 62, 80, 255); p.Desk = new Color32(208, 228, 236, 255); p.Glow = new Color32(120, 220, 255, 255);
+            }
             switch (state)
             {
                 case CelState.Vacant:
@@ -337,6 +351,8 @@ namespace Game.Presentation.Views
                 case Kind.LoadingDock: LoadingDock(b, p, width, style); break;
                 case Kind.Storage: Storage(b, p, width, style); break;
                 case Kind.Hydroponics: Hydroponics(b, p, width, style); break;
+                case Kind.PowerPlant: PowerPlant(b, p, width, style); break;
+                case Kind.WaterPlant: WaterPlant(b, p, width, style); break;
                 case Kind.OfficeConstruction:
                 case Kind.OfficeCivil:
                 case Kind.OfficeSoftware:
