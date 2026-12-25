@@ -358,6 +358,58 @@ namespace Game.Tests
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
 
+        /// <summary>
+        /// An elevated rail station, then an air taxi deck, on a new top floor of the grown tower, beside the same tower with the
+        /// empty floor alone (Formulas.md 64). The bot's tower stops at floor 14, so the deck's lowest floor is set to 14 here only.
+        /// </summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureTheMidTowerConnections()
+        {
+            var report = new StringBuilder();
+            string[] rooms = { null, TestBlueprints.ElevatedRail, TestBlueprints.AirTaxiDeck };
+            foreach (ulong seed in new ulong[] { 7, 11 })
+                foreach (int grownDays in new[] { 20, 30 })
+                {
+                    report.Append("Seed ").Append(seed).Append(", grown ").Append(grownDays).Append(" days:\n");
+                    for (int k = 0; k < rooms.Length; k++)
+                    {
+                        Grown g = Grow(seed, grownDays, true, null);
+                        TowerSim sim = g.Sim;
+                        sim.State.Economy.Balance += 100000000;
+                        int floor = AddTopFloor(g);
+                        bool placed = rooms[k] == null;
+                        if (rooms[k] == TestBlueprints.AirTaxiDeck) { RoomDef deck; sim.Blueprints.TryGetRoom(rooms[k], out deck); deck.MinFloor = floor; }
+                        for (int c = 2; c < Width && !placed; c++)
+                            if (Try(sim, Command.PlaceRoom(rooms[k], c, 0, floor))) placed = true;
+                        long start = sim.State.Economy.Balance;
+                        TestTower.Run(sim, 20 * GameClock.TicksPerDay);
+                        long[] sum = new long[(int)LedgerCategory.Count];
+                        int days = 0;
+                        foreach (LedgerDay d in sim.State.Economy.LedgerDays) if (d.Day > grownDays) { days++; for (int c = 0; c < sum.Length; c++) sum[c] += d.Amounts[c]; }
+                        float highTrip = 0f, lowTrip = 0f; int highN = 0, lowN = 0, let = 0;
+                        foreach (RoomState r in sim.State.Rooms)
+                        {
+                            if (r.Occupancy == OccupancyState.Occupied) let++;
+                            if (!r.HasTripStats) continue;
+                            if (r.Floor >= 10) { highTrip += r.AvgTripTicks; highN++; } else { lowTrip += r.AvgTripTicks; lowN++; }
+                        }
+                        DemandState dm = sim.State.Demand;
+                        report.Append("  ").Append(rooms[k] ?? "nothing").Append(placed ? "" : " (NOT PLACED)").Append(", ").Append(sim.State.Rooms.Count).Append(" rooms")
+                              .Append(": net/day ").Append(((sim.State.Economy.Balance - start) / 20 / 1000).ToString()).Append("k")
+                              .Append(", fares/day ").Append((sum[(int)LedgerCategory.TransitFares] / Math.Max(1, days) / 1000).ToString()).Append("k")
+                              .Append(", levy/day ").Append((sum[(int)LedgerCategory.BusinessLevy] / Math.Max(1, days) / 1000).ToString()).Append("k")
+                              .Append(", let ").Append(let)
+                              .Append(", trip floors 10+ ").Append((highN > 0 ? highTrip / highN : 0f).ToString("0.0")).Append(" below ").Append((lowN > 0 ? lowTrip / lowN : 0f).ToString("0.0"))
+                              .Append(", demand W ").Append(dm.Workplace.ToString("0.00")).Append(" C ").Append(dm.Commercial.ToString("0.00"))
+                              .Append(", research/day ").Append(sim.State.Research.PerDay.ToString("0.0"));
+                        for (int t = 1; t < WorkerTypes.Count; t++)
+                            report.Append(", ").Append((WorkerType)t).Append(" out ").Append(dm.Skills[t].Output.ToString("0.00")).Append(" (").Append(dm.Skills[t].Outside.ToString("0")).Append(" outside, ").Append(dm.Skills[t].Jobs.ToString("0")).Append(" jobs)");
+                        report.Append("\n");
+                    }
+                }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
+
         private static long Last(TowerSim sim, LedgerCategory c)
         {
             var days = sim.State.Economy.LedgerDays;

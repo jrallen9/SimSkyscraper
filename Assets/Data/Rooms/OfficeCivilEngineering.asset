@@ -69,8 +69,15 @@ MonoBehaviour:
     FeePerUse: 0
     FarePerUse: 0
     ArrivalEveryTicks: 0
+    ArrivalSize: 0
     OutsideWorkerPool: 0
     OutsideJobPool: 0
+    ArrivalSkillShare:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
     RevenuePerStaff: 14500
     WagePerStaff: 5000
     SuppliesPerStaff: 500

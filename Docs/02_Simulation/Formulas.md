@@ -2127,3 +2127,58 @@ So the cluster against the same rooms kept apart: rent up 4.8%, levy up 16%, a l
 So on a full tower that exports, the port just about pays its 150k a day and takes three to four minutes off every trip to the upper floors. In `DockTests`, a tower of four offices with a port loses most of the port's upkeep each day, keeps every tenant, and earns as before once the port is demolished: built too early it is a visible cash problem and not a spiral. Not tuned in play; the numbers are first guesses.
 
 **Not built.** Off-map contracts and a second play space (options B and C of choice 8); goods that can only be bought or sold through the port; shuttles that are full or late; a picture of the port (it draws as a plain room until the art is done); a limit of one port per tower.
+
+## 64. Ways into the middle of the tower as built: elevated rail and the air taxi deck (milestone 4 step S4-06c; 25 December 2026)
+
+(Section 63 is kept for the school and university, S4-07, in another thread.)
+
+The owner asked on 25 December 2026 whether stations can be above ground and how future technology could connect the middle of the tower, and said yes to the coordinator's layers: elevated rail and air taxi decks first, skybridges later. **The floor bands, costs, fares and who rides an air taxi are first guesses, not his rulings.** Each is a cell in `Rooms.csv`.
+
+Both rooms are entrances (section 28), so each works as a second lobby: everyone uses the entrance with the cheapest route to their room, and a neighbourhood of homes, shops and workplaces around one fills and empties without the ride from the ground.
+
+| | Elevated rail station (`room.elevated_rail_station`) | Air taxi deck (`room.air_taxi_deck`) |
+|---|---|---|
+| Floors | 5 to 30 (`PlacementRules.MinFloor, MaxFloor`) | 20 and up (`MinFloor` 20) |
+| Width | 14 cells (12 to 40) | 6 cells (6 to 12) |
+| Build cost, upkeep | 9M; 100k a day, fixed | 4M; 60k a day, fixed |
+| Outside workers and outside jobs in reach | 2,500 and 1,200 | 200 and 100 |
+| People through | A maglev train of 200 every 10 ticks (20 a tick) | A taxi of 4 every 8 ticks (`ArrivalSize` 4; half a person a tick) |
+| Fare | `FarePerUse` 40 | `FarePerUse` 400 |
+| Who rides | The usual mix | Half professionals, three in ten researchers (`ArrivalSkillShare`) |
+| Noise, power | 0.7 over 9 cells; 8 | 0.5 over 6 cells; 4 |
+| Research | `tech.elevated_rail`: 250 points, after the transit station | `tech.air_taxi`: 300 points, after the transit station |
+
+For comparison the ground transit station (section 57) is 6M and 70k a day for 3,000 and 1,500 in reach, and the docking port (section 62) 15M and 150k a day from floor 10.
+
+**Two new numbers on a room.**
+
+- `ArrivalSize`. With scheduled arrivals (`ArrivalEveryTicks` above 1), the people one arrival carries, in place of `ThroughputPerTick × ArrivalEveryTicks`. It lets an entrance carry less than one person a tick. The commute limit of section 28 uses the same figure: people a tick = `ArrivalSize / ArrivalEveryTicks`.
+- `ArrivalSkillShare[type]`. The share of the entrance's outside workers who have each skill. Section 50 gave every outside worker the balance's usual mix (`OutsideSkillShare`: trades 0.3, technical 0.2, professional 0.2, research 0.05). Now, for each skilled type:
+
+```
+extra[type]   = sum over entrances of pool × max(0, ArrivalSkillShare[type] − OutsideSkillShare[type])
+pool          = OutsideWorkerPool × parking welcome (49) × free transit reach (57)
+Outside[type] = inbound × OutsideSkillShare[type] + extra[type] × inbound / (sum of pools)
+```
+
+`inbound` is the outside supply after the cycle and the commute limit, as before, so the extra people are cut by the same factor as everyone else when fewer can come. A share at or below the usual one changes nothing: the rule only adds skilled people. A deck's 200 in reach therefore bring 60 more professionals and 50 more researchers than 200 people through a lobby would, before the cycle.
+
+- **Free transit** (section 57) covers both fares as it does the station's and the port's, and widens their reach.
+- Fares go on the existing transit and landing fees line. Nothing is saved for either room, so the save format does not change.
+
+**Measured** on the building bot's 136-room tower (seven sectors) with one more floor added on top (floor 14), with nothing, a station, or a deck on that floor, 20 days with nothing built. The bot's tower stops below floor 20, so the deck's lowest floor was set to 14 for the measurement only.
+
+| | Nothing | Elevated rail | Air taxi deck |
+|---|---|---|---|
+| Net a day | 6.15M to 6.27M | 30k to 90k less | 20k to 70k more |
+| Fares a day | 0 | 4k to 8k | 50k to 61k |
+| Average trip, rooms on floors 10 and up | 20.9 to 22.7 minutes | 17.0 to 18.5 | 17.4 to 18.6 |
+| Workplace demand | 0.81 to 0.83 | 0.91 | 0.83 to 0.85 |
+| Researchers who can come from outside | 58 to 78 | 154 to 207 | 104 to 140 |
+| Output of research jobs | 0.92 to 1.00 | 1.00 | 1.00 |
+
+So on a full tower a station on the top floor costs a little and buys room to grow (far more workers in reach, shorter trips above it), like the ground station. The deck about pays for itself in fares and ends a shortage of researchers. This tower has few rooms on the floor beside either one; a neighbourhood built around them is not measured yet. Not tuned in play.
+
+**Tests.** `MidTowerTests`: each room is an entrance that fits only in its band of floors and is earned through research; offices beside a station on floor 12 are staffed by train, pay the fare, and have shorter trips than without it; a deck raises the professionals and researchers who can come, never by more than its pool holds, leaves trades at the usual share, lifts the output and research of laboratories short of researchers, and lands four at a time; a station built for four offices loses most of its upkeep each day, keeps every tenant, and the tower earns as before once it is demolished.
+
+**Not built.** Skybridges to neighbouring towers (the next pull request). Flying traffic and maglev trains drawn past the tower: the skyline work (ADR008) draws them from research, and these two nodes can be added to it once it is merged. Pictures of the two rooms (they draw as plain rooms until the art is done). A limit on how many of each a tower may have, or a rule that a station must sit on an outside edge of the tower. Visitors who prefer one way in over another.
