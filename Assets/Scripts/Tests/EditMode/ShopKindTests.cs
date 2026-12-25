@@ -110,9 +110,9 @@ namespace Game.Tests
             float value;
             Assert.IsFalse(HasVariety(Find(none, TestBlueprints.Apartment), out value), "A tower with no shop is not marked down for variety.");
             Assert.IsTrue(HasVariety(Find(one, TestBlueprints.Apartment), out value));
-            Assert.AreEqual(0.5f, value, 1e-4f, "Meals are half of everyday spending.");
+            Assert.AreEqual(one.Balance.SpendShare_Meals, value, 1e-4f, "Meals are the largest part of everyday spending.");
             Assert.IsTrue(HasVariety(Find(two, TestBlueprints.Apartment), out value));
-            Assert.AreEqual(0.8f, value, 1e-4f);
+            Assert.AreEqual(two.Balance.SpendShare_Meals + two.Balance.SpendShare_Provisions, value, 1e-4f);
             Assert.IsFalse(HasVariety(Find(two, TestBlueprints.FoodCounter), out value), "Shops themselves are not scored on variety.");
         }
     }

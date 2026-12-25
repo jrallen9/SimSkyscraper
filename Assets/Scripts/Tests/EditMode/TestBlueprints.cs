@@ -30,6 +30,9 @@ namespace Game.Tests
         public const string LoadingDock = "room.loading_dock";
         public const string Storage = "room.storage";
         public const string Hydroponics = "room.hydroponics";
+        public const string Sanitation = "room.sanitation";
+        public const string Pharmacy = "room.shop_pharmacy";
+        public const string FreightElevator = "transport.elevator_freight";
         public const string PowerPlant = "room.power_plant";
         public const string WaterPlant = "room.water_plant";
         public const string Provisions = "room.shop_provisions";
@@ -80,6 +83,15 @@ namespace Game.Tests
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
             return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance);
+        }
+
+        /// <summary>A sector office that makes a physical good (Formulas.md 43): so many units an hour at full staff, onto its own shelf, with carts to send them out.</summary>
+        private static RoomDef Maker(RoomDef office, GoodsKind kind, float perHour, float shelf, int cartsPerHour, float partsPerUnit, float partsShelf, float exportFeeMult = 1f)
+        {
+            office.StockKind = kind; office.ProducePerHour = perHour; office.StockCapacity = shelf; office.FreightPerHour = cartsPerHour; office.ExportsSurplus = true;
+            // Parts come in from outside by freight (Formulas.md 44): no parts, nothing made.
+            office.InputKind = GoodsKind.Parts; office.InputPerUnit = partsPerUnit; office.InputCapacity = partsShelf; office.ExportFeeMult = exportFeeMult;
+            return office;
         }
 
         /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
@@ -145,7 +157,15 @@ namespace Game.Tests
                     // Holds goods inside the tower (Formulas.md 36). Fills from the docks with the carts shops leave over; shops nearby order from it.
                     Id = Storage, PowerDemand = 2f, DisplayNameKey = "room.storage.name", Category = RoomCategory.Structure,
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
-                    BuildCost = 900000, BaseUpkeep = 9000, UpkeepIsFixed = true, StockCapacity = 600f, FreightPerHour = 12, SpoilPerDay = 0.02f,
+                    BuildCost = 900000, BaseUpkeep = 9000, UpkeepIsFixed = true, StockCapacity = 600f, FreightPerHour = 12, SpoilPerDay = 0.02f, StockKind = GoodsKind.Food,
+                },
+                new RoomDef
+                {
+                    // Fetches waste from shops and storage rooms and deals with it in the tower (Formulas.md 42): no disposal fee, cleaner shops, a fixed upkeep and a smell.
+                    Id = Sanitation, PowerDemand = 4f, WaterDemand = 3f, DisplayNameKey = "room.sanitation.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1000000, BaseUpkeep = 12000, UpkeepIsFixed = true, WasteCartsPerHour = 8,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.5f, Radius = 5f } },
                 },
                 new RoomDef
                 {
@@ -153,7 +173,7 @@ namespace Game.Tests
                     Id = Hydroponics, PowerDemand = 8f, WaterDemand = 10f, DisplayNameKey = "room.hydroponics.name", Category = RoomCategory.Structure,
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true,
-                    StockCapacity = 300f, FreightPerHour = 10, ProducePerHour = 15f, SpoilPerDay = 0.05f,
+                    StockCapacity = 300f, FreightPerHour = 10, ProducePerHour = 15f, SpoilPerDay = 0.05f, StockKind = GoodsKind.Food,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.4f, Radius = 6f } },
                 },
                 // Plant rooms (Formulas.md 39): supply beyond what the site's mains give. No tenant, fixed upkeep, and neighbours hear them.
@@ -185,6 +205,8 @@ namespace Game.Tests
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 3000000, BaseUpkeep = 40000, UpkeepIsFixed = true,
                     ProvidesService = true, Service = ServiceKind.Medical, ReachTicks = 90f, ServiceCapacity = 24f,
+                    // Uses devices in care (Formulas.md 43): half a unit an hour. Without them it serves fewer people.
+                    StockKind = GoodsKind.Devices, StockCapacity = 40f, GoodsPerHour = 0.5f,
                 },
                 new RoomDef
                 {
@@ -210,7 +232,19 @@ namespace Game.Tests
                     BuildCost = 380000, BaseUpkeep = 9000, BaseRent = 40000,
                     JobSlots = 3, VisitorCapacity = 10, SpendPerVisit = 900, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Provisions, InteriorStyles = 4, OpenHour = 7, CloseHour = 23,
-                    GoodsPerVisit = 2f, StockCapacity = 240f, SpoilPerDay = 0.04f, WasteCapacity = 120f,
+                    GoodsPerVisit = 2f, StockCapacity = 240f, SpoilPerDay = 0.04f, WasteCapacity = 120f, StockKind = GoodsKind.Food,
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.5f,
+                },
+                new RoomDef
+                {
+                    // Sells devices to residents for everyday health (Formulas.md 43). Its shelf fills from a medical devices office in the tower, or from outside at a higher price.
+                    Id = Pharmacy, PowerDemand = 3f, WaterDemand = 1f, DisplayNameKey = "room.shop_pharmacy.name", Category = RoomCategory.Commercial,
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 420000, BaseUpkeep = 10000, BaseRent = 45000,
+                    JobSlots = 3, VisitorCapacity = 8, SpendPerVisit = 1400, ExpectedVisitsPerDay = 30,
+                    VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Health, InteriorStyles = 4, OpenHour = 8, CloseHour = 22,
+                    StockKind = GoodsKind.Devices, GoodsPerVisit = 0.5f, StockCapacity = 60f, WasteCapacity = 30f,
                     ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.5f,
                 },
@@ -231,8 +265,9 @@ namespace Game.Tests
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
                 SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
                 SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f),
-                SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods),
-                SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods),
+                Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6, 1f, 80f),
+                // Vehicles (Formulas.md 44): three units of parts in, one vehicle out, all exported; a vehicle earns the tower four times a device's handling fee.
+                Maker(SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods), GoodsKind.Vehicles, 1f, 60f, 4, 3f, 120f, 4f),
                 new RoomDef
                 {
                     Id = Apartment, PowerDemand = 2f, WaterDemand = 3f, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
@@ -249,7 +284,7 @@ namespace Game.Tests
                     BuildCost = 420000, BaseUpkeep = 11000, BaseRent = 45000,
                     JobSlots = 4, VisitorCapacity = 12, SpendPerVisit = 1200, ExpectedVisitsPerDay = 40,
                     VisitPurpose = TripPurpose.ToFood, ShopKind = ShopKind.Meals, InteriorStyles = 4, OpenHour = 10, CloseHour = 22,
-                    GoodsPerVisit = 1f, StockCapacity = 120f, SpoilPerDay = 0.1f, WasteCapacity = 60f,
+                    GoodsPerVisit = 1f, StockCapacity = 120f, SpoilPerDay = 0.1f, WasteCapacity = 60f, StockKind = GoodsKind.Food,
                     Emitters = new List<EmitterDef>
                     {
                         new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.8f, Radius = 8f },
@@ -293,6 +328,14 @@ namespace Game.Tests
                     Width = 1, MaxFloorsSpanned = 30, MaxCars = 2, CarCapacity = 12, FloorsPerTick = 1.5f, StopTicks = 0.75f,
                     BuildCostBase = 1200000, BuildCostPerFloor = 200000, BuildCostPerCar = 600000,
                     UpkeepBase = 12000, UpkeepPerFloor = 1500, UpkeepPerCar = 6000,
+                },
+                new TransportDef
+                {
+                    // Goods only, for a tower with many shops: two cells wide, cars that take a whole dock's hour of carts, slow, and dear to run.
+                    Id = FreightElevator, PowerPerCar = 9f, DisplayNameKey = "transport.elevator_freight.name", Kind = TransportKind.Elevator, ServiceOnly = true,
+                    Width = 2, MaxFloorsSpanned = 30, MaxCars = 2, CarCapacity = 36, FloorsPerTick = 1.2f, StopTicks = 1f,
+                    BuildCostBase = 2400000, BuildCostPerFloor = 320000, BuildCostPerCar = 1100000,
+                    UpkeepBase = 26000, UpkeepPerFloor = 2500, UpkeepPerCar = 11000,
                 },
                 new TransportDef
                 {
@@ -395,9 +438,9 @@ namespace Game.Tests
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, CommutePeakHours = 3f, UnemployedSpendShare = 0.4f,
                 MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
-                SpendShare_Meals = 0.5f, SpendShare_Provisions = 0.3f, SpendShare_Leisure = 0.2f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
+                SpendShare_Meals = 0.45f, SpendShare_Provisions = 0.27f, SpendShare_Leisure = 0.18f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
                 MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, FeeShare_Maintenance = 0.04f, FeeShare_Security = 0.04f, SatWeightFee = 1f, FeeLoadFull = 0.08f, FeeDispleasure = 0.5f, UtilityGrantHeadroom = 0.1f, MainsReachFloors = 20, BandBlendFloors = 5, OutOfBandShare = 0.5f,
-                GoodsOutsidePrice = 250, GoodsInsidePrice = 200, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f,
+                GoodsOutsidePrice = 250, GoodsInsidePrice = 200, WastePerUnit = 0.5f, DirtyStartShare = 0.5f, DirtyFullShare = 1.5f, DirtyMaxPenalty = 0.6f, WasteDisposalFee = 100, SpendShare_Health = 0.1f, DevicesOutsidePrice = 600, DevicesInsidePrice = 400, ClinicNoDevicesShare = 0.6f, ExportAboveShare = 0.5f, ExportFeePerUnit = 150, ExportCycleGain = 0.5f, FullShelfStartShare = 0.8f, HaltedRevenueShare = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

@@ -106,11 +106,34 @@ namespace Game.Simulation.Blueprints
         Meals = 1,
         Provisions = 2,
         Leisure = 3,
+        /// <summary>Health goods for the home (Formulas.md 43): a pharmacy sells devices to residents.</summary>
+        Health = 4,
     }
 
     public static class ShopKinds
     {
-        public const int Count = 4;
+        public const int Count = 5;
+    }
+
+    /// <summary>What kind of goods a room's shelf holds (Formulas.md 43). A shelf holds one kind; goods only move between shelves of the same kind, or in from outside.</summary>
+    public enum GoodsKind
+    {
+        General = 0,
+        /// <summary>Medical devices: made by the medical devices sector, used by clinics in care and sold to residents by pharmacies, and exported.</summary>
+        Devices = 1,
+        /// <summary>Parts (Formulas.md 44): brought in from outside, used up by makers. Nothing in the tower makes them.</summary>
+        Parts = 2,
+        /// <summary>Vehicles: made by the vehicle sector from parts, and exported.</summary>
+        Vehicles = 3,
+        /// <summary>Food: grown in the tower's own bay or brought in, sold by food counters and provisions shops, kept in storage rooms.</summary>
+        Food = 4,
+    }
+
+    public static class GoodsKinds
+    {
+        public const int Count = 5;
+        /// <summary>Goods the tower itself makes (the growing bay), so what a shop pays for the tower-made part comes to the tower. The other kinds are a tenant's.</summary>
+        public static bool TowerOwned(GoodsKind kind) { return kind == GoodsKind.General || kind == GoodsKind.Food; }
     }
 
     /// <summary>A door on the footprint edge: the cell it is in (unrotated, relative to the origin) and the side it opens to.</summary>
@@ -278,6 +301,24 @@ namespace Game.Simulation.Blueprints
         public float SpoilPerDay;
         /// <summary>Waste the room can hold before it starts to put customers off, in units (Formulas.md 37). 0: waste never bothers it.</summary>
         public float WasteCapacity;
+        /// <summary>The kind of goods on this room's shelf (Formulas.md 43).</summary>
+        public GoodsKind StockKind;
+        /// <summary>Goods a facility uses each hour it has access, whoever visits (a clinic's devices). Short of them it serves fewer people.</summary>
+        public float GoodsPerHour;
+        /// <summary>A maker that sends what it cannot sell in the tower out through a dock or the lobby.</summary>
+        public bool ExportsSurplus;
+        /// <summary>A maker's input (Formulas.md 44): the kind it uses up, how many units go into one unit made, and how many its input shelf holds. Zero capacity: it needs none.</summary>
+        public GoodsKind InputKind;
+        public float InputPerUnit;
+        public float InputCapacity;
+        public bool NeedsInput { get { return InputCapacity > 0f && InputPerUnit > 0f; } }
+        /// <summary>What the tower earns per unit this maker exports, as a multiple of the balance's ExportFeePerUnit. Zero reads as 1.</summary>
+        public float ExportFeeMult;
+        /// <summary>A room that draws on its shelf: a shop by the visit or a facility by the hour.</summary>
+        public bool UsesGoods { get { return StockCapacity > 0f && (GoodsPerVisit > 0f || GoodsPerHour > 0f); } }
+        /// <summary>A sanitation room (Formulas.md 42): collection carts it can send out an hour to fetch waste from shops and storage rooms. What it brings back is dealt with in the tower, at no disposal fee.</summary>
+        public int WasteCartsPerHour;
+        public bool IsSanitation { get { return WasteCartsPerHour > 0; } }
         /// <summary>Power and water the room draws while it is let (a room with no tenant to find draws them always), and what a plant room supplies (Formulas.md 39).</summary>
         public float PowerDemand;
         public float WaterDemand;
@@ -611,6 +652,46 @@ namespace Game.Simulation.Blueprints
         public float DirtyStartShare;
         public float DirtyFullShare;
         public float DirtyMaxPenalty;
+        /// <summary>What the tower pays per unit of waste that leaves through a dock or the lobby (Formulas.md 42). Waste a sanitation room takes in costs nothing here.</summary>
+        public int WasteDisposalFee;
+        // Medical devices (Formulas.md 43).
+        public float SpendShare_Health;
+        /// <summary>What a buyer pays per device brought in from outside, and per device made in the tower.</summary>
+        public int DevicesOutsidePrice;
+        public int DevicesInsidePrice;
+        /// <summary>The share of its capacity a clinic keeps with no devices on its shelf.</summary>
+        public float ClinicNoDevicesShare;
+        /// <summary>A maker sends out what is on its shelf above this share of the shelf, and the tower earns this much a unit for handling it, moved by the outside cycle.</summary>
+        public float ExportAboveShare;
+        public int ExportFeePerUnit;
+        public float ExportCycleGain;
+        /// <summary>A tenant maker slows from this share of a full shelf and halts when full; a day in which it made nothing leaves it this share of its revenue.</summary>
+        public float FullShelfStartShare;
+        public float HaltedRevenueShare;
+        /// <summary>What a maker pays per unit of parts brought in (Formulas.md 44), moved by the outside cycle like other outside prices.</summary>
+        public int PartsOutsidePrice;
+
+        /// <summary>The price per unit of a kind of goods brought in from outside, and of the part made in the tower.</summary>
+        public long OutsidePrice(GoodsKind kind)
+        {
+            switch (kind)
+            {
+                case GoodsKind.Devices: return DevicesOutsidePrice;
+                case GoodsKind.Parts: return PartsOutsidePrice;
+                default: return GoodsOutsidePrice;
+            }
+        }
+        public long InsidePrice(GoodsKind kind)
+        {
+            switch (kind)
+            {
+                case GoodsKind.Devices: return DevicesInsidePrice;
+                case GoodsKind.Parts: return PartsOutsidePrice;
+                default: return GoodsInsidePrice;
+            }
+        }
+        /// <summary>A forecast day closer to the long-run level than this is not counted as a turn of the outside cycle.</summary>
+        public float CycleTurnDeadband;
 
         public float SpendShare(ShopKind kind)
         {
@@ -619,6 +700,7 @@ namespace Game.Simulation.Blueprints
                 case ShopKind.Meals: return SpendShare_Meals;
                 case ShopKind.Provisions: return SpendShare_Provisions;
                 case ShopKind.Leisure: return SpendShare_Leisure;
+                case ShopKind.Health: return SpendShare_Health;
                 default: return 0f;
             }
         }

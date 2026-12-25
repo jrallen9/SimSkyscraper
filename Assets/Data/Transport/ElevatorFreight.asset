@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b96ef64878543f61bfcb0960ba48e3b9, type: 3}
+  m_Name: ElevatorFreight
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: transport.elevator_freight
+    DisplayNameKey: transport.elevator_freight.name
+    Kind: 1
+    Width: 2
+    MaxFloorsSpanned: 30
+    MinFloorsSpanned: 0
+    MaxCars: 2
+    PowerPerCar: 9
+    CarCapacity: 36
+    FloorsPerTick: 1.2
+    StopTicks: 1
+    FlowPerTick: 0
+    TicksPerFloor: 0
+    ComfortFloors: 1
+    BuildCostBase: 2400000
+    BuildCostPerFloor: 320000
+    BuildCostPerCar: 1100000
+    UpkeepBase: 26000
+    UpkeepPerFloor: 2500
+    UpkeepPerCar: 11000
+    StopEvery: 0
+    ExtraStops: []
+    ServiceOnly: 1
+    UnlockId: 

@@ -202,6 +202,28 @@ namespace Game.Simulation.Fields
             }
         }
 
+        /// <summary>Repaints the stock layer: the cells of every room that holds goods, by how full its shelves are.</summary>
+        public void PaintStockLayer()
+        {
+            FieldLayer layer = _layers[(int)FieldLayerId.Stock];
+            Array.Clear(layer.Values, 0, layer.Values.Length);
+            Array.Clear(layer.Valid, 0, layer.Valid.Length);
+            List<RoomState> rooms = _sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.Def.StockCapacity <= 0f) continue;
+                float full = SimMath.Clamp01(room.Stock / room.Def.StockCapacity);
+                for (int c = 0; c < room.Width; c++)
+                {
+                    if (!layer.InBounds(room.Column + c, room.Floor)) continue;
+                    int idx = layer.Index(room.Column + c, room.Floor);
+                    layer.Values[idx] = full;
+                    layer.Valid[idx] = true;
+                }
+            }
+        }
+
         private void PaintSatisfaction()
         {
             FieldLayer layer = _layers[(int)FieldLayerId.Satisfaction];

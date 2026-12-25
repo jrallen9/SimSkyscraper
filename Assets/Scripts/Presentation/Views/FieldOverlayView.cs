@@ -127,7 +127,7 @@ namespace Game.Presentation.Views
                 _built[(floor - _firstFloor) * _columns + column] = true;
             }
 
-            bool desirability = _layer == FieldLayerId.Desirability || _layer == FieldLayerId.Satisfaction || _layer == FieldLayerId.Power || _layer == FieldLayerId.Water; // all: red low to green high, valid cells only
+            bool desirability = _layer == FieldLayerId.Desirability || _layer == FieldLayerId.Satisfaction || _layer == FieldLayerId.Power || _layer == FieldLayerId.Water || _layer == FieldLayerId.Stock; // all: red low to green high, valid cells only
             int tinted = 0;
             for (int i = 0; i < _pixels.Length; i++)
             {

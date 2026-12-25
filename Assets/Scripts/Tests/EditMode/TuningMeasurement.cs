@@ -19,14 +19,16 @@ namespace Game.Tests
             public TowerSim Sim;
             public int Floor, Slot = 2, Elevator, Homes, Offices, Shops, Others;
             public int OfficeTurn, ShopTurn;
-            public bool Dock, Store, Bay;
+            public bool Dock, Store, Bay, Sanitation;
+            /// <summary>Buys every unit of goods outside: no growing bay and no sanitation room.</summary>
+            public bool ImportOnly;
             public float[] Credit = new float[3];
             public int Pending;
         }
 
         private const int Width = 46, PerFloor = 11, TopFloor = 14;
         private static readonly string[] OfficeKinds = { TestBlueprints.Office, TestBlueprints.Construction, TestBlueprints.CivilEngineering, TestBlueprints.SoftwareSystems, TestBlueprints.Office, TestBlueprints.Marketing, TestBlueprints.Laboratory, TestBlueprints.MedicalDevices, TestBlueprints.Automotive };
-        private static readonly string[] ShopKinds = { TestBlueprints.FoodCounter, TestBlueprints.Provisions, TestBlueprints.Lounge };
+        private static readonly string[] ShopKinds = { TestBlueprints.FoodCounter, TestBlueprints.Provisions, TestBlueprints.Lounge, TestBlueprints.Pharmacy };
 
         internal static Grown Start(ulong seed)
         {
@@ -72,8 +74,9 @@ namespace Game.Tests
                 string blueprint;
                 int kind;
                 if (goodsRooms && g.Floor == 0 && !g.Dock && g.Shops >= 4) { blueprint = TestBlueprints.LoadingDock; kind = 3; }
-                else if (goodsRooms && !g.Bay && g.Shops >= 8) { blueprint = TestBlueprints.Hydroponics; kind = 4; }
+                else if (goodsRooms && !g.ImportOnly && !g.Bay && g.Shops >= 8) { blueprint = TestBlueprints.Hydroponics; kind = 4; }
                 else if (goodsRooms && !g.Store && g.Shops >= 6 && g.Floor >= 3) { blueprint = TestBlueprints.Storage; kind = 5; }
+                else if (goodsRooms && !g.ImportOnly && !g.Sanitation && g.Bay && g.Store) { blueprint = TestBlueprints.Sanitation; kind = 7; }
                 else if (Short(sim, 0)) { blueprint = TestBlueprints.PowerPlant; kind = 6; }
                 else if (Short(sim, 1)) { blueprint = TestBlueprints.WaterPlant; kind = 6; }
                 else
@@ -97,13 +100,14 @@ namespace Game.Tests
                 {
                     if (kind == 3) { g.Dock = true; continue; }
                     if (kind == 4) { g.Bay = true; continue; }
+                    if (kind == 7) { g.Sanitation = true; continue; }
                     g.Slot++; continue;
                 }
                 sim.Enqueue(place); sim.ApplyPendingCommands();
                 g.Slot += blueprint == TestBlueprints.LoadingDock || blueprint == TestBlueprints.Hydroponics ? 2 : 1;
                 if (kind <= 2) g.Credit[kind] -= 1f;
                 if (kind == 0) g.Homes++; else if (kind == 1) { g.Offices++; g.OfficeTurn++; } else if (kind == 2) { g.Shops++; g.ShopTurn++; }
-                else { g.Others++; if (kind == 3) g.Dock = true; else if (kind == 4) g.Bay = true; else g.Store = true; }
+                else { g.Others++; if (kind == 3) g.Dock = true; else if (kind == 4) g.Bay = true; else if (kind == 7) g.Sanitation = true; else if (kind == 5) g.Store = true; }
             }
         }
 
@@ -161,9 +165,10 @@ namespace Game.Tests
                  + ", power " + sim.State.Economy.Utilities.Demand[0].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[0].ToString("0") + " water " + sim.State.Economy.Utilities.Demand[1].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[1].ToString("0") + " met " + Math.Min(sim.State.Economy.Utilities.Ratio[0], sim.State.Economy.Utilities.Ratio[1]).ToString("0.00");
         }
 
-        internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report)
+        internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report, bool importOnly = false)
         {
             Grown g = Start(seed);
+            g.ImportOnly = importOnly;
             for (int day = 0; day < days; day++)
             {
                 for (int tick = 0; tick < GameClock.TicksPerDay; tick++)
@@ -283,6 +288,39 @@ namespace Game.Tests
                 NoiseRows(sim, kind + " sample tower, day 20", report);
             }
             System.IO.File.WriteAllText("/tmp/tuning-MeasureNoise.txt", report.ToString());
+        }
+
+        /// <summary>One day's books in the lines that differ between a tower that imports its goods and one that makes some.</summary>
+        internal static string GoodsRow(Grown g, int day)
+        {
+            TowerSim sim = g.Sim;
+            GoodsLedger books = sim.State.Economy.Goods;
+            return string.Format("day {0,3}: rooms {1,3} (shops {2}), cash {3,6:0.0}M, net/day {4,5:0}k, rent {5,5:0}k, levy {6,4:0}k, goods sold {7,3:0}k, room upkeep {8,5:0}k, waste fee {9,4:0}k, export fees {14:0}k, clinic supplies {15:0}k; goods bought {10:0}, made {11:0}, spoiled {12:0}, waste out {13:0}, exported {16:0}",
+                day, g.Homes + g.Offices + g.Shops + g.Others, g.Shops, sim.State.Economy.Balance / 1e6, Net(sim, day - 1, false) / 1e3, Line(sim, day - 1, LedgerCategory.Rent) / 1e3, Line(sim, day - 1, LedgerCategory.BusinessLevy) / 1e3,
+                Line(sim, day - 1, LedgerCategory.GoodsSales) / 1e3, Line(sim, day - 1, LedgerCategory.Upkeep) / 1e3, Line(sim, day - 1, LedgerCategory.WasteDisposal) / 1e3, books.Bought, books.Made, books.Spoiled, books.WasteHauled, Line(sim, day - 1, LedgerCategory.ExportFees) / 1e3, Line(sim, day - 1, LedgerCategory.FacilitySupplies) / 1e3, books.Exported);
+        }
+
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureImportingAgainstMakingGoods()
+        {
+            StringBuilder report = new StringBuilder();
+            foreach (bool importOnly in new[] { true, false })
+            {
+                report.AppendLine(importOnly ? "Imports everything" : "Makes some goods and deals with its own waste");
+                Grown g = Start(7);
+                g.ImportOnly = importOnly;
+                for (int day = 1; day <= 40; day++)
+                {
+                    for (int tick = 0; tick < GameClock.TicksPerDay; tick++)
+                    {
+                        if (tick % GameClock.TicksPerHour == 0) BuildHour(g, true);
+                        g.Sim.Tick();
+                    }
+                    if (day == 10 || day == 20 || day == 30 || day == 40) report.Append("  ").AppendLine(GoodsRow(g, day));
+                }
+                StressTests.AssertSane(g.Sim);
+            }
+            System.IO.File.WriteAllText("/tmp/tuning-MeasureImportingAgainstMakingGoods.txt", report.ToString());
         }
     }
 }

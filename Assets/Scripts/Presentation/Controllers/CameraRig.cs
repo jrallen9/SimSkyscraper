@@ -61,6 +61,19 @@ namespace Game.Presentation.Controllers
             Apply();
         }
 
+        /// <summary>Where the camera looks, in world units.</summary>
+        public Vector2 Focus { get { return _focus; } }
+        /// <summary>Half the height of the view in world units.</summary>
+        public float ViewSize { get { return Camera != null ? Camera.orthographicSize : 0f; } }
+        public float ViewAspect { get { return Camera != null ? Mathf.Max(0.5f, Camera.aspect) : 1f; } }
+
+        /// <summary>Centres the view on a world point, kept inside the pan limits.</summary>
+        public void CenterOn(float x, float y)
+        {
+            _focus = new Vector2(x, y);
+            Apply();
+        }
+
         /// <summary>Centres the view on a cell, for example the landing an alert is about.</summary>
         public void LookAt(float column, int floor)
         {

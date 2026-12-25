@@ -159,6 +159,8 @@ namespace Game.Simulation.Tower
                 Desirability = sim.Balance.DefaultDesirability,
             };
             sim.BindRoom(room, def);
+            // A facility that uses goods is built stocked (Formulas.md 43): its first shelf is in the build cost.
+            if (def.GoodsPerHour > 0f && def.StockCapacity > 0f) { room.Stock = def.StockCapacity; sim.State.Economy.Goods.Bought += def.StockCapacity; }
             sim.State.Rooms.Add(room);
             sim.RoomSetVersion++;
             sim.RoomsById.Add(room.Id, room);

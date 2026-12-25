@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 17;
+        public const int CurrentFormatVersion = 20;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -104,10 +104,28 @@ namespace Game.Simulation.Save
                         RoomDef def;
                         if (room != null && blueprints.TryGetRoom(room.BlueprintId, out def)) room.Stock = def.StockCapacity;
                     }
+                if (state != null && state.Rooms != null && state.Economy != null && version >= 15 && version < 19)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        // A clinic from before devices existed starts with a full shelf, counted as bought.
+                        RoomDef def;
+                        if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def) || def.GoodsPerHour <= 0f || def.StockCapacity <= room.Stock) continue;
+                        if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.StockCapacity - room.Stock;
+                        room.Stock = def.StockCapacity;
+                    }
+                if (state != null && state.Rooms != null && state.Economy != null && version < 20)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        // A maker from before inputs existed starts with a full input shelf, counted as bought (before format 15 the goods ledger is rebuilt below from what is held).
+                        RoomDef def;
+                        if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def) || !def.NeedsInput || room.Occupancy != OccupancyState.Occupied) continue;
+                        if (state.Economy.Goods != null && version >= 15) state.Economy.Goods.Bought += def.InputCapacity;
+                        room.InputStock = def.InputCapacity;
+                    }
                 if (state != null && state.Economy != null && version < 15)
                 {
                     double held = 0.0;
-                    if (state.Rooms != null) foreach (RoomState room in state.Rooms) if (room != null) held += room.Stock;
+                    if (state.Rooms != null) foreach (RoomState room in state.Rooms) if (room != null) held += room.Stock + room.InputStock;
                     if (state.Batches != null)
                         foreach (BatchState b in state.Batches)
                             if (b != null && b.CohortRoomId == VisitorState.FreightCohort && !b.Returning) held += b.Count * (double)blueprints.Balance.CartLoad;
@@ -118,7 +136,7 @@ namespace Game.Simulation.Save
                     UtilityState u = state.Economy.Utilities;
                     if (u == null || u.Buffer.Length != UtilityState.Count || u.Ratio.Length != UtilityState.Count || u.Grant.Length != UtilityState.Count) { error = "The save has a damaged utilities section."; return false; }
                     if (state.Economy.RentSliders.Length != 4 || state.Economy.LevyRates.Length != 4) { error = "The save has a damaged economy section."; return false; }
-                    // Fees arrived after format 17 without a format change: a save without them reads as every fee off.
+                    // Fees arrived after format 20 without a format change: a save without them reads as every fee off.
                     if (state.Economy.FeesOn == null || state.Economy.FeesOn.Length != FeeKinds.Count) state.Economy.FeesOn = new bool[FeeKinds.Count];
                     // Before format 12 there were no levies: start every rate at the default.
                     if (version < 12) for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = blueprints.Balance.LevyDefaultRate;
@@ -215,6 +233,12 @@ namespace Game.Simulation.Save
                     case 15: break;
                     // 16 to 17: floor bands (Formulas.md 40). The floors an older tower already has stay fully reached, set once the tower is rebuilt from the save.
                     case 16: break;
+                    // 17 to 18: sanitation rooms and the waste disposal fee (Formulas.md 42). The new fields start at zero and the ledger gains a column on reading.
+                    case 17: break;
+                    // 18 to 19: medical devices as a kind of goods (Formulas.md 43). A facility that now uses goods (a clinic) starts with a full shelf, filled after binding below.
+                    case 18: break;
+                    // 19 to 20: parts, vehicles and food as kinds of goods (Formulas.md 44). A maker that now needs an input starts with a full input shelf, filled below.
+                    case 19: break;
                     default: return false;
                 }
             }

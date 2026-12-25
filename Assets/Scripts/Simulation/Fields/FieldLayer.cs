@@ -17,6 +17,8 @@ namespace Game.Simulation.Fields
         /// <summary>Share of the power, and of the water, a room on each built cell would get (Formulas.md 40). Cells with no floor are not valid.</summary>
         Power = 6,
         Water = 7,
+        /// <summary>How full the shelves are in every room that holds goods, 0 to 1 (Formulas.md 42). Other cells are not valid.</summary>
+        Stock = 8,
     }
 
     /// <summary>
