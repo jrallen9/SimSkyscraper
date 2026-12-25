@@ -12,6 +12,32 @@ namespace Game.Tests
             return new BlueprintDatabase(rooms, transports, cohorts, balance, TestBlueprints.Tech()).ContentHash;
         }
 
+        /// <summary>
+        /// The tables the game ships (Assets/Data/Csv) win over the code for every column they hold, and the Unity check that
+        /// compares the baked assets with the code only runs in the editor. This is the same comparison without the editor,
+        /// so a table that still holds an old value (a freight elevator that needs no research) is caught by the fast tests.
+        /// </summary>
+        [Test]
+        public void TheShippedTablesGiveTheSameDatabaseAsTheCode()
+        {
+            string folder = System.IO.Path.Combine(StressTests.ReferenceFolder(), "..", "..", "..", "Data", "Csv");
+            List<RoomDef> rooms = TestBlueprints.Rooms();
+            List<TransportDef> transports = TestBlueprints.Transports();
+            List<CohortArchetypeDef> cohorts = TestBlueprints.Cohorts();
+            BalanceDef balance = TestBlueprints.Balance();
+            List<TechNodeDef> tech = TestBlueprints.Tech();
+            var errors = new List<string>();
+            errors.AddRange(BlueprintCsv.Apply(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "Rooms.csv")), rooms, "Rooms.csv"));
+            errors.AddRange(BlueprintCsv.Apply(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "Transports.csv")), transports, "Transports.csv"));
+            errors.AddRange(BlueprintCsv.Apply(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "Cohorts.csv")), cohorts, "Cohorts.csv"));
+            errors.AddRange(BlueprintCsv.ApplySingle(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "Balance.csv")), balance, "Balance.csv"));
+            errors.AddRange(BlueprintCsv.Apply(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "Tech.csv")), tech, "Tech.csv"));
+            Assert.IsEmpty(errors);
+            Assert.AreEqual(new BlueprintDatabase(TestBlueprints.Rooms(), TestBlueprints.Transports(), TestBlueprints.Cohorts(), TestBlueprints.Balance()).ContentHash,
+                new BlueprintDatabase(rooms, transports, cohorts, balance).ContentHash, "Rooms, Transports, Cohorts or Balance .csv differs from the code.");
+            Assert.AreEqual(TestBlueprints.Build().ContentHash, new BlueprintDatabase(rooms, transports, cohorts, balance, tech).ContentHash, "Tech.csv differs from the code.");
+        }
+
         [Test]
         public void ExportedTablesApplyBackWithoutChangingAnything()
         {

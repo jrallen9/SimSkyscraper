@@ -36,4 +36,4 @@ MonoBehaviour:
     StopEvery: 0
     ExtraStops: []
     ServiceOnly: 1
-    UnlockId: 
+    UnlockId: unlock.freight_elevator

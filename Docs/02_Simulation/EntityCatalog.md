@@ -104,7 +104,7 @@ Bought with research points (Formulas.md 53).
 | tech.growing | Growing bay | 60 | nothing | 4 shops | unlock.growing | room.hydroponics |
 | tech.parking | Parking garage | 60 | nothing | 90 residents | unlock.parking | room.parking_garage |
 | tech.kitchen | Shared kitchen | 80 | tech.growing | nothing | unlock.kitchen | room.kitchen |
-| tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | a setting, not a room |
+| tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | transport.elevator_freight |
 | tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
 | tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
 | tech.vehicles | Vehicle makers | 200 | tech.marketing, tech.freight_elevator | 12 staff in Marketing | unlock.vehicles | room.office_automotive |
