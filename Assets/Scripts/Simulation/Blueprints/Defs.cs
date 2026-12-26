@@ -725,6 +725,15 @@ namespace Game.Simulation.Blueprints
         /// <summary>Margin at which letting staff go starts (above it nobody goes) and reaches full speed. Below MarginHireLow so there is a band where nothing changes.</summary>
         public float MarginFireHigh;
         public float MarginFireLow;
+        /// <summary>
+        /// A business that loses money leaves its room (Formulas.md 82). Its profit is smoothed over LossTrendDays; each day the
+        /// smoothed profit is a loss counts toward LossGraceDays, a full day for a loss the size of its rent; a day in profit takes
+        /// LossRecoveryPerDay back. The room it leaves lets again over LossVacancyDays. LossGraceDays of 0 switches the rule off.
+        /// </summary>
+        public float LossGraceDays;
+        public float LossTrendDays;
+        public float LossRecoveryPerDay;
+        public float LossVacancyDays;
         /// <summary>The average office margin that adds nothing to workplace demand.</summary>
         public float MarginNeutral;
         /// <summary>Workplace demand gained per unit of average office margin above neutral.</summary>

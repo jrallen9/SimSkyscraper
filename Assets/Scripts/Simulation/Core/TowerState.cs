@@ -180,6 +180,10 @@ namespace Game.Simulation.Core
         public int TierIndex;
         /// <summary>Share of the room's job slots a business has not hired, 0 to 1 less MinHeadcountShare. Zero means every job is hired, so an older save reads as fully hired (Formulas.md 29).</summary>
         public float Unhired;
+        /// <summary>A business's profit a day, smoothed over a few days so one dear delivery is not a bad week (Formulas.md 82). Zero for a new tenant and in an older save.</summary>
+        public float ProfitTrend;
+        /// <summary>Days of losses counted against a business, a full day for a loss the size of its rent (Formulas.md 82). It leaves at LossGraceDays.</summary>
+        public float Losses;
         /// <summary>Goods on the shelves, in units, 0 to the blueprint's StockCapacity (Formulas.md 34). A shop from before goods existed starts full.</summary>
         public float Stock;
         /// <summary>Goods ordered and on their way with porters, in units.</summary>

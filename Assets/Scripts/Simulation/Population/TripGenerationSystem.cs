@@ -511,6 +511,8 @@ namespace Game.Simulation.Population
         public static float LetFactor(TowerSim sim, RoomState room)
         {
             if (!Abandoned(room)) return 1f;
+            // A room a business failed in stands empty for a while, whatever else is true of it (Formulas.md 82).
+            if (room.TopFactor == FactorId.Losses) return Game.Simulation.Economy.LossModel.LetFactor(sim, room);
             return SimMath.Smoothstep(sim.Balance.MoveOutThreshold, sim.Balance.RecoverThreshold, Satisfaction(sim, room));
         }
     }
@@ -590,7 +592,8 @@ namespace Game.Simulation.Population
                     else if (room.Satisfaction > balance.RecoverThreshold)
                         room.Grievance = Math.Max(0f, room.Grievance - balance.GrievanceRecoveryPerDay);
 
-                    bool warn = room.Grievance >= balance.WarningShare * grace;
+                    // A business deep in losses is warned about like an unhappy tenant, and leaves the same way (Formulas.md 82).
+                    bool warn = room.Grievance >= balance.WarningShare * grace || Game.Simulation.Economy.LossModel.Warned(balance, room);
                     if (warn && !room.WarningActive)
                     {
                         room.WarningActive = true;
@@ -602,6 +605,7 @@ namespace Game.Simulation.Population
                         sim.Events.Raise(new RoomWarningCleared { RoomId = room.Id });
                     }
                     if (room.Grievance >= grace) BeginMoveOut(sim, room, room.TopFactor);
+                    else if (Game.Simulation.Economy.LossModel.Leaves(balance, room)) BeginMoveOut(sim, room, FactorId.Losses);
                     else UpdateTier(sim, room);
                 }
             }
@@ -714,6 +718,8 @@ namespace Game.Simulation.Population
             room.Outside = 0;
             room.MoveInProgress = 0f;
             room.Grievance = 0f;
+            room.Losses = 0f;
+            room.ProfitTrend = 0f;
             room.VacatedOnDay = sim.CurrentDay;
             if (room.WarningActive)
             {

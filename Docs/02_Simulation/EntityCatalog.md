@@ -293,6 +293,10 @@ The formulas that use them are in `Formulas.md`.
 | MarginHireHigh | 0.15 |
 | MarginFireHigh | 0.02 |
 | MarginFireLow | -0.1 |
+| LossGraceDays | 10 |
+| LossTrendDays | 4 |
+| LossRecoveryPerDay | 0.5 |
+| LossVacancyDays | 5 |
 | MarginNeutral | 0.08 |
 | aW4 | 0.8 |
 | LevyDefaultRate | 0.05 |

@@ -12,6 +12,49 @@ namespace Game.Simulation.Economy
     /// the levy on sales is taken from. The results are derived, kept in <see cref="RoomState.Business"/> for the inspector and the ledger;
     /// only the headcount a business has settled at (<see cref="RoomState.Unhired"/>) is saved.
     /// </summary>
+    /// <summary>
+    /// A business that loses money leaves its room (Formulas.md 82). Counted here once a day from the day's books; the
+    /// warning and the move-out are raised with every other move-out, in the occupancy pass.
+    /// </summary>
+    public static class LossModel
+    {
+        public static bool Applies(BalanceDef balance, RoomDef def) { return balance.LossGraceDays > 0f && def.RevenuePerStaff > 0; }
+
+        /// <summary>The business is far enough into its losses to be warned about.</summary>
+        public static bool Warned(BalanceDef balance, RoomState room)
+        {
+            return Applies(balance, room.Def) && room.Losses >= balance.WarningShare * balance.LossGraceDays;
+        }
+
+        public static bool Leaves(BalanceDef balance, RoomState room)
+        {
+            return Applies(balance, room.Def) && room.Losses >= balance.LossGraceDays;
+        }
+
+        internal static void Count(BalanceDef balance, RoomState room, BusinessDay day)
+        {
+            if (!Applies(balance, room.Def)) return;
+            // The trend moves toward the day's profit; a tenant's first day starts from nothing, so it cannot be judged on one day.
+            float tau = Math.Max(1f, balance.LossTrendDays);
+            room.ProfitTrend += (day.Profit - room.ProfitTrend) / tau;
+            if (room.ProfitTrend < 0f && day.Rent > 0)
+                room.Losses += Math.Min(1f, -room.ProfitTrend / day.Rent);
+            else if (room.ProfitTrend >= 0f)
+                room.Losses = Math.Max(0f, room.Losses - balance.LossRecoveryPerDay);
+        }
+
+        /// <summary>
+        /// What the chance of letting a room is multiplied by after a business failed in it: nothing on the day it left,
+        /// rising smoothly to the usual chance over LossVacancyDays. 1 for any other room.
+        /// </summary>
+        public static float LetFactor(TowerSim sim, RoomState room)
+        {
+            if (room.Occupancy != OccupancyState.Vacant || room.TopFactor != FactorId.Losses || room.VacatedOnDay < 0) return 1f;
+            float wait = sim.Balance.LossVacancyDays;
+            return wait <= 0f ? 1f : SimMath.Smoothstep(0f, wait, sim.CurrentDay - room.VacatedOnDay);
+        }
+    }
+
     internal sealed class BusinessSystem : ISimSystem
     {
         public string Name { get { return "Business"; } }
@@ -239,6 +282,7 @@ namespace Game.Simulation.Economy
                     float hire = balance.HireStepPerDay * SimMath.Smoothstep(balance.MarginHireLow, balance.MarginHireHigh, day.FullMargin);
                     float fire = balance.FireStepPerDay * (1f - SimMath.Smoothstep(balance.MarginFireLow, balance.MarginFireHigh, day.FullMargin));
                     room.Unhired = Math.Max(0f, Math.Min(1f - balance.MinHeadcountShare, room.Unhired - hire + fire));
+                    LossModel.Count(balance, room, day);
                 }
                 else if (def.Category == RoomCategory.Commercial && def.SpendPerVisit > 0)
                 {

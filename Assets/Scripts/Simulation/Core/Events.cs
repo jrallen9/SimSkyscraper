@@ -101,6 +101,8 @@ namespace Game.Simulation.Core
         Fee,
         /// <summary>The room is out of order (Formulas.md 46).</summary>
         Fault,
+        /// <summary>The business lost money for too long and gave up the room (Formulas.md 82). Not a part of satisfaction.</summary>
+        Losses,
     }
 
     public struct CommandAccepted { public int CommandId; }

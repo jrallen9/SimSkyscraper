@@ -388,7 +388,8 @@ namespace Game.Presentation.UI
                     {
                         Column = room.Column, Floor = room.Floor, RoomId = room.Id,
                         Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + (movingOut ? ": moving out" : ": thinking of leaving") +
-                               (room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : ""),
+                               (!movingOut && Game.Simulation.Economy.LossModel.Warned(sim.Balance, room) ? " (losing money)" :
+                                room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : ""),
                     });
                 }
             int warnAt = Mathf.Max(1, sim.Balance.QueueOverflowPeople / 2);
@@ -632,6 +633,7 @@ namespace Game.Presentation.UI
                     _text.Append("Rent per day ").Append(rent.ToString("N0")).Append('\n');
                     _text.Append("Satisfaction ").Append(Percent(room.Satisfaction)).Append('\n');
                     if (room.WarningActive) _text.Append("WARNING: tenant is thinking of leaving\n");
+                    if (room.Losses > 0f) _text.Append("Losing money: ").Append(room.Losses.ToString("0.0")).Append(" of ").Append(sim.Balance.LossGraceDays.ToString("0.0")).Append(" days before the business gives up the room\n");
                     if (room.Grievance > 0f) _text.Append("Grievance ").Append(room.Grievance.ToString("0.0")).Append(" of ").Append(sim.Balance.MoveOutGraceDays.ToString("0.0")).Append(" days\n");
                     if (room.HasTripStats) _text.Append("Average trip ").Append(room.AvgTripTicks.ToString("0")).Append(" min, failed ").Append(Percent(room.FailedTripShare)).Append('\n');
                 }
@@ -645,7 +647,7 @@ namespace Game.Presentation.UI
 
             if (room.LastBreakdown.Count > 0)
             {
-                _text.Append(room.Occupancy == OccupancyState.Vacant ? "\nWhy the last tenant left:\n" : "\nWhat shapes satisfaction:\n");
+                _text.Append(room.Occupancy != OccupancyState.Vacant ? "\nWhat shapes satisfaction:\n" : room.TopFactor == FactorId.Losses ? "\nHow satisfied the last tenant was (it left over money, not over these):\n" : "\nWhy the last tenant left:\n");
                 float sum = 0f;
                 for (int i = 0; i < room.LastBreakdown.Count; i++) sum += room.LastBreakdown[i].Weight;
                 for (int i = 0; i < room.LastBreakdown.Count; i++)
@@ -712,6 +714,7 @@ namespace Game.Presentation.UI
                 case FactorId.Utility: return "Power and water";
                 case FactorId.Fee: return "Service fees";
                 case FactorId.Fault: return "Out of order";
+                case FactorId.Losses: return "Losing money";
                 default: return factor.ToString();
             }
         }

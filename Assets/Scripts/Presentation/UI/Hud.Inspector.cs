@@ -29,10 +29,21 @@ namespace Game.Presentation.UI
                 BalanceDef b0 = sim.Balance;
                 float prospect = TenantProspect.Satisfaction(sim, room);
                 float let = TenantProspect.LetFactor(sim, room);
+                if (room.TopFactor == FactorId.Losses)
+                {
+                    // A business that failed (Formulas.md 82): the room stands empty a while, then lets as any other.
+                    _text.Append("\nThe last business here lost money for too long and gave up the room. What it paid in rent, levy, wages and supplies was more than it earned.\n");
+                    if (let < 1f) _text.Append("  The room lets slowly for ").Append(b0.LossVacancyDays.ToString("0")).Append(" days after a failure (").Append(Percent(let)).Append(" of the usual chance today).\n");
+                    else _text.Append("  It lets as any other room now.\n");
+                    _text.Append("  A lower rent or levy, a supplier or a kitchen within reach, or more workers of the kind it needs would help the next one.\n");
+                }
+                else
+                {
                 _text.Append("\nThe last tenant left unhappy. A new one would expect satisfaction of ").Append(Percent(prospect)).Append(" here today.\n");
                 if (let <= 0f) _text.Append("  Nobody will take it until that is above ").Append(Percent(b0.MoveOutThreshold)).Append(". Fix what drove the last tenant out.\n");
                 else if (let < 1f) _text.Append("  It lets slowly (").Append(Percent(let)).Append(" of the usual chance) until that reaches ").Append(Percent(b0.RecoverThreshold)).Append(".\n");
                 else _text.Append("  The problem looks fixed: it lets as any other room.\n");
+                }
             }
 
             if (hasDesirability)
@@ -295,6 +306,9 @@ namespace Game.Presentation.UI
             g.Stat(SignedMoney(-biz.Rent), -biz.Rent, "Rent", "paid to the tower");
             g.Stat(SignedMoney(-biz.Levy), -biz.Levy, "Levy", "the tower's cut of the revenue");
             g.Stat(SignedMoney(biz.Profit), biz.Profit, "Kept", Percent(biz.Margin) + " of what it earned");
+            if (Game.Simulation.Economy.LossModel.Applies(sim.Balance, def) && (room.Losses > 0f || room.ProfitTrend < 0f))
+                g.Stat(room.Losses.ToString("0.0") + " of " + sim.Balance.LossGraceDays.ToString("0"), -1f, "Days of losses", "its profit averaged over a few days is " + SignedMoney((long)room.ProfitTrend)
+                    + "; a loss the size of its rent counts a full day, and at " + sim.Balance.LossGraceDays.ToString("0") + " the business gives up the room. A day in profit takes " + sim.Balance.LossRecoveryPerDay.ToString("0.0") + " back");
             if (def.Sector != SectorKind.None)
             {
                 g.Fact("", "Sector: " + SectorName(def.Sector), null);
