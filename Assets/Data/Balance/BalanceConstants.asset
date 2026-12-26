@@ -370,6 +370,10 @@ MonoBehaviour:
     OutsideFeeMult: 3
     RepairWearRelief: 0.15
     SatWeightFault: 4
+    MindDay_Home: 0.5
+    MindNight_Home: 1
+    MindDay_Work: 1
+    MindNight_Work: 0.1
     IncidentStartDay: 5
     IncidentMedicalPerPersonDay: 0.0003
     IncidentFirePerDay: 0.001

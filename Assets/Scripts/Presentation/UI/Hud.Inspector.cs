@@ -259,11 +259,15 @@ namespace Game.Presentation.UI
                 {
                     NuisanceSource source = _nuisanceSources[i];
                     int floors = source.Room.Floor - room.Floor;
-                    _text.Append(i == 0 ? "  Mostly from: " : "  Then: ").Append(Game.Presentation.Controllers.PlacementTool.DisplayName(source.Room.Def.Id)).Append(" (").Append(NuisanceNames[(int)source.Kind].ToLowerInvariant()).Append("), ");
+                    _text.Append(i == 0 ? "  Mostly from: " : "  Then: ").Append(Game.Presentation.Controllers.PlacementTool.DisplayName(source.Room.Def.Id)).Append(" (").Append(NuisanceNames[(int)source.Kind].ToLowerInvariant())
+                         .Append(source.Hours == NuisanceHours.Day ? ", by day" : source.Hours == NuisanceHours.Night ? ", in the evening and at night" : "").Append("), ");
                     if (floors == 0) _text.Append("on this floor");
                     else _text.Append(System.Math.Abs(floors)).Append(System.Math.Abs(floors) == 1 ? " floor " : " floors ").Append(floors > 0 ? "above" : "below");
                     _text.Append('\n');
                 }
+                if (room.NuisanceLoadDay != room.NuisanceLoadNight)
+                    _text.Append("  By day ").Append(Percent(room.NuisanceLoadDay)).Append(", at night ").Append(Percent(room.NuisanceLoadNight))
+                         .Append(def.Category == RoomCategory.Residential ? ". A home minds the night in full and the day by half.\n" : def.Category == RoomCategory.Workplace ? ". A workplace minds the day in full and the night hardly at all: few are in.\n" : ".\n");
                 if (_nuisanceSources.Count > 0) _text.Append("  A floor between costs it more reach than a few rooms along the corridor. A tenant of a higher tier minds it more.\n");
             }
 

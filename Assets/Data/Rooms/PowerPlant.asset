@@ -27,9 +27,11 @@ MonoBehaviour:
     - Kind: 0
       Strength: 0.6
       Radius: 7
+      Hours: 0
     - Kind: 2
       Strength: 0.5
       Radius: 5
+      Hours: 0
     Sensitivity:
     - 0
     - 0

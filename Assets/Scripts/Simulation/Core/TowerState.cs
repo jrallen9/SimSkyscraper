@@ -310,6 +310,9 @@ namespace Game.Simulation.Core
         [NonSerialized] public float[] Nuisance = new float[NuisanceKinds.Count];
         /// <summary>Derived: sensitivity-weighted mean of <see cref="Nuisance"/>. 0 for a room nothing bothers.</summary>
         [NonSerialized] public float NuisanceLoad;
+        /// <summary>Derived (Formulas.md 85): the load from what is heard by day and from what is heard at night, before how much the tenant minds each.</summary>
+        [NonSerialized] public float NuisanceLoadDay;
+        [NonSerialized] public float NuisanceLoadNight;
         /// <summary>Derived, for the inspector: the component scores and the target the desirability is approaching (Formulas.md 5). Set when the hourly update has run.</summary>
         /// <summary>Derived: coverage of each service kind, 0 to 1, and whether that kind counts for this room (it needs it and some facility of that kind exists).</summary>
         [NonSerialized] public float[] Coverage = new float[ServiceKinds.Count];

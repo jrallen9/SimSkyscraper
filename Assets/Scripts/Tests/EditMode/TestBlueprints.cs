@@ -376,7 +376,7 @@ namespace Game.Tests
                     Width = 10, Depth = 1, MinWidth = 6, MaxWidth = 40, PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 1200000, BaseUpkeep = 15000, UpkeepIsFixed = true, PowerDemand = 2f,
                     ThroughputPerTick = 12, OutsideWorkerPool = 600, FeePerUse = 250,
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f, Hours = NuisanceHours.Day } },
                 },
                 new RoomDef
                 {
@@ -421,7 +421,7 @@ namespace Game.Tests
                     // Its taxis wear out (Formulas.md 84): it uses vehicles by the hour, from a maker in the tower or from outside, and flies fewer without.
                     StockKind = GoodsKind.Vehicles, StockCapacity = 40f, GoodsPerHour = 0.2f,
                     ArrivalSkillShare = new[] { 0f, 0f, 0f, 0.5f, 0.3f },
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f, Hours = NuisanceHours.Day } },
                 },
                 new RoomDef
                 {
@@ -455,7 +455,7 @@ namespace Game.Tests
                     Id = LoadingDock, PowerDemand = 3f, DisplayNameKey = "room.loading_dock.name", Category = RoomCategory.Structure,
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true, FreightPerHour = 30,
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 8f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 8f, Hours = NuisanceHours.Day } },
                 },
                 new RoomDef
                 {
@@ -488,7 +488,7 @@ namespace Game.Tests
                     Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 1500000, BaseUpkeep = 9000, UpkeepIsFixed = true,
                     StockCapacity = 240f, FreightPerHour = 8, ProducePerHour = 12f, StockKind = GoodsKind.Parts,
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f, Hours = NuisanceHours.Day } },
                 },
                 // Plant rooms (Formulas.md 39): supply beyond what the site's mains give. No tenant, fixed upkeep, and neighbours hear them.
                 new RoomDef
@@ -610,7 +610,7 @@ namespace Game.Tests
                     JobSlots = 4, VisitorCapacity = 16, SpendPerVisit = 1500, ExpectedVisitsPerDay = 30,
                     VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, InteriorStyles = 4, OpenHour = 12, CloseHour = 24,
                     GoodsPerVisit = 0.5f, StockCapacity = 60f, SpoilPerDay = 0.02f, WasteCapacity = 30f,
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.9f, Radius = 8f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.9f, Radius = 8f, Hours = NuisanceHours.Night } },
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.3f,
                 },
@@ -827,6 +827,7 @@ namespace Game.Tests
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
                 BreakdownBasePerDay = 0.003f, BreakdownWearGain = 6f, BreakdownWorkMin = 0.5f, BreakdownWorkMax = 3f, BreakdownWearStart = 0.1f, BreakdownWearFull = 0.3f, BayRepairPerDay = 3f, TechRepairPerRoomDay = 2f,
                 OutsideRepairPerDay = 1f, OutsideCallDays = 1, RepairFeePerWork = 8000, OutsideFeeMult = 3f, RepairWearRelief = 0.15f, SatWeightFault = 4f,
+                MindDay_Home = 0.5f, MindNight_Home = 1f, MindDay_Work = 1f, MindNight_Work = 0.1f,
                 IncidentStartDay = 5, IncidentMedicalPerPersonDay = 0.0003f, IncidentFirePerDay = 0.001f, IncidentFireWearGain = 8f, IncidentTheftPerVisit = 0.0002f,
                 IncidentCost_Medical = 30000, IncidentCost_Fire = 150000, IncidentCost_Theft = 40000, IncidentCoveredCostShare = 0.15f, IncidentFireWear = 0.1f,
                 IncidentHurtMax = 0.6f, IncidentMemoryDays = 4f, SatWeightIncident = 3f,

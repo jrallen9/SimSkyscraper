@@ -58,19 +58,19 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | Id | Emits | Sensitivity | Desirability weights | Service needs (security, medical, maintenance) |
 |---|---|---|---|---|
 | room.lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
-| room.parking_garage | Noise 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.parking_garage | Noise 0.4 / 6 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.transit_station | Noise 0.6 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.docking_port | Noise 0.8 / 10 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.elevated_rail_station | Noise 0.7 / 9 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
-| room.air_taxi_deck | Noise 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.air_taxi_deck | Noise 0.5 / 6 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.skybridge | Crowd 0.4 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sky_lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
-| room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.loading_dock | Noise 0.7 / 8 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.storage | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sanitation | Odour 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.hydroponics | Odour 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
-| room.fabricator | Noise 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.fabricator | Noise 0.4 / 6 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.power_plant | Noise 0.6 / 7, Vibration 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.water_plant | Odour 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.security_post | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -84,7 +84,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.office_small | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.shop_provisions | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
 | room.shop_pharmacy | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
-| room.lounge | Noise 0.9 / 8 | 0, 0, 0, 0 | 0, 2, 0.3, 0.5, 0 | 1, 0, 1 |
+| room.lounge | Noise 0.9 / 8 at night | 0, 0, 0, 0 | 0, 2, 0.3, 0.5, 0 | 1, 0, 1 |
 | room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -561,6 +561,10 @@ The formulas that use them are in `Formulas.md`.
 | OutsideFeeMult | 3 |
 | RepairWearRelief | 0.15 |
 | SatWeightFault | 4 |
+| MindDay_Home | 0.5 |
+| MindNight_Home | 1 |
+| MindDay_Work | 1 |
+| MindNight_Work | 0.1 |
 | IncidentStartDay | 5 |
 | IncidentMedicalPerPersonDay | 0.0003 |
 | IncidentFirePerDay | 0.001 |

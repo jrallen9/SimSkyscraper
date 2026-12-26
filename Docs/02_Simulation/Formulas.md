@@ -1332,7 +1332,7 @@ The factor still fades in from nothing, so a quiet room is scored exactly as bef
 
 **Measured (same grown tower, day 30).** Homes with a load over 0.3: 9 of 61 (before: none); their mean satisfaction 0.90 against 0.98 for all homes; highest load 0.51 (before 0.21). Offices: highest load 0.26 (before 0.32). Nobody is under the content line or moving out. The large sample tower: 3 of 204 homes over 0.3, at 0.79 against 0.85. Days 3, 6 and 10 of a grown tower are unchanged (60, 73, 92 rooms).
 
-**Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
+**Not built.** (Noise by time of day was built later: section 85.) A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
 ## 42. Finishing goods as built: sanitation, the freight elevator, the stock overlay and the cycle's turn (milestone 3 steps S3-06, S3-07 and S3-10; 25 December 2026)
 
 Save format 18. Saved: `RoomState.WasteOnCall`, `BatchState.Collecting`, and a twelfth ledger column, `WasteDisposal`.
@@ -2649,3 +2649,30 @@ with section 34's `StockFactor`, so it is a smooth fall to half, never a stop. A
 **Tests.** `GoodsChainTests`: makers take the bay's parts before any from outside and their payment comes to the tower, and they order outside again when the bay is empty; the vehicle office needs both inputs and uses them in step; the deck takes vehicles from the tower's maker first, flies half without a fleet and in full with one; with no maker its vehicles come from outside; the chain adds up and comes through a save.
 
 **Not built.** A picture and a toolbar icon of its own for the bay (it uses its group's). The deck's outside worker pool does not shrink with its fleet, only the people per arrival. Vehicles for the parking garage or the docks. Storage for parts. A third input.
+
+## 85. Noise by time of day (milestone 5 step S5-02; 26 December 2026)
+
+What section 41 left unbuilt. No save format change: it is worked out from the layout. **The numbers are first values, not the owner's ruling.** Whether noise alone may empty a room is unchanged (it cannot) and is still the owner's to rule.
+
+**When a nuisance is made.** An emitter has `Hours`: at any hour (the default, and every emitter before this), by day, or in the evening and at night. The lounge is heard at night. The loading dock, the parking garage, the air taxi deck and the fabricator bay are heard by day. Plant rooms, stations, the docking port and every smell stay at any hour.
+
+**Two fields.** Each kind of nuisance is worked out twice by section 4's rule: once from what is made by day (any-hour and day emitters) and once from what is made at night (any-hour and night emitters). Section 41's load is taken for each: `LoadDay` and `LoadNight`.
+
+**How much the tenant minds each.**
+
+```
+NuisanceLoad = max(MindDay × LoadDay, MindNight × LoadNight)
+home:       MindDay 0.5, MindNight 1      asleep at night, half of them out by day
+workplace:  MindDay 1,   MindNight 0.1    few are in at night
+other rooms mind both in full
+```
+
+It is the worse of the two, not their sum: a tenant bothered by day and by night is not bothered twice at once. Everything after the load (the quiet score, desirability, the tier, the satisfaction factor of section 41) is unchanged.
+
+**What changes and what does not.** A room that is loud at any hour counts exactly as before, for every tenant. A lounge beside a home counts exactly as before; beside an office it now counts a tenth. A loading dock beside an office counts as before; beside a home it counts half. So the planning rule the player learns is: evening rooms by the offices, daytime rooms away from the offices, and neither beside homes if it can be helped.
+
+**What the player sees.** The room's lines show the load by day and at night where they differ, and say how its kind of tenant minds each; each named source says "by day" or "in the evening and at night". The entity catalog lists each emitter's hours. The noise overlay still shows everything that is made at any hour.
+
+**Tests.** `NoiseTests`: a lounge is minded in full by a home and hardly by an office; a loading dock in full by an office and by half by a home; a room loud at any hour counts exactly as before; the worse of day and night counts, not their sum.
+
+**Not built.** An overlay that follows the clock. Hours of the emitting business itself (a lounge shut for want of customers is still heard). Shops are still bothered by nothing.

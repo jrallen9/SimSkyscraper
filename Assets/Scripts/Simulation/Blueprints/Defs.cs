@@ -222,6 +222,16 @@ namespace Game.Simulation.Blueprints
         public NuisanceKind Kind;
         public float Strength;
         public float Radius;
+        /// <summary>When it is heard (Formulas.md 85): at any hour, by day, or in the evening and at night.</summary>
+        public NuisanceHours Hours;
+    }
+
+    /// <summary>The part of the day a nuisance is made in (Formulas.md 85).</summary>
+    public enum NuisanceHours
+    {
+        Always = 0,
+        Day = 1,
+        Night = 2,
     }
 
     /// <summary>
@@ -1131,6 +1141,15 @@ namespace Game.Simulation.Blueprints
         public float RepairWearRelief;
         /// <summary>Weight of a fault in a room's satisfaction while it is out of order.</summary>
         public float SatWeightFault;
+
+        // 85. Noise by time of day (Formulas.md 85)
+        /// <summary>How much a home minds a nuisance made by day and one made at night, 0 to 1, and the same for a workplace. Other rooms mind both in full.</summary>
+        public float MindDay_Home;
+        public float MindNight_Home;
+        public float MindDay_Work;
+        public float MindNight_Work;
+        public float MindDay(RoomCategory c) { return c == RoomCategory.Residential ? MindDay_Home : c == RoomCategory.Workplace ? MindDay_Work : 1f; }
+        public float MindNight(RoomCategory c) { return c == RoomCategory.Residential ? MindNight_Home : c == RoomCategory.Workplace ? MindNight_Work : 1f; }
 
         // 83. Small incidents (Formulas.md 83)
         /// <summary>The first day on which an incident can happen, so a new tower's opening is left alone. Negative switches incidents off.</summary>
