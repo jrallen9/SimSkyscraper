@@ -19,6 +19,9 @@ namespace Game.Presentation.UI
         private readonly List<Label> _estateVaultText = new List<Label>();
         private readonly List<Button> _estateVaultButtons = new List<Button>();
         private static readonly int[] VaultSteps = { 1, 10 };
+        private Label _estateBank;
+        private static readonly long[] CreditSteps = { 5000000, 25000000 };
+        private readonly Button[] _estateCreditButtons = new Button[4];
         private Label _estateSummary, _estateNoLots, _estateNoneHeld;
         private readonly List<HoldingDef> _estateLotDefs = new List<HoldingDef>();
         private readonly List<string> _estateLotIds = new List<string>(), _estateHeldIds = new List<string>();
@@ -50,6 +53,27 @@ namespace Game.Presentation.UI
             _estateNoneHeld = Text(scroll, "You hold nothing yet.");
             _estateHeld = new VisualElement();
             scroll.Add(_estateHeld);
+
+            // The bank (Formulas.md 73): credit drawn and repaid by choice, in steps of 5 and 25 million.
+            Label bank = Text(scroll, "The bank: credit");
+            bank.style.unityFontStyleAndWeight = FontStyle.Bold;
+            bank.style.marginTop = 8;
+            bank.style.marginBottom = 4;
+            _estateBank = Text(scroll, "");
+            _estateBank.style.whiteSpace = WhiteSpace.Normal;
+            var credit = new VisualElement();
+            credit.style.flexDirection = FlexDirection.Row;
+            scroll.Add(credit);
+            for (int s = 0; s < CreditSteps.Length; s++)
+            {
+                long amount = CreditSteps[s];
+                _estateCreditButtons[s] = NewButton(credit, "Draw " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.Borrow(amount)));
+            }
+            for (int s = 0; s < CreditSteps.Length; s++)
+            {
+                long amount = CreditSteps[s];
+                _estateCreditButtons[2 + s] = NewButton(credit, "Repay " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.Repay(amount)));
+            }
 
             Label vault = Text(scroll, "The vault: precious resources");
             vault.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -174,6 +198,14 @@ namespace Game.Presentation.UI
             }
 
             RefreshEstateVault(sim);
+            RejectReason draw = sim.Validate(Command.Borrow(CreditSteps[0]));
+            string whyNot = EstateText.WhyNotCredit(sim, draw, true);
+            _estateBank.text = EstateText.BankSummary(sim) + (whyNot.Length > 0 && sim.BankBranches > 0 ? "\n" + whyNot + "." : "");
+            for (int s = 0; s < CreditSteps.Length; s++)
+            {
+                _estateCreditButtons[s].SetEnabled(sim.Validate(Command.Borrow(CreditSteps[s])) == RejectReason.None);
+                _estateCreditButtons[2 + s].SetEnabled(sim.Validate(Command.Repay(CreditSteps[s])) == RejectReason.None);
+            }
 
             // What is held, in the order it was bought.
             List<HeldPiece> pieces = sim.State.Estate.Pieces;

@@ -356,6 +356,12 @@ namespace Game.Simulation.Blueprints
         public int LuxurySlots;
         /// <summary>Units of precious resources the room holds (Formulas.md 71).</summary>
         public int VaultUnits;
+        /// <summary>
+        /// A bank branch (Formulas.md 73): the credit it lets the owner draw while it is staffed, and how many businesses within
+        /// its reach it can keep in working capital.
+        /// </summary>
+        public long CreditLine;
+        public float BankClients;
         public int MaxFloor;
         public long BuildCost;
         public long BaseUpkeep;
@@ -1089,6 +1095,12 @@ namespace Game.Simulation.Blueprints
         public float PreciousCarryPerDay;
         public float UnguardedCarry;
         public float CollateralShare;
+        /// <summary>
+        /// The bank (Formulas.md 73): credit drawn costs CreditInterestPerDay, and a business fully covered by a branch lets
+        /// staff go slower by WorkingCapitalRelief.
+        /// </summary>
+        public float CreditInterestPerDay;
+        public float WorkingCapitalRelief;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)

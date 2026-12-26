@@ -537,6 +537,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.ConditionNotMet: return "the tower has not reached what it asks for yet";
                 case RejectReason.NoMoreAllowed: return "the tower already has one";
                 case RejectReason.VaultFull: return "the vaults are full";
+                case RejectReason.CreditLimit: return "over the credit limit";
                 case RejectReason.Receivership: return "the tower is in receivership and today's building allowance is spent";
                 case RejectReason.TowerClosed: return "the tower is closed: its lender closed it, or the scenario was lost";
                 case RejectReason.NeedsSkyLobby: return "needs a sky lobby on the top floor of the block below";

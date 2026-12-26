@@ -51,6 +51,12 @@ namespace Game.Simulation.Core
         public List<HeldStock> Stock = new List<HeldStock>();
     }
 
+    public sealed class FinanceState
+    {
+        /// <summary>Credit drawn and not yet repaid. It stays when a branch closes; only the limit falls.</summary>
+        public long Credit;
+    }
+
     public sealed class HeldStock
     {
         public string Id = "";
@@ -634,7 +640,10 @@ namespace Game.Simulation.Core
         Carrying = 21,
         /// <summary>Money spent on holdings (negative) and got back by selling them (positive) (Formulas.md 69). Capital changing form, not income or cost.</summary>
         Holdings = 22,
-        Count = 23,
+        // 23 is the incidents line of step S5-02 (the loose ends of milestones 1 to 4).
+        /// <summary>Bank credit (Formulas.md 73): money drawn (positive) and repaid (negative). Capital, not income.</summary>
+        Credit = 24,
+        Count = 25,
     }
 
     public sealed class LedgerDay
@@ -669,6 +678,8 @@ namespace Game.Simulation.Core
         public UtilityState Utilities = new UtilityState();
         /// <summary>Solvency (Formulas.md 52). An older save reads as solvent with no loan.</summary>
         public SolvencyState Solvency = new SolvencyState();
+        /// <summary>What the owner has drawn on the bank's credit line (Formulas.md 73).</summary>
+        public FinanceState Finance = new FinanceState();
         /// <summary>How hard the outside cycle swings in this game (Formulas.md 31, 66): 1 as tuned, chosen at the start of a sandbox. A save from before the choice reads 0, which means 1.</summary>
         public float CycleScale;
         /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
@@ -934,6 +945,8 @@ namespace Game.Simulation.Core
         public float Catered;
         public long CateringSaved;
         public int Kitchen;
+        /// <summary>How far a bank branch in reach covers this business with working capital, 0 to 1 (Formulas.md 73).</summary>
+        public float BankCover;
     }
 
     /// <summary>One day of repair work on a broken room (Formulas.md 46), worked out by the daily run.</summary>

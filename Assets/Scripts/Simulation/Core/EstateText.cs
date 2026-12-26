@@ -106,6 +106,45 @@ namespace Game.Simulation.Core
             return sb.ToString();
         }
 
+        /// <summary>The bank part of the estate window: the credit drawn, the limit and what it costs (Formulas.md 73).</summary>
+        public static string BankSummary(TowerSim sim)
+        {
+            long credit = sim.Credit, limit = sim.CreditLimit;
+            int branches = sim.BankBranches;
+            var sb = new StringBuilder();
+            if (branches == 0 && credit == 0)
+                return "A staffed bank branch in the tower opens a credit line of " + Money(CreditPerBranch(sim)) + ", at half the cost of running a debt. Research \"Bank branches\", build one and let it.";
+            sb.Append("Credit drawn ").Append(Money(credit)).Append(" of ").Append(Money(limit)).Append(" (").Append(branches).Append(branches == 1 ? " staffed branch" : " staffed branches").Append(").");
+            if (credit > 0) sb.Append(" Interest ").Append(Money(sim.CreditInterestPerDay)).Append(" a day.");
+            if (credit > limit) sb.Append("\nThe limit has fallen below what is drawn. Nothing is called in, but no more can be drawn until it is repaid or a branch is staffed again.");
+            sb.Append("\nCredit costs ").Append((sim.Balance.CreditInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("% a day; a debt costs ")
+              .Append((sim.Balance.DebtInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("% and the lender's loan ").Append((sim.Balance.LoanInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("%.");
+            return sb.ToString();
+        }
+
+        private static long CreditPerBranch(TowerSim sim)
+        {
+            foreach (RoomDef def in sim.Blueprints.Rooms) if (def.CreditLine > 0) return def.CreditLine;
+            return 0;
+        }
+
+        /// <summary>Why credit cannot be drawn or repaid, in a few words; empty when it can.</summary>
+        public static string WhyNotCredit(TowerSim sim, RejectReason reason, bool borrowing)
+        {
+            if (reason == RejectReason.None) return "";
+            if (reason == RejectReason.CreditLimit) return sim.BankBranches == 0 ? "No staffed bank branch" : "Over the credit limit";
+            if (reason == RejectReason.InvalidValue) return borrowing ? "Not available" : "More than is drawn";
+            return WhyNot(reason);
+        }
+
+        /// <summary>What the inspector says of a business's working capital, or empty when no branch reaches it.</summary>
+        public static string WorkingCapitalLine(TowerSim sim, float cover)
+        {
+            if (cover <= 0f) return "";
+            int slower = (int)System.Math.Round(sim.Balance.WorkingCapitalRelief * cover * 100f);
+            return "a bank branch in reach keeps it in working capital (" + (int)System.Math.Round(cover * 100f) + "% covered): in a slump it lets staff go " + slower + "% more slowly";
+        }
+
         /// <summary>The head of the vault part of the estate window: room, cover and what the guard costs (Formulas.md 71).</summary>
         public static string VaultSummary(TowerSim sim)
         {
@@ -176,6 +215,7 @@ namespace Game.Simulation.Core
                 case RejectReason.NotOffered: return "No longer offered";
                 case RejectReason.InvalidValue: return "Already yours";
                 case RejectReason.VaultFull: return "No room in a vault";
+                case RejectReason.CreditLimit: return "Over the credit limit";
                 default: return "Not available";
             }
         }

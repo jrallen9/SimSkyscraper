@@ -556,6 +556,8 @@ The formulas that use them are in `Formulas.md`.
 | PreciousCarryPerDay | 0.0003 |
 | UnguardedCarry | 1 |
 | CollateralShare | 0.5 |
+| CreditInterestPerDay | 0.001 |
+| WorkingCapitalRelief | 0.5 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |

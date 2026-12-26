@@ -43,6 +43,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Interest", Category = LedgerCategory.Interest },
             new BudgetRow { Label = "Receivership loan (lent, repaid)", Category = LedgerCategory.Loan },
             new BudgetRow { Label = "Holdings bought and sold (not income)", Category = LedgerCategory.Holdings },
+            new BudgetRow { Label = "Bank credit drawn and repaid (not income)", Category = LedgerCategory.Credit },
             new BudgetRow { Label = "Debug cash", Category = LedgerCategory.Debug },
             new BudgetRow { Label = "Net for the period", IsNet = true },
             new BudgetRow { Label = "Balance at start", IsStart = true },

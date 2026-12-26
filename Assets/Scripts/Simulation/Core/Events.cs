@@ -63,6 +63,8 @@ namespace Game.Simulation.Core
         NoMoreAllowed,
         /// <summary>Precious resources need room in a vault (Formulas.md 71).</summary>
         VaultFull,
+        /// <summary>More credit than the staffed bank branches allow (Formulas.md 73).</summary>
+        CreditLimit,
     }
 
     public enum TripFailReason
@@ -147,6 +149,8 @@ namespace Game.Simulation.Core
     /// <summary>The owner bought a piece, or sold one (Formulas.md 69). Paid is what it cost when bought.</summary>
     public struct HoldingBought { public string HoldingId; public long Price; public int Units; }
     public struct HoldingSold { public string HoldingId; public long Price; public long Paid; public int Units; }
+    /// <summary>The owner drew on the bank's credit line (positive) or repaid it (negative) (Formulas.md 73).</summary>
+    public struct CreditChanged { public long Amount; public long Credit; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
     public struct LevyRateChanged { public LevyKind Kind; public float Value; }

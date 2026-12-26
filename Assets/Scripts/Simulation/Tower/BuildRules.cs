@@ -36,6 +36,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.Unlock: return string.IsNullOrEmpty(c.BlueprintId) ? RejectReason.InvalidValue : RejectReason.None;
                 case CommandKind.Research: return ValidateResearch(sim, c);
                 case CommandKind.BuyLot: return ValidateBuyLot(sim, c, out cost);
+                case CommandKind.Borrow: return Game.Simulation.Economy.FinanceModel.ValidateBorrow(sim, c);
+                case CommandKind.Repay: return Game.Simulation.Economy.FinanceModel.ValidateRepay(sim, c);
                 case CommandKind.BuyPrecious: return Game.Simulation.Economy.VaultModel.ValidateBuy(sim, c, out cost);
                 case CommandKind.SellPrecious: return Game.Simulation.Economy.VaultModel.ValidateSell(sim, c);
                 case CommandKind.SellHolding: return Game.Simulation.Economy.EstateModel.IndexOfHeld(sim, c.BlueprintId) >= 0 ? RejectReason.None : RejectReason.UnknownTarget;
@@ -133,6 +135,8 @@ namespace Game.Simulation.Tower
                     sim.Events.Raise(new HoldingBought { HoldingId = c.BlueprintId, Price = cost });
                     break;
                 case CommandKind.SellHolding: ApplySellHolding(sim, c); break;
+                case CommandKind.Borrow: Game.Simulation.Economy.FinanceModel.Change(sim, c.Amount); break;
+                case CommandKind.Repay: Game.Simulation.Economy.FinanceModel.Change(sim, -c.Amount); break;
                 case CommandKind.BuyPrecious: Game.Simulation.Economy.VaultModel.Buy(sim, c.BlueprintId, (int)c.Amount, cost); break;
                 case CommandKind.SellPrecious: Game.Simulation.Economy.VaultModel.Sell(sim, c.BlueprintId, (int)c.Amount); break;
                 case CommandKind.DebugAddCash: sim.Post(LedgerCategory.Debug, c.Amount); break;

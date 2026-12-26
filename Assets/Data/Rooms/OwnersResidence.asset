@@ -62,6 +62,8 @@ MonoBehaviour:
     ArtSlots: 2
     LuxurySlots: 8
     VaultUnits: 0
+    CreditLine: 0
+    BankClients: 0
     MaxFloor: 0
     BuildCost: 20000000
     BaseUpkeep: 60000

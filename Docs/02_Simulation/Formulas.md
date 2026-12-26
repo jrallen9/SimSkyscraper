@@ -2586,3 +2586,46 @@ All are four cells with an upkeep of 15,000 a day, like the other sector offices
 **Tests.** `FinanceSectorTests`: sector, input, worker type, levy, toolbar group, fewer jobs and more per job than an office, the margins, the cycle ordering; the research chain; a let bank buys from a software office in the tower, has a firm's name and finance can be the focus.
 
 **Not built.** The investment house wanting tier 2 or better (there is no lower bound on a tenant's tier yet); everything the three rooms open for the owner (F5 to F8). The pictures and icons have not been seen on screen.
+
+## 73. The bank's doors: the credit line and working capital as built (milestone 5 step S5-01 F5; 26 December 2026)
+
+What a bank branch (section 72) opens for the owner and for the businesses around it. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.1 and 5.1.
+
+**A staffed branch** is a room with `CreditLine > 0` that is let, reachable, in working order and has staff.
+
+**The credit line.**
+
+```
+CreditLimit = sum of CreditLine over staffed branches            30,000,000 each
+Borrow(amount): refused CreditLimit if Credit + amount > CreditLimit; Receivership while the lender is in
+Repay(amount):  refused InvalidValue above what is drawn, InsufficientFunds above the cash there is
+Interest a day = Credit * CreditInterestPerDay                   posted on Interest with the rest
+```
+
+Drawing and repaying are posted on `Credit`, a capital line like `Loan` and `Holdings`: money changing form. `NetWorth = Balance - Loan - Credit + holdings at sale price`, so borrowing moves cash and not net worth. A branch that closes, loses its staff or is demolished calls nothing in: the limit falls, what is drawn stays drawn and keeps costing interest, and no more can be drawn until the limit is above it again. Credit is the cheapest of the three ways to owe: 0.1% a day against 0.2% on a debt (section 6) and 0.4% on the lender's loan (section 52). It is the owner's choice; nothing draws it for them.
+
+**Working capital.**
+
+```
+for each staffed branch b:  clients_b = sum over other staffed businesses i of Reach(b, i)        Reach as section 30
+                            share_b   = min(1, BankClients_b / clients_b)                         BankClients 20
+cover_i = clamp01( sum over branches b of share_b * Reach(b, i) )
+fire_i  = FireStepPerDay * (1 - Smoothstep(MarginFireLow, MarginFireHigh, FullMargin_i)) * (1 - WorkingCapitalRelief * cover_i)
+```
+
+A business fully covered lets staff go half as fast in a slump (`WorkingCapitalRelief` 0.5); it still lets them go. Hiring is not changed. The cover is smooth in distance and in load: a branch with forty businesses in full reach covers each by half.
+
+| Constant | Value |
+|---|---|
+| `CreditLine` (bank branch) | 30,000,000 |
+| `BankClients` (bank branch) | 20 |
+| `CreditInterestPerDay` | 0.001 |
+| `WorkingCapitalRelief` | 0.5 |
+
+**Save format 37.** `Economy.Finance {Credit}` and the ledger line `Credit` (24; 23 is the incidents line of step S5-02). An older save has drawn nothing and its ledger days gain the line at zero.
+
+**On screen.** The Estate window gains "The bank: credit" with what is drawn, the limit, the interest a day, the three rates side by side, and buttons to draw or repay 5 or 25 million. The inspector of a business shows its working capital cover. The budget has a row for credit drawn and repaid. None of it has been seen on screen.
+
+**Tests.** `BankTests`: drawing and repaying and the refusals; the interest and the order of the three rates; a branch that closes; nothing drawn in receivership; a failing office beside a branch has let fewer than three quarters as many staff go after six days; a branch with more clients than it can carry; save round trip, the format 36 fixture owing nothing and the format 37 fixture.
+
+**Not built.** Credit as part of the solvency rule: a tower can still fall into debt while holding unused credit, by the owner's choice.
