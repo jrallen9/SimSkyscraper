@@ -18,6 +18,15 @@ namespace Game.Presentation.Views
 
         private GameObject _ground;
         private readonly GameObject[] _border = new GameObject[4];
+        private bool _borderShown = true;
+
+        /// <summary>The frame is a guide for building. The title screen hides it; the earth stays.</summary>
+        public void ShowBorder(bool show)
+        {
+            _borderShown = show;
+            for (int i = 0; i < _border.Length; i++)
+                if (_border[i] != null) _border[i].SetActive(show);
+        }
 
         public void Configure(int columns, int minFloor, int maxFloor)
         {
@@ -37,6 +46,7 @@ namespace Game.Presentation.Views
             Place(_border[1], new Vector3(w + b * 0.5f, (bottom + roof) * 0.5f, z), new Vector3(b, roof - bottom, 0.05f));
             Place(_border[2], new Vector3(w * 0.5f, roof + b * 0.5f, z), new Vector3(w + 2f * b, b, 0.05f));
             Place(_border[3], new Vector3(w * 0.5f, bottom - b * 0.5f, z), new Vector3(w + 2f * b, b, 0.05f));
+            ShowBorder(_borderShown);
         }
 
         private static void Place(GameObject go, Vector3 centre, Vector3 size)

@@ -28,6 +28,28 @@ namespace Game.Presentation.UI
         private static readonly Color Faint = new Color(0.72f, 0.76f, 0.82f, 1f);
         private const float TitleColumnWidth = 400f;
 
+        private const float TitleFontSize = 46f, TitleFontSizeMin = 12f;
+        private Label _titleName;
+
+        /// <summary>
+        /// Sets the name's size so it fits on one line inside the column: as large as <see cref="TitleFontSize"/> when
+        /// there is room, smaller when the name is long or the column is narrow. Text width grows in step with font size,
+        /// so the size is worked out from one measurement of the line as it is now.
+        /// </summary>
+        private void FitTitleName()
+        {
+            if (_titleName == null || _titleName.parent == null) return;
+            VisualElement column = _titleName.parent;
+            float room = column.resolvedStyle.width - column.resolvedStyle.paddingLeft - column.resolvedStyle.paddingRight;
+            float current = _titleName.resolvedStyle.fontSize;
+            if (float.IsNaN(room) || room <= 0f || current <= 0f) return;
+            float width = _titleName.MeasureTextSize(_titleName.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+            if (float.IsNaN(width) || width <= 0f) return;
+            // A little under the room, so rounding never pushes the last letter out.
+            float wanted = Mathf.Clamp(Mathf.Floor(current * (room - 2f) / width), TitleFontSizeMin, TitleFontSize);
+            if (Mathf.Abs(wanted - current) >= 1f) _titleName.style.fontSize = wanted;
+        }
+
         public bool TitleOpen { get { return _title != null && _title.style.display != DisplayStyle.None; } }
         private bool LeaveOpen { get { return _leave != null && _leave.style.display != DisplayStyle.None; } }
 
@@ -70,10 +92,13 @@ namespace Game.Presentation.UI
             _title.Add(column);
 
             Label name = Text(column, TitleMenu.GameTitle);
-            name.style.fontSize = 46;
+            name.style.fontSize = TitleFontSize;
             name.style.unityFontStyleAndWeight = FontStyle.Bold;
-            name.style.whiteSpace = WhiteSpace.Normal;
+            // One line, whatever the name and the window: never wrapped, and shrunk until it fits the column.
+            name.style.whiteSpace = WhiteSpace.NoWrap;
             name.style.marginRight = 0;
+            _titleName = name;
+            column.RegisterCallback<GeometryChangedEvent>(e => FitTitleName());
             var rule = new VisualElement();
             rule.style.width = 72;
             rule.style.height = 4;
@@ -154,8 +179,10 @@ namespace Game.Presentation.UI
             _title.BringToFront();
             _titleMessage.text = "";
             Rig.KeysEnabled = false;
+            if (World.Plot != null) World.Plot.ShowBorder(false); // the plot's orange frame is a building guide
             Tool.SetTool(ToolKind.Select);
             RefreshTitle();
+            FitTitleName();
         }
 
         private void HideTitle()
@@ -165,6 +192,7 @@ namespace Game.Presentation.UI
             _title.style.display = DisplayStyle.None;
             foreach (VisualElement child in Document.rootVisualElement.Children()) child.style.visibility = StyleKeyword.Null;
             Rig.KeysEnabled = true;
+            if (World.Plot != null) World.Plot.ShowBorder(true);
         }
 
         private void RefreshTitle()
