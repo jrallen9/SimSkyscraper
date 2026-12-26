@@ -362,6 +362,13 @@ namespace Game.Simulation.Blueprints
         /// </summary>
         public long CreditLine;
         public float BankClients;
+        /// <summary>
+        /// A brokerage (Formulas.md 74): the spread the owner pays through it while it is staffed (0 for a room that is no
+        /// brokerage), the lots it adds to the day's sale, and the Seawall bonds it lets the owner hold.
+        /// </summary>
+        public float BrokerSpread;
+        public int BrokerLots;
+        public long BondCap;
         public int MaxFloor;
         public long BuildCost;
         public long BaseUpkeep;
@@ -1101,6 +1108,8 @@ namespace Game.Simulation.Blueprints
         /// </summary>
         public float CreditInterestPerDay;
         public float WorkingCapitalRelief;
+        /// <summary>What a Seawall bond pays a day, as a share of its face value (Formulas.md 74).</summary>
+        public float BondCoupon;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)

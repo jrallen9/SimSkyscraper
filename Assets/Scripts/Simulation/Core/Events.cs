@@ -65,6 +65,8 @@ namespace Game.Simulation.Core
         VaultFull,
         /// <summary>More credit than the staffed bank branches allow (Formulas.md 73).</summary>
         CreditLimit,
+        /// <summary>More bonds than the staffed brokerages can place (Formulas.md 74).</summary>
+        BondLimit,
     }
 
     public enum TripFailReason

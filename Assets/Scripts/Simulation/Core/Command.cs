@@ -33,6 +33,9 @@ namespace Game.Simulation.Core
         /// <summary>Draws on, or repays, the bank's credit line (Formulas.md 73). Amount is the money.</summary>
         Borrow = 34,
         Repay = 35,
+        /// <summary>Buys or sells Seawall bonds at par (Formulas.md 74). Amount is the face value.</summary>
+        BuyBonds = 36,
+        SellBonds = 37,
     }
 
     /// <summary>
@@ -204,6 +207,12 @@ namespace Game.Simulation.Core
 
         /// <summary>Repays credit drawn (Formulas.md 73).</summary>
         public static Command Repay(long amount) { return new Command { Kind = CommandKind.Repay, Amount = amount }; }
+
+        /// <summary>Buys Seawall bonds at par through a staffed brokerage (Formulas.md 74).</summary>
+        public static Command BuyBonds(long amount) { return new Command { Kind = CommandKind.BuyBonds, Amount = amount }; }
+
+        /// <summary>Sells Seawall bonds at par (Formulas.md 74).</summary>
+        public static Command SellBonds(long amount) { return new Command { Kind = CommandKind.SellBonds, Amount = amount }; }
 
         /// <summary>Sells a piece the owner holds, at today's price less the dealer's spread (Formulas.md 69).</summary>
         public static Command SellHolding(string holdingId)

@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 37;
+        public const int CurrentFormatVersion = 39;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -290,6 +290,10 @@ namespace Game.Simulation.Save
                     case 35: break;
                     // 36 to 37 (Formulas.md 73): credit drawn on the bank, and one more ledger line; an older save has drawn nothing.
                     case 36: break;
+                    // 37 to 38 is kept for the loose ends of milestones 1 to 4, should they need a second step.
+                    case 37: break;
+                    // 38 to 39 (Formulas.md 74): Seawall bonds held, and one more ledger line; an older save holds none.
+                    case 38: break;
                     default: return false;
                 }
             }
