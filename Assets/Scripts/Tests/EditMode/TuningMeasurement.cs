@@ -258,7 +258,7 @@ namespace Game.Tests
             {
                 Grown g = Grow(seed, 20, true, null);
                 string save = Game.Simulation.Save.SaveCodec.Save(g.Sim, "0.1.0", "t", "");
-                int[] offices = new int[9];
+                int[] offices = new int[10];
                 foreach (RoomState r in g.Sim.State.Rooms) offices[(int)r.Def.Sector]++;
                 report.Append("Seed ").Append(seed).Append(", ").Append(g.Sim.State.Rooms.Count).Append(" rooms:\n");
                 for (int k = 0; k <= 9; k++)

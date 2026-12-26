@@ -40,6 +40,9 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.office_civil_engineering | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_software | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_repair | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.bank_branch | Workplace | 4 | 900,000 | 15,000 | 60,000 | 10 | 10 | 0 | 0 | 3 |
+| room.brokerage | Workplace | 4 | 1,000,000 | 15,000 | 70,000 | 8 | 8 | 0 | 0 | 3 |
+| room.investment_house | Workplace | 4 | 1,200,000 | 15,000 | 80,000 | 6 | 6 | 0 | 0 | 3 |
 | room.office_marketing | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.lab | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_medical_devices | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
@@ -89,6 +92,9 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_repair | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.bank_branch | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.brokerage | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.investment_house | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_marketing | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.lab | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_medical_devices | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -138,6 +144,9 @@ Bought with research points (Formulas.md 53).
 | tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
 | tech.estate | The owner's rooms | 120 | nothing | 90 residents | unlock.estate | room.owners_residence, room.gallery |
 | tech.vault | The vault | 200 | tech.estate | nothing | unlock.vault | room.vault |
+| tech.banking | Bank branches | 150 | nothing | nothing | unlock.banking | room.bank_branch |
+| tech.brokerage | Brokerages | 250 | tech.banking | nothing | unlock.brokerage | room.brokerage |
+| tech.investment_house | Investment houses | 350 | tech.brokerage | 24 staff in Software | unlock.investment_house | room.investment_house |
 | tech.school | Trade school | 80 | nothing | 60 residents | unlock.school | room.school |
 | tech.university | University | 250 | tech.school | 24 staff in Laboratory | unlock.university | room.university |
 | tech.elevated_rail | Elevated rail | 250 | tech.transit | nothing | unlock.elevated_rail | room.elevated_rail_station |

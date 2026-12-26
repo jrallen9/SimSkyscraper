@@ -45,7 +45,7 @@ namespace Game.Tests
                 { TestBlueprints.Office, WorkerType.General }, { TestBlueprints.FoodCounter, WorkerType.General },
                 { TestBlueprints.Construction, WorkerType.Trades }, { TestBlueprints.MedicalDevices, WorkerType.Technical },
                 { TestBlueprints.Automotive, WorkerType.Technical }, { TestBlueprints.CivilEngineering, WorkerType.Professional },
-                { TestBlueprints.SoftwareSystems, WorkerType.Professional }, { TestBlueprints.Marketing, WorkerType.Professional },
+                { TestBlueprints.SoftwareSystems, WorkerType.Professional }, { TestBlueprints.Marketing, WorkerType.Professional }, { TestBlueprints.BankBranch, WorkerType.Professional }, { TestBlueprints.Brokerage, WorkerType.Professional }, { TestBlueprints.InvestmentHouse, WorkerType.Professional },
                 { TestBlueprints.Laboratory, WorkerType.Research },
             };
             foreach (KeyValuePair<string, WorkerType> pair in expect)
