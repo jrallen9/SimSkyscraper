@@ -10,7 +10,8 @@ namespace Game.Simulation.Tower
     /// Validation and application of build commands (ADR003, ADR007). Validate is a pure query,
     /// used both by the command system and by build previews.
     ///
-    /// Floor first (owner ruling 2026-12-16): rooms and shafts stand on floor plate. Plate is
+    /// Floor first (owner ruling 2026-12-16): rooms and shafts stand on floor plate. A room placed
+    /// where floor is missing lays its own if an elevator stops on the level (PlanRoomFloor). Plate is
     /// what carries the support rule, so everything else needs no support check of its own, and
     /// demolishing what stands on plate never removes support. Stairs and elevators stand in
     /// front of rooms and may share cells with them, but not with a room's door; a shaft lays
@@ -152,14 +153,63 @@ namespace Game.Simulation.Tower
             for (int r = 0; r < d; r++)
                 for (int col = 0; col < w; col++)
                     if (grid.Kind[grid.Index(c.Column + col, c.Row + r, c.Floor)] != CellKind.Empty) return RejectReason.CellsOccupied;
-            for (int r = 0; r < d; r++)
-                for (int col = 0; col < w; col++)
-                    if (!grid.Plate[grid.Index(c.Column + col, c.Row + r, c.Floor)]) return RejectReason.NoFloor;
+            // Where floor is missing, the room lays its own, out to an elevator on this level.
+            List<int> plate = sim.PlatePlan;
+            RejectReason floor = PlanRoomFloor(sim, c.Column, c.Row, c.Floor, w, d, plate);
+            if (floor != RejectReason.None) return floor;
             // Stairs and elevators already here stay in front of the room, but not in front of its door.
             // If the usual door cell is covered, the room is built flipped when that clears the door.
             if (DoorBlocked(sim, def, c, false) && DoorBlocked(sim, def, c, true)) return RejectReason.BlocksDoor;
             cost = w != def.Width && def.Width > 0 ? def.BuildCost * w / def.Width : def.BuildCost;
+            cost += plate.Count * sim.Balance.FloorBuildCost;
             return sim.CanSpend(cost);
+        }
+
+        /// <summary>
+        /// The floor a room lays for itself (owner request, 26 December 2026). A room may be placed where
+        /// floor is missing if an elevator stops on that level. It then lays floor under itself and along
+        /// the gap to the nearest floor an elevator on the level stands on, so the room is joined to the
+        /// rest of the level. Floor that is already there is kept. The new floor is carried like any other
+        /// (support rule, sky lobby gate) and costs the same a cell. With no elevator on the level a room
+        /// still needs floor under every cell. Fills <paramref name="plate"/> with the cells to lay.
+        /// </summary>
+        internal static RejectReason PlanRoomFloor(TowerSim sim, int column, int row, int floor, int w, int d, List<int> plate)
+        {
+            TowerGrid grid = sim.Grid;
+            plate.Clear();
+            List<TransportState> transports = sim.State.Transports;
+            for (int r = row; r < row + d; r++)
+            {
+                bool missing = false;
+                for (int col = column; col < column + w && !missing; col++) missing = !grid.Plate[grid.Index(col, r, floor)];
+                if (!missing) continue;
+                // The nearest run of floor that an elevator on this level stands on: -1 none yet, otherwise the gap in cells.
+                int best = -1, from = 0, to = -1;
+                for (int i = 0; i < transports.Count; i++)
+                {
+                    TransportState t = transports[i];
+                    if (t.Def.Kind != TransportKind.Elevator || t.Closing || t.Row != r) continue;
+                    if (floor < t.BottomFloor || floor > t.TopFloor || !t.Serves(floor)) continue;
+                    int lo = t.Column, hi = t.Column + t.Def.Width - 1;
+                    while (lo > 0 && grid.Plate[grid.Index(lo - 1, r, floor)]) lo--;
+                    while (hi < grid.Columns - 1 && grid.Plate[grid.Index(hi + 1, r, floor)]) hi++;
+                    int gap = 0, gapFrom = 0, gapTo = -1;
+                    if (hi < column) { gap = column - hi - 1; gapFrom = hi + 1; gapTo = column - 1; }
+                    else if (lo > column + w - 1) { gap = lo - column - w; gapFrom = column + w; gapTo = lo - 1; }
+                    if (best < 0 || gap < best) { best = gap; from = gapFrom; to = gapTo; }
+                }
+                if (best < 0) return RejectReason.NoFloor;
+                int first = System.Math.Min(column, to < from ? column : from), last = System.Math.Max(column + w - 1, to);
+                for (int col = first; col <= last; col++)
+                {
+                    int index = grid.Index(col, r, floor);
+                    if (grid.Plate[index]) continue;
+                    if (!grid.IsSupported(col, r, floor)) return RejectReason.Unsupported;
+                    plate.Add(index);
+                }
+            }
+            if (plate.Count > 0 && BlockNeedingSkyLobby(sim, floor) > 0) return RejectReason.NeedsSkyLobby;
+            return RejectReason.None;
         }
 
         private static bool DoorBlocked(TowerSim sim, RoomDef def, Command c, bool mirrored)
@@ -187,6 +237,12 @@ namespace Game.Simulation.Tower
         {
             RoomDef def;
             sim.Blueprints.TryGetRoom(c.BlueprintId, out def);
+            int w, d;
+            Footprint.Size(def, c.Rotation, out w, out d);
+            if (c.Width > 0 && c.Width != w && def.MaxWidth > 0) w = c.Width;
+            List<int> plate = sim.PlatePlan;
+            PlanRoomFloor(sim, c.Column, c.Row, c.Floor, w, d, plate);
+            LayPlate(sim, plate);
             var room = new RoomState
             {
                 Id = sim.State.NextRoomId++,
