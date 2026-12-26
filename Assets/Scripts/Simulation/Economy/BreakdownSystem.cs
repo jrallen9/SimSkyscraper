@@ -232,19 +232,25 @@ namespace Game.Simulation.Economy
         /// <summary>How well the best working maintenance bay reaches a room, 0 to 1, by the route without queues, and which bay it is (-1 for none).</summary>
         internal static float BayReach(TowerSim sim, RoomState room, out int bayId)
         {
-            bayId = -1;
+            return FacilityReach(sim, room, ServiceKind.Maintenance, out bayId);
+        }
+
+        /// <summary>How well the best working facility of a kind reaches a room, 0 to 1, by the route without queues, and which room it is (-1 for none).</summary>
+        internal static float FacilityReach(TowerSim sim, RoomState room, ServiceKind kind, out int facilityId)
+        {
+            facilityId = -1;
             float best = 0f;
             List<RoomState> rooms = sim.State.Rooms;
             for (int j = 0; j < rooms.Count; j++)
             {
-                RoomState bay = rooms[j];
-                RoomDef def = bay.Def;
-                if (bay == room || !def.ProvidesService || def.Service != ServiceKind.Maintenance || bay.Fault > 0f || def.ReachTicks <= 0f) continue;
-                if (!bay.HasAccess || !room.HasAccess) continue;
-                RouteEntry route = sim.FreeFlowRoutes.Get(bay, room);
+                RoomState facility = rooms[j];
+                RoomDef def = facility.Def;
+                if (facility == room || !def.ProvidesService || def.Service != kind || facility.Fault > 0f || def.ReachTicks <= 0f) continue;
+                if (!facility.HasAccess || !room.HasAccess) continue;
+                RouteEntry route = sim.FreeFlowRoutes.Get(facility, room);
                 if (!route.Found) continue;
                 float reach = 1f - SimMath.Smoothstep(sim.Balance.ReachSoftStart * def.ReachTicks, def.ReachTicks, route.Cost);
-                if (reach > best) { best = reach; bayId = bay.Id; }
+                if (reach > best) { best = reach; facilityId = facility.Id; }
             }
             return best;
         }
