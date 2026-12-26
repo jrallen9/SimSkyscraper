@@ -307,11 +307,26 @@ internal static class Program
 
     private static string Scalar(object value, Type type)
     {
-        if (type == typeof(string)) return (string)value;
+        if (type == typeof(string)) return YamlText((string)value);
         if (type == typeof(bool)) return (bool)value ? "1" : "0";
         if (type.IsEnum) return Convert.ToInt64(value).ToString(CultureInfo.InvariantCulture);
         if (type == typeof(float)) return ((float)value).ToString("R", CultureInfo.InvariantCulture);
         return Convert.ToString(value, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Text as a YAML scalar. Plain where YAML reads it back unchanged, as every asset so far is written; single-quoted
+    /// where a plain scalar would be misread (a colon followed by a space, a comment mark, a leading indicator), which is
+    /// how Unity writes such text itself. A brief with "nothing: a lobby" once came back empty in the editor.
+    /// </summary>
+    private static string YamlText(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? "";
+        bool quote = text.Contains(": ") || text.Contains(" #") || text.EndsWith(":", StringComparison.Ordinal)
+                     || text[0] == ' ' || text[text.Length - 1] == ' ' || "!&*-?[]{}|>@%\"'#,`".IndexOf(text[0]) >= 0;
+        if (text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0)
+            return "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\n") + "\"";
+        return quote ? "'" + text.Replace("'", "''") + "'" : text;
     }
 
     private static string ReadGuid(string assetPath)

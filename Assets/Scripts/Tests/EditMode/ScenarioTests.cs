@@ -158,10 +158,38 @@ namespace Game.Tests
                 if (!p.FillTo(TestBlueprints.Apartment, f, f == 8 ? 4 : 9)) return;
         }
 
+        /// <summary>
+        /// First charter, from an empty plot: a lobby floor with two food counters and a provisions shop, an elevator and stairs,
+        /// then eight floors of nine homes each, with another elevator car every fourth floor, every step taken as soon as the money covers it.
+        /// </summary>
+        internal static Plan RaiseTheTower()
+        {
+            var steps = new List<Command>
+            {
+                Command.PlaceFloor(0, 0, 0, SmallWidth, 1),
+                Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0, 0, 8),
+                Command.PlaceRoom(TestBlueprints.FoodCounter, 8, 0, 0),
+                Command.PlaceRoom(TestBlueprints.Provisions, 14, 0, 0),
+                Command.PlaceRoom(TestBlueprints.FoodCounter, 20, 0, 0),
+            };
+            for (int f = 1; f <= 8; f++)
+            {
+                steps.Add(Command.PlaceFloor(0, 0, f, SmallWidth, 1));
+                // The first elevator and stairs a tower builds have ids 1 and up, in the order they are placed.
+                steps.Add(f == 1 ? Command.PlaceTransport(TestBlueprints.Elevator, 0, 0, 0, 1, 1) : Command.ExtendTransport(1, f));
+                steps.Add(Command.PlaceTransport(TestBlueprints.Stairs, 1, 0, f - 1, f));
+                if (f % 4 == 0) steps.Add(Command.AddTransportCars(1, 1));
+                for (int k = 0; k < 9; k++) steps.Add(Command.PlaceRoom(TestBlueprints.Apartment, 2 + 3 * k, 0, f));
+            }
+            int next = 0;
+            return (p, day) => { while (next < steps.Count && p.Try(steps[next])) next++; };
+        }
+
         internal static Plan WinningPlan(string scenarioId)
         {
             switch (scenarioId)
             {
+                case TestBlueprints.FirstCharter: return RaiseTheTower();
                 case TestBlueprints.OutOfTheRed: return ClearTheDebt;
                 case TestBlueprints.ResearchCampus: return BuildTheCampus;
                 case TestBlueprints.TradesQuarter: return BuildTheQuarter;
@@ -170,7 +198,7 @@ namespace Game.Tests
             return null;
         }
 
-        private static readonly string[] Shipped = { TestBlueprints.OutOfTheRed, TestBlueprints.ResearchCampus, TestBlueprints.TradesQuarter, TestBlueprints.SkyLink };
+        private static readonly string[] Shipped = { TestBlueprints.FirstCharter, TestBlueprints.OutOfTheRed, TestBlueprints.ResearchCampus, TestBlueprints.TradesQuarter, TestBlueprints.SkyLink };
 
         /// <summary>The exit test of S4-08: every shipped scenario can be won and can be lost by a scripted player, on more than one world.</summary>
         [Test]
@@ -199,9 +227,78 @@ namespace Game.Tests
                 Assert.AreEqual(ScenarioStatus.Lost, lost.State.Scenario.Status, id);
                 Assert.AreEqual(def.DeadlineDays, days, "Doing nothing loses on the last day, not before.");
                 Assert.AreEqual(def.StartingLoan > 0 ? ScenarioLoss.Receivership : ScenarioLoss.OutOfTime, lost.State.Scenario.Loss, id);
-                Assert.AreEqual(RejectReason.TowerClosed, lost.Validate(Command.PlaceFloor(0, 0, lost.Grid.TopBuiltFloor + 1, 4, 1)), "Nothing more is built in a lost scenario.");
+                Assert.AreEqual(RejectReason.TowerClosed, lost.Validate(Command.PlaceFloor(0, 0, lost.State.FloorCells.Count == 0 ? 0 : lost.Grid.TopBuiltFloor + 1, 4, 1)), "Nothing more is built in a lost scenario.");
                 StressTests.AssertSane(lost);
             }
+        }
+
+        /// <summary>Formulas.md 81: a lost scenario can be played on as a sandbox, and the choice is the player's.</summary>
+        [Test]
+        public void ALostScenarioCanBePlayedOnAsASandbox()
+        {
+            BlueprintDatabase db = TestBlueprints.Build();
+            // Out of time: the tower is closed until the player chooses to keep it.
+            TowerSim late = Scenarios.Start(db, TestBlueprints.SkyLink, 3);
+            Assert.AreEqual(RejectReason.NothingToPlayOn, late.Validate(Command.PlayOn()), "A running scenario has nothing to play on from.");
+            ScenarioDef def = late.Scenario;
+            Play(late, null, def.DeadlineDays + 1);
+            Assert.AreEqual(ScenarioStatus.Lost, late.State.Scenario.Status);
+            Command floor = Command.PlaceFloor(0, 0, late.Grid.TopBuiltFloor + 1, 4, 1);
+            Assert.AreEqual(RejectReason.TowerClosed, late.Validate(floor));
+            StringAssert.Contains("play on", ScenarioText.Outcome(late));
+            List<ScenarioEnded> ended = TestTower.Record<ScenarioEnded>(late);
+            TestTower.Do(late, Command.PlayOn());
+            Assert.AreEqual(ScenarioStatus.PlayingOn, late.State.Scenario.Status);
+            Assert.AreEqual(ScenarioLoss.OutOfTime, late.State.Scenario.Loss, "The loss stays on the record.");
+            Assert.IsFalse(late.State.Economy.Solvency.FailureEnds, "Nothing more can be lost.");
+            Assert.AreEqual(RejectReason.None, late.Validate(floor), "The tower can be built on again.");
+            Assert.AreEqual(RejectReason.NothingToPlayOn, late.Validate(Command.PlayOn()));
+            Assert.AreEqual(0, late.ScenarioDaysLeft);
+            StringAssert.Contains("play on as a sandbox", ScenarioText.Outcome(late));
+            StringAssert.Contains("playing on", ScenarioText.Short(late));
+            TestTower.Run(late, 5 * GameClock.TicksPerDay);
+            Assert.AreEqual(ScenarioStatus.PlayingOn, late.State.Scenario.Status, "It is not judged again, even with every goal met later.");
+            Assert.AreEqual(0, ended.Count);
+            StressTests.AssertSane(late);
+
+            // The choice comes through a save.
+            TowerSim loaded; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(late, "test", "", ""), db, out loaded, out header, out error), error);
+            Assert.AreEqual(ScenarioStatus.PlayingOn, loaded.State.Scenario.Status);
+            Assert.AreEqual(late.ComputeStateHash(), loaded.ComputeStateHash());
+
+            // Closed by the lender: playing on brings the lender back on sandbox terms, with the missed term on the loan.
+            TowerSim closed = Scenarios.Start(db, TestBlueprints.OutOfTheRed, 3);
+            Play(closed, null, closed.Scenario.DeadlineDays + 1);
+            Assert.AreEqual(ScenarioLoss.Receivership, closed.State.Scenario.Loss);
+            SolvencyState s = closed.State.Economy.Solvency;
+            Assert.AreEqual(SolvencyStatus.Failed, s.Status);
+            long loan = s.Loan;
+            List<SolvencyChanged> changes = TestTower.Record<SolvencyChanged>(closed);
+            TestTower.Do(closed, Command.PlayOn());
+            Assert.AreEqual(SolvencyStatus.Receivership, s.Status);
+            Assert.AreEqual(loan, s.Loan, "The loan stands.");
+            Assert.AreEqual(0, s.TermDay, "A new term starts.");
+            Assert.AreEqual(1, s.FailedTerms, "The term that ran out makes the loan dearer, as in a sandbox.");
+            Assert.AreEqual(1, changes.Count);
+            Assert.AreEqual(RejectReason.None, closed.Validate(Command.SetRentSlider(RoomCategory.Residential, 1.2f)));
+            TestTower.Run(closed, 40 * GameClock.TicksPerDay);
+            Assert.AreNotEqual(SolvencyStatus.Failed, s.Status, "A second term that runs out no longer closes the tower.");
+            Assert.AreEqual(ScenarioStatus.PlayingOn, closed.State.Scenario.Status);
+            StressTests.AssertSane(closed);
+        }
+
+        [Test]
+        public void TheEmptyPlotScenarioStartsWithNothingBuiltOnTheStandardMoney()
+        {
+            BlueprintDatabase db = TestBlueprints.Build();
+            TowerSim sim = Scenarios.Start(db, TestBlueprints.FirstCharter, 5);
+            Assert.AreEqual(0, sim.State.Rooms.Count);
+            Assert.AreEqual(0, sim.State.FloorCells.Count);
+            Assert.AreEqual(db.Balance.StartingBalance, sim.State.Economy.Balance);
+            Assert.AreEqual(ScenarioStart.EmptyPlot, sim.Scenario.Start);
+            Assert.IsFalse(sim.IsUnlocked(TestBlueprints.UnlockHealth), "Rooms are earned through research, as in a new sandbox.");
+            StringAssert.Contains("an empty plot", ScenarioText.Describe(sim.Scenario, db.Balance));
         }
 
         private static ScenarioDef Simple(ScenarioMetric metric, long value, int days)
@@ -391,9 +488,9 @@ namespace Game.Tests
 
             List<ScenarioDef> bad = TestBlueprints.Scenarios();
             bad[0].DeadlineDays = 0;
-            bad[1].GoalTarget[0] = "room.no_such_room";
-            bad[2].GoalType[0] = WorkerType.General;
-            for (int i = 0; i < ScenarioDef.GoalSlots; i++) bad[3].GoalMetric[i] = ScenarioMetric.None;
+            bad[2].GoalTarget[0] = "room.no_such_room";
+            bad[3].GoalType[0] = WorkerType.General;
+            for (int i = 0; i < ScenarioDef.GoalSlots; i++) bad[4].GoalMetric[i] = ScenarioMetric.None;
             Assert.AreEqual(4, BlueprintValidator.ValidateScenarios(bad, TestBlueprints.Rooms()).Count);
         }
 

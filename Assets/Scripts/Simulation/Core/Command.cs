@@ -24,6 +24,7 @@ namespace Game.Simulation.Core
         Research = 17,
         SetPolicy = 18,
         SetFocus = 19,
+        PlayOn = 20,
         // 20 to 29 are left for other work in milestone 5; the estate and finance commands are 30 to 49.
         BuyLot = 30,
         SellHolding = 31,
@@ -231,6 +232,12 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>Chooses the sector the tower leads with, or None (Formulas.md 56). Any change starts the bonus again from nothing.</summary>
+        /// <summary>Keeps the tower of a lost scenario and plays on as a sandbox (Formulas.md 81).</summary>
+        public static Command PlayOn()
+        {
+            return new Command { Kind = CommandKind.PlayOn };
+        }
+
         public static Command SetFocus(SectorKind sector)
         {
             return new Command { Kind = CommandKind.SetFocus, Sector = sector };

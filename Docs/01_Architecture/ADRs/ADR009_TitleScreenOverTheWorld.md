@@ -18,4 +18,13 @@ SystemMap.md planned a separate `MainMenu` scene between `Boot` and `World`. Eve
 
 - The title appears as soon as the world does, with a living tower behind it, and costs one more HUD layer.
 - Returning to the title builds the backdrop tower again, which takes a moment on a slow machine.
-- A list of several saves needs a save browser; until then Load Game means the quick save.
+- A list of several saves needs a save browser; until then Load Game means the quick save. **Built on 26 December 2026 (Sprint5.md S5-02), below.**
+
+## The list of saves (26 December 2026)
+
+- Load Game on the title screen and "Saves" in the top bar open one window, `Hud.Saves.cs`, that lists every saved tower newest first: its name, day, people, money and when it was saved. A row loads or deletes its save; deleting takes a second click, because a save cannot be brought back. In a game the window also saves the tower under a name the player types, and asks before writing over a save that is already there.
+- The quick save is unchanged: one click on "Save", one file, `QuickSave.sav`. It is a row of the list. Named saves are one file each in a `Saves` folder beside it. The leave menu still writes the quick save.
+- The rules are in `Game.Simulation.Save.SaveSlots`, pure C# with tests (`SaveSlotTests`): cleaning a typed name, the file a name is kept under (letters and digits only, so a name can never point outside the folder), reading only the header at the start of each file so a long list opens quickly, the order, and the wording of each row. Only files with the save extension inside those two places are ever deleted.
+- A file that cannot be read, or that a newer version of the game made, is listed with the reason and can be deleted. It is never hidden.
+- The save format is unchanged: the header already held the name, the time and the summary.
+- Not built, and still milestone 6 as the roadmap has it: autosave, and recovery from a damaged save. Also not built: renaming a save, and a picture of the tower in each row.
