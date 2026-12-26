@@ -47,6 +47,16 @@ namespace Game.Simulation.Core
         public ulong Seed;
         /// <summary>In the order they were bought.</summary>
         public List<HeldPiece> Pieces = new List<HeldPiece>();
+        /// <summary>Precious resources, by the unit (Formulas.md 71). One entry a resource held.</summary>
+        public List<HeldStock> Stock = new List<HeldStock>();
+    }
+
+    public sealed class HeldStock
+    {
+        public string Id = "";
+        public int Units;
+        /// <summary>What the units still held cost, spread included. Selling some takes their share of it away.</summary>
+        public long Paid;
     }
 
     public sealed class HeldPiece

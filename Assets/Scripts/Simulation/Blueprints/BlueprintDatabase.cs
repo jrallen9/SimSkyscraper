@@ -49,6 +49,11 @@ namespace Game.Simulation.Blueprints
         /// not part of the content hash; a save that holds a piece this build does not have is refused with a message, as for a room.
         /// </summary>
         public IReadOnlyList<HoldingDef> Holdings { get { return _holdingList; } }
+        private readonly List<HoldingDef> _pieceList = new List<HoldingDef>(), _preciousList = new List<HoldingDef>();
+        /// <summary>The single named pieces, cheapest first: what the dealer draws the day's lots from (Formulas.md 69).</summary>
+        public IReadOnlyList<HoldingDef> Pieces { get { return _pieceList; } }
+        /// <summary>The precious resources, cheapest first (Formulas.md 71).</summary>
+        public IReadOnlyList<HoldingDef> Precious { get { return _preciousList; } }
         public bool TryGetHolding(string id, out HoldingDef def) { def = null; return !string.IsNullOrEmpty(id) && _holdings.TryGetValue(id, out def); }
 
         public BlueprintDatabase(IEnumerable<RoomDef> rooms, IEnumerable<TransportDef> transports,
@@ -57,6 +62,7 @@ namespace Game.Simulation.Blueprints
         {
             if (holdings != null) foreach (var piece in holdings) { AddUnique(_holdings, piece.Id, piece, "holding."); _holdingList.Add(piece); }
             _holdingList.Sort((a, b) => a.BasePrice != b.BasePrice ? a.BasePrice.CompareTo(b.BasePrice) : string.CompareOrdinal(a.Id, b.Id));
+            foreach (var piece in _holdingList) (piece.Class == HoldingClass.Precious ? _preciousList : _pieceList).Add(piece);
             if (scenarios != null) foreach (var s in scenarios) { AddUnique(_scenarios, s.Id, s, "scenario."); _scenarioList.Add(s); }
             if (tech != null) foreach (var n in tech) { AddUnique(_tech, n.Id, n, "tech."); _techList.Add(n); }
             _techList.Sort((a, b) => a.ResearchCost != b.ResearchCost ? a.ResearchCost.CompareTo(b.ResearchCost) : string.CompareOrdinal(a.Id, b.Id));

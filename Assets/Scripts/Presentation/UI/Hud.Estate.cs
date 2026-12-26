@@ -13,7 +13,12 @@ namespace Game.Presentation.UI
     /// </summary>
     public sealed partial class Hud
     {
-        private VisualElement _estatePanel, _estateLots, _estateHeld;
+        private VisualElement _estatePanel, _estateLots, _estateHeld, _estateVault;
+        private Label _estateVaultSummary;
+        private readonly List<string> _estateVaultIds = new List<string>();
+        private readonly List<Label> _estateVaultText = new List<Label>();
+        private readonly List<Button> _estateVaultButtons = new List<Button>();
+        private static readonly int[] VaultSteps = { 1, 10 };
         private Label _estateSummary, _estateNoLots, _estateNoneHeld;
         private readonly List<HoldingDef> _estateLotDefs = new List<HoldingDef>();
         private readonly List<string> _estateLotIds = new List<string>(), _estateHeldIds = new List<string>();
@@ -45,6 +50,16 @@ namespace Game.Presentation.UI
             _estateNoneHeld = Text(scroll, "You hold nothing yet.");
             _estateHeld = new VisualElement();
             scroll.Add(_estateHeld);
+
+            Label vault = Text(scroll, "The vault: precious resources");
+            vault.style.unityFontStyleAndWeight = FontStyle.Bold;
+            vault.style.marginTop = 8;
+            vault.style.marginBottom = 4;
+            _estateVaultSummary = Text(scroll, "");
+            _estateVaultSummary.style.whiteSpace = WhiteSpace.Normal;
+            _estateVaultSummary.style.marginBottom = 4;
+            _estateVault = new VisualElement();
+            scroll.Add(_estateVault);
         }
 
         private void ToggleEstate()
@@ -68,6 +83,61 @@ namespace Game.Presentation.UI
             text.style.flexShrink = 1;
             parent.Add(row);
             return row;
+        }
+
+        /// <summary>One row a precious resource (Formulas.md 71): the day's prices, what is held, and buttons to buy or sell one or ten units.</summary>
+        private void RefreshEstateVault(TowerSim sim)
+        {
+            _estateVaultSummary.text = EstateText.VaultSummary(sim);
+            IReadOnlyList<HoldingDef> kinds = sim.Blueprints.Precious;
+            bool same = kinds.Count == _estateVaultIds.Count;
+            for (int i = 0; same && i < kinds.Count; i++) same = kinds[i].Id == _estateVaultIds[i];
+            if (!same)
+            {
+                _estateVault.Clear();
+                _estateVaultIds.Clear();
+                _estateVaultText.Clear();
+                _estateVaultButtons.Clear();
+                for (int i = 0; i < kinds.Count; i++)
+                {
+                    string id = kinds[i].Id;
+                    Label text;
+                    VisualElement row = EstateRow(_estateVault, out text);
+                    // Four buttons a row, in this order: buy 1, buy 10, sell 1, sell 10.
+                    for (int s = 0; s < VaultSteps.Length; s++)
+                    {
+                        int units = VaultSteps[s];
+                        Button buy = NewButton(row, "Buy " + units, () => Runner.Enqueue(Command.BuyPrecious(id, units)));
+                        buy.style.flexShrink = 0;
+                        _estateVaultButtons.Add(buy);
+                    }
+                    for (int s = 0; s < VaultSteps.Length; s++)
+                    {
+                        int units = VaultSteps[s];
+                        Button sell = NewButton(row, "Sell " + units, () => Runner.Enqueue(Command.SellPrecious(id, units)));
+                        sell.style.flexShrink = 0;
+                        _estateVaultButtons.Add(sell);
+                    }
+                    _estateVaultIds.Add(id);
+                    _estateVaultText.Add(text);
+                }
+            }
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                string id = kinds[i].Id;
+                RejectReason one = sim.Validate(Command.BuyPrecious(id, 1));
+                _text.Length = 0;
+                _text.Append(EstateText.PreciousLine(sim, kinds[i]));
+                string why = EstateText.WhyNotPrecious(sim, one);
+                if (why.Length > 0) _text.Append('\n').Append(why).Append('.');
+                _estateVaultText[i].text = _text.ToString();
+                int held = sim.PreciousUnits(id);
+                for (int s = 0; s < VaultSteps.Length; s++)
+                {
+                    _estateVaultButtons[i * 4 + s].SetEnabled(sim.Validate(Command.BuyPrecious(id, VaultSteps[s])) == RejectReason.None);
+                    _estateVaultButtons[i * 4 + 2 + s].SetEnabled(held >= VaultSteps[s]);
+                }
+            }
         }
 
         private void RefreshEstate(TowerSim sim)
@@ -102,6 +172,8 @@ namespace Game.Presentation.UI
                 _estateLotText[i].text = EstateText.LotLine(sim, _estateLotDefs[i]);
                 _estateLotButtons[i].SetEnabled(sim.Validate(Command.BuyLot(_estateLotDefs[i].Id)) == RejectReason.None);
             }
+
+            RefreshEstateVault(sim);
 
             // What is held, in the order it was bought.
             List<HeldPiece> pieces = sim.State.Estate.Pieces;

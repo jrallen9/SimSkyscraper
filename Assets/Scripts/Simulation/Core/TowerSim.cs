@@ -204,6 +204,12 @@ namespace Game.Simulation.Core
             }
             if (State.Estate == null) State.Estate = new EstateState();
             if (State.Estate.Pieces == null) State.Estate.Pieces = new List<HeldPiece>();
+            if (State.Estate.Stock == null) State.Estate.Stock = new List<HeldStock>();
+            foreach (HeldStock stock in State.Estate.Stock)
+            {
+                HoldingDef kind;
+                if (stock == null || stock.Units <= 0 || !Blueprints.TryGetHolding(stock.Id, out kind) || kind.Class != HoldingClass.Precious) { error = "The save holds a precious resource this version does not have: '" + (stock == null ? "" : stock.Id) + "'."; return false; }
+            }
             foreach (HeldPiece piece in State.Estate.Pieces)
             {
                 HoldingDef held;
@@ -644,6 +650,17 @@ namespace Game.Simulation.Core
             for (int c = 0; c < HoldingClasses.Count; c++) { EstateModel.ShownIn(this, room, (HoldingClass)c, _estateScratch); shown += _estateScratch.Count; }
             return EstateModel.Look(shown, room.Def.ArtSlots + room.Def.LuxurySlots);
         }
+        /// <summary>Precious resources and the vaults (Formulas.md 71): units held, room for them, and how well they are guarded.</summary>
+        public int PreciousUnits(string holdingId) { return VaultModel.UnitsOf(this, holdingId); }
+        public int VaultUnitsHeld { get { return VaultModel.Units(this); } }
+        public int VaultCapacity { get { return VaultModel.Capacity(this); } }
+        public int VaultUnitsIn(RoomState room) { return VaultModel.UnitsIn(this, room); }
+        public float VaultCover { get { return VaultModel.Cover(this); } }
+        public long PreciousCarryPerDay { get { return VaultModel.CarryPerDay(this); } }
+        public long PreciousSaleValue { get { return VaultModel.SaleValue(this); } }
+        public int VaultStanding { get { return VaultModel.Standing(this); } }
+        public long DebtLimitFromHoldings { get { return SimMath.RoundMoney(Balance.CollateralShare * EstateModel.SaleValue(this)); } }
+
         /// <summary>Cash, less any loan, plus what the holdings would fetch today (Formulas.md 69).</summary>
         public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan + EstateModel.SaleValue(this); } }
 

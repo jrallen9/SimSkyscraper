@@ -61,9 +61,9 @@ MonoBehaviour:
       Facing: 2
     PlacementRules: 0
     MinFloor: 0
-    MaxPerTower: 0
     ArtSlots: 0
     LuxurySlots: 0
+    VaultUnits: 0
     MaxFloor: 0
     MaxCount: 0
     BuildCost: 800000

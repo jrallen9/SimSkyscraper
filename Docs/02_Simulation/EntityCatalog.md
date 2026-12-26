@@ -28,6 +28,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.owners_residence | Structure | 8 | 20,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.gallery | Structure | 6 | 12,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.vault | Structure | 5 | 15,000,000 | 50,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.school | Structure | 6 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.university | Structure | 12 | 14,000,000 | 150,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -76,6 +77,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.clinic | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.owners_residence | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.gallery | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.vault | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 1, 0, 0 |
 | room.school | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.university | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -135,6 +137,7 @@ Bought with research points (Formulas.md 53).
 | tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
 | tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
 | tech.estate | The owner's rooms | 120 | nothing | 90 residents | unlock.estate | room.owners_residence, room.gallery |
+| tech.vault | The vault | 200 | tech.estate | nothing | unlock.vault | room.vault |
 | tech.school | Trade school | 80 | nothing | 60 residents | unlock.school | room.school |
 | tech.university | University | 250 | tech.school | 24 staff in Laboratory | unlock.university | room.university |
 | tech.elevated_rail | Elevated rail | 250 | tech.transit | nothing | unlock.elevated_rail | room.elevated_rail_station |
@@ -184,6 +187,10 @@ Formulas.md 69. The price is before the day's index and the dealer's spread.
 | holding.last_dry_street | The Last Dry Street | Art | 180,000,000 | 180 |
 | holding.shuttle_rising | Shuttle Rising | Art | 240,000,000 | 240 |
 | holding.commission_in_session | The Commission in Session | Art | 300,000,000 | 300 |
+| holding.bullion | Bullion | Precious | 2,000,000 | 1 |
+| holding.rare_earths | Rare earths | Precious | 4,000,000 | 2 |
+| holding.orbital_platinum | Orbital platinum | Precious | 8,000,000 | 4 |
+| holding.helium3 | Helium-3 | Precious | 16,000,000 | 8 |
 | holding.reed_tea_service | Reed-handled tea service | Luxury | 2,000,000 | 2 |
 | holding.tide_clock | Tide clock | Luxury | 3,000,000 | 3 |
 | holding.basalt_chess_set | Basalt and shell chess set | Luxury | 4,000,000 | 4 |
@@ -536,6 +543,11 @@ The formulas that use them are in `Formulas.md`.
 | StandingRank3 | 300 |
 | StandingRank4 | 800 |
 | StandingRank5 | 1600 |
+| PreciousCycleBeta | 0.05 |
+| PreciousWander | 0.06 |
+| PreciousCarryPerDay | 0.0003 |
+| UnguardedCarry | 1 |
+| CollateralShare | 0.5 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |

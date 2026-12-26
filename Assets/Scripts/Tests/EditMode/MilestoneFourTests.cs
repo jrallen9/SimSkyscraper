@@ -337,7 +337,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(40, sim.CurrentDay);
             foreach (string id in SignatureRooms) Assert.IsTrue(Has(sim, id), "The tower has a " + id);
             // Standing programmes (Formulas.md 68) and the owner's rooms (Formulas.md 70) came after this save; it holds none of them.
-            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None && node.Id != "tech.estate") Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
+            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None && node.Id != "tech.estate" && node.Id != "tech.vault") Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
             Assert.AreEqual(SectorKind.Laboratory, sim.State.Economy.Focus.Sector);
             Assert.IsTrue(sim.PolicyOn(PolicyKind.Recycling));
             Assert.Greater(sim.State.Research.Earned, 0.0);
