@@ -76,7 +76,7 @@ namespace Game.Presentation.UI
         private static readonly SectorKind[] FocusChoices =
         {
             SectorKind.None, SectorKind.Construction, SectorKind.CivilEngineering, SectorKind.Software, SectorKind.Marketing,
-            SectorKind.Laboratory, SectorKind.MedicalDevices, SectorKind.Automotive, SectorKind.Repair,
+            SectorKind.Laboratory, SectorKind.MedicalDevices, SectorKind.Automotive, SectorKind.Repair, SectorKind.Finance,
         };
         private readonly Button[] _focusButtons = new Button[FocusChoices.Length];
         private Label _focusNote;

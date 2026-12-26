@@ -471,6 +471,7 @@ namespace Game.Presentation.UI
                 case SectorKind.MedicalDevices: return "medical devices";
                 case SectorKind.Automotive: return "vehicles";
                 case SectorKind.Repair: return "repairs";
+                case SectorKind.Finance: return "finance";
                 default: return "none";
             }
         }

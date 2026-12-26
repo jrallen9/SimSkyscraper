@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 774e5bbfd6ef43c486c005b232f8ac3d, type: 3}
+  m_Name: Brokerage
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: tech.brokerage
+    DisplayNameKey: tech.brokerage.name
+    Title: Brokerages
+    Summary: A finance office with high revenue and the widest swings of any tenant in the tower.
+    ResearchCost: 250
+    Prerequisites:
+    - tech.banking
+    Unlocks:
+    - unlock.brokerage
+    Conditions: []
+    Programme: 0
+    ProgrammeStep: 0
+    MaxLevel: 0
+    CostGrowth: 1

@@ -2566,3 +2566,23 @@ When the grace days past the limit run out, the precious resources are sold firs
 **Tests.** `VaultTests`: buying by the unit, the refusals and part sales; the guard; units left without a vault; the lean against the cycle and the bounds; the trader who knows the future; collateral and the sale before the loan; save round trip, the format 34 fixture holding none and the format 36 fixture; the wording.
 
 **Not built.** Seawall bonds (they come with the brokerage, F6); funds as collateral (F7); a theft or raid on an unguarded vault (an incident, OD-20).
+
+## 72. Finance as a sector: the bank branch, the brokerage and the investment house as built (milestone 5 step S5-01 F4; 26 December 2026)
+
+A ninth sector, `SectorKind.Finance`, with three rooms. In this step they are tenants and nothing more: ordinary sector offices under sections 29 and 30 that employ professionals (section 50), buy their input from Software in the tower or outside, sell nothing to other tenants (`SupplyPerStaff = 0`), pay the services levy and can be the tower's sector focus (section 56). What each opens for the owner (credit, spreads and bonds, funds) comes with steps F5 to F8. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.1 and 5.1.
+
+| Room | Jobs | Revenue / wage / supplies a job a day | Input inside / outside a job | Rent | Build | `CycleSensitivity` | Margin at full staff, input bought inside |
+|---|---|---|---|---|---|---|---|
+| `room.bank_branch` | 10 | 18,000 / 6,500 / 2,000 | 600 / 1,700 | 60,000 | 900,000 | 0.20 | 16% |
+| `room.brokerage` | 8 | 26,000 / 9,000 / 3,000 | 600 / 1,700 | 70,000 | 1,000,000 | 0.40 | 18% |
+| `room.investment_house` | 6 | 40,000 / 14,000 / 4,000 | 600 / 1,700 | 80,000 | 1,200,000 | 0.35 | 20% |
+
+All are four cells with an upkeep of 15,000 a day, like the other sector offices. A plain office has 12 jobs at 60,000 rent; the most cyclical sector before this was marketing and vehicles at 0.45, so the brokerage is close behind them, not ahead as the spec proposed.
+
+**Research.** `tech.banking` (150 points), `tech.brokerage` (250, after banking), `tech.investment_house` (350, after the brokerage, and the tower has 24 software staff). None gates anything a tower could build before, so the opening is no slower. The tree is 750 points longer; with the owner's rooms and the vault, milestone 5 has added 1,070 points so far, and the test tower with four laboratories that finished milestone 4's tree inside 90 days now takes about 104 (`UnlockTests.AResearchGameCanReachTheEndOfTheTree`, bound moved to 120).
+
+**No save format change.** A sector is an enum value and three rows of `Rooms.csv`.
+
+**Tests.** `FinanceSectorTests`: sector, input, worker type, levy, toolbar group, fewer jobs and more per job than an office, the margins, the cycle ordering; the research chain; a let bank buys from a software office in the tower, has a firm's name and finance can be the focus.
+
+**Not built.** The investment house wanting tier 2 or better (there is no lower bound on a tenant's tier yet); everything the three rooms open for the owner (F5 to F8). The pictures and icons have not been seen on screen.

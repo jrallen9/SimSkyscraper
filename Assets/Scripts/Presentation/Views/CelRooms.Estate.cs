@@ -131,6 +131,56 @@ namespace Game.Presentation.Views
             }
         }
 
+        // ---- Finance (Formulas.md 72): the bank's counter, the brokerage's price wall, the investment house's table ----
+
+        private static void FinanceOffice(Builder b, Palette p, Kind kind, int style)
+        {
+            bool second = style % 2 == 0;
+            Desk(b, p, 0.2f, 1f);
+            if (kind == Kind.OfficeBank)
+            {
+                // A crest on the wall, then a long counter with brass grilles and a queue rope.
+                Octagon(b, 0.62f, 0.86f, 0.13f, Gold);
+                Octagon(b, 0.62f, 0.86f, 0.08f, p.Wall);
+                b.Panel(2.0f, 0.11f, 3.9f, 0.5f, 0.03f, p.Desk);
+                b.Rect(2.0f, 0.5f, 3.9f, 0.54f, p.Wood);
+                for (int i = 0; i < (second ? 4 : 3); i++)
+                {
+                    float x = 2.14f + i * (second ? 0.44f : 0.6f);
+                    b.Panel(x, 0.54f, x + 0.34f, 0.94f, 0.04f, p.Glass);
+                    b.Rect(x + 0.04f, 0.6f, x + 0.3f, 0.615f, Gold);
+                    b.Rect(x + 0.04f, 0.7f, x + 0.3f, 0.715f, Gold);
+                    b.Rect(x + 0.04f, 0.8f, x + 0.3f, 0.815f, Gold);
+                }
+            }
+            else if (kind == Kind.OfficeBrokerage)
+            {
+                // A wall of prices: a jagged line that ends higher than it began, and a ticker under it.
+                b.Panel(2.0f, 0.56f, 3.9f, 1.06f, 0.05f, p.Glass);
+                float[] ys = second ? new[] { 0.7f, 0.82f, 0.74f, 0.9f, 0.8f, 0.98f } : new[] { 0.66f, 0.76f, 0.7f, 0.86f, 0.92f, 0.84f, 1.0f };
+                float step = 1.7f / (ys.Length - 1);
+                for (int i = 0; i + 1 < ys.Length; i++)
+                    Strip(b, 2.1f + i * step, ys[i], 2.1f + (i + 1) * step, ys[i + 1], 0.02f, On(p, ys[i + 1] >= ys[i] ? p.Screen : new Color32(240, 96, 88, 255)));
+                for (int i = 0; i < 6; i++) b.Rect(2.1f + i * 0.3f, 0.6f, 2.3f + i * 0.3f, 0.625f, On(p, i % 2 == 0 ? p.Screen : HazardOrange));
+                Desk(b, p, 3.66f, -1f);
+            }
+            else
+            {
+                // A long table under a picture, and a globe on a stand.
+                b.Rect(2.2f - Line, 0.66f - Line, 3.3f + Line, 1.04f + Line, Ink);
+                b.Rect(2.2f, 0.66f, 3.3f, 1.04f, Gold);
+                b.Rect(2.25f, 0.71f, 3.25f, 0.99f, second ? new Color32(52, 96, 150, 255) : new Color32(58, 44, 66, 255));
+                Octagon(b, 2.75f, 0.85f, 0.1f, new Color32(246, 186, 132, 255));
+                b.Panel(2.1f, 0.34f, 3.4f, 0.42f, 0.02f, p.Wood);
+                b.Rect(2.2f, 0.11f, 2.25f, 0.34f, Ink);
+                b.Rect(3.25f, 0.11f, 3.3f, 0.34f, Ink);
+                b.Rect(3.69f, 0.11f, 3.71f, 0.5f, Ink);
+                Octagon(b, 3.7f, 0.62f, 0.14f + Line * 0.6f, Ink);
+                Octagon(b, 3.7f, 0.62f, 0.14f, On(p, p.Glow));
+                Strip(b, 3.58f, 0.58f, 3.82f, 0.66f, 0.014f, Gold);
+            }
+        }
+
         /// <summary>A place on the wall: a faint mark where a picture would hang, or the picture in its frame.</summary>
         private static void WallPiece(Builder b, Palette p, float x, float y, int code)
         {

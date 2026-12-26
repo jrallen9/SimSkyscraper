@@ -36,7 +36,7 @@ namespace Game.Tests
         {
             TestBlueprints.Clinic, TestBlueprints.Pharmacy, TestBlueprints.Lounge, TestBlueprints.Garden, TestBlueprints.Hydroponics,
             TestBlueprints.Kitchen, TestBlueprints.ParkingGarage, TestBlueprints.TransitStation, TestBlueprints.DockingPort, TestBlueprints.ElevatedRail, TestBlueprints.AirTaxiDeck, TestBlueprints.Skybridge, TestBlueprints.School, TestBlueprints.University, TestBlueprints.Marketing, TestBlueprints.MedicalDevices,
-            TestBlueprints.Automotive, TestBlueprints.RepairTechnicians, TestBlueprints.OwnersResidence, TestBlueprints.Gallery, TestBlueprints.Vault,
+            TestBlueprints.Automotive, TestBlueprints.RepairTechnicians, TestBlueprints.OwnersResidence, TestBlueprints.Gallery, TestBlueprints.Vault, TestBlueprints.BankBranch, TestBlueprints.Brokerage, TestBlueprints.InvestmentHouse,
         };
 
         [Test]
@@ -156,7 +156,9 @@ namespace Game.Tests
             }
             Assert.AreEqual(0, left.Count, "Every node was researched; left: " + (left.Count > 0 ? left[0].Id : ""));
             Assert.GreaterOrEqual(days, 20, "The tree is a long game, not a week.");
-            Assert.LessOrEqual(days, 90, "Nor more than a season with four laboratories.");
+            // Milestone 5 adds the owner's rooms, the vault and the three finance nodes (1,070 points) to the tree of milestone 4,
+            // which this tower finished inside 90 days; the bound moves with them.
+            Assert.LessOrEqual(days, 120, "Nor more than a third of a year with four laboratories.");
             foreach (RoomDef r in sim.Blueprints.Rooms) Assert.IsTrue(sim.IsUnlocked(r.UnlockId), r.Id);
             foreach (TransportDef t in sim.Blueprints.Transports) Assert.IsTrue(sim.IsUnlocked(t.UnlockId), t.Id);
             StressTests.AssertSane(sim);

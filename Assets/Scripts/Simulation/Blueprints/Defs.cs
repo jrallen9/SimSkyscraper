@@ -103,6 +103,8 @@ namespace Game.Simulation.Blueprints
         Automotive = 7,
         /// <summary>Repair technicians (Formulas.md 46): a business that sells repairs to the tower.</summary>
         Repair = 8,
+        /// <summary>Banks, brokerages and investment houses (Formulas.md 72): ordinary tenants that also open doors for the owner.</summary>
+        Finance = 9,
     }
 
     [Flags]
