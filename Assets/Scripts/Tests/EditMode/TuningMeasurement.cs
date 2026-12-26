@@ -61,13 +61,26 @@ namespace Game.Tests
             return true;
         }
 
+        /// <summary>A player on research: every node of the tree as soon as the tower can, and once the tree is done, the standing programmes level by level (Formulas.md 68).</summary>
+        internal static void ResearchWhatItCan(TowerSim sim)
+        {
+            bool treeDone = true;
+            foreach (TechNodeDef node in sim.Blueprints.Tech)
+            {
+                if (node.Programme != ProgrammeKind.None || sim.IsUnlocked(node.Id)) continue;
+                if (!Try(sim, Command.Research(node.Id))) treeDone = false;
+            }
+            if (!treeDone) return;
+            foreach (TechNodeDef node in sim.Blueprints.Tech)
+                if (node.Programme != ProgrammeKind.None) Try(sim, Command.Research(node.Id));
+        }
+
         /// <summary>One hour's building: whatever demand asks for most, as long as the money lasts. Shops in turn of kind, offices in turn of sector.</summary>
         internal static void BuildHour(Grown g, bool goodsRooms)
         {
             TowerSim sim = g.Sim;
             // A player on research buys each node as soon as the tower can (Formulas.md 54).
-            foreach (TechNodeDef node in sim.Blueprints.Tech)
-                if (!sim.IsUnlocked(node.Id)) Try(sim, Command.Research(node.Id));
+            ResearchWhatItCan(sim);
             for (int tries = 0; tries < 40; tries++)
             {
                 if (g.Slot >= PerFloor)

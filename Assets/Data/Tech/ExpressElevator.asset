@@ -23,3 +23,7 @@ MonoBehaviour:
     Unlocks:
     - unlock.express_elevator
     Conditions: []
+    Programme: 0
+    ProgrammeStep: 0
+    MaxLevel: 0
+    CostGrowth: 1

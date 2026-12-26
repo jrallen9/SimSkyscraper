@@ -343,12 +343,12 @@ namespace Game.Simulation.Economy
         public string Name { get { return "Economy"; } }
 
         /// <summary>Formulas.md 10: wear grows with age and use and is repaired by maintenance coverage.</summary>
-        private static void UpdateWear(BalanceDef balance, RoomState room, bool occupied)
+        private static void UpdateWear(BalanceDef balance, RoomState room, bool occupied, float slower)
         {
             if (room.Def.Category == RoomCategory.Entrance) return;
             float usage = occupied ? 1f : 0f;
             float repair = balance.MaintenanceRepairPerDay * room.Coverage[(int)ServiceKind.Maintenance];
-            room.Wear = SimMath.Clamp01(room.Wear + balance.WearPerDay * (1f + balance.WearUsageFactor * usage) - repair);
+            room.Wear = SimMath.Clamp01(room.Wear + balance.WearPerDay * (1f + balance.WearUsageFactor * usage) * (1f - slower) - repair);
         }
 
         public void Run(TowerSim sim)
@@ -356,6 +356,8 @@ namespace Game.Simulation.Economy
             BalanceDef balance = sim.Balance;
             EconomyState economy = sim.State.Economy;
             long rent = 0, upkeep = 0, transportUpkeep = 0, surcharge = 0, rentForgone = 0;
+            // The materials programme (Formulas.md 68): rooms wear more slowly, never backwards.
+            float slowerWear = Math.Min(0.9f, sim.ProgrammeGain(ProgrammeKind.Materials));
             int letRooms = 0;
             List<RoomState> rooms = sim.State.Rooms;
             // Maintenance coverage is derived hourly; recompute so a loaded tower wears exactly as one that never stopped.
@@ -365,7 +367,7 @@ namespace Game.Simulation.Economy
                 RoomState room = rooms[i];
                 RoomDef def = room.Def;
                 bool occupied = room.Occupancy == OccupancyState.Occupied;
-                UpdateWear(balance, room, occupied);
+                UpdateWear(balance, room, occupied, slowerWear);
                 if (occupied)
                 {
                     // A home whose residents have matching work nearby pays a premium (Formulas.md 59); NearWorkShare is zero for every other room.

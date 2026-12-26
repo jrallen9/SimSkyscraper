@@ -112,11 +112,19 @@ namespace Game.Presentation.UI
             for (int i = 0; i < tech.Count; i++)
             {
                 TechNodeDef node = tech[i];
-                bool done = sim.IsUnlocked(node.Id);
+                // A standing programme is never done until its last level (Formulas.md 68): it shows its level and what the next costs.
+                bool programme = node.Programme != ProgrammeKind.None;
+                int level = sim.ProgrammeLevelOf(node);
+                int cost = node.CostAt(level);
+                bool done = programme ? level >= node.MaxLevel : sim.IsUnlocked(node.Id);
                 RejectReason why = done ? RejectReason.None : sim.Validate(Command.Research(node.Id));
                 _text.Length = 0;
-                _text.Append(node.Title).Append("  (").Append(node.ResearchCost).Append(" points)\n").Append(node.Summary);
-                if (done) _text.Append("\nResearched.");
+                _text.Append(node.Title);
+                if (programme) _text.Append("  (level ").Append(level).Append(" of ").Append(node.MaxLevel).Append(done ? ")\n" : ", next " + cost + " points)\n");
+                else _text.Append("  (").Append(node.ResearchCost).Append(" points)\n");
+                _text.Append(node.Summary);
+                if (programme && level > 0) _text.Append("\nNow ").Append(SignedPercent((node.Programme == ProgrammeKind.Materials ? -1f : 1f) * level * node.ProgrammeStep)).Append(node.Programme == ProgrammeKind.Materials ? " wear." : node.Programme == ProgrammeKind.Methods ? " research." : " revenue.");
+                if (done) _text.Append(programme ? "\nAt its last level." : "\nResearched.");
                 else if (why == RejectReason.Locked)
                 {
                     _text.Append("\nNeeds first: ");
@@ -146,13 +154,14 @@ namespace Game.Presentation.UI
                 }
                 else if (why == RejectReason.NotEnoughResearch)
                 {
-                    float short_ = node.ResearchCost - research.Points;
+                    float short_ = cost - research.Points;
                     _text.Append("\nShort by ").Append(Mathf.CeilToInt(short_)).Append(" points");
                     if (research.PerDay > 0f) _text.Append(", about ").Append(Mathf.CeilToInt(short_ / research.PerDay)).Append(" more days at today's rate");
                     _text.Append('.');
                 }
                 _researchText[i].text = _text.ToString();
-                _researchText[i].style.color = done ? Gain : Color.white;
+                _researchText[i].style.color = done || (programme && level > 0) ? Gain : Color.white;
+                _researchButtons[i].text = programme && level > 0 ? "Next level" : "Research";
                 _researchButtons[i].style.display = done ? DisplayStyle.None : DisplayStyle.Flex;
                 _researchButtons[i].SetEnabled(why == RejectReason.None);
             }

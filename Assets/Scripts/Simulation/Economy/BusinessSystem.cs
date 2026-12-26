@@ -155,6 +155,8 @@ namespace Game.Simulation.Economy
             float focusBonus = sim.FocusBonus;
             SectorKind focusSector = sim.State.Economy.Focus.Sector, focusLinked = sim.FocusLinkedSector;
             bool focusAtWork = false;
+            // Standing programmes (Formulas.md 68): markets lift every business's revenue, methods every laboratory's research.
+            float marketsGain = sim.ProgrammeGain(ProgrammeKind.Markets), methodsGain = sim.ProgrammeGain(ProgrammeKind.Methods);
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -185,6 +187,7 @@ namespace Game.Simulation.Economy
                     float localShare = def.WorkerType == WorkerType.General || staffed <= 0f ? 0f : SimMath.Clamp01(room.LocalStaff / (staffed * balance.LocalStaffFullShare));
                     float localGain = balance.LocalStaffBonus * localShare;
                     clusterMult *= 1.0 + localGain;
+                    clusterMult *= 1.0 + marketsGain;
                     BusinessDay day;
                     day.Valid = true;
                     day.Staffed = staffed;
@@ -218,7 +221,7 @@ namespace Game.Simulation.Economy
                     // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
                     day.Study = def.ResearchPerStaff > 0f ? room.StudyGain : 0f;
                     // A tower that leads with the research sector earns more points, and one that leads with another a little fewer (Formulas.md 56).
-                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain);
+                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain) * (1f + methodsGain);
                     researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
                     // The focus's rent premium (Formulas.md 56) is rent the business pays, so it comes off its profit.

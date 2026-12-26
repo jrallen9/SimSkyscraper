@@ -78,6 +78,14 @@ namespace Game.Simulation.Core
         /// <summary>What was earned at the last daily run, and in all since the tower began.</summary>
         public float PerDay;
         public float Earned;
+        /// <summary>Levels held of each standing programme (Formulas.md 68). A programme with no entry is at level 0.</summary>
+        public List<ProgrammeLevel> Programmes = new List<ProgrammeLevel>();
+    }
+
+    public sealed class ProgrammeLevel
+    {
+        public string TechId = "";
+        public int Level;
     }
 
     public sealed class ClockState

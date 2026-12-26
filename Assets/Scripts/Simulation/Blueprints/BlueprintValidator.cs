@@ -64,6 +64,14 @@ namespace Game.Simulation.Blueprints
                 foreach (string u in n.Unlocks) granted.Add(u);
                 if (n.ResearchCost < 0) errors.Add("Tech node '" + n.Id + "': ResearchCost is negative.");
                 if (string.IsNullOrEmpty(n.Title)) errors.Add("Tech node '" + n.Id + "': Title is empty.");
+                if (n.Programme != ProgrammeKind.None)
+                {
+                    if (n.MaxLevel < 1) errors.Add("Tech node '" + n.Id + "': a programme needs MaxLevel of 1 or more.");
+                    if (n.ProgrammeStep <= 0f) errors.Add("Tech node '" + n.Id + "': a programme needs a ProgrammeStep above 0.");
+                    if (n.CostGrowth < 1f) errors.Add("Tech node '" + n.Id + "': CostGrowth below 1 would make each level cheaper than the last.");
+                    if (n.ResearchCost <= 0) errors.Add("Tech node '" + n.Id + "': a programme that costs nothing could be researched without end.");
+                    if (n.Programme == ProgrammeKind.Materials && n.MaxLevel * n.ProgrammeStep > 0.9f) errors.Add("Tech node '" + n.Id + "': the materials programme may slow wear by nine tenths at most.");
+                }
             }
             foreach (TechNodeDef n in tech)
             {

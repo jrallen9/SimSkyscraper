@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 32;
+        public const int CurrentFormatVersion = 33;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -280,6 +280,8 @@ namespace Game.Simulation.Save
                     // 31 to 32 (25 December 2026): the scenario being played and the swing of the outside cycle (Formulas.md 66).
                     // An older save reads as a sandbox with the cycle as tuned (a swing of 0 means 1), so nothing is rewritten.
                     case 31: break;
+                    // 32 to 33 (Formulas.md 68): levels of standing programmes; an older save has none.
+                    case 32: break;
                     default: return false;
                 }
             }

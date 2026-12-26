@@ -83,6 +83,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 95d14e61f2f0e1808d0e8529e7cf1994, type: 2}
   - {fileID: 11400000, guid: e05ebc38b321a58ede9ff36f92cc64a8, type: 2}
   - {fileID: 11400000, guid: 91fe08cd3e81bcfc1baf4d39a79452dc, type: 2}
+  - {fileID: 11400000, guid: de85fa1a5d1f93f63bb4a9998d143fea, type: 2}
+  - {fileID: 11400000, guid: e715ed079a16facbd8f6b8be1a65e387, type: 2}
+  - {fileID: 11400000, guid: 26bf840b3f33d3b0fad9fe3e61cda362, type: 2}
   Scenarios:
   - {fileID: 11400000, guid: 658d45b634ae5cc3eef1eb90f6b3225a, type: 2}
   - {fileID: 11400000, guid: a7433453930efee339e1b086a3cac1a9, type: 2}

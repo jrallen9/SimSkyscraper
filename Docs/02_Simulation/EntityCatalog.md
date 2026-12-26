@@ -139,6 +139,9 @@ Bought with research points (Formulas.md 53).
 | tech.vehicles | Vehicle makers | 200 | tech.marketing, tech.freight_elevator | 12 staff in Marketing | unlock.vehicles | room.office_automotive |
 | tech.destination_control | Destination control | 80 | nothing | nothing | unlock.destination_control | a setting, not a room |
 | tech.express_elevator | Express elevator | 300 | tech.destination_control | nothing | unlock.express_elevator | transport.elevator_express |
+| tech.programme_materials | Materials programme | 300 at first, × 1.5 a level, 10 levels of Materials +0.05 | tech.repair_services | nothing |  | a setting, not a room |
+| tech.programme_methods | Research methods programme | 300 at first, × 1.5 a level, 10 levels of Methods +0.05 | tech.university | nothing |  | a setting, not a room |
+| tech.programme_markets | Market reach programme | 300 at first, × 1.5 a level, 10 levels of Markets +0.01 | tech.marketing | nothing |  | a setting, not a room |
 
 ## Scenarios
 

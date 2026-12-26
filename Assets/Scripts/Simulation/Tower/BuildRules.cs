@@ -58,12 +58,14 @@ namespace Game.Simulation.Tower
         {
             TechNodeDef node;
             if (!sim.Blueprints.TryGetTech(c.BlueprintId, out node)) return RejectReason.UnknownTarget;
-            if (sim.State.Unlocked.Contains(node.Id)) return RejectReason.InvalidValue;
+            // A standing programme can be researched again until its last level (Formulas.md 68); any other node once.
+            int held = sim.ProgrammeLevelOf(node);
+            if (node.Programme != ProgrammeKind.None ? held >= node.MaxLevel : sim.State.Unlocked.Contains(node.Id)) return RejectReason.InvalidValue;
             for (int i = 0; i < node.Prerequisites.Count; i++)
                 if (!sim.State.Unlocked.Contains(node.Prerequisites[i])) return RejectReason.Locked;
             for (int i = 0; i < node.Conditions.Count; i++)
                 if (sim.TechMetricValue(node.Conditions[i]) < node.Conditions[i].Value) return RejectReason.ConditionNotMet;
-            return sim.State.Research.Points + 1e-3f < node.ResearchCost ? RejectReason.NotEnoughResearch : RejectReason.None;
+            return sim.State.Research.Points + 1e-3f < node.CostAt(held) ? RejectReason.NotEnoughResearch : RejectReason.None;
         }
 
         private static void ApplyResearch(TowerSim sim, Command c)
@@ -71,11 +73,13 @@ namespace Game.Simulation.Tower
             TechNodeDef node;
             if (!sim.Blueprints.TryGetTech(c.BlueprintId, out node)) return;
             ResearchState research = sim.State.Research;
-            research.Points = Math.Max(0f, research.Points - node.ResearchCost);
-            sim.State.Unlocked.Add(node.Id);
+            int cost = node.CostAt(sim.ProgrammeLevelOf(node));
+            research.Points = Math.Max(0f, research.Points - cost);
+            if (node.Programme != ProgrammeKind.None) sim.RaiseProgramme(node);
+            if (!sim.State.Unlocked.Contains(node.Id)) sim.State.Unlocked.Add(node.Id);
             for (int i = 0; i < node.Unlocks.Count; i++)
                 if (!sim.State.Unlocked.Contains(node.Unlocks[i])) sim.State.Unlocked.Add(node.Unlocks[i]);
-            sim.Events.Raise(new TechResearched { TechId = node.Id, Cost = node.ResearchCost });
+            sim.Events.Raise(new TechResearched { TechId = node.Id, Cost = cost });
         }
 
         public static void Apply(TowerSim sim, Command c, long cost)

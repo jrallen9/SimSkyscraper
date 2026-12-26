@@ -177,6 +177,18 @@ namespace Game.Tests
             };
         }
 
+        /// <summary>A standing programme (Formulas.md 68): researched again and again, each level dearer than the last.</summary>
+        private static TechNodeDef Programme(string id, string title, string summary, ProgrammeKind kind, float step, int cost, params string[] needs)
+        {
+            return new TechNodeDef
+            {
+                Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, ResearchCost = cost,
+                Prerequisites = new List<string>(needs), Programme = kind, ProgrammeStep = step, MaxLevel = 10, CostGrowth = 1.5f,
+            };
+        }
+
+        public const string ProgrammeMaterials = "tech.programme_materials", ProgrammeMethods = "tech.programme_methods", ProgrammeMarkets = "tech.programme_markets";
+
         private static TechNodeDef When(TechNodeDef node, TechMetric metric, int value, SectorKind sector = SectorKind.None)
         {
             node.Conditions.Add(new TechConditionDef { Metric = metric, Sector = sector, Value = value });
@@ -252,6 +264,9 @@ namespace Game.Tests
                 When(Node("tech.vehicles", "Vehicle makers", "Offices that turn parts into vehicles for export. They buy from marketing.", 200, UnlockVehicles, "tech.marketing", "tech.freight_elevator"), TechMetric.SectorStaff, 12, SectorKind.Marketing),
                 Node(Game.Simulation.Core.Unlocks.TechDestinationControl, "Destination control", "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.", 80, Game.Simulation.Core.Unlocks.DestinationControl),
                 Node(Game.Simulation.Core.Unlocks.TechExpressElevator, "Express elevator", "A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.", 300, Game.Simulation.Core.Unlocks.ExpressElevator, Game.Simulation.Core.Unlocks.TechDestinationControl),
+                Programme(ProgrammeMaterials, "Materials programme", "Standing research into finishes and fittings. Each level makes every room wear 5% more slowly. It can be researched ten times, each level dearer than the last.", ProgrammeKind.Materials, 0.05f, 300, "tech.repair_services"),
+                Programme(ProgrammeMethods, "Research methods programme", "Standing research into how the laboratories work. Each level adds 5% to the research points they earn. It can be researched ten times, each level dearer than the last.", ProgrammeKind.Methods, 0.05f, 300, "tech.university"),
+                Programme(ProgrammeMarkets, "Market reach programme", "Standing research into what the tower's businesses sell and to whom. Each level adds 1% to their revenue. It can be researched ten times, each level dearer than the last.", ProgrammeKind.Markets, 0.01f, 300, "tech.marketing"),
             };
         }
 

@@ -37,8 +37,7 @@ namespace Game.Tests.EditMode
         {
             TowerSim sim = g.Sim;
             bool all = true;
-            foreach (TechNodeDef node in sim.Blueprints.Tech)
-                if (!sim.IsUnlocked(node.Id)) TuningMeasurement.Try(sim, Command.Research(node.Id));
+            TuningMeasurement.ResearchWhatItCan(sim);
             for (int i = 0; i < UpperPlan.Length; i++)
             {
                 int floor = TuningMeasurement.TopFloor + i;
@@ -114,7 +113,7 @@ namespace Game.Tests.EditMode
                         if (full.TreeDoneDay < 0)
                         {
                             bool done = true;
-                            foreach (TechNodeDef node in sim.Blueprints.Tech) if (!sim.IsUnlocked(node.Id)) done = false;
+                            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None && !sim.IsUnlocked(node.Id)) done = false;
                             if (done) full.TreeDoneDay = day;
                         }
                     }
@@ -159,6 +158,8 @@ namespace Game.Tests.EditMode
                     foreach (LedgerDay d in sim.State.Economy.LedgerDays) if (d.Day >= 100) for (int c = 0; c < sum.Length; c++) sum[c] += d.Amounts[c];
                     report.Append("\n  last 20 days per day:");
                     for (int c = 0; c < sum.Length; c++) if (sum[c] != 0) report.Append(' ').Append((LedgerCategory)c).Append(' ').Append(sum[c] / 20 / 1000).Append('k');
+                    report.Append("\n  programmes:");
+                    foreach (ProgrammeLevel level in sim.State.Research.Programmes) report.Append(' ').Append(level.TechId).Append(' ').Append(level.Level);
                     report.Append("\n  research/day ").Append(sim.State.Research.PerDay.ToString("0")).Append(" points held ").Append(sim.State.Research.Points.ToString("0")).Append(", solvency ").Append(sim.State.Economy.Solvency.Status)
                           .Append(", demand R ").Append(sim.State.Demand.Residential.ToString("0.00")).Append(" C ").Append(sim.State.Demand.Commercial.ToString("0.00")).Append(" W ").Append(sim.State.Demand.Workplace.ToString("0.00"))
                           .Append(", visitors entered ").Append(sim.State.Visitors.EnteredYesterday).Append('\n');
@@ -316,7 +317,8 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(32, header.SaveFormatVersion, "The reference save is the format 32 fixture.");
             Assert.AreEqual(40, sim.CurrentDay);
             foreach (string id in SignatureRooms) Assert.IsTrue(Has(sim, id), "The tower has a " + id);
-            foreach (TechNodeDef node in sim.Blueprints.Tech) Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
+            // Standing programmes came after this save (Formulas.md 68); it holds none of them.
+            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None) Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
             Assert.AreEqual(SectorKind.Laboratory, sim.State.Economy.Focus.Sector);
             Assert.IsTrue(sim.PolicyOn(PolicyKind.Recycling));
             Assert.Greater(sim.State.Research.Earned, 0.0);
