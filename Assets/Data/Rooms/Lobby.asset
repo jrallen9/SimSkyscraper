@@ -55,13 +55,13 @@ MonoBehaviour:
     Doors: []
     PlacementRules: 1
     MinFloor: 0
-    MaxPerTower: 0
     ArtSlots: 0
     LuxurySlots: 0
     VaultUnits: 0
     CreditLine: 0
     BankClients: 0
     MaxFloor: 0
+    MaxCount: 0
     BuildCost: 500000
     BaseUpkeep: 5000
     UpkeepIsFixed: 1

@@ -80,8 +80,10 @@ namespace Game.Simulation.Core
         Running = 1,
         /// <summary>Every goal held at a day's close before the deadline. The game goes on as a sandbox.</summary>
         Won = 2,
-        /// <summary>Lost. Nothing more can be built.</summary>
+        /// <summary>Lost. Nothing more can be built until the player chooses to play on.</summary>
         Lost = 3,
+        /// <summary>Lost, and the player chose to keep the tower (Formulas.md 81). It goes on as a sandbox and is not judged again.</summary>
+        PlayingOn = 4,
     }
 
     public enum ScenarioLoss

@@ -205,7 +205,7 @@ namespace Game.Tests
             return node;
         }
 
-        public const string OutOfTheRed = "scenario.out_of_the_red", ResearchCampus = "scenario.research_campus", TradesQuarter = "scenario.trades_quarter", SkyLink = "scenario.sky_link";
+        public const string FirstCharter = "scenario.first_charter", OutOfTheRed = "scenario.out_of_the_red", ResearchCampus = "scenario.research_campus", TradesQuarter = "scenario.trades_quarter", SkyLink = "scenario.sky_link";
 
         /// <summary>
         /// The first scenarios (Formulas.md 66). Which scenarios the game has is not the owner's ruling: these four are the
@@ -216,6 +216,11 @@ namespace Game.Tests
         {
             return new List<ScenarioDef>
             {
+                // The only scenario from an empty plot (Formulas.md 81), and the base for a guided first tower. Eight floors of homes over a lobby
+                // floor with three shops take nearly all the starting money on the first day and earn the balance goal back on day 12 of 15; the goals and the days are first guesses.
+                Goal(Goal(Goal(Scenario(FirstCharter, "First charter", "The Seawall Commission has chartered you an empty plot in Brackwater. Raise a tower from nothing: a lobby and a way up, homes that are let, somewhere to eat and shop, and money back in hand once it is built.",
+                    ScenarioStart.EmptyPlot, 0, 15, researchStart: true),
+                    ScenarioMetric.Residents, 180), ScenarioMetric.Shops, 3), ScenarioMetric.Balance, 20000000),
                 // Left alone the tower pays back about 60 million in the thirty days of the term; with rents raised by a fifth it clears the 66 million on day 27.
                 Goal(Goal(Scenario(OutOfTheRed, "Out of the red", "The Seawall Commission has passed you the charter of a let tower whose last holder borrowed too much. The lender is in, building is on a daily allowance, and the term is running. Clear the loan before the term runs out, and keep the homes let while you do it.",
                     ScenarioStart.SmallTower, 500000, 30, loan: 66000000),
@@ -446,7 +451,7 @@ namespace Game.Tests
                     // An enclosed walkway to a neighbouring tower (Formulas.md 65): a door people walk through at any moment, with no fare. It brings
                     // that tower's workers and, above all, its shoppers to this floor, and gives residents its jobs. Small, so a shopping floor can have one.
                     Id = Skybridge, DisplayNameKey = "room.skybridge.name", Category = RoomCategory.Entrance,
-                    Width = 4, Depth = 1, MinWidth = 4, MaxWidth = 8, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor, MinFloor = 15, MaxFloor = 60,
+                    Width = 4, Depth = 1, MinWidth = 4, MaxWidth = 8, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor | PlacementRules.OutsideEdge, MinFloor = 15, MaxFloor = 60, MaxCount = 4,
                     BuildCost = 5000000, BaseUpkeep = 50000, UpkeepIsFixed = true, PowerDemand = 2f,
                     ThroughputPerTick = 6, OutsideWorkerPool = 400, OutsideJobPool = 400, VisitorDraw = 3f,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Crowd, Strength = 0.4f, Radius = 5f } },
@@ -544,7 +549,7 @@ namespace Game.Tests
                 new RoomDef
                 {
                     Id = OwnersResidence, PowerDemand = 4f, WaterDemand = 3f, DisplayNameKey = "room.owners_residence.name", Category = RoomCategory.Structure,
-                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.MinFloor, MinFloor = 10, MaxPerTower = 1,
+                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.MinFloor, MinFloor = 10, MaxCount = 1,
                     BuildCost = 20000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
                     LuxurySlots = 8, ArtSlots = 2,
                 },
