@@ -70,7 +70,9 @@ namespace Game.Tests.EditMode
                     {
                         bool placed = false;
                         RejectReason why = RejectReason.None;
-                        for (int c = 2; c < TuningMeasurement.Width && !placed; c++)
+                        // A skybridge stands at the end of its floor (Formulas.md 80), so it may reach past the floor's last cell.
+                        int span = TuningMeasurement.Width + (w.Key == TestBlueprints.Skybridge ? 6 : 0);
+                        for (int c = 2; c < span && !placed; c++)
                         {
                             Command place = Command.PlaceRoom(w.Key, c, 0, floor);
                             why = sim.Validate(place);
@@ -286,9 +288,11 @@ namespace Game.Tests.EditMode
 
             TowerSim more = Copy(save);
             int placed = 0;
-            for (int c = 2; c < TuningMeasurement.Width && placed < 2; c++)
-                if (TuningMeasurement.Try(more, Command.PlaceRoom(TestBlueprints.Skybridge, c, 0, TuningMeasurement.TopFloor + 1))) placed++;
-            Assert.AreEqual(2, placed, "Two more skybridges fit on the bridge floor.");
+            // Each bridge needs an end of a floor to itself (Formulas.md 80), so the two more go on the floors above the first.
+            for (int f = TuningMeasurement.TopFloor + 2; f <= TuningMeasurement.TopFloor + 5 && placed < 2; f++)
+                for (int c = 2; c < TuningMeasurement.Width + 6; c++)
+                    if (TuningMeasurement.Try(more, Command.PlaceRoom(TestBlueprints.Skybridge, c, 0, f))) { placed++; break; }
+            Assert.AreEqual(2, placed, "Two more skybridges fit at the ends of the floors above.");
             long start = more.State.Economy.Balance;
             TestTower.Run(more, 12 * GameClock.TicksPerDay);
             long withMore = (more.State.Economy.Balance - start) / 12;

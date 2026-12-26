@@ -113,6 +113,8 @@ namespace Game.Simulation.Blueprints
         BelowGroundOnly = 2,
         MinFloor = 4,
         MaxFloor = 8,
+        /// <summary>The room must stand at an end of its floor, with no floor beyond it on one side (a skybridge; Formulas.md 80).</summary>
+        OutsideEdge = 16,
     }
 
     /// <summary>North is +row, East is +column.</summary>
@@ -347,14 +349,14 @@ namespace Game.Simulation.Blueprints
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;
         public int MinFloor;
-        /// <summary>How many of this room a tower may have; 0 for any number. The owner's residence is one to a tower (Formulas.md 70).</summary>
-        public int MaxPerTower;
         /// <summary>Places in the room where the owner's pieces of art, and luxury goods, are shown (Formulas.md 70).</summary>
         public int ArtSlots;
         public int LuxurySlots;
         /// <summary>Units of precious resources the room holds (Formulas.md 71).</summary>
         public int VaultUnits;
         public int MaxFloor;
+        /// <summary>The most of this room a tower may hold (Formulas.md 80). 0 is no limit.</summary>
+        public int MaxCount;
         public long BuildCost;
         public long BaseUpkeep;
         public bool UpkeepIsFixed;

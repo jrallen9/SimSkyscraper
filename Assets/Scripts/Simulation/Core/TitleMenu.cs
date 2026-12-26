@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Game.Simulation.Save;
+
 namespace Game.Simulation.Core
 {
     /// <summary>The entries of the title screen, in the order they are shown.</summary>
@@ -42,6 +45,23 @@ namespace Game.Simulation.Core
                     return !hasSave ? "No saved game yet." : string.IsNullOrEmpty(savedAt) ? "Carry on with the saved tower." : "Carry on with the tower saved " + savedAt + ".";
                 default: return "";
             }
+        }
+
+        /// <summary>True when the list of saves holds one that can be loaded (Sprint5.md S5-02).</summary>
+        public static bool AnyLoadable(IList<SaveSlot> slots)
+        {
+            if (slots == null) return false;
+            for (int i = 0; i < slots.Count; i++) if (slots[i].Readable) return true;
+            return false;
+        }
+
+        /// <summary>The line under Load Game when there is a list of saves: how many, and the newest by name.</summary>
+        public static string LoadHint(IList<SaveSlot> slots)
+        {
+            if (!AnyLoadable(slots)) return "No saved game yet.";
+            SaveSlot newest = null;
+            for (int i = 0; i < slots.Count && newest == null; i++) if (slots[i].Readable) newest = slots[i];
+            return slots.Count == 1 ? "One saved tower: " + newest.Name + "." : slots.Count + " saved towers. The newest is " + newest.Name + ".";
         }
 
         /// <summary>Load Game needs a save and Challenge Mode needs a scenario; the other two can always be chosen.</summary>

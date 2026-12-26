@@ -26,9 +26,26 @@ namespace Game.Tests
             high = TestTower.LastRoom(sim);
             TestTower.Do(sim, Command.PlaceRoom(highRoom ?? TestBlueprints.Office, 4, 0, floor));
             door = null;
-            if (entrance != null) { TestTower.Do(sim, Command.PlaceRoom(entrance, 8, 0, floor)); door = TestTower.LastRoom(sim); }
+            if (entrance != null) { TestTower.Do(sim, Command.PlaceRoom(entrance, EntranceColumn(entrance), 0, floor)); door = TestTower.LastRoom(sim); }
             TestTower.OccupyAll(sim);
             return sim;
+        }
+
+        /// <summary>The first column of a four-cell bridge on the last cells of the floor, behind the elevator (Formulas.md 80).</summary>
+        private const int BridgeColumn = TestTower.ElevatorColumn - 3;
+
+        /// <summary>A skybridge stands at the east end of the floor; the other entrances stand beside the rooms.</summary>
+        private static int EntranceColumn(string entrance) { return entrance == TestBlueprints.Skybridge ? BridgeColumn : 8; }
+
+        /// <summary>Four more cells of floor past the east end on every level below this one, so floor there can be carried.</summary>
+        private static void WingBelow(TowerSim sim, int floor)
+        {
+            for (int f = 0; f < floor; f++)
+            {
+                // Levels that already reach that far are left as they are.
+                Command wing = Command.PlaceFloor(TestTower.ElevatorColumn + 1, 0, f, 4, 1);
+                if (sim.Validate(wing) != RejectReason.CellsOccupied) TestTower.Do(sim, wing);
+            }
         }
 
         private static void Days(TowerSim sim, int days) { TestTower.Run(sim, days * GameClock.TicksPerDay); }
@@ -176,6 +193,58 @@ namespace Game.Tests
             StressTests.AssertSane(with);
         }
 
+        /// <summary>Formulas.md 80: a bridge stands at an end of its floor and stays there, and a tower holds only so many.</summary>
+        [Test]
+        public void ASkybridgeNeedsAnEndOfItsFloorAndATowerHoldsOnlySoMany()
+        {
+            RoomState none, high;
+            TowerSim sim = Tower(BridgeFloor + 4, null, out none, out high);
+            int past = TestTower.ElevatorColumn + 1;
+            RoomDef def; Assert.IsTrue(sim.Blueprints.TryGetRoom(TestBlueprints.Skybridge, out def));
+            Assert.AreEqual(4, def.MaxCount);
+            WingBelow(sim, BridgeFloor);
+
+            // In the middle of a floor there is floor on both sides of it.
+            Assert.AreEqual(RejectReason.NeedsOutsideEdge, sim.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, 10, 0, BridgeFloor)));
+            // On the last cells of the floor it faces out.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor));
+            RoomState bridge = TestTower.LastRoom(sim);
+            Assert.IsTrue(sim.Entrances.Contains(bridge));
+            // Floor may not be laid past it, by a floor command or by a room that lays its own.
+            Assert.AreEqual(RejectReason.ClosesOutsideEdge, sim.Validate(Command.PlaceFloor(past, 0, BridgeFloor, 2, 1)));
+            Assert.AreEqual(RejectReason.ClosesOutsideEdge, sim.Validate(Command.PlaceFloor(past + 2, 0, BridgeFloor, 1, 1)), "Not even with a gap: the bridge has to reach the neighbour.");
+            Assert.AreEqual(RejectReason.ClosesOutsideEdge, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, past, 0, BridgeFloor)));
+            // Demolished, the end of the floor is free again.
+            TestTower.Do(sim, Command.Demolish(bridge.Column, 0, BridgeFloor, def.Width, 1));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceFloor(past, 0, BridgeFloor, 2, 1)));
+
+            // Four in a tower, each at the end of a floor of its own; the fifth is refused.
+            for (int k = 0; k < def.MaxCount; k++) TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + k));
+            Assert.AreEqual(RejectReason.TooMany, sim.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + 4)));
+            TestTower.Do(sim, Command.Demolish(BridgeColumn, 0, BridgeFloor + 1, def.Width, 1));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + 4)), "Taking one down frees a place.");
+            StressTests.AssertSane(sim);
+        }
+
+        /// <summary>A save made before the rule may hold a bridge with floor on both sides. It stays, and floor can still be laid on its level.</summary>
+        [Test]
+        public void ABridgeWalledInBeforeTheRuleIsLeftAlone()
+        {
+            RoomState none, high;
+            TowerSim sim = Tower(BridgeFloor, null, out none, out high);
+            int past = TestTower.ElevatorColumn + 1;
+            RoomDef def; Assert.IsTrue(sim.Blueprints.TryGetRoom(TestBlueprints.Skybridge, out def));
+            WingBelow(sim, BridgeFloor);
+            // Build it as an old save would hold it: placed at the end, then walled in with the rule switched off.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor));
+            RoomState bridge = TestTower.LastRoom(sim);
+            def.PlacementRules &= ~PlacementRules.OutsideEdge;
+            TestTower.Do(sim, Command.PlaceFloor(past, 0, BridgeFloor, 2, 1));
+            def.PlacementRules |= PlacementRules.OutsideEdge;
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceFloor(past + 2, 0, BridgeFloor, 2, 1)), "It cannot be closed twice.");
+            Assert.IsTrue(sim.Entrances.Contains(bridge), "And it still works as a door.");
+        }
+
         /// <summary>The part of the visitor pool that comes from the people in the tower, which a bridge changes only by filling rooms.</summary>
         private static float VisitorPeople(TowerSim sim)
         {
@@ -196,7 +265,7 @@ namespace Game.Tests
             long withNet = (with.State.Economy.Balance - a0) / 5, withoutNet = (without.State.Economy.Balance - b0) / 5;
             Assert.Less(withNet, withoutNet - bridge.Def.BaseUpkeep / 2, "Four offices cannot carry a bridge: most of its upkeep is a plain loss.");
             foreach (RoomState room in with.State.Rooms) if (room.Def.Id == TestBlueprints.Office) Assert.AreEqual(OccupancyState.Occupied, room.Occupancy, "Nobody leaves over it.");
-            TestTower.Do(with, Command.Demolish(8, 0, BridgeFloor, bridge.Def.Width, 1));
+            TestTower.Do(with, Command.Demolish(bridge.Column, 0, BridgeFloor, bridge.Def.Width, 1));
             long c0 = with.State.Economy.Balance;
             Days(with, 3);
             Assert.Greater((with.State.Economy.Balance - c0) / 3, withNet + bridge.Def.BaseUpkeep / 2, "Without it the tower earns as before.");

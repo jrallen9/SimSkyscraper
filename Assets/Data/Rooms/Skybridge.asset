@@ -56,13 +56,13 @@ MonoBehaviour:
     QuietWeight: 0
     IsSkyLobby: 0
     Doors: []
-    PlacementRules: 12
+    PlacementRules: 28
     MinFloor: 15
-    MaxPerTower: 0
     ArtSlots: 0
     LuxurySlots: 0
     VaultUnits: 0
     MaxFloor: 60
+    MaxCount: 4
     BuildCost: 5000000
     BaseUpkeep: 50000
     UpkeepIsFixed: 1

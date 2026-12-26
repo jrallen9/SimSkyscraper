@@ -1,6 +1,6 @@
 # Sprint 4 (Milestone 4, Progression and Setting)
 
-Status (25 December 2026): **started.** The owner closed milestone 3 and ruled on choices 1 to 4 and 12 below the same day; the rulings are marked on each. S4-01 (solvency) is built, Formulas.md section 52. S4-02 (research points and the tech tree) is built, Formulas.md section 53; its tree holds only the two things that were already held back, because nothing may be taken from a new tower until choice 5 is made. S4-03 (starting rooms and rooms earned through research) is built, Formulas.md section 54, on the ruling on choice 5. Choices 6 to 11 are still open. Scope and exit criteria come from [Roadmap.md](Roadmap.md) section M4; the open choices are in [OpenDecisions.md](../00_Context/OpenDecisions.md).
+Status (26 December 2026): **closed, on the coordinator's reading of the owner's words of that day:** "milestone 5 is approved. Proceed with development and the closeout items from milestones, 1,2,3,4." He did not say "close milestone 4"; approving milestone 5 and asking for the closeout items of milestones 1 to 4 is read as closing it with what is left carried forward, as milestones 2 and 3 were closed. What is left is in "Closing milestone 4" below and is now step S5-02 of [Sprint5.md](Sprint5.md). The choices marked "Not ruled" below are still not ruled. Before the close (25 December 2026): **started.** The owner closed milestone 3 and ruled on choices 1 to 4 and 12 below the same day; the rulings are marked on each. S4-01 (solvency) is built, Formulas.md section 52. S4-02 (research points and the tech tree) is built, Formulas.md section 53; its tree holds only the two things that were already held back, because nothing may be taken from a new tower until choice 5 is made. S4-03 (starting rooms and rooms earned through research) is built, Formulas.md section 54, on the ruling on choice 5. Choices 6 to 11 are still open. Scope and exit criteria come from [Roadmap.md](Roadmap.md) section M4; the open choices are in [OpenDecisions.md](../00_Context/OpenDecisions.md).
 
 ## What milestone 4 is for
 
@@ -44,7 +44,7 @@ Why this order: solvency first, because every later step adds a way to spend mor
 
 ## Closing milestone 4
 
-How each exit criterion of [Roadmap.md](Roadmap.md) section M4 stands on 25 December 2026. Closing the milestone is the owner's call.
+How each exit criterion of [Roadmap.md](Roadmap.md) section M4 stands on 25 December 2026. Closing the milestone is the owner's call. **26 December 2026:** the owner wrote "milestone 5 is approved. Proceed with development and the closeout items from milestones, 1,2,3,4." That is read by the coordinator as closing milestone 4 and carrying the list below into milestone 5 (S5-02 of Sprint5.md); he did not name the close himself.
 
 | Exit criterion | Where it is checked |
 |---|---|

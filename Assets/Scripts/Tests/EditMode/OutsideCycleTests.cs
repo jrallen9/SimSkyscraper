@@ -45,6 +45,43 @@ namespace Game.Tests
             return -1;
         }
 
+        /// <summary>Sprint3.md S3-04: the pool of outside visitors rises in a boom and falls in a slump, by the factor shop sales carry.</summary>
+        [Test]
+        public void OutsideVisitorsRiseAndFallWithTheCycle()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildScripted(sim, 5);
+            TestTower.OccupyAll(sim);
+            BalanceDef b = sim.Balance;
+            Assert.Greater(b.SpendCycleGain, 0f);
+            VisitorState v = sim.State.Visitors;
+            float[] perPerson = new float[2];
+            float[] cycle = new float[2];
+            int from = 21;
+            for (int k = 0; k < 2; k++)
+            {
+                // A work day well into a boom, then one well into a slump.
+                int day = DayWhere(sim, k == 0 ? 0.15f : -0.15f, from);
+                while (GameClock.DayTypeOf(day, b.DaysPerWeek, b.WorkDaysPerWeek) != DayType.WorkDay || Math.Abs(OutsideCycleModel.Value(sim, day)) < 0.1f) day = DayWhere(sim, k == 0 ? 0.15f : -0.15f, day + 1);
+                while (sim.CurrentDay < day || GameClock.Hour(sim.State.Clock.Tick) < 12) sim.Tick();
+                TestTower.OccupyAll(sim);
+                sim.Tick();
+                while (GameClock.Minute(sim.State.Clock.Tick) != 1) sim.Tick();
+                cycle[k] = OutsideCycleModel.Today(sim);
+                float people = b.VisitorBasePerDay + v.Residents * b.VisitorsPerResidentWorkDay + v.Workers * b.VisitorsPerWorkerWorkDay;
+                float variety = 1f + b.VisitorVarietyBonus * (v.ShopKinds - 1);
+                Assert.AreEqual(1, v.Connections);
+                Assert.AreEqual(people * variety * (1f + b.SpendCycleGain * cycle[k]), v.PoolToday, 0.05f, "The pool carries the cycle.");
+                perPerson[k] = v.PoolToday / (people * variety);
+                from = day + 1;
+            }
+            Assert.Greater(cycle[0], 0.1f);
+            Assert.Less(cycle[1], -0.1f);
+            Assert.Greater(perPerson[0], 1f, "More visitors in a boom.");
+            Assert.Less(perPerson[1], 1f, "Fewer in a slump.");
+            StressTests.AssertSane(sim);
+        }
+
         private static void RunToDay(TowerSim sim, int day)
         {
             while (sim.CurrentDay < day || GameClock.Hour(sim.State.Clock.Tick) < 23) sim.Tick();

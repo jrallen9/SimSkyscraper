@@ -2281,7 +2281,7 @@ So on a full tower it covers its upkeep and brings about three quarters more sho
 
 **Tests.** `MidTowerTests`: a bridge is an entrance for floors 15 to 60 only, earned through research, with no fare; people cross at any moment; the visitor pool is the lobby's times `1 + bonus × VisitorDraw`; more visitors come in and the food counters beside it are busier; built for four offices it loses most of its upkeep each day, nobody leaves, and the tower earns as before once it is demolished.
 
-**Not built.** A neighbouring tower that is finite: every further bridge adds another 400 workers and three more doors, so a limit per tower or falling returns may be wanted. A rule that a bridge must sit at an outside end of its floor. The neighbouring towers and the bridge itself drawn in the skyline (ADR008). A picture of the room. Goods carried across.
+**Not built.** A limit on bridges and the rule that a bridge sits at an outside end of its floor are built in section 80. The neighbouring towers and the bridge itself drawn in the skyline (ADR008). A picture of the room. Goods carried across.
 
 **Not built.** Skybridges to neighbouring towers (the next pull request). Flying traffic and maglev trains drawn past the tower: the skyline work (ADR008) draws them from research, and these two nodes can be added to it once it is merged. Pictures of the two rooms (they draw as plain rooms until the art is done). A limit on how many of each a tower may have, or a rule that a station must sit on an outside edge of the tower. Visitors who prefer one way in over another.
 
@@ -2465,7 +2465,7 @@ The second step of the owner's wealth: rooms in the tower where what the dealer 
 
 | Room | Cells | Cost | Upkeep a day | Places | Rules |
 |---|---|---|---|---|---|
-| `room.owners_residence` | 8 | 20,000,000 | 60,000 | 2 art, 8 luxury goods | floor 10 or above (`MinFloor`); one to a tower (`MaxPerTower`, refused `NoMoreAllowed`) |
+| `room.owners_residence` | 8 | 20,000,000 | 60,000 | 2 art, 8 luxury goods | floor 10 or above (`MinFloor`); one to a tower (`MaxCount = 1`, refused `TooMany`, section 80) |
 | `room.gallery` | 6 | 12,000,000 | 40,000 | 6 art | as many as the owner pays for |
 
 **Places.** A room has `ArtSlots` and `LuxurySlots`. For each class, the pieces held are ranked by `Prestige`, highest first (the id breaks a tie), and the rooms take them in the order the rooms were built:
@@ -2566,3 +2566,47 @@ When the grace days past the limit run out, the precious resources are sold firs
 **Tests.** `VaultTests`: buying by the unit, the refusals and part sales; the guard; units left without a vault; the lean against the cycle and the bounds; the trader who knows the future; collateral and the sale before the loan; save round trip, the format 34 fixture holding none and the format 36 fixture; the wording.
 
 **Not built.** Seawall bonds (they come with the brokerage, F6); funds as collateral (F7); a theft or raid on an unguarded vault (an incident, OD-20).
+## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
+
+Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.
+
+**The end of the floor.** A room whose `PlacementRules` hold `OutsideEdge` must stand at an end of its floor: on its west side or on its east side there is no floor between it and the edge of the plot. A bridge in the middle of a floor is refused (`NeedsOutsideEdge`). Floor is carried from below (ADR003), so in practice a bridge takes the last cells of a floor that is already there.
+
+`faces out = no floor on its level from its west edge to column 0, or none from its east edge to the last column`
+
+**It stays there.** Floor that would wall in a bridge is refused (`ClosesOutsideEdge`), whether it is laid by hand, by a room laying its own floor (the rule of 26 December 2026) or by a shaft. A gap does not help: any floor between the bridge and the plot's edge on that side closes it. A bridge that faces out on both sides may lose one of them. Demolish the bridge and the end of the floor is free again.
+
+**How many.** `MaxCount` on a room: the most of it a tower may hold, 0 for no limit. The skybridge has 4 (`TooMany` for a fifth). The neighbouring towers are finite, and a tower with a bridge at the end of every floor is not the picture the owner agreed to. Demolishing one frees a place.
+
+**Earlier saves.** A tower saved before the rule keeps every bridge it has, wherever it stands and however many there are; they work as before. A bridge that is already walled in cannot be closed again, so floor can still be laid on its level. Only new bridges meet the two rules.
+
+**Tests.** `MidTowerTests.ASkybridgeNeedsAnEndOfItsFloorAndATowerHoldsOnlySoMany`, `ABridgeWalledInBeforeTheRuleIsLeftAlone`. The full-tower runs of `MilestoneFourTests` now put their bridges at the ends of floors; their results are unchanged.
+
+**Not built.** Falling returns from the second bridge on. The neighbouring towers drawn in the skyline. Which side a bridge faces shown in its picture.
+
+## 81. Playing on after a lost scenario, and the scenario from an empty plot (milestone 5 step S5-02; 26 December 2026)
+
+Two loose ends of section 66. **The goals and the days of the new scenario are first values, not the owner's ruling.** The save format does not change: playing on is one more value of the scenario's status, which an older save never holds.
+
+**Playing on.** A lost scenario closes the tower (section 66). The goals window now offers "Play on as a sandbox". It is the command `PlayOn`, valid only while the scenario is lost:
+
+- the scenario's status becomes `PlayingOn`. The loss and its reason stay on the record; the scenario is not judged again, so goals met later do not turn it into a win;
+- nothing more can be lost (`FailureEnds` off), and building is allowed again;
+- if the lender had closed the tower, the lender comes back on sandbox terms (section 52): the loan stands, a new term starts, and the term that ran out counts as a missed term, so the loan costs more. It is the same thing a missed term does in a sandbox, so playing on is not a way to shed a debt.
+
+The window says all of this before the button is pressed, and the top bar reads "Goals: lost, playing on" afterwards.
+
+**First charter, from an empty plot.** `scenario.first_charter`, the first row of `Scenarios.csv` and the natural base for a guided first tower (S5-08):
+
+| | Value |
+|---|---|
+| Start | An empty plot, the standard starting money, rooms earned through research |
+| Goals | 180 residents; 3 shops let; 20,000,000 in hand |
+| Days | 15 |
+| Lost by | The last day closing with a goal unmet (a receivership term running out would lose it too, though fifteen days is too short to reach one) |
+
+Homes fill as soon as they are built, so the first two goals can be met on the first day by spending nearly all the starting money. The third is what takes time: the tower has to earn the money back. The scripted player builds a lobby floor with three shops and eight floors of nine homes on the first morning, is left with 2.3M, and wins on day 12 (seed 7). A player who does nothing loses on day 15 with all the money and no tower.
+
+**Tests.** `ScenarioTests.ALostScenarioCanBePlayedOnAsASandbox`, `TheEmptyPlotScenarioStartsWithNothingBuiltOnTheStandardMoney`, and `EveryShippedScenarioCanBeWonAndLostByAScriptedPlayer`, which now plays five scenarios.
+
+**Not built.** Steps and hints for the first charter (that is the guided tower, S5-08). A record of scenarios won and lost across games.
