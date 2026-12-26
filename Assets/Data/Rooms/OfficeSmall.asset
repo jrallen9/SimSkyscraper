@@ -126,6 +126,9 @@ MonoBehaviour:
     InputKind: 0
     InputPerUnit: 0
     InputCapacity: 0
+    Input2Kind: 0
+    Input2PerUnit: 0
+    Input2Capacity: 0
     ExportFeeMult: 0
     ExportFeeBonus: 0
     WasteCartsPerHour: 0

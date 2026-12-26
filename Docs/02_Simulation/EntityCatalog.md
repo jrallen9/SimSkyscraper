@@ -21,6 +21,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.storage | Structure | 4 | 900,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.sanitation | Structure | 4 | 800,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.hydroponics | Structure | 5 | 1,000,000 | 12,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.fabricator | Structure | 4 | 1,500,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.power_plant | Structure | 4 | 2,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.water_plant | Structure | 4 | 1,500,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -61,18 +62,19 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | Id | Emits | Sensitivity | Desirability weights | Service needs (security, medical, maintenance) |
 |---|---|---|---|---|
 | room.lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
-| room.parking_garage | Noise 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.parking_garage | Noise 0.4 / 6 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.transit_station | Noise 0.6 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.docking_port | Noise 0.8 / 10 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.elevated_rail_station | Noise 0.7 / 9 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
-| room.air_taxi_deck | Noise 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.air_taxi_deck | Noise 0.5 / 6 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.skybridge | Crowd 0.4 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sky_lobby | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.garden | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
-| room.loading_dock | Noise 0.7 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.loading_dock | Noise 0.7 / 8 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.storage | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sanitation | Odour 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.hydroponics | Odour 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.fabricator | Noise 0.4 / 6 by day | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.power_plant | Noise 0.6 / 7, Vibration 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.water_plant | Odour 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.security_post | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -87,7 +89,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.office_small | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.shop_provisions | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
 | room.shop_pharmacy | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
-| room.lounge | Noise 0.9 / 8 | 0, 0, 0, 0 | 0, 2, 0.3, 0.5, 0 | 1, 0, 1 |
+| room.lounge | Noise 0.9 / 8 at night | 0, 0, 0, 0 | 0, 2, 0.3, 0.5, 0 | 1, 0, 1 |
 | room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -141,7 +143,7 @@ Bought with research points (Formulas.md 53).
 | tech.kitchen | Shared kitchen | 80 | tech.growing | nothing | unlock.kitchen | room.kitchen |
 | tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | transport.elevator_freight |
 | tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
-| tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
+| tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.fabricator, room.office_medical_devices |
 | tech.estate | The owner's rooms | 120 | nothing | 90 residents | unlock.estate | room.owners_residence, room.gallery |
 | tech.vault | The vault | 200 | tech.estate | nothing | unlock.vault | room.vault |
 | tech.banking | Bank branches | 150 | nothing | nothing | unlock.banking | room.bank_branch |
@@ -361,6 +363,10 @@ The formulas that use them are in `Formulas.md`.
 | MarginHireHigh | 0.15 |
 | MarginFireHigh | 0.02 |
 | MarginFireLow | -0.1 |
+| LossGraceDays | 10 |
+| LossTrendDays | 4 |
+| LossRecoveryPerDay | 0.5 |
+| LossVacancyDays | 5 |
 | MarginNeutral | 0.08 |
 | aW4 | 0.8 |
 | LevyDefaultRate | 0.05 |
@@ -415,6 +421,10 @@ The formulas that use them are in `Formulas.md`.
 | SpendShare_Health | 0.1 |
 | DevicesOutsidePrice | 600 |
 | DevicesInsidePrice | 400 |
+| PartsInsidePrice | 80 |
+| VehiclesOutsidePrice | 900 |
+| VehiclesInsidePrice | 700 |
+| FleetShortShare | 0.5 |
 | ClinicNoDevicesShare | 0.6 |
 | ExportAboveShare | 0.5 |
 | ExportFeePerUnit | 150 |
@@ -595,6 +605,23 @@ The formulas that use them are in `Formulas.md`.
 | OutsideFeeMult | 3 |
 | RepairWearRelief | 0.15 |
 | SatWeightFault | 4 |
+| MindDay_Home | 0.5 |
+| MindNight_Home | 1 |
+| MindDay_Work | 1 |
+| MindNight_Work | 0.1 |
+| IncidentStartDay | 5 |
+| IncidentMedicalPerPersonDay | 0.0003 |
+| IncidentFirePerDay | 0.001 |
+| IncidentFireWearGain | 8 |
+| IncidentTheftPerVisit | 0.0002 |
+| IncidentCost_Medical | 30000 |
+| IncidentCost_Fire | 150000 |
+| IncidentCost_Theft | 40000 |
+| IncidentCoveredCostShare | 0.15 |
+| IncidentFireWear | 0.1 |
+| IncidentHurtMax | 0.6 |
+| IncidentMemoryDays | 4 |
+| SatWeightIncident | 3 |
 | ElevatorBreakdownPerDay | 0.002 |
 | ElevatorBreakdownWearGain | 6 |
 | ElevatorWearPerDay | 0.003 |

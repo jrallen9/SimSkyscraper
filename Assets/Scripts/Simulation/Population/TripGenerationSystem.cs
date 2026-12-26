@@ -33,7 +33,10 @@ namespace Game.Simulation.Population
                 // A station lets a whole train through when one pulls in and nobody between trains (Formulas.md 57); the hourly total is the same.
                 RoomDef entrance = sim.Entrances[i].Def;
                 int every = entrance.ArrivalEveryTicks;
-                sim.Entrances[i].ThroughputLeft = every <= 1 || sim.State.Clock.Tick % every == 0 ? entrance.ArrivalBatch : 0;
+                int batch = entrance.ArrivalBatch;
+                // An entrance that runs on vehicles of its own (Formulas.md 84) lets fewer through as its fleet runs down, never fewer than one.
+                if (entrance.UsesGoods) batch = Math.Max(1, (int)Math.Round(batch * SimMath.Lerp(sim.Balance.FleetShortShare, 1f, sim.Entrances[i].StockFactor(sim.Balance))));
+                sim.Entrances[i].ThroughputLeft = every <= 1 || sim.State.Clock.Tick % every == 0 ? batch : 0;
             }
 
             DayType dayType = sim.CurrentDayType;
@@ -353,6 +356,10 @@ namespace Game.Simulation.Population
                 if (room.Fault > 0f && balance.SatWeightFault > 0f)
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Fault, Weight = balance.SatWeightFault, Value = 0f });
 
+                // A badly answered incident (Formulas.md 83): like quiet, the weight grows with how shaken the tenant is, and it fades in days.
+                if (room.IncidentHurt > 0f && balance.SatWeightIncident > 0f)
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Incident, Weight = balance.SatWeightIncident * room.IncidentHurt, Value = 1f - room.IncidentHurt });
+
                 float sum = 0f, weights = 0f, worst = 0f;
                 FactorId top = FactorId.None;
                 for (int f = 0; f < room.LastBreakdown.Count; f++)
@@ -511,6 +518,8 @@ namespace Game.Simulation.Population
         public static float LetFactor(TowerSim sim, RoomState room)
         {
             if (!Abandoned(room)) return 1f;
+            // A room a business failed in stands empty for a while, whatever else is true of it (Formulas.md 82).
+            if (room.TopFactor == FactorId.Losses) return Game.Simulation.Economy.LossModel.LetFactor(sim, room);
             return SimMath.Smoothstep(sim.Balance.MoveOutThreshold, sim.Balance.RecoverThreshold, Satisfaction(sim, room));
         }
     }
@@ -590,7 +599,8 @@ namespace Game.Simulation.Population
                     else if (room.Satisfaction > balance.RecoverThreshold)
                         room.Grievance = Math.Max(0f, room.Grievance - balance.GrievanceRecoveryPerDay);
 
-                    bool warn = room.Grievance >= balance.WarningShare * grace;
+                    // A business deep in losses is warned about like an unhappy tenant, and leaves the same way (Formulas.md 82).
+                    bool warn = room.Grievance >= balance.WarningShare * grace || Game.Simulation.Economy.LossModel.Warned(balance, room);
                     if (warn && !room.WarningActive)
                     {
                         room.WarningActive = true;
@@ -602,6 +612,7 @@ namespace Game.Simulation.Population
                         sim.Events.Raise(new RoomWarningCleared { RoomId = room.Id });
                     }
                     if (room.Grievance >= grace) BeginMoveOut(sim, room, room.TopFactor);
+                    else if (Game.Simulation.Economy.LossModel.Leaves(balance, room)) BeginMoveOut(sim, room, FactorId.Losses);
                     else UpdateTier(sim, room);
                 }
             }
@@ -672,10 +683,12 @@ namespace Game.Simulation.Population
             room.TierIndex = tier - 1;
             room.Unhired = 0f;
             // A maker's new tenant arrives with its input shelf full (Formulas.md 44).
-            if (room.Def.NeedsInput && room.Def.InputCapacity > room.InputStock)
+            for (int slot = 0; slot < room.Def.InputCount; slot++)
             {
-                sim.State.Economy.Goods.Bought += room.Def.InputCapacity - room.InputStock;
-                room.InputStock = room.Def.InputCapacity;
+                float room_for = room.Def.InputCapacityOf(slot) - room.InputStockOf(slot);
+                if (room_for <= 0f) continue;
+                sim.State.Economy.Goods.Bought += room_for;
+                room.AddInputStock(slot, room_for);
             }
             // A new tenant arrives with full shelves (Formulas.md 34).
             if (room.Def.GoodsPerVisit > 0f && room.Def.StockCapacity > room.Stock)
@@ -714,6 +727,9 @@ namespace Game.Simulation.Population
             room.Outside = 0;
             room.MoveInProgress = 0f;
             room.Grievance = 0f;
+            room.Losses = 0f;
+            room.IncidentHurt = 0f;
+            room.ProfitTrend = 0f;
             room.VacatedOnDay = sim.CurrentDay;
             if (room.WarningActive)
             {
