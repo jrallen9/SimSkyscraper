@@ -84,7 +84,7 @@ From Sprint3.md and Sprint4.md, and, since the owner's approval of 26 December 2
 | Jobs given by nearness, and trips that follow who fills which job | S3-01, S3-02, S4-06b | Residents do not yet walk to the offices they work in. This changes traffic, so it wants the owner's playtest of clusters first |
 | A business that loses money leaves its room | S3-02 | Needs the grace and warning rules every other move-out has **Built 26 December 2026** (pull request 135, Formulas 82). |
 | Visitors rising and falling with the outside cycle | S3-04 | **Was already built** (Formulas 32); a test now shows it. |
-| Noise by time of day, and whether noise alone can empty a room | S3-09 | The owner said on 25 December 2026 he would review noise and move-outs later **Noise by time of day built 26 December 2026** (Formulas 85). Whether noise alone can empty a room: asked of the owner on that day, not built. |
+| Noise by time of day, and whether noise alone can empty a room | S3-09 | The owner said on 25 December 2026 he would review noise and move-outs later **Noise by time of day built 26 December 2026** (Formulas 85). Whether noise alone can empty a room: the owner chose "Yes, in the worst cases" on that day; built as Formulas 86. |
 | Incidents: fire, medical calls, security | OD-20 | Choice 5 below **Built 26 December 2026** as small incidents (pull request 135, Formulas 83). |
 | More goods: parts made in the tower, vehicles used in it, a maker with two inputs | S3-07 | Two-step chains at most (GamePillars) **Built 26 December 2026** (pull request 135, Formulas 84). |
 | Tuning carried from milestone 3 | Sprint3.md | Folded into S5-10 |

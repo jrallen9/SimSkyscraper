@@ -152,7 +152,7 @@ namespace Game.Tests
             Assert.Less(noisy.Desirability, quiet.Desirability, "The room beside the counter is less desirable.");
             FactorEntry quietFactor = noisy.LastBreakdown.Find(e => e.Factor == FactorId.Quiet);
             Assert.Less(quietFactor.Value, 0.9f, "The inspector shows the nuisance as a factor.");
-            Assert.AreEqual(1f - noisy.NuisanceLoad, quietFactor.Value, 1e-5f);
+            Assert.AreEqual(Game.Simulation.Population.QuietModel.Value(sim.Balance, noisy.NuisanceLoad, noisy.NuisanceLoad), quietFactor.Value, 1e-5f);
 
             float before = noisy.Desirability;
             TestTower.Do(sim, Command.Demolish(17, 0, 0, 3, 1));

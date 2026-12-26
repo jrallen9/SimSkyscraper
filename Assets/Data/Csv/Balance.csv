@@ -363,6 +363,9 @@ MindDay_Home,0.5
 MindNight_Home,1
 MindDay_Work,1
 MindNight_Work,0.1
+NoiseBearable,0.45
+NoiseUnbearable,0.55
+NoiseWorstGain,2
 IncidentStartDay,5
 IncidentMedicalPerPersonDay,0.0003
 IncidentFirePerDay,0.001

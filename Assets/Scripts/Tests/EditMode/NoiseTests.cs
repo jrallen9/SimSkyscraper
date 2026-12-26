@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Game.Simulation.Blueprints;
 using Game.Simulation.Core;
 using Game.Simulation.Fields;
+using Game.Simulation.Population;
 using NUnit.Framework;
 
 namespace Game.Tests
@@ -78,7 +79,8 @@ namespace Game.Tests
         {
             TowerSim sim = Ground();
             home = Place(sim, TestBlueprints.Apartment, 14, 0);
-            if (lounge) { Place(sim, TestBlueprints.Lounge, 17, 0); Place(sim, TestBlueprints.Lounge, 8, 0); }
+            // One lounge next door: loud, and bearable at the first tier (two are past bearing: Formulas.md 86).
+            if (lounge) Place(sim, TestBlueprints.Lounge, 17, 0);
             TestTower.Occupy(sim, home);
             home.TierIndex = tierIndex;
             if (rentSlider != 1f) TestTower.Do(sim, Command.SetRentSlider(RoomCategory.Residential, rentSlider));
@@ -95,27 +97,118 @@ namespace Game.Tests
             float load = home.NuisanceLoad;
             float third = SatisfactionBesideALounge(2, 1f, true, out home);
             Assert.AreEqual(load, home.NuisanceLoad, 1e-5f);
-            Assert.Greater(load, 0.5f);
-            Assert.Less(first, quiet - 0.08f);
+            Assert.Greater(load, 0.3f);
+            Assert.Less(first, quiet - 0.04f);
             Assert.Less(third, first - 0.02f);
-            Assert.Greater(third, 0.45f);
+            Assert.Greater(third, 0.45f, "One loud neighbour is bearable at any tier.");
+        }
+
+        private static TowerSim BetweenTwoLounges(int tierIndex, out RoomState home)
+        {
+            TowerSim sim = Ground();
+            home = Place(sim, TestBlueprints.Apartment, 14, 0);
+            Place(sim, TestBlueprints.Lounge, 17, 0); Place(sim, TestBlueprints.Lounge, 8, 0);
+            TestTower.Occupy(sim, home);
+            home.TierIndex = tierIndex;
+            return sim;
+        }
+
+        private static TowerSim BesideOneLounge(out RoomState home)
+        {
+            TowerSim sim = Ground();
+            home = Place(sim, TestBlueprints.Apartment, 14, 0);
+            Place(sim, TestBlueprints.Lounge, 17, 0);
+            TestTower.Occupy(sim, home);
+            return sim;
+        }
+
+        private static FactorId WorstFactor(RoomState room)
+        {
+            FactorEntry worst = default(FactorEntry); float most = -1f;
+            foreach (FactorEntry e in room.LastBreakdown)
+                if (e.Weight * (1f - e.Value) > most) { most = e.Weight * (1f - e.Value); worst = e; }
+            return worst.Factor;
         }
 
         [Test]
-        public void HeavyNoiseAloneLeavesTheTenantDiscontentedButDoesNotEmptyTheRoom()
+        public void OneLoudNeighbourLeavesTheTenantDiscontentedButDoesNotEmptyTheRoom()
         {
-            TowerSim sim = Ground();
-            RoomState home = Place(sim, TestBlueprints.Apartment, 14, 0);
-            Place(sim, TestBlueprints.Lounge, 17, 0); Place(sim, TestBlueprints.Lounge, 8, 0);
-            TestTower.Occupy(sim, home);
-            home.TierIndex = 2;
+            RoomState home;
+            TowerSim sim = BesideOneLounge(out home);
             TestTower.Run(sim, (int)(sim.Balance.MoveOutGraceDays + 6) * GameClock.TicksPerDay);
-            Assert.Greater(home.Satisfaction, sim.Balance.MoveOutThreshold, "Noise alone costs comfort, not the tenancy.");
+            Assert.Less(home.NuisanceLoad, sim.Balance.NoiseBearable, "One lounge next door is loud, and bearable.");
+            Assert.Greater(home.NuisanceLoad, 0.2f);
+            TestContext.WriteLine("One lounge next door: load " + home.NuisanceLoad + ", satisfaction " + home.Satisfaction);
+            Assert.Greater(home.Satisfaction, sim.Balance.MoveOutThreshold, "This much noise costs comfort, not the tenancy.");
             Assert.AreEqual(OccupancyState.Occupied, home.Occupancy);
-            FactorEntry worst = default(FactorEntry); float most = -1f;
-            foreach (FactorEntry e in home.LastBreakdown)
-                if (e.Weight * (1f - e.Value) > most) { most = e.Weight * (1f - e.Value); worst = e; }
-            Assert.AreEqual(FactorId.Quiet, worst.Factor, "And the inspector's breakdown shows quiet as what costs most.");
+            Assert.IsFalse(home.WarningActive);
+            Assert.AreEqual(FactorId.Quiet, WorstFactor(home), "And the inspector's breakdown shows quiet as what costs most.");
+        }
+
+        [Test]
+        public void NoiseThatCannotBeLivedWithWarnsAndThenEmptiesTheRoomByItself()
+        {
+            // The owner's choice of 26 December 2026 (Formulas.md 86): in the worst cases noise alone moves a tenant out.
+            RoomState home;
+            TowerSim sim = BetweenTwoLounges(0, out home);
+            BalanceDef b = sim.Balance;
+            List<RoomWarningRaised> warnings = TestTower.Record<RoomWarningRaised>(sim);
+            List<RoomOccupancyChanged> changes = TestTower.Record<RoomOccupancyChanged>(sim);
+            int warnedOn = -1, leftOn = -1;
+            for (int day = 1; day <= 80 && leftOn < 0; day++)
+            {
+                TestTower.Run(sim, GameClock.TicksPerDay);
+                if (warnedOn < 0 && home.WarningActive) warnedOn = day;
+                if (home.Occupancy != OccupancyState.Occupied) leftOn = day;
+            }
+            TestContext.WriteLine("Third tier between two lounges: load " + home.NuisanceLoad + ", satisfaction " + home.Satisfaction + ", grievance " + home.Grievance + ", warned on day " + warnedOn + ", moving out on day " + leftOn + ".");
+            foreach (FactorEntry e in home.LastBreakdown) TestContext.WriteLine("  " + e.Factor + " weight " + e.Weight + " value " + e.Value);
+            Assert.Greater(warnedOn, 0, "The player is warned first.");
+            Assert.Greater(leftOn, warnedOn + 1, "And has days to act.");
+            Assert.GreaterOrEqual(leftOn, (int)b.MoveOutGraceDays, "Never before the grace days.");
+            RoomWarningRaised warned = default(RoomWarningRaised);
+            foreach (RoomWarningRaised w in warnings) if (w.RoomId == home.Id) { warned = w; break; }
+            Assert.AreEqual(FactorId.Quiet, warned.TopFactor, "The warning names the noise.");
+            RoomOccupancyChanged left = default(RoomOccupancyChanged);
+            foreach (RoomOccupancyChanged c in changes) if (c.RoomId == home.Id && c.New == OccupancyState.MovingOut) left = c;
+            Assert.AreEqual(FactorId.Quiet, left.Reason, "And so does the move-out.");
+        }
+
+        [Test]
+        public void TakingTheNoiseAwayInTimeKeepsTheTenant()
+        {
+            RoomState home;
+            TowerSim sim = BetweenTwoLounges(0, out home);
+            int days = 0;
+            while (!home.WarningActive && days < 30) { TestTower.Run(sim, GameClock.TicksPerDay); days++; }
+            Assert.IsTrue(home.WarningActive);
+            for (int i = sim.State.Rooms.Count - 1; i >= 0; i--)
+            {
+                RoomState r = sim.State.Rooms[i];
+                if (r.Def.Id == TestBlueprints.Lounge) TestTower.Do(sim, Command.Demolish(r.Column, 0, r.Floor, r.Width, 1));
+            }
+            TestTower.Run(sim, 12 * GameClock.TicksPerDay);
+            Assert.AreEqual(OccupancyState.Occupied, home.Occupancy);
+            Assert.IsFalse(home.WarningActive);
+            Assert.AreEqual(0f, home.NuisanceLoad);
+        }
+
+        [Test]
+        public void TheExtraWeightComesInSmoothlyAndCanBeSwitchedOff()
+        {
+            BalanceDef b = TestBlueprints.Build().Balance;
+            float last = 0f;
+            for (int i = 0; i <= 100; i++)
+            {
+                float heard = i / 100f, w = QuietModel.Weight(b, heard, heard);
+                Assert.GreaterOrEqual(w, last);
+                Assert.Less(w - last, 1.2f, "No jump at " + heard);
+                if (heard <= b.NoiseBearable) Assert.AreEqual(b.SatWeightQuiet * heard, w, 1e-5f, "Bearable noise weighs as before.");
+                last = w;
+            }
+            Assert.AreEqual(b.SatWeightQuiet * (1f + b.NoiseWorstGain), QuietModel.Weight(b, 1f, 1f), 1e-4f);
+            b.NoiseWorstGain = 0f;
+            Assert.AreEqual(b.SatWeightQuiet * 0.9f, QuietModel.Weight(b, 0.9f, 0.9f), 1e-5f);
         }
 
         // ---- Noise by time of day (Formulas.md 85) ----
@@ -200,6 +293,49 @@ namespace Game.Tests
             Assert.Greater(home.NuisanceLoadNight, 0f);
             Assert.AreEqual(System.Math.Max(b.MindDay_Home * home.NuisanceLoadDay, b.MindNight_Home * home.NuisanceLoadNight), home.NuisanceLoad, 1e-6f);
             Assert.LessOrEqual(home.NuisanceLoad, System.Math.Max(home.NuisanceLoadDay, home.NuisanceLoadNight));
+        }
+
+        /// <summary>
+        /// How many rooms of towers tuned before the rule are past bearing, and how many leave. Run by hand:
+        /// dotnet test Tools/Headless/Game.Tests --filter MeasureNoisePastBearing
+        /// </summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureNoisePastBearing()
+        {
+            var report = new System.Text.StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+            {
+                Measure(report, "Small sample tower, seed " + seed, Game.Simulation.Tower.SampleTowers.Build(Game.Simulation.Tower.SampleTower.Small, TestBlueprints.Build(), seed), 60, null);
+                Measure(report, "Large sample tower, seed " + seed, Game.Simulation.Tower.SampleTowers.Build(Game.Simulation.Tower.SampleTower.Large, TestBlueprints.Build(), seed), 60, null);
+                TuningMeasurement.Grown g = TuningMeasurement.Start(seed, true);
+                Measure(report, "Bot from an empty plot, seed " + seed, g.Sim, 60, g);
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-noise.txt"), report.ToString());
+        }
+
+        private static void Measure(System.Text.StringBuilder report, string name, TowerSim sim, int days, TuningMeasurement.Grown bot)
+        {
+            int left = 0, warned = 0;
+            sim.Events.Subscribe<RoomOccupancyChanged>(e => { if (e.New == OccupancyState.MovingOut && e.Reason == FactorId.Quiet) left++; });
+            sim.Events.Subscribe<RoomWarningRaised>(e => { if (e.TopFactor == FactorId.Quiet) warned++; });
+            for (int day = 0; day < days; day++)
+                for (int tick = 0; tick < GameClock.TicksPerDay; tick++)
+                {
+                    if (bot != null && tick % GameClock.TicksPerHour == 0) TuningMeasurement.BuildHour(bot, true);
+                    sim.Tick();
+                }
+            int tenants = 0, loud = 0, past = 0;
+            float worst = 0f;
+            foreach (RoomState r in sim.State.Rooms)
+            {
+                if (r.Def.BaseRent <= 0) continue;
+                tenants++;
+                if (r.NuisanceLoad > 0.3f) loud++;
+                if (QuietModel.Unbearable(sim.Balance, r.NuisanceLoad) > 0f) past++;
+                if (r.NuisanceLoad > worst) worst = r.NuisanceLoad;
+            }
+            report.Append(name).Append(": rooms to let ").Append(tenants).Append(", load over 0.3: ").Append(loud).Append(", past bearable: ").Append(past).Append(", worst load ").Append(worst.ToString("0.00"))
+                  .Append(", warned over noise in ").Append(days).Append(" days: ").Append(warned).Append(", moved out over noise: ").Append(left).Append('\n');
         }
     }
 }
