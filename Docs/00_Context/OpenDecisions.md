@@ -426,6 +426,8 @@ Consequences to work through in the revised spec: the plot grows from 40 floors 
 
 **Recommendation: A, after milestone 2.** It gives security, medical and maintenance rooms a visible job. B is out of scope for 1.0.
 
+**Not ruled; working assumption from 26 December 2026.** The owner approved milestone 5 ("milestone 5 is approved. Proceed with development and the closeout items from milestones, 1,2,3,4.") without answering its choices one by one. Work goes on with option A for fire, medical calls and security incidents (Sprint5.md choice 5). This is the coordinator's reading of his approval, recorded in [Sprint5.md](../04_Milestones/Sprint5.md); his answer replaces it.
+
 ---
 
 ## OD-21. Threading and packages inside the simulation assembly
@@ -455,6 +457,8 @@ Consequences to work through in the revised spec: the plot grows from 40 floors 
 
 **Recommendation: B for milestone 1, and decide on C after the goods milestone (M3)** when freight exists and can be judged for fun. C is the most distinctive option and the most expensive; it should be earned by a working freight loop, not assumed.
 
+**Not ruled; working assumption from 26 December 2026.** The owner approved milestone 5 ("milestone 5 is approved. Proceed with development and the closeout items from milestones, 1,2,3,4.") without answering its choices one by one. Work goes on with option A for 1.0: rooms open the moment they are paid for (Sprint5.md choice 8). This is the coordinator's reading of his approval, recorded in [Sprint5.md](../04_Milestones/Sprint5.md); his answer replaces it.
+
 ---
 
 ## OD-24. Team, art production and business model
@@ -471,6 +475,8 @@ Consequences to work through in the revised spec: the plot grows from 40 floors 
 | Early Access | Decide at M7; a playtest and demo come first either way |
 | Target date | Set none until the M1 fun check has passed |
 | Input | Mouse and keyboard only until the platform decision (OD-02) settles controller and handheld support |
+
+**Not ruled; working assumption from 26 December 2026.** The owner approved milestone 5 ("milestone 5 is approved. Proceed with development and the closeout items from milestones, 1,2,3,4.") without answering its choices one by one. Work goes on with the code-drawn cel art raised to release quality, and with interface sounds and ambience made in code or from licensed libraries, music to be chosen by the owner by ear later (Sprint5.md choices 2 and 3). This is the coordinator's reading of his approval, recorded in [Sprint5.md](../04_Milestones/Sprint5.md); his answer replaces it.
 
 ---
 
