@@ -42,6 +42,7 @@ namespace Game.Simulation.Tower
                     return (int)c.Levy >= 0 && (int)c.Levy < sim.State.Economy.LevyRates.Length && c.Value >= 0f && c.Value <= sim.Balance.LevyRateMax ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetFee:
                     return (int)c.Fee >= 0 && (int)c.Fee < FeeKinds.Count ? RejectReason.None : RejectReason.InvalidValue;
+                case CommandKind.PlayOn: return sim.State.Scenario.Status == ScenarioStatus.Lost ? RejectReason.None : RejectReason.NothingToPlayOn;
                 case CommandKind.SetFocus:
                     return System.Enum.IsDefined(typeof(SectorKind), c.Sector) ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.SetPolicy:
@@ -119,6 +120,7 @@ namespace Game.Simulation.Tower
                     // Choosing the focus the tower already has changes nothing; anything else gives up what was built up.
                     if (sim.State.Economy.Focus.Sector != c.Sector) { sim.State.Economy.Focus.Sector = c.Sector; sim.State.Economy.Focus.Days = 0; }
                     break;
+                case CommandKind.PlayOn: Scenarios.PlayOn(sim); break;
                 case CommandKind.SetRentSlider:
                     sim.State.Economy.RentSliders[(int)c.Category] = c.Value;
                     sim.Events.Raise(new RentSliderChanged { Category = c.Category, Value = c.Value });
@@ -150,6 +152,7 @@ namespace Game.Simulation.Tower
             if (def.IsSkyLobby && (sim.Balance.SkyLobbyEveryFloors <= 0 || c.Floor <= 0 || c.Floor % sim.Balance.SkyLobbyEveryFloors != 0)) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MinFloor) != 0 && c.Floor < def.MinFloor) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MaxFloor) != 0 && c.Floor > def.MaxFloor) return RejectReason.WrongFloor;
+            if (def.MaxCount > 0 && CountOf(sim, def) >= def.MaxCount) return RejectReason.TooMany;
             for (int r = 0; r < d; r++)
                 for (int col = 0; col < w; col++)
                     if (grid.Kind[grid.Index(c.Column + col, c.Row + r, c.Floor)] != CellKind.Empty) return RejectReason.CellsOccupied;
@@ -157,6 +160,8 @@ namespace Game.Simulation.Tower
             List<int> plate = sim.PlatePlan;
             RejectReason floor = PlanRoomFloor(sim, c.Column, c.Row, c.Floor, w, d, plate);
             if (floor != RejectReason.None) return floor;
+            if ((def.PlacementRules & PlacementRules.OutsideEdge) != 0 && !FacesOut(grid, c.Column, c.Row, c.Floor, w, d, plate)) return RejectReason.NeedsOutsideEdge;
+            if (ClosesOutsideEdge(sim, plate)) return RejectReason.ClosesOutsideEdge;
             // Stairs and elevators already here stay in front of the room, but not in front of its door.
             // If the usual door cell is covered, the room is built flipped when that clears the door.
             if (DoorBlocked(sim, def, c, false) && DoorBlocked(sim, def, c, true)) return RejectReason.BlocksDoor;
@@ -210,6 +215,54 @@ namespace Game.Simulation.Tower
             }
             if (plate.Count > 0 && BlockNeedingSkyLobby(sim, floor) > 0) return RejectReason.NeedsSkyLobby;
             return RejectReason.None;
+        }
+
+        private static int CountOf(TowerSim sim, RoomDef def)
+        {
+            int n = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++) if (ReferenceEquals(rooms[i].Def, def)) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// True if the footprint stands at an end of its floor (Formulas.md 80): on its west side or on its east side there
+        /// is no floor between it and the edge of the plot, counting the floor in <paramref name="planned"/> as laid.
+        /// </summary>
+        internal static bool FacesOut(TowerGrid grid, int column, int row, int floor, int w, int d, List<int> planned)
+        {
+            bool west = true, east = true;
+            for (int r = row; r < row + d && (west || east); r++)
+            {
+                for (int col = 0; col < column && west; col++) west = !HasFloor(grid, grid.Index(col, r, floor), planned);
+                for (int col = column + w; col < grid.Columns && east; col++) east = !HasFloor(grid, grid.Index(col, r, floor), planned);
+            }
+            return west || east;
+        }
+
+        private static bool HasFloor(TowerGrid grid, int index, List<int> planned)
+        {
+            return grid.Plate[index] || (planned != null && planned.Contains(index));
+        }
+
+        /// <summary>
+        /// True if laying this floor would wall in a room that has to stay at the end of its floor (Formulas.md 80). A room
+        /// that is already walled in, from a save made before the rule, is left alone: it cannot be closed twice.
+        /// </summary>
+        internal static bool ClosesOutsideEdge(TowerSim sim, List<int> planned)
+        {
+            if (planned.Count == 0) return false;
+            List<RoomState> doors = sim.Entrances;
+            for (int i = 0; i < doors.Count; i++)
+            {
+                RoomState room = doors[i];
+                if ((room.Def.PlacementRules & PlacementRules.OutsideEdge) == 0) continue;
+                int w, d;
+                Footprint.Size(room.Def, room.Rotation, out w, out d);
+                if (room.StretchWidth > 0) w = room.StretchWidth;
+                if (FacesOut(sim.Grid, room.Column, room.Row, room.Floor, w, d, null) && !FacesOut(sim.Grid, room.Column, room.Row, room.Floor, w, d, planned)) return true;
+            }
+            return false;
         }
 
         private static bool DoorBlocked(TowerSim sim, RoomDef def, Command c, bool mirrored)
@@ -325,15 +378,20 @@ namespace Game.Simulation.Tower
             if (!grid.InBounds(c.Column, c.Row, c.Floor) || !grid.InBounds(c.Column + c.Width - 1, c.Row + c.Depth - 1, c.Floor)) return RejectReason.OutOfBounds;
             int added = 0;
             bool unsupported = false;
+            List<int> plate = sim.PlatePlan;
+            plate.Clear();
             for (int r = 0; r < c.Depth; r++)
                 for (int col = 0; col < c.Width; col++)
                 {
-                    if (grid.Plate[grid.Index(c.Column + col, c.Row + r, c.Floor)]) continue;
+                    int index = grid.Index(c.Column + col, c.Row + r, c.Floor);
+                    if (grid.Plate[index]) continue;
                     if (!grid.IsSupported(c.Column + col, c.Row + r, c.Floor)) unsupported = true;
+                    plate.Add(index);
                     added++;
                 }
             if (added == 0) return RejectReason.CellsOccupied;
             if (unsupported) return RejectReason.Unsupported;
+            if (ClosesOutsideEdge(sim, plate)) return RejectReason.ClosesOutsideEdge;
             if (BlockNeedingSkyLobby(sim, c.Floor) > 0) return RejectReason.NeedsSkyLobby;
             cost = added * sim.Balance.FloorBuildCost;
             return sim.CanSpend(cost);
@@ -473,6 +531,7 @@ namespace Game.Simulation.Tower
             RejectReason shaft = CheckShaft(sim, def, null, c.Column, c.Row, bottom, top, plate);
             if (shaft != RejectReason.None) return shaft;
             if (GatedPlate(sim, plate) > 0) return RejectReason.NeedsSkyLobby;
+            if (ClosesOutsideEdge(sim, plate)) return RejectReason.ClosesOutsideEdge;
             cost = def.BuildCostBase + def.BuildCostPerFloor * (top - bottom + 1) + def.BuildCostPerCar * cars + plate.Count * sim.Balance.FloorBuildCost;
             return sim.CanSpend(cost);
         }
@@ -542,6 +601,7 @@ namespace Game.Simulation.Tower
             RejectReason shaft = CheckShaft(sim, def, t, t.Column, t.Row, lo, hi, plate);
             if (shaft != RejectReason.None) return shaft;
             if (GatedPlate(sim, plate) > 0) return RejectReason.NeedsSkyLobby;
+            if (ClosesOutsideEdge(sim, plate)) return RejectReason.ClosesOutsideEdge;
             cost = def.BuildCostPerFloor * (hi - lo + 1) + plate.Count * sim.Balance.FloorBuildCost;
             return sim.CanSpend(cost);
         }

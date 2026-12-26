@@ -56,9 +56,10 @@ MonoBehaviour:
     QuietWeight: 0
     IsSkyLobby: 0
     Doors: []
-    PlacementRules: 12
+    PlacementRules: 28
     MinFloor: 15
     MaxFloor: 60
+    MaxCount: 4
     BuildCost: 5000000
     BaseUpkeep: 50000
     UpkeepIsFixed: 1

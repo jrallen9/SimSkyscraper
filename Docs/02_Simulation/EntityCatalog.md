@@ -149,6 +149,7 @@ Formulas.md 66. Every goal must hold at a day's close on or before the last day.
 
 | Id | Name | Starts from | Balance | Loan owed | Last day | Goals | A failed receivership loses it |
 |---|---|---|---|---|---|---|---|
+| scenario.first_charter | First charter | EmptyPlot, rooms to research | 0 | 0 | 15 | Residents at least 180; Shops at least 3; Balance at least 20,000,000 | yes |
 | scenario.out_of_the_red | Out of the red | SmallTower, every room open | 500,000 | 66,000,000 | 30 | DebtCleared; Residents at least 60 | yes |
 | scenario.research_campus | Research campus | SmallTower, every room open | 30,000,000 | 0 | 20 | room.university at least 1; staff in Laboratory at least 80; ResearchEarned at least 1,500 | yes |
 | scenario.trades_quarter | Trades quarter | SmallTower, every room open | 12,000,000 | 0 | 15 | Trades residents at least 72; staff in Construction at least 60; Balance at least 30,000,000 | yes |
