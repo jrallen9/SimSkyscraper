@@ -26,6 +26,8 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.kitchen | Structure | 5 | 1,200,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.clinic | Structure | 4 | 3,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.owners_residence | Structure | 8 | 20,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.gallery | Structure | 6 | 12,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.school | Structure | 6 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.university | Structure | 12 | 14,000,000 | 150,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -72,6 +74,8 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.security_post | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.kitchen | Odour 0.3 / 4 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.clinic | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.owners_residence | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.gallery | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.school | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.university | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -130,6 +134,7 @@ Bought with research points (Formulas.md 53).
 | tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | transport.elevator_freight |
 | tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
 | tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
+| tech.estate | The owner's rooms | 120 | nothing | 90 residents | unlock.estate | room.owners_residence, room.gallery |
 | tech.school | Trade school | 80 | nothing | 60 residents | unlock.school | room.school |
 | tech.university | University | 250 | tech.school | 24 staff in Laboratory | unlock.university | room.university |
 | tech.elevated_rail | Elevated rail | 250 | tech.transit | nothing | unlock.elevated_rail | room.elevated_rail_station |
@@ -154,6 +159,47 @@ Formulas.md 66. Every goal must hold at a day's close on or before the last day.
 | scenario.research_campus | Research campus | SmallTower, every room open | 30,000,000 | 0 | 20 | room.university at least 1; staff in Laboratory at least 80; ResearchEarned at least 1,500 | yes |
 | scenario.trades_quarter | Trades quarter | SmallTower, every room open | 12,000,000 | 0 | 15 | Trades residents at least 72; staff in Construction at least 60; Balance at least 30,000,000 | yes |
 | scenario.sky_link | Sky link | SmallTower, every room open | 16,000,000 | 0 | 15 | room.elevated_rail_station at least 1; TopFloor at least 10; Residents at least 150 | yes |
+
+## The owner's pieces
+
+Formulas.md 69. The price is before the day's index and the dealer's spread.
+
+| Id | Name | Class | Base price | Prestige |
+|---|---|---|---|---|
+| holding.tideline_study | Tideline Study No. 4 | Art | 2,000,000 | 2 |
+| holding.salt_on_glass | Salt on Glass | Art | 3,000,000 | 3 |
+| holding.ferry_queue | The Ferry Queue | Art | 4,000,000 | 4 |
+| holding.pilings_low_water | Pilings at Low Water | Art | 5,000,000 | 5 |
+| holding.lantern_quarter_rain | Lantern Quarter in Rain | Art | 7,000,000 | 7 |
+| holding.three_cranes | Three Cranes | Art | 9,000,000 | 9 |
+| holding.delta_from_the_air | Delta from the Air | Art | 12,000,000 | 12 |
+| holding.wall_builders | The Wall Builders | Art | 16,000,000 | 16 |
+| holding.storm_gate_closed | Storm Gate Closed | Art | 22,000,000 | 22 |
+| holding.brackwater_nocturne | Brackwater Nocturne | Art | 30,000,000 | 30 |
+| holding.drowned_orchard | The Drowned Orchard | Art | 40,000,000 | 40 |
+| holding.first_light_seawall | First Light on the Seawall | Art | 55,000,000 | 55 |
+| holding.charter_clerk | Portrait of a Charter Clerk | Art | 75,000,000 | 75 |
+| holding.old_shoreline | The Old Shoreline | Art | 100,000,000 | 100 |
+| holding.orbit_morning_side | Orbit Morning Side | Art | 135,000,000 | 135 |
+| holding.last_dry_street | The Last Dry Street | Art | 180,000,000 | 180 |
+| holding.shuttle_rising | Shuttle Rising | Art | 240,000,000 | 240 |
+| holding.commission_in_session | The Commission in Session | Art | 300,000,000 | 300 |
+| holding.reed_tea_service | Reed-handled tea service | Luxury | 2,000,000 | 2 |
+| holding.tide_clock | Tide clock | Luxury | 3,000,000 | 3 |
+| holding.basalt_chess_set | Basalt and shell chess set | Luxury | 4,000,000 | 4 |
+| holding.racing_skiff | Racing skiff | Luxury | 6,000,000 | 6 |
+| holding.concert_piano | Concert piano | Luxury | 8,000,000 | 8 |
+| holding.pressure_suit | Tailored pressure suit | Luxury | 11,000,000 | 11 |
+| holding.chart_table | Antique chart table | Luxury | 15,000,000 | 15 |
+| holding.kinetic_chandelier | Kinetic chandelier | Luxury | 20,000,000 | 20 |
+| holding.pre_flood_cellar | Cellar of pre-flood vintages | Luxury | 28,000,000 | 28 |
+| holding.hydrofoil_runabout | Hydrofoil runabout | Luxury | 38,000,000 | 38 |
+| holding.observatory_dome | Private observatory dome | Luxury | 52,000,000 | 52 |
+| holding.hand_built_ground_car | Hand-built ground car | Luxury | 70,000,000 | 70 |
+| holding.orbital_dinner_service | Orbital-forged dinner service | Luxury | 95,000,000 | 95 |
+| holding.air_yacht | Air yacht | Luxury | 130,000,000 | 130 |
+| holding.zero_g_pearls | Zero-gravity pearl collection | Luxury | 175,000,000 | 175 |
+| holding.suborbital_racer | Suborbital racer | Luxury | 230,000,000 | 230 |
 
 ## Balance constants
 
@@ -472,6 +518,24 @@ The formulas that use them are in `Formulas.md`.
 | SandboxFundsGenerous | 1.75 |
 | SandboxCycleCalm | 0.5 |
 | SandboxCycleStormy | 1.5 |
+| ArtDriftPerDay | 0.0002 |
+| LuxuryFadePerDay | 0.0003 |
+| ArtCycleBeta | 0.04 |
+| LuxuryCycleBeta | 0.05 |
+| ArtWander | 0.08 |
+| LuxuryWander | 0.05 |
+| ArtCarryPerDay | 0.0005 |
+| LuxuryCarryPerDay | 0.0004 |
+| DealerSpread | 0.1 |
+| DealerLotsPerDay | 3 |
+| HoldingWaveDaysA | 23 |
+| HoldingWaveDaysB | 41 |
+| HoldingWaveDaysC | 97 |
+| StandingRank1 | 25 |
+| StandingRank2 | 100 |
+| StandingRank3 | 300 |
+| StandingRank4 | 800 |
+| StandingRank5 | 1600 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |

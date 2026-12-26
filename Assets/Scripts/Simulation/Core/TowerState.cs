@@ -36,6 +36,25 @@ namespace Game.Simulation.Core
         public ResearchState Research = new ResearchState();
         /// <summary>The scenario being played (Formulas.md 66). An older save and a sandbox read as none.</summary>
         public ScenarioState Scenario = new ScenarioState();
+        /// <summary>What the owner holds (Formulas.md 69). An older save holds nothing.</summary>
+        public EstateState Estate = new EstateState();
+    }
+
+    /// <summary>The owner's holdings (Formulas.md 69): pieces bought with the tower's money, kept or sold again.</summary>
+    public sealed class EstateState
+    {
+        /// <summary>Fixed when the tower is made. Prices wander and lots come up as a pure function of it and the day, so nothing else needs saving.</summary>
+        public ulong Seed;
+        /// <summary>In the order they were bought.</summary>
+        public List<HeldPiece> Pieces = new List<HeldPiece>();
+    }
+
+    public sealed class HeldPiece
+    {
+        public string Id = "";
+        public int BoughtDay;
+        /// <summary>What was paid, spread included, so the window can show the gain or loss.</summary>
+        public long Paid;
     }
 
     public enum ScenarioStatus
@@ -603,7 +622,11 @@ namespace Game.Simulation.Core
         Policies = 19,
         /// <summary>Fares kept from people who come in through a transit station (Formulas.md 57).</summary>
         TransitFares = 20,
-        Count = 21,
+        /// <summary>What the owner's holdings cost to insure and keep (Formulas.md 69).</summary>
+        Carrying = 21,
+        /// <summary>Money spent on holdings (negative) and got back by selling them (positive) (Formulas.md 69). Capital changing form, not income or cost.</summary>
+        Holdings = 22,
+        Count = 23,
     }
 
     public sealed class LedgerDay

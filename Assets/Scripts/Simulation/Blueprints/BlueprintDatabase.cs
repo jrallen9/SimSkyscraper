@@ -42,9 +42,21 @@ namespace Game.Simulation.Blueprints
         public IReadOnlyList<ScenarioDef> Scenarios { get { return _scenarioList; } }
         public bool TryGetScenario(string id, out ScenarioDef def) { def = null; return !string.IsNullOrEmpty(id) && _scenarios.TryGetValue(id, out def); }
 
+        private readonly Dictionary<string, HoldingDef> _holdings = new Dictionary<string, HoldingDef>(StringComparer.Ordinal);
+        private readonly List<HoldingDef> _holdingList = new List<HoldingDef>();
+        /// <summary>
+        /// The pieces the owner can hold (Formulas.md 69), cheapest first. Empty when a set has none. Like scenarios they are
+        /// not part of the content hash; a save that holds a piece this build does not have is refused with a message, as for a room.
+        /// </summary>
+        public IReadOnlyList<HoldingDef> Holdings { get { return _holdingList; } }
+        public bool TryGetHolding(string id, out HoldingDef def) { def = null; return !string.IsNullOrEmpty(id) && _holdings.TryGetValue(id, out def); }
+
         public BlueprintDatabase(IEnumerable<RoomDef> rooms, IEnumerable<TransportDef> transports,
-            IEnumerable<CohortArchetypeDef> cohorts, BalanceDef balance, IEnumerable<TechNodeDef> tech = null, IEnumerable<ScenarioDef> scenarios = null)
+            IEnumerable<CohortArchetypeDef> cohorts, BalanceDef balance, IEnumerable<TechNodeDef> tech = null, IEnumerable<ScenarioDef> scenarios = null,
+            IEnumerable<HoldingDef> holdings = null)
         {
+            if (holdings != null) foreach (var piece in holdings) { AddUnique(_holdings, piece.Id, piece, "holding."); _holdingList.Add(piece); }
+            _holdingList.Sort((a, b) => a.BasePrice != b.BasePrice ? a.BasePrice.CompareTo(b.BasePrice) : string.CompareOrdinal(a.Id, b.Id));
             if (scenarios != null) foreach (var s in scenarios) { AddUnique(_scenarios, s.Id, s, "scenario."); _scenarioList.Add(s); }
             if (tech != null) foreach (var n in tech) { AddUnique(_tech, n.Id, n, "tech."); _techList.Add(n); }
             _techList.Sort((a, b) => a.ResearchCost != b.ResearchCost ? a.ResearchCost.CompareTo(b.ResearchCost) : string.CompareOrdinal(a.Id, b.Id));

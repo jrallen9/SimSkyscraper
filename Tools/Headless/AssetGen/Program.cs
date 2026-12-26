@@ -29,6 +29,7 @@ internal static class Program
         BalanceDef balanceDef = TestBlueprints.Balance();
         List<TechNodeDef> techDefs = TestBlueprints.Tech();
         List<ScenarioDef> scenarioDefs = TestBlueprints.Scenarios();
+        List<HoldingDef> holdingDefs = TestBlueprints.Holdings();
 
         var errors = new List<string>();
         string csv;
@@ -38,6 +39,8 @@ internal static class Program
         if (ReadCsv("Balance", out csv)) errors.AddRange(BlueprintCsv.ApplySingle(csv, balanceDef, "Balance.csv"));
         if (ReadCsv("Tech", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, techDefs, "Tech.csv"));
         if (ReadCsv("Scenarios", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, scenarioDefs, "Scenarios.csv"));
+        if (ReadCsv("Holdings", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, holdingDefs, "Holdings.csv"));
+        errors.AddRange(BlueprintValidator.ValidateHoldings(holdingDefs));
         errors.AddRange(BlueprintValidator.ValidateScenarios(scenarioDefs, roomDefs));
         errors.AddRange(BlueprintValidator.Validate(roomDefs, transportDefs, cohortDefs, balanceDef));
         errors.AddRange(BlueprintValidator.ValidateTech(techDefs, roomDefs, transportDefs));
@@ -55,6 +58,7 @@ internal static class Program
         SaveText("Assets/Data/Csv/Balance.csv", BlueprintCsv.ExportSingle(balanceDef));
         SaveText("Assets/Data/Csv/Tech.csv", BlueprintCsv.Export(techDefs));
         SaveText("Assets/Data/Csv/Scenarios.csv", BlueprintCsv.Export(scenarioDefs));
+        SaveText("Assets/Data/Csv/Holdings.csv", BlueprintCsv.Export(holdingDefs));
 
         var rooms = new List<string>();
         foreach (RoomDef def in roomDefs) rooms.Add(WriteAsset("Rooms", def.Id, "RoomBlueprint", "Definition", def));
@@ -69,7 +73,10 @@ internal static class Program
         var scenarios = new List<string>();
         Directory.CreateDirectory(Path.Combine(_root, "Assets", "Data", "Scenarios"));
         foreach (ScenarioDef def in scenarioDefs) scenarios.Add(WriteAsset("Scenarios", def.Id, "ScenarioBlueprint", "Definition", def));
-        WriteCatalog(roomDefs, transportDefs, balanceDef, techDefs, scenarioDefs);
+        var holdings = new List<string>();
+        Directory.CreateDirectory(Path.Combine(_root, "Assets", "Data", "Holdings"));
+        foreach (HoldingDef def in holdingDefs) holdings.Add(WriteAsset("Holdings", def.Id, "HoldingBlueprint", "Definition", def));
+        WriteCatalog(roomDefs, transportDefs, balanceDef, techDefs, scenarioDefs, holdingDefs);
 
         var sb = Header("BlueprintCatalog", "BlueprintCatalog");
         AppendRefs(sb, "Rooms", rooms);
@@ -78,6 +85,7 @@ internal static class Program
         sb.Append("  Balance: ").Append(Ref(balance)).Append('\n');
         AppendRefs(sb, "Tech", tech);
         AppendRefs(sb, "Scenarios", scenarios);
+        AppendRefs(sb, "Holdings", holdings);
         Save("Assets/Data/BlueprintCatalog.asset", sb.ToString());
 
         foreach (string path in Written) Console.WriteLine(path);
@@ -107,7 +115,7 @@ internal static class Program
     private static string Money(long amount) { return amount.ToString("#,0", CultureInfo.InvariantCulture); }
 
     /// <summary>Docs/02_Simulation/EntityCatalog.md: the balance tables as people read them, always in step with the data.</summary>
-    private static void WriteCatalog(List<RoomDef> rooms, List<TransportDef> transports, BalanceDef balance, List<TechNodeDef> tech, List<ScenarioDef> scenarios)
+    private static void WriteCatalog(List<RoomDef> rooms, List<TransportDef> transports, BalanceDef balance, List<TechNodeDef> tech, List<ScenarioDef> scenarios, List<HoldingDef> holdings)
     {
         var sb = new StringBuilder();
         sb.Append("# Entity catalog\n\n");
@@ -167,6 +175,10 @@ internal static class Program
             sb.Append("| ").Append(s.Id).Append(" | ").Append(s.Title).Append(" | ").Append(s.Start).Append(s.ResearchStart ? ", rooms to research" : ", every room open")
               .Append(" | ").Append(Money(s.StartingBalance)).Append(" | ").Append(Money(s.StartingLoan)).Append(" | ").Append(s.DeadlineDays)
               .Append(" | ").Append(Goals(s)).Append(" | ").Append(s.LoseOnFailedReceivership ? "yes" : "no").Append(" |\n");
+
+        sb.Append("\n## The owner's pieces\n\nFormulas.md 69. The price is before the day's index and the dealer's spread.\n\n| Id | Name | Class | Base price | Prestige |\n|---|---|---|---|---|\n");
+        foreach (HoldingDef h in holdings)
+            sb.Append("| ").Append(h.Id).Append(" | ").Append(h.Title).Append(" | ").Append(h.Class).Append(" | ").Append(Money(h.BasePrice)).Append(" | ").Append(h.Prestige).Append(" |\n");
 
         sb.Append("\n## Balance constants\n\nThe formulas that use them are in `Formulas.md`.\n\n| Constant | Value |\n|---|---|\n");
         List<List<string>> rows = BlueprintCsv.Parse(BlueprintCsv.ExportSingle(balance));

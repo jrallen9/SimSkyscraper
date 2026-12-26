@@ -133,6 +133,9 @@ namespace Game.Simulation.Blueprints
             { "transport.elevator_freight", "R g 3,6 26,23.5; r d 5,11.5 22,16; r Y 3.7,6.7 24.6,3.6; p K 6,6.7 9,6.7 7,10.3 4,10.3; p K 12,6.7 15,6.7 13,10.3 10,10.3; p K 18,6.7 21,6.7 19,10.3 16,10.3; p K 24,6.7 27,6.7 25,10.3 22,10.3; R T 9.5,15.5 13,12; r t 15,16.2 2,10.6" },
 
             // Rooms other work is adding. Their pictures wait here under the ids they are expected to take.
+            // The owner's rooms: a penthouse window over a sofa, and a framed picture under its lamp.
+            { "room.owners_residence", "R r 3,5 26,22; R d 17,8 10,9; c Y 24,11 1.8; R Y 5,8 8,6; r b 6.2,9.2 5.6,3.6; R T 5,19 13,5; r t 5,22 13,2; L Y 1.6 3,27 29,27" },
+            { "room.gallery", "R W 3,4 26,24; R Y 8,9 16,13; r B 10,11 12,9; r b 10,16.5 12,3.5; c O 18.5,14.5 1.8; L Y 1.6 13,6 19,6; L g 1.6 6,25.5 26,25.5" },
             { "room.school", "R W 5,14 22,15.5; P R 16,6 29,14.5 3,14.5; R A 14.3,2 3.4,4.5; c Y 16,11.5 1.5; R t 13.5,21 5,8.5; r C 7.5,18 3.5,4; r C 21,18 3.5,4" },
             { "room.university", "L K 3 25.5,12 25.5,21; L Y 1.4 25.5,12 25.5,21; c Y 25.5,22 1.9; P d 9,15 23,15 23,22 16,25 9,22; P A 16,4 30,11.5 16,19 2,11.5" },
             { "room.elevated_rail_station", "R g 7,21 3,8.5; R g 22,21 3,8.5; R w 2,18 28,3.4; P B 5,6 24,6 28,10 28,18 5,18; r b 5.7,14.5 21.6,2.8; r C 7.5,8.5 5,4.5; r C 14.5,8.5 5,4.5; p C 21.5,8.5 23.5,8.5 26,11 26,13 21.5,13" },
