@@ -59,6 +59,8 @@ namespace Game.Simulation.Core
         ConditionNotMet,
         /// <summary>The piece is not among today's lots (Formulas.md 69).</summary>
         NotOffered,
+        /// <summary>The tower already has as many of this room as it may (the owner's residence, Formulas.md 70).</summary>
+        NoMoreAllowed,
     }
 
     public enum TripFailReason

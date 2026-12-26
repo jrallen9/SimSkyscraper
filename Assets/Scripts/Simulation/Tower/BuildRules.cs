@@ -183,6 +183,13 @@ namespace Game.Simulation.Tower
             if (def.IsSkyLobby && (sim.Balance.SkyLobbyEveryFloors <= 0 || c.Floor <= 0 || c.Floor % sim.Balance.SkyLobbyEveryFloors != 0)) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MinFloor) != 0 && c.Floor < def.MinFloor) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MaxFloor) != 0 && c.Floor > def.MaxFloor) return RejectReason.WrongFloor;
+            if (def.MaxPerTower > 0)
+            {
+                int standing = 0;
+                List<RoomState> built = sim.State.Rooms;
+                for (int i = 0; i < built.Count; i++) if (built[i].Def == def) standing++;
+                if (standing >= def.MaxPerTower) return RejectReason.NoMoreAllowed;
+            }
             for (int r = 0; r < d; r++)
                 for (int col = 0; col < w; col++)
                     if (grid.Kind[grid.Index(c.Column + col, c.Row + r, c.Floor)] != CellKind.Empty) return RejectReason.CellsOccupied;

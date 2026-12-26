@@ -103,6 +103,101 @@ namespace Game.Simulation.Economy
             return false;
         }
 
+        public static int SlotsOf(RoomDef def, HoldingClass c) { return c == HoldingClass.Art ? def.ArtSlots : def.LuxurySlots; }
+
+        /// <summary>Whether a comes before b on show: the more prestigious first, then by id so the order never depends on when a piece was bought.</summary>
+        private static bool Before(HoldingDef a, HoldingDef b)
+        {
+            return a.Prestige != b.Prestige ? a.Prestige > b.Prestige : string.CompareOrdinal(a.Id, b.Id) < 0;
+        }
+
+        /// <summary>
+        /// The pieces of one class in the order they go on show (Formulas.md 70): the most prestigious first. The rooms, in the
+        /// order they were built, take them in that order until the places run out; what is left over is in storage.
+        /// </summary>
+        public static void Ranked(TowerSim sim, HoldingClass c, List<HoldingDef> into)
+        {
+            into.Clear();
+            List<HeldPiece> pieces = sim.State.Estate.Pieces;
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                HoldingDef def;
+                if (!sim.Blueprints.TryGetHolding(pieces[i].Id, out def) || def.Class != c) continue;
+                int at = into.Count;
+                while (at > 0 && Before(def, into[at - 1])) at--;
+                into.Insert(at, def);
+            }
+        }
+
+        public static int Places(TowerSim sim, HoldingClass c)
+        {
+            int places = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++) places += SlotsOf(rooms[i].Def, c);
+            return places;
+        }
+
+        /// <summary>Fills the list with the pieces of one class shown in a room, best first. Empty for a room with no places of that class.</summary>
+        public static void ShownIn(TowerSim sim, RoomState room, HoldingClass c, List<HoldingDef> into)
+        {
+            int own = SlotsOf(room.Def, c);
+            if (own <= 0) { into.Clear(); return; }
+            int before = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count && rooms[i].Id < room.Id; i++) before += SlotsOf(rooms[i].Def, c);
+            Ranked(sim, c, into);
+            if (before >= into.Count) { into.Clear(); return; }
+            into.RemoveRange(0, before);
+            if (into.Count > own) into.RemoveRange(own, into.Count - own);
+        }
+
+        /// <summary>The room a held piece is shown in, or null when it is in storage.</summary>
+        public static RoomState RoomShowing(TowerSim sim, HoldingDef piece, List<HoldingDef> scratch)
+        {
+            Ranked(sim, piece.Class, scratch);
+            int rank = scratch.IndexOf(piece);
+            if (rank < 0) return null;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                int slots = SlotsOf(rooms[i].Def, piece.Class);
+                if (rank < slots) return rooms[i];
+                rank -= slots;
+            }
+            return null;
+        }
+
+        /// <summary>The owner's standing: the prestige of every piece on show. What is in storage, and cash, add nothing.</summary>
+        public static int Standing(TowerSim sim, List<HoldingDef> scratch)
+        {
+            int standing = 0;
+            for (int c = 0; c < HoldingClasses.Count; c++)
+            {
+                Ranked(sim, (HoldingClass)c, scratch);
+                int shown = Math.Min(scratch.Count, Places(sim, (HoldingClass)c));
+                for (int i = 0; i < shown; i++) standing += scratch[i].Prestige;
+            }
+            return standing;
+        }
+
+        /// <summary>The rank a standing earns, 0 to 5.</summary>
+        public static int Rank(BalanceDef b, int standing)
+        {
+            if (standing >= b.StandingRank5) return 5;
+            if (standing >= b.StandingRank4) return 4;
+            if (standing >= b.StandingRank3) return 3;
+            if (standing >= b.StandingRank2) return 2;
+            return standing >= b.StandingRank1 ? 1 : 0;
+        }
+
+        /// <summary>How full a room looks, 0 (bare) to 4 (lavish), from the places it has filled across both classes.</summary>
+        public static int Look(int shown, int places)
+        {
+            if (places <= 0 || shown <= 0) return 0;
+            if (shown >= places) return 4;
+            return 1 + Math.Min(2, 3 * shown / places);
+        }
+
         /// <summary>What everything held would fetch if sold today.</summary>
         public static long SaleValue(TowerSim sim)
         {

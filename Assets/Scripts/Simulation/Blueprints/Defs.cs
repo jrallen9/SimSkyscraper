@@ -347,6 +347,11 @@ namespace Game.Simulation.Blueprints
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;
         public int MinFloor;
+        /// <summary>How many of this room a tower may have; 0 for any number. The owner's residence is one to a tower (Formulas.md 70).</summary>
+        public int MaxPerTower;
+        /// <summary>Places in the room where the owner's pieces of art, and luxury goods, are shown (Formulas.md 70).</summary>
+        public int ArtSlots;
+        public int LuxurySlots;
         public int MaxFloor;
         public long BuildCost;
         public long BaseUpkeep;
@@ -1064,6 +1069,12 @@ namespace Game.Simulation.Blueprints
         public float HoldingWaveDaysA;
         public float HoldingWaveDaysB;
         public float HoldingWaveDaysC;
+        /// <summary>The standing (prestige on show) at which the owner reaches each rank above the first (Formulas.md 70).</summary>
+        public int StandingRank1;
+        public int StandingRank2;
+        public int StandingRank3;
+        public int StandingRank4;
+        public int StandingRank5;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)

@@ -49,6 +49,8 @@ namespace Game.Tests
         public const string DockingPort = "room.docking_port";
         public const string School = "room.school";
         public const string University = "room.university";
+        /// <summary>The owner's rooms (Formulas.md 70): where what the owner buys is shown.</summary>
+        public const string OwnersResidence = "room.owners_residence", Gallery = "room.gallery";
         public const string ElevatedRail = "room.elevated_rail_station";
         public const string AirTaxiDeck = "room.air_taxi_deck";
         public const string Skybridge = "room.skybridge";
@@ -139,7 +141,7 @@ namespace Game.Tests
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
-            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
+            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate";
 
         /// <summary>
         /// What is earned through research (Formulas.md 54; the owner's ruling of 25 December 2026). Anything not named here a
@@ -166,6 +168,7 @@ namespace Game.Tests
             { Marketing, UnlockMarketing },
             { MedicalDevices, UnlockMedicalDevices },
             { Automotive, UnlockVehicles },
+            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate },
         };
 
         private static TechNodeDef Node(string id, string title, string summary, int cost, string unlock, params string[] needs)
@@ -303,6 +306,7 @@ namespace Game.Tests
                 Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
                 When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                When(Node("tech.estate", "The owner's rooms", "A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.", 120, UnlockEstate), TechMetric.Residents, 90),
                 When(Node("tech.school", "Trade school", "Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.", 80, UnlockSchool), TechMetric.Residents, 60),
                 When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
                 Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
@@ -503,6 +507,21 @@ namespace Game.Tests
                     ProvidesService = true, Service = ServiceKind.Medical, ReachTicks = 90f, ServiceCapacity = 24f,
                     // Uses devices in care (Formulas.md 43): half a unit an hour. Without them it serves fewer people.
                     StockKind = GoodsKind.Devices, StockCapacity = 40f, GoodsPerHour = 0.5f,
+                },
+                // The owner's rooms (Formulas.md 70): no tenant and no rent, a fixed upkeep, and places where the owner's pieces are shown.
+                new RoomDef
+                {
+                    Id = OwnersResidence, PowerDemand = 4f, WaterDemand = 3f, DisplayNameKey = "room.owners_residence.name", Category = RoomCategory.Structure,
+                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.MinFloor, MinFloor = 10, MaxPerTower = 1,
+                    BuildCost = 20000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
+                    LuxurySlots = 8, ArtSlots = 2,
+                },
+                new RoomDef
+                {
+                    Id = Gallery, PowerDemand = 3f, WaterDemand = 1f, DisplayNameKey = "room.gallery.name", Category = RoomCategory.Structure,
+                    Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 12000000, BaseUpkeep = 40000, UpkeepIsFixed = true,
+                    ArtSlots = 6,
                 },
                 // Education (Formulas.md 63): rooms the tower runs, costly whatever their use, that raise the skills of residents who live within reach.
                 new RoomDef
@@ -823,6 +842,7 @@ namespace Game.Tests
                 ArtDriftPerDay = 0.0002f, LuxuryFadePerDay = 0.0003f, ArtCycleBeta = 0.04f, LuxuryCycleBeta = 0.05f, ArtWander = 0.08f, LuxuryWander = 0.05f,
                 ArtCarryPerDay = 0.0005f, LuxuryCarryPerDay = 0.0004f, DealerSpread = 0.1f, DealerLotsPerDay = 3,
                 HoldingWaveDaysA = 23f, HoldingWaveDaysB = 41f, HoldingWaveDaysC = 97f,
+                StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

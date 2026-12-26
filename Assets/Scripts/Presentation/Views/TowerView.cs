@@ -201,6 +201,8 @@ namespace Game.Presentation.Views
                 sim.Events.Subscribe<RoomReachabilityChanged>(OnReachabilityChanged);
                 sim.Events.Subscribe<RoomWarningRaised>(OnWarningRaised);
                 sim.Events.Subscribe<RoomWarningCleared>(OnWarningCleared);
+                sim.Events.Subscribe<HoldingBought>(OnHoldingBought);
+                sim.Events.Subscribe<HoldingSold>(OnHoldingSold);
             }
             Rebuild();
         }
@@ -208,6 +210,8 @@ namespace Game.Presentation.Views
         private void Unsubscribe()
         {
             if (_sim == null) return;
+            _sim.Events.Unsubscribe<HoldingBought>(OnHoldingBought);
+            _sim.Events.Unsubscribe<HoldingSold>(OnHoldingSold);
             _sim.Events.Unsubscribe<RoomPlaced>(OnRoomPlaced);
             _sim.Events.Unsubscribe<RoomRemoved>(OnRoomRemoved);
             _sim.Events.Unsubscribe<FloorChanged>(OnFloorChanged);
@@ -319,10 +323,28 @@ namespace Game.Presentation.Views
             {
                 int hour = GameClock.Hour(_sim.State.Clock.Tick);
                 CelState state = !room.Reachable ? CelState.Unreachable : room.Fault > 0f ? CelState.Broken : CelState.Occupied;
+                if (CelRooms.ShowsHoldings(room.BlueprintId))
+                    return CelRooms.EstateMeshFor(room.BlueprintId, ShownCode(room), state, CelRooms.CommonRoomLit(room.BlueprintId, hour, room.Visitors), room.Width, ClearHeight - 0.06f, room.Mirrored);
                 return CelRooms.MeshFor(room.BlueprintId, CelRooms.CommonLook(room.Id), state, CelRooms.CommonRoomLit(room.BlueprintId, hour, room.Visitors), room.Width, ClearHeight - 0.06f, room.Mirrored);
             }
             // One rule for the lights, kept by the simulation: who is in, who is awake, a shop's opening hours.
             return CelRooms.MeshFor(room.BlueprintId, room.Interior, CelStateOf(room), _sim.IsLit(room), room.Width, ClearHeight - 0.06f, room.Mirrored);
+        }
+
+        private readonly List<HoldingDef> _shown = new List<HoldingDef>();
+
+        /// <summary>What an owner's room shows, four bits a place: its art places first, then its luxury places (Formulas.md 70).</summary>
+        private long ShownCode(RoomState room)
+        {
+            long code = 0;
+            int at = 0;
+            for (int kind = 0; kind < HoldingClasses.Count; kind++)
+            {
+                _sim.ShownIn(room, (HoldingClass)kind, _shown);
+                for (int i = 0; i < _shown.Count; i++) code |= (long)CelRooms.PieceCode(_shown[i].BasePrice, _shown[i].Id) << ((at + i) * 4);
+                at += kind == 0 ? room.Def.ArtSlots : room.Def.LuxurySlots;
+            }
+            return code;
         }
 
         private void AddRoom(RoomState room)
@@ -698,6 +720,10 @@ namespace Game.Presentation.Views
         private void OnReachabilityChanged(RoomReachabilityChanged e) { RecolourRoom(e.RoomId); }
         private void OnWarningRaised(RoomWarningRaised e) { RecolourRoom(e.RoomId); }
         private void OnWarningCleared(RoomWarningCleared e) { RecolourRoom(e.RoomId); }
+
+        // A piece bought or sold changes what the owner's rooms show, at once and also while the clock is stopped.
+        private void OnHoldingBought(HoldingBought e) { _celCheckedTick = long.MinValue / 2; }
+        private void OnHoldingSold(HoldingSold e) { _celCheckedTick = long.MinValue / 2; }
 
         private void OnTransportPlaced(TransportPlaced e)
         {
