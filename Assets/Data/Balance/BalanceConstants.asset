@@ -368,6 +368,15 @@ MonoBehaviour:
     CommissionDiscount: 0.95
     CommissionMinStaff: 36
     CommissionCostShare: 0.7
+    RackPrice: 6000000
+    RackResaleShare: 0.5
+    RackAgeingPerDay: 0.004
+    ComputePerStaff: 0.05
+    ComputeInsidePrice: 30000
+    ComputeOutsidePrice: 12000
+    ComputeCycleGain: 0.1
+    ComputeResearchGain: 0.2
+    RackPrestige: 2
     FundSpreadManaged: 0.03
     LedgerDetailDays: 30
     BreakdownBasePerDay: 0.003

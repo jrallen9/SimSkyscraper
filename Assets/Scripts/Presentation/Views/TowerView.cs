@@ -336,6 +336,7 @@ namespace Game.Presentation.Views
         /// <summary>What an owner's room shows, four bits a place: its art places first, then its luxury places (Formulas.md 70).</summary>
         private long ShownCode(RoomState room)
         {
+            if (room.Def.RackSlots > 0) return CelRooms.RackCode(_sim.RacksIn(room), room.Reachable && room.Fault <= 0f);
             if (room.Def.VaultUnits > 0) return CelRooms.VaultCode(_sim.VaultUnitsIn(room), room.Reachable && room.Coverage[(int)ServiceKind.Security] >= 0.5f);
             long code = 0;
             int at = 0;

@@ -65,6 +65,8 @@ namespace Game.Simulation.Core
         CreditLimit,
         /// <summary>More bonds than the staffed brokerages can place (Formulas.md 74).</summary>
         BondLimit,
+        /// <summary>Racks need a place in a data hall (Formulas.md 78).</summary>
+        NoRackSpace,
         /// <summary>The room must stand at an end of its floor, with no floor beyond it on one side (Formulas.md 80).</summary>
         NeedsOutsideEdge,
         /// <summary>The floor would wall in a room that must stay at the end of its floor (Formulas.md 80).</summary>

@@ -128,6 +128,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new Game.Simulation.Economy.EstateSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.ComputeSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new Game.Simulation.Economy.FundSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new ScenarioSystem(), GameClock.TicksPerDay, daily);
@@ -712,6 +713,17 @@ namespace Game.Simulation.Core
         public float SectorStaffAtWork(SectorKind sector) { return CommissionModel.StaffAtWork(this, sector); }
         public bool CommissionAtWork(OpenOrder order) { return CommissionModel.AtWork(this, order); }
         public long CommissionsRefundable { get { return CommissionModel.Refundable(this); } }
+        /// <summary>Compute (Formulas.md 78): the racks held and the places for them, what they make and who uses it.</summary>
+        public int Racks { get { return State.Estate.Racks; } }
+        public float RackHealth { get { return State.Estate.Racks > 0 ? State.Estate.RackHealth / State.Estate.Racks : 0f; } }
+        public int RackCapacity { get { return ComputeModel.Capacity(this); } }
+        public int RacksIn(RoomState room) { return ComputeModel.RacksIn(this, room); }
+        public float ComputeOutputNow { get { return ComputeModel.Output(this); } }
+        public float ComputeDemand { get { return ComputeModel.Demand(this); } }
+        public float ComputeCover { get { return State.Estate.ComputeCover; } }
+        public long ComputeIncomeNow { get { return ComputeModel.Income(this, ComputeModel.Output(this), ComputeModel.Demand(this)); } }
+        public long RackSellPrice(int racks) { return ComputeModel.SellPrice(this, racks); }
+        public int RackStanding { get { return ComputeModel.Standing(this); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)

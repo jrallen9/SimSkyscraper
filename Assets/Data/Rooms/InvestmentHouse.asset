@@ -67,6 +67,7 @@ MonoBehaviour:
     BrokerLots: 0
     BondCap: 0
     ManagedSectors: 3
+    RackSlots: 0
     MaxFloor: 0
     MaxCount: 0
     BuildCost: 1200000

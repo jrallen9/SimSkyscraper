@@ -21,6 +21,8 @@ namespace Game.Presentation.UI
         private static readonly int[] VaultSteps = { 1, 10 };
         private Label _estateBank, _estateBroker;
         private VisualElement _estateMade;
+        private Label _estateCompute;
+        private readonly Button[] _estateRackButtons = new Button[4];
         private Label _estateMadeSummary;
         private readonly List<Label> _estateMadeText = new List<Label>();
         private readonly List<Button> _estateMadeOrder = new List<Button>(), _estateMadeCancel = new List<Button>();
@@ -111,6 +113,27 @@ namespace Game.Presentation.UI
             _estateMadeSummary.style.marginBottom = 4;
             _estateMade = new VisualElement();
             scroll.Add(_estateMade);
+
+            // Compute (Formulas.md 78): racks for the data halls, bought new and sold used, one or ten at a time.
+            Label compute = Text(scroll, "The data hall: compute");
+            compute.style.unityFontStyleAndWeight = FontStyle.Bold;
+            compute.style.marginTop = 8;
+            compute.style.marginBottom = 4;
+            _estateCompute = Text(scroll, "");
+            _estateCompute.style.whiteSpace = WhiteSpace.Normal;
+            var racks = new VisualElement();
+            racks.style.flexDirection = FlexDirection.Row;
+            scroll.Add(racks);
+            for (int s = 0; s < VaultSteps.Length; s++)
+            {
+                int count = VaultSteps[s];
+                _estateRackButtons[s] = NewButton(racks, "Buy " + count, () => Runner.Enqueue(Command.BuyRacks(count)));
+            }
+            for (int s = 0; s < VaultSteps.Length; s++)
+            {
+                int count = VaultSteps[s];
+                _estateRackButtons[2 + s] = NewButton(racks, "Sell " + count, () => Runner.Enqueue(Command.SellRacks(count)));
+            }
 
             Label vault = Text(scroll, "The vault: precious resources");
             vault.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -235,6 +258,13 @@ namespace Game.Presentation.UI
             }
 
             RefreshEstateVault(sim);
+            string whyNoRacks = EstateText.WhyNotRacks(sim, sim.Validate(Command.BuyRacks(1)));
+            _estateCompute.text = EstateText.ComputeSummary(sim) + (whyNoRacks.Length > 0 && sim.RackCapacity > 0 ? "\n" + whyNoRacks + "." : "");
+            for (int s = 0; s < VaultSteps.Length; s++)
+            {
+                _estateRackButtons[s].SetEnabled(sim.Validate(Command.BuyRacks(VaultSteps[s])) == RejectReason.None);
+                _estateRackButtons[2 + s].SetEnabled(sim.Validate(Command.SellRacks(VaultSteps[s])) == RejectReason.None);
+            }
             IReadOnlyList<HoldingDef> madeToOrder = sim.Blueprints.MadeToOrder;
             _estateMadeSummary.text = EstateText.CommissionSummary(sim);
             if (_estateMadeText.Count != madeToOrder.Count)

@@ -29,6 +29,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.owners_residence | Structure | 8 | 20,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.gallery | Structure | 6 | 12,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.vault | Structure | 5 | 15,000,000 | 50,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.data_hall | Structure | 6 | 25,000,000 | 80,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.school | Structure | 6 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.university | Structure | 12 | 14,000,000 | 150,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -81,6 +82,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.owners_residence | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.gallery | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.vault | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 1, 0, 0 |
+| room.data_hall | Noise 0.6 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 1 |
 | room.school | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.university | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -144,6 +146,7 @@ Bought with research points (Formulas.md 53).
 | tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
 | tech.estate | The owner's rooms | 120 | nothing | 90 residents | unlock.estate | room.owners_residence, room.gallery |
 | tech.vault | The vault | 200 | tech.estate | nothing | unlock.vault | room.vault |
+| tech.data_hall | The data hall | 300 | tech.estate | 24 staff in Software | unlock.data_hall | room.data_hall |
 | tech.banking | Bank branches | 150 | nothing | nothing | unlock.banking | room.bank_branch |
 | tech.brokerage | Brokerages | 250 | tech.banking | nothing | unlock.brokerage | room.brokerage |
 | tech.investment_house | Investment houses | 350 | tech.brokerage | 24 staff in Software | unlock.investment_house | room.investment_house |
@@ -579,6 +582,15 @@ The formulas that use them are in `Formulas.md`.
 | CommissionDiscount | 0.95 |
 | CommissionMinStaff | 36 |
 | CommissionCostShare | 0.7 |
+| RackPrice | 6000000 |
+| RackResaleShare | 0.5 |
+| RackAgeingPerDay | 0.004 |
+| ComputePerStaff | 0.05 |
+| ComputeInsidePrice | 30000 |
+| ComputeOutsidePrice | 12000 |
+| ComputeCycleGain | 0.1 |
+| ComputeResearchGain | 0.2 |
+| RackPrestige | 2 |
 | FundSpreadManaged | 0.03 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |

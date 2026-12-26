@@ -160,6 +160,7 @@ namespace Game.Simulation.Economy
             bool focusAtWork = false;
             // Standing programmes (Formulas.md 68): markets lift every business's revenue, methods every laboratory's research.
             float marketsGain = sim.ProgrammeGain(ProgrammeKind.Markets), methodsGain = sim.ProgrammeGain(ProgrammeKind.Methods);
+            float computeGain = balance.ComputeResearchGain * sim.State.Estate.ComputeCover;
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -225,7 +226,8 @@ namespace Game.Simulation.Economy
                     // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
                     day.Study = def.ResearchPerStaff > 0f ? room.StudyGain : 0f;
                     // A tower that leads with the research sector earns more points, and one that leads with another a little fewer (Formulas.md 56).
-                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain) * (1f + methodsGain);
+                    // Laboratories whose compute the owner's racks cover research faster (Formulas.md 78).
+                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain) * (1f + methodsGain) * (1f + computeGain);
                     researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
                     day.BankCover = _bank[i];

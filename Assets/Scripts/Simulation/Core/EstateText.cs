@@ -232,6 +232,59 @@ namespace Game.Simulation.Core
             return sb.ToString();
         }
 
+        private static string Racks(float racks) { return racks.ToString("0.#", CultureInfo.InvariantCulture); }
+
+        /// <summary>The compute part of the estate window (Formulas.md 78): racks, what they make, who uses it and what it pays.</summary>
+        public static string ComputeSummary(TowerSim sim)
+        {
+            BalanceDef b = sim.Balance;
+            int capacity = sim.RackCapacity, racks = sim.Racks;
+            if (capacity == 0 && racks == 0)
+                return "Racks of compute stand in a data hall. Research \"The data hall\" and build one to buy any. It draws a great deal of power and water.";
+            var sb = new StringBuilder();
+            sb.Append(racks).Append(" of ").Append(capacity).Append(" places filled. A new rack costs ").Append(Money(b.RackPrice)).Append(".");
+            if (racks == 0)
+            {
+                sb.Append(" The tower's software, laboratory and finance staff would use ").Append(Racks(sim.ComputeDemand)).Append(" racks' worth at ")
+                  .Append(Money(b.ComputeInsidePrice)).Append(" a rack a day; the rest sells outside for about ").Append(Money(b.ComputeOutsidePrice)).Append('.');
+                return sb.ToString();
+            }
+            float output = sim.ComputeOutputNow, demand = sim.ComputeDemand, inside = System.Math.Min(output, demand);
+            int health = (int)System.Math.Round(sim.RackHealth * 100f);
+            sb.Append(" Health ").Append(health).Append("%: racks lose ").Append((b.RackAgeingPerDay * 100f).ToString("0.#", CultureInfo.InvariantCulture))
+              .Append("% of their output and resale value every day. All of them would sell for ").Append(Money(sim.RackSellPrice(racks))).Append(".\n");
+            sb.Append("Making ").Append(Racks(output)).Append(" racks' worth. Your software, laboratory and finance staff use ").Append(Racks(inside)).Append(" of the ")
+              .Append(Racks(demand)).Append(" they want, at ").Append(Money(b.ComputeInsidePrice)).Append(" a rack a day; ").Append(Racks(output - inside))
+              .Append(" sells outside for much less. Income today about ").Append(Money(sim.ComputeIncomeNow)).Append(".\n");
+            int gain = (int)System.Math.Round(b.ComputeResearchGain * (demand > 0f ? System.Math.Min(1f, inside / demand) : 0f) * 100f);
+            sb.Append("Laboratories research ").Append(gain).Append("% faster for it (up to ").Append((int)System.Math.Round(b.ComputeResearchGain * 100f)).Append("% when all the demand is covered). Standing from racks: ")
+              .Append(sim.RackStanding).Append('.');
+            if (output < racks * sim.RackHealth - 0.05f) sb.Append("\nSome racks are not running at full: a hall is short of power or water, out of order or cannot be reached.");
+            if (racks > capacity) sb.Append("\n").Append(racks - capacity).Append(" racks have no hall to stand in and make nothing.");
+            return sb.ToString();
+        }
+
+        /// <summary>Why racks cannot be bought, in a few words; empty when they can.</summary>
+        public static string WhyNotRacks(TowerSim sim, RejectReason reason)
+        {
+            if (reason == RejectReason.NoRackSpace) return sim.RackCapacity == 0 ? "Build a data hall first" : "The data halls are full";
+            return WhyNot(reason);
+        }
+
+        /// <summary>What the inspector says of a data hall.</summary>
+        public static string HallRoomLines(TowerSim sim, RoomState room)
+        {
+            int racks = sim.RacksIn(room);
+            int met = (int)System.Math.Round(sim.State.Economy.Utilities.RatioFor(room.Def, room.Floor, sim.Balance) * 100f);
+            var sb = new StringBuilder();
+            sb.Append("The owner's data hall. It holds racks of compute bought in the Estate window.\n");
+            sb.Append("Holds ").Append(racks).Append(" of ").Append(room.Def.RackSlots).Append(" racks. Power and water reaching it: ").Append(met).Append('%');
+            if (met < 100) sb.Append(racks > 0 ? ", so its racks make that much less. Build power and water plants within reach of this floor" : ". Build power and water plants within reach of this floor before you fill it");
+            sb.Append('.');
+            if (room.Fault > 0f) sb.Append(" It is out of order and makes nothing until it is repaired.");
+            return sb.ToString();
+        }
+
         /// <summary>The line above the made-to-order pieces in the estate window (Formulas.md 77).</summary>
         public static string CommissionSummary(TowerSim sim)
         {
@@ -283,6 +336,7 @@ namespace Game.Simulation.Core
                 case RejectReason.VaultFull: return "No room in a vault";
                 case RejectReason.CreditLimit: return "Over the credit limit";
                 case RejectReason.BondLimit: return "Over the bond limit";
+                case RejectReason.NoRackSpace: return "No place in a data hall";
                 default: return "Not available";
             }
         }

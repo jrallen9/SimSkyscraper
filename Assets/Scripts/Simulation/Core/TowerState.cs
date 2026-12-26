@@ -53,6 +53,13 @@ namespace Game.Simulation.Core
         public long Bonds;
         /// <summary>Pieces being made in the tower (Formulas.md 77), in the order they were asked for. A sector works on its first.</summary>
         public List<OpenOrder> Orders = new List<OpenOrder>();
+        /// <summary>Racks of compute (Formulas.md 78): how many, and the sum of their health (1 each when new, less every day).</summary>
+        public int Racks;
+        public float RackHealth;
+        /// <summary>As of the last daily run: racks' worth of compute made, the part the tower's own businesses used, and the share of their demand that covered.</summary>
+        public float ComputeOutput;
+        public float ComputeInside;
+        public float ComputeCover;
     }
 
     public sealed class FinanceState
@@ -672,7 +679,9 @@ namespace Game.Simulation.Core
         Credit = 24,
         /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and the dividends of sector funds after duty (Formulas.md 75).</summary>
         Investments = 25,
-        Count = 26,
+        /// <summary>Compute from the owner's racks, sold to the tower's businesses and outside (Formulas.md 78).</summary>
+        ComputeSales = 26,
+        Count = 27,
     }
 
     public sealed class LedgerDay

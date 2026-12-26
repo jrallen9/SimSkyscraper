@@ -33,7 +33,7 @@ namespace Game.Presentation.Views
             ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant, Pharmacy, Sanitation,
             OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen, TransitStation, DockingPort, ElevatedRail, AirTaxiDeck, TradeSchool, University, Skybridge,
             HomeCrew, HomeStudio, HomeSuite, HomeResidence,
-            OwnersResidence, Gallery, Vault,
+            OwnersResidence, Gallery, Vault, DataHall,
             OfficeBank, OfficeBrokerage, OfficeInvestment,
         }
 
@@ -127,6 +127,7 @@ namespace Game.Presentation.Views
                 case "room.owners_residence": kind = Kind.OwnersResidence; return true;
                 case "room.gallery": kind = Kind.Gallery; return true;
                 case "room.vault": kind = Kind.Vault; return true;
+                case "room.data_hall": kind = Kind.DataHall; return true;
                 case "room.bank_branch": kind = Kind.OfficeBank; return true;
                 case "room.brokerage": kind = Kind.OfficeBrokerage; return true;
                 case "room.investment_house": kind = Kind.OfficeInvestment; return true;
@@ -366,6 +367,12 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(232, 236, 222, 255); p.Wall = new Color32(58, 104, 92, 255); p.Wainscot = new Color32(40, 70, 64, 255);
                 p.Floor = new Color32(30, 44, 42, 255); p.Desk = new Color32(222, 214, 196, 255); p.Screen = new Color32(132, 240, 170, 255); p.Wood = new Color32(150, 104, 70, 255);
             }
+            else if (kind == Kind.DataHall)
+            {
+                // Cold grey-blue with a pale cyan on the racks' faces.
+                p.Ceiling = new Color32(196, 208, 222, 255); p.Wall = new Color32(74, 92, 118, 255); p.Wainscot = new Color32(44, 56, 76, 255);
+                p.Floor = new Color32(26, 32, 44, 255); p.Desk = new Color32(128, 144, 166, 255); p.Door = new Color32(110, 124, 146, 255); p.Screen = new Color32(120, 232, 240, 255);
+            }
             else if (kind == Kind.Vault)
             {
                 p.Ceiling = new Color32(206, 212, 220, 255); p.Wall = new Color32(104, 114, 130, 255); p.Wainscot = new Color32(70, 78, 92, 255);
@@ -521,6 +528,7 @@ namespace Game.Presentation.Views
                 case Kind.OwnersResidence: OwnersResidence(b, p, width, contents); break;
                 case Kind.Gallery: Gallery(b, p, width, contents); break;
                 case Kind.Vault: Vault(b, p, width, contents); break;
+                case Kind.DataHall: DataHall(b, p, width, contents); break;
                 case Kind.ElevatedRail: ElevatedRail(b, p, lit, width, style); break;
                 case Kind.Skybridge: Skybridge(b, p, lit, width, style); break;
                 case Kind.AirTaxiDeck: AirTaxiDeck(b, p, lit, width, style); break;

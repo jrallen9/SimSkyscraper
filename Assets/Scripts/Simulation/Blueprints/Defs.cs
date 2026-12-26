@@ -377,6 +377,8 @@ namespace Game.Simulation.Blueprints
         public long BondCap;
         /// <summary>An investment house (Formulas.md 76): how many sector funds it manages for the owner while it is staffed. 0 for any other room.</summary>
         public int ManagedSectors;
+        /// <summary>A data hall (Formulas.md 78): how many racks of compute it holds. 0 for any other room.</summary>
+        public int RackSlots;
         public int MaxFloor;
         /// <summary>The most of this room a tower may hold (Formulas.md 80). 0 is no limit.</summary>
         public int MaxCount;
@@ -1146,6 +1148,22 @@ namespace Game.Simulation.Blueprints
         public float CommissionMinStaff;
         /// <summary>The share of a commission's price its makers spend on materials; the rest is their margin before the levy.</summary>
         public float CommissionCostShare;
+        /// <summary>
+        /// Compute (Formulas.md 78). A rack costs RackPrice new and sells for RackResaleShare of that times its health, which
+        /// falls by RackAgeingPerDay every day. The tower's software, laboratory and finance staff use ComputePerStaff of a
+        /// rack each at ComputeInsidePrice a rack a day; the rest is sold outside at ComputeOutsidePrice, moved by the cycle
+        /// by ComputeCycleGain. Laboratories whose demand is covered research up to ComputeResearchGain faster. A healthy
+        /// rack in a hall adds RackPrestige to the owner's standing.
+        /// </summary>
+        public long RackPrice;
+        public float RackResaleShare;
+        public float RackAgeingPerDay;
+        public float ComputePerStaff;
+        public long ComputeInsidePrice;
+        public long ComputeOutsidePrice;
+        public float ComputeCycleGain;
+        public float ComputeResearchGain;
+        public float RackPrestige;
         public float FundSpreadManaged;
         public int LedgerDetailDays;
 
