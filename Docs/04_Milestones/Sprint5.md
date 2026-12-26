@@ -30,7 +30,7 @@ The roadmap says milestone 5 sits "on top of systems that no longer change shape
 
 | ID | Step | What the player gets | Exit check |
 |---|---|---|---|
-| S5-01 | **Finance, investments and the owner's wealth.** The owner's three ideas, as one system. **Its steps and their order come from the specification being written in the thread "Design finance, investments and owner's wealth", and are copied here when it has them.** | A finance sector in the tower; a way to put the tower's spare cash into its sectors and share in how they do; an owner's space that fills with what he buys, and that can be sold again | From the specification. At the least: the balance runs of milestone 4 are run again and a full tower no longer piles up cash with nothing to do; an investment can lose money; nothing bought is a hidden modifier |
+| S5-01 | **Finance, investments and the owner's wealth.** The owner's three ideas, as one system. Its steps F0 to F12 are listed below, copied from section 15 of [FeatureSpec_FinanceInvestmentsAndOwnersWealth.md](../03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md) (pull request 118) | A finance sector in the tower; a way to put the tower's spare cash into its sectors and share in how they do; an owner's space that fills with what he buys, and that can be sold again | The specification's acceptance criteria (its section 11). At the least: the balance runs of milestone 4 are run again and a full tower no longer piles up cash with nothing to do; an investment can lose money; nothing bought is a hidden modifier |
 | S5-02 | **Loose ends from milestones 3 and 4** (the list is below) | The small things that were left out: a list of saves, playing on after a scenario is lost, a scenario from an empty plot, and the others | Each item has its own test; earlier saves load |
 | S5-03 | **Text moved to keys** | Nothing the player sees changes. Every word on screen is read from one table, and a made-up test language shows any word that was missed | A search finds no player-facing English left in the code; the test language shows no English in any window |
 | S5-04 | **The room roster for 1.0** (choice 4), each room through [FeatureSpec_Template.md](../03_Workflows/FeatureSpec_Template.md). Existing rooms get a short specification written from what is built | The remaining rooms, in groups: places to eat and spend an evening, more kinds of shop, the common services the economy specification names (a fabricator bay, a data relay), emergency rooms if incidents are in (choice 5) | Every room has a specification, a row in `EntityCatalog.md` and passes the template's tests; days 3, 6 and 10 of a new tower are no slower |
@@ -40,6 +40,32 @@ The roadmap says milestone 5 sits "on top of systems that no longer change shape
 | S5-08 | **The guided first tower, and help in place** (choice 7); the remaining scenarios | A first tower that walks a new player from an empty plot to a working elevator, a first shop and first research, then lets go. A "what is this" on every window | A new player finishes the guided tower with no outside help; it can be skipped; it never blocks the first ten days for a player who skips it |
 | S5-09 | **Translations** (choice 6) | The game in its launch languages | Every language fits its windows; no key shows on screen |
 | S5-10 | **Balance pass over the whole roster, and close** | Numbers that hold across every room; a reference save | Roadmap M5 exit criteria; no point where income outruns costs without player action; earlier reference saves load |
+
+## Finance, investments and the owner's wealth (S5-01)
+
+Copied on 26 December 2026 from section 15 of the specification, which is the source if the two differ. Each step is one pull request, playable on its own, with the opening measured again. Each takes the next free save format and Formulas.md section when it is built, one at a time.
+
+| Step | What | Saved state |
+|---|---|---|
+| F0 | Measure: tenant profit by sector, surplus and net worth on the finished tower of milestone 4. Tests only | none |
+| F1 | Holdings core: catalogue table, outside dealer, buy and sell, prices, carrying, storage, standing, net worth, capital lines in the budget | yes |
+| F2 | The residence and the gallery, with luxury goods and art, plain art first; sale room window | no |
+| F3 | The vault and precious resources; security cover; wealth as collateral in solvency | yes |
+| F4 | Finance as a sector: the three rooms as tenants, research nodes, focus | no |
+| F5 | The bank's doors: credit line and working capital | yes |
+| F6 | The brokerage's doors: spreads, lots, Seawall bonds | yes |
+| F7 | Sector funds at outside terms, dividends, duty, Investments window | yes |
+| F8 | The investment house's door: managed sectors, the 40 percent cap, write-downs | no |
+| F9 | Commissions from the tower's sectors | yes |
+| F10 | The data hall: racks, compute sales, ageing, power, research gain | yes |
+| F11 | Training runs; standing and dividends as scenario goals; receivership order; roof crown | yes |
+| F12 | Balance runs, the foresight-trader test, a reference save, tuning | none |
+
+**The smallest useful version is F0 to F2:** the owner can buy art and luxury goods from an outside dealer, see them in a residence and a gallery, pay to keep them and sell them. F3 is the next natural stop. F4 to F8 (the finance sector and the funds) are a second block that can wait, so the rest of milestone 5 need not sit behind all thirteen steps: once F3 is in, text keys, the roster and the art can begin while F4 onward goes on beside them.
+
+**The order assumes the owner agrees to build the money sink before the finance sector and the funds.** That is a choice in the specification (its section 14). If he would rather have finance first, F4 to F8 move ahead of F1 to F3 and nothing else changes.
+
+**Rooms.** The system adds seven to the roster: bank branch, brokerage, investment house, charter holder's residence, gallery, vault and data hall. Their art runs beside F2 to F10.
 
 **Why this order.** New systems first (S5-01, S5-02), because final art, sound and a tutorial made for a system that then changes are made twice. Text keys third, so that every room, window and tutorial line written afterwards goes straight into the table, and the one large sweep through the code happens once. The roster before the art, so the art is made for the full list. Screens before sound, because sounds hang on buttons and windows. The guided tower near the end, because it teaches the game as it finally is. Translations last, when the words have stopped changing.
 
@@ -75,7 +101,7 @@ Each has a recommendation. Choices 1 to 4 shape the whole milestone; the rest ca
 1. **Where the finance, investment and wealth system goes.** (A) First in milestone 5, before any final art (recommended: it is a new system, it fixes the late-game money gap, and the art for the owner's space can then be made once). (B) Its own milestone between 4 and 5. (C) After the look and sound, as the last content before public testing.
 2. **Who makes the final art (OD-24).** Everything today is drawn by code in the cel style. (A) Keep that and raise it to release quality, room by room, with the owner signing off each pass in the game (recommended: it is the look he has been approving, it costs nothing, and it stays in step with the data). (B) Hire or commission an artist for painted or modelled art. (C) A, with a commissioned artist for a few showpieces: the title screen, the owner's space, the skyline.
 3. **Who makes sound and music (OD-24).** (A) Interface sounds, alerts and the tower's hum made in code or from licensed sound libraries now; music licensed or commissioned later, chosen by the owner by ear (recommended). (B) Commission a composer and sound designer for all of it. (C) Ship 1.0 testing with sounds and no music. A caution that applies to all three: sound cannot be judged from the cloud. Every sound needs the owner's ears before it counts as done.
-4. **How big the 1.0 roster is.** Today there are 39 rooms. (A) About a dozen more, in four groups: evenings out (a restaurant, a bar or club, a gym, a cinema or theatre), shops (two or three more kinds), common services (fabricator bay, data relay, a systems operations office), and the finance and owner's rooms from S5-01 (recommended). (B) Only what S5-01 and the open loose ends need, about six. (C) About twenty-five, with hotels, a convention floor and landmark rooms. The owner's own list is wanted here, as it was for the starting rooms. The roster must stay the game's own and not copy another tower game's list (GamePillars).
+4. **How big the 1.0 roster is.** Today there are 39 rooms. The finance system adds seven (S5-01). (A) About ten more beyond those seven, in three groups: evenings out (a restaurant, a bar or club, a gym, a cinema or theatre), shops (two or three more kinds), and common services (fabricator bay, data relay, a systems operations office), for about 56 in all (recommended). (B) Only the seven and what the open loose ends need. (C) About twenty-five more, with hotels, a convention floor and landmark rooms. The owner's own list is wanted here, as it was for the starting rooms. The roster must stay the game's own and not copy another tower game's list (GamePillars).
 5. **Incidents (OD-20).** Breakdowns are built; fire, medical calls and security incidents are not. (A) Add them as small events that good coverage handles cheaply, which gives the clinic and security post a visible job, with an emergency room in the roster (recommended). (B) Leave them out of 1.0. Large set-piece disasters are out of scope either way.
 6. **Languages at launch.** (A) Move all text to keys now, translate near the end of milestone 5 or in milestone 7 when the words have stopped changing, into English plus five: German, French, Spanish, Simplified Chinese and Japanese (recommended as a starting list; it is a guess to check against Steam's own language figures before any translation is paid for). (B) English only at 1.0, keys in place for later. (C) A longer list. Who translates is also the owner's call: a translation made by AI needs a native reader's check before release.
 7. **How the game teaches.** (A) A guided first tower: an empty-plot scenario with steps, which can be skipped, plus a "what is this" on every window (recommended). (B) Tips that appear in the sandbox the first time each thing comes up, with no separate guided tower. (C) Both.
@@ -88,7 +114,7 @@ Performance at scale, autosave and recovery from a damaged save, crash reports, 
 
 ## Risks
 
-- **The finance system is a new system in a milestone meant for finish.** If it grows, it pushes everything behind it. Its specification should say what the smallest useful version is, and that version is what S5-01 builds first.
+- **The finance system is a new system in a milestone meant for finish.** It is thirteen steps. If all of them go ahead of the rest, the look and sound wait a long time; the plan lets the rest begin after F3.
 - **Art and sound made in the cloud have not been seen or heard.** Most of milestone 4's screens and pictures are still unseen. Milestone 5 is almost all things that must be looked at or listened to, so it moves at the speed the owner can review, not the speed they can be written. Each pass should be small enough to check in one sitting.
 - **The roster can grow without end.** Every room added is a specification, a picture, sounds, text in every language and a line in the balance pass. Choice 4 sets the size once.
 - **Text keys touch every screen.** While S5-03 is open, any other change to a window collides with it. It should be one short, sharp step with nothing else changing the screens.
