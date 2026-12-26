@@ -59,14 +59,20 @@ namespace Game.Simulation.Core
         ConditionNotMet,
         /// <summary>The piece is not among today's lots (Formulas.md 69).</summary>
         NotOffered,
-        /// <summary>The tower already has as many of this room as it may (the owner's residence, Formulas.md 70).</summary>
-        NoMoreAllowed,
         /// <summary>Precious resources need room in a vault (Formulas.md 71).</summary>
         VaultFull,
         /// <summary>More credit than the staffed bank branches allow (Formulas.md 73).</summary>
         CreditLimit,
         /// <summary>More bonds than the staffed brokerages can place (Formulas.md 74).</summary>
         BondLimit,
+        /// <summary>The room must stand at an end of its floor, with no floor beyond it on one side (Formulas.md 80).</summary>
+        NeedsOutsideEdge,
+        /// <summary>The floor would wall in a room that must stay at the end of its floor (Formulas.md 80).</summary>
+        ClosesOutsideEdge,
+        /// <summary>The tower already holds as many of this room as it may (Formulas.md 80).</summary>
+        TooMany,
+        /// <summary>There is no lost scenario to play on from (Formulas.md 81).</summary>
+        NothingToPlayOn,
     }
 
     public enum TripFailReason

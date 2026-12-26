@@ -121,7 +121,7 @@ Ordering principles:
 
 **Goal.** A game with a beginning, a middle and reasons to keep going: unlocks, commitments and the setting's signature pieces.
 
-**Closing.** The balance runs, exit tests and reference save are done (S4-10); how each exit criterion stands and what is left for the owner is in Sprint4.md, "Closing milestone 4". Not closed until the owner says so.
+**Closing.** The balance runs, exit tests and reference save are done (S4-10); how each exit criterion stands and what is left for the owner is in Sprint4.md, "Closing milestone 4". **Closed on 26 December 2026, on the coordinator's reading of the owner's words:** "milestone 5 is approved. Proceed with development and the closeout items from milestones, 1,2,3,4." He did not name the close. What was left is carried into milestone 5 as step S5-02 of [Sprint5.md](Sprint5.md).
 
 **Scope.**
 
@@ -150,7 +150,7 @@ Ordering principles:
 
 ## M5. Content and Look
 
-**Status.** Not started. A draft plan for the owner to react to is [Sprint5.md](Sprint5.md) (26 December 2026). It adds two things to the scope below: the owner's ideas of that day (a finance sector, investments in the tower's sectors, and an owner's collection), as its first step, and what milestones 3 and 4 left open.
+**Status.** Approved by the owner and started on 26 December 2026 ("milestone 5 is approved. Proceed with development and the closeout items from milestones, 1,2,3,4."). The plan is [Sprint5.md](Sprint5.md); its nine choices go ahead on their recommended options, which is the coordinator's reading and not his ruling on each. It adds two things to the scope below: the owner's ideas of that day (a finance sector, investments in the tower's sectors, and an owner's collection), as its first step, and what milestones 3 and 4 left open.
 
 **Goal.** Everything the player sees and hears at release quality, on top of systems that no longer change shape.
 

@@ -77,7 +77,8 @@ namespace Game.Presentation.UI
             }
             NewButton(top, "Waits", () => View.WaitOverlay = !View.WaitOverlay);
             NewButton(top, "Save", () => { string saved; if (World.TryQuickSave(out saved)) _unsaved.MarkSaved(Runner.Sim); Flash(saved); });
-            NewButton(top, "Load", () => Flash(World.QuickLoad()));
+            // Quick save stays one click. "Saves" lists every saved tower, to load, delete or save under a name.
+            NewButton(top, "Saves", () => ToggleSaves());
             NewButton(top, "Budget", () => ToggleBudget());
             NewButton(top, "Research", () => ToggleResearch());
             NewButton(top, "Estate", () => ToggleEstate());
@@ -120,6 +121,7 @@ namespace Game.Presentation.UI
             BuildResearchPanel(root);
             BuildEstatePanel(root);
             BuildScenarioPanels(root);
+            BuildSavesPanel(root);
             BuildDebugPanel(root);
             BuildTooltip(root);
 

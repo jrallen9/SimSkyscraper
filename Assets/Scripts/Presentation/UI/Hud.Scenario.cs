@@ -20,7 +20,7 @@ namespace Game.Presentation.UI
         private VisualElement _newGamePanel, _newGameRows, _goalsPanel;
         private Label _goalsText, _newGameHeading;
         private NewGameMode _newGameMode;
-        private Button _goalsButton, _fundsButton, _roomsButton, _economyButton;
+        private Button _goalsButton, _playOnButton, _fundsButton, _roomsButton, _economyButton;
         private SandboxOptions _sandbox;
         private TowerSim _scenarioSim;
         private ScenarioStatus _scenarioStatus;
@@ -61,6 +61,16 @@ namespace Game.Presentation.UI
             _goalsPanel = NewWindow(root, "Scenario goals", () => ToggleGoals(), 440);
             _goalsText = Text(_goalsPanel, "");
             _goalsText.style.whiteSpace = WhiteSpace.Normal;
+            // Shown only while the scenario is lost: keeps the tower and plays on as a sandbox (Formulas.md 81).
+            _playOnButton = NewButton(_goalsPanel, ScenarioText.PlayOnLabel, () =>
+            {
+                if (Runner == null || Runner.Sim == null || Runner.Sim.Validate(Command.PlayOn()) != RejectReason.None) return;
+                Runner.Enqueue(Command.PlayOn());
+                _playOnButton.style.display = DisplayStyle.None;
+            });
+            _playOnButton.style.backgroundColor = Active;
+            _playOnButton.style.marginTop = 8;
+            _playOnButton.style.display = DisplayStyle.None;
         }
 
         private bool NewGameOpen { get { return _newGamePanel != null && _newGamePanel.style.display != DisplayStyle.None; } }
@@ -84,6 +94,7 @@ namespace Game.Presentation.UI
         private void OpenNewGame(NewGameMode mode)
         {
             _newGameMode = mode;
+            if (SavesOpen) CloseSaves();
             _newGameHeading.text = mode == NewGameMode.Sandbox ? TitleMenu.Label(TitleChoice.NewTower) : mode == NewGameMode.Scenarios ? TitleMenu.Label(TitleChoice.ChallengeMode) : "New game";
             bool onTitle = TitleOpen;
             _newGamePanel.style.left = onTitle ? TitleColumnWidth + 32f : 250f;
@@ -190,6 +201,7 @@ namespace Game.Presentation.UI
                 _goalsButton.style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
                 if (has) _goalsButton.text = ScenarioText.Short(sim);
                 if (has && GoalsOpen) _goalsText.text = ScenarioText.Full(sim, _text);
+                if (_playOnButton != null) _playOnButton.style.display = st.Status == ScenarioStatus.Lost ? DisplayStyle.Flex : DisplayStyle.None;
             }
             if (newSim)
             {
@@ -201,6 +213,13 @@ namespace Game.Presentation.UI
             else if (ended)
             {
                 _scenarioStatus = st.Status;
+                if (st.Status == ScenarioStatus.PlayingOn)
+                {
+                    // The player's own choice: no pause, and the window shows what it now means.
+                    if (GoalsOpen) _goalsText.text = ScenarioText.Full(sim, _text);
+                    Flash("Playing on as a sandbox.");
+                    return;
+                }
                 Runner.SetSpeed(0);
                 if (!GoalsOpen) ToggleGoals();
                 else _goalsText.text = ScenarioText.Full(sim, _text);
