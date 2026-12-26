@@ -24,6 +24,8 @@ namespace Game.Simulation.Core
         Research = 17,
         SetPolicy = 18,
         SetFocus = 19,
+        BuyLot = 20,
+        SellHolding = 21,
     }
 
     /// <summary>
@@ -170,6 +172,18 @@ namespace Game.Simulation.Core
         public static Command Demolish(int column, int row, int floor, int width = 1, int depth = 1)
         {
             return new Command { Kind = CommandKind.Demolish, Column = column, Row = row, Floor = floor, Width = width, Depth = depth };
+        }
+
+        /// <summary>Buys one of today's lots from the dealer (Formulas.md 69).</summary>
+        public static Command BuyLot(string holdingId)
+        {
+            return new Command { Kind = CommandKind.BuyLot, BlueprintId = holdingId };
+        }
+
+        /// <summary>Sells a piece the owner holds, at today's price less the dealer's spread (Formulas.md 69).</summary>
+        public static Command SellHolding(string holdingId)
+        {
+            return new Command { Kind = CommandKind.SellHolding, BlueprintId = holdingId };
         }
 
         public static Command SetLevyRate(LevyKind kind, float rate)

@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 33;
+        public const int CurrentFormatVersion = 34;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -282,6 +282,8 @@ namespace Game.Simulation.Save
                     case 31: break;
                     // 32 to 33 (Formulas.md 68): levels of standing programmes; an older save has none.
                     case 32: break;
+                    // 33 to 34 (Formulas.md 69): the owner's holdings and two ledger lines; an older save holds nothing and its ledger days gain the lines at zero.
+                    case 33: break;
                     default: return false;
                 }
             }
