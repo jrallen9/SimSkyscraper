@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 34;
+        public const int CurrentFormatVersion = 36;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -284,6 +284,10 @@ namespace Game.Simulation.Save
                     case 32: break;
                     // 33 to 34 (Formulas.md 69): the owner's holdings and two ledger lines; an older save holds nothing and its ledger days gain the lines at zero.
                     case 33: break;
+                    // 34 to 35 belongs to the loose ends of milestones 1 to 4 (the list of saves); nothing of the estate changes in it.
+                    case 34: break;
+                    // 35 to 36 (Formulas.md 71): the estate gains its precious resources. An older save holds none.
+                    case 35: break;
                     default: return false;
                 }
             }

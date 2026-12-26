@@ -2461,7 +2461,7 @@ posted on the ledger line `Carrying` and counted in the day's expense.
 
 The second step of the owner's wealth: rooms in the tower where what the dealer sells (section 69) is shown, the standing that showing it gives, and the Estate window that makes all of it playable. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` section 4.3.
 
-**The rooms.** Both are `Structure` rooms: no tenant, no rent, a fixed upkeep whoever looks at them, power and water like any room. They are earned with the research node `tech.estate` ("The owner's rooms", 120 points, the tower holds 90 residents); a tower that starts with everything open, and every older save, has them.
+**The rooms.** Both are `Structure` rooms: no tenant, no rent, a fixed upkeep whoever looks at them, power and water like any room. They are earned with the research node `tech.estate` ("The owner's rooms", 120 points, the tower holds 90 residents); a new tower that starts with everything open has them, and an older save finds the node in its research window.
 
 | Room | Cells | Cost | Upkeep a day | Places | Rules |
 |---|---|---|---|---|---|
@@ -2506,3 +2506,63 @@ The residence and two galleries filled with the finest pieces of the first catal
 **Tests.** `EstateTests`: the residence is one to a tower and wants a high floor; standing counts only what is on show, the finest pieces take the places, a gallery gives a stored piece a wall and demolishing it takes nothing away; looks and ranks; the rooms cost their upkeep and earn nothing; the windows' wording.
 
 **Not built.** Moving a piece by hand; visitors who come to see a gallery; the vault and precious resources (F3). The pictures and the window have not been seen on screen.
+
+## 71. The vault, precious resources and wealth behind the debt as built (milestone 5 step S5-01 F3; 26 December 2026)
+
+The third step of the owner's wealth: a store of value that moves against the outside economy, a room to keep it in that wants guarding, and the first tie between what the owner holds and the tower's solvency (section 52). Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.3, 5.3 and 6.
+
+**Precious resources.** Four rows of `Holdings.csv` with `Class = Precious`. They are never among the dealer's lots (section 69 draws those from the named pieces only): they are bought and sold by the unit, any day, at the day's price and the dealer's spread.
+
+| Resource | Unit `BasePrice` | Standing a unit (`Prestige`) |
+|---|---|---|
+| `holding.bullion` | 2,000,000 | 1 |
+| `holding.rare_earths` | 4,000,000 | 2 |
+| `holding.orbital_platinum` | 8,000,000 | 4 |
+| `holding.helium3` | 16,000,000 | 8 |
+
+A unit gives half the standing of a named piece of the same price: it is kept for a bad day, not for show.
+
+```
+Index_precious(day) = 1 - PreciousCycleBeta * Cycle(day) + PreciousWander * Noise_precious(day)      no drift
+Price, buy and sell prices as section 69
+```
+
+**The vault.** `room.vault`: a `Structure` room of 5 cells, below ground only, 15,000,000 to build and 50,000 a day, `VaultUnits = 40`, with a need for security (`ServiceNeed` security 1). Earned with `tech.vault` ("The vault", 200 points, after `tech.estate`). `BuyPrecious(id, units)` is refused `VaultFull` when the units held and the units asked for exceed the room in all vaults (so also with no vault), `Receivership` while the lender is in, else whatever `CanSpend` says. `SellPrecious(id, units)` is always allowed for units held. The vaults fill in the order they were built. Demolishing a vault destroys nothing: units with no vault to lie in are still owned and can be sold, but they count as unguarded and give no standing.
+
+**The guard.**
+
+```
+cover = sum over vaults of units in the vault * its security cover (section 21; 0 if unreachable), over all units held
+guard = 1 + UnguardedCarry * (1 - cover)
+Carry_precious = sum of Price * units * PreciousCarryPerDay * guard          posted with the rest on Carrying
+```
+
+Smooth: half cover costs half the penalty. With no security post anywhere the cover is 0.
+
+**Standing.** Units lying in a vault add `units * Prestige`, the most prestigious counted first when there is not room for all.
+
+**Wealth behind the debt.**
+
+```
+DebtLimit = DebtLimitBase + DebtLimitPerCell * cells + CollateralShare * (everything held, at today's sale price)
+```
+
+When the grace days past the limit run out, the precious resources are sold first, at the day's sale price. If that brings the balance to zero or above there is no loan and the count of days starts again; otherwise the lender lends as in section 52. Art and luxury goods are not sold for the owner, and nothing may be bought in receivership.
+
+| Constant | Value | |
+|---|---|---|
+| `PreciousCycleBeta` | 0.05 | applied against the cycle |
+| `PreciousWander` | 0.06 | the spec proposed 0.10; at that a round trip could beat the spreads |
+| `PreciousCarryPerDay` | 0.0003 | |
+| `UnguardedCarry` | 1.0 | no cover doubles the carrying cost |
+| `CollateralShare` | 0.5 | |
+
+**Why trading does not pay.** The largest swing is `2 * (PreciousCycleBeta * CycleAmplitudeMax + PreciousWander)`, 19.5%, against 20% in spreads plus the carrying cost. `VaultTests.ATraderWhoKnowsTheFutureDoesNotComeOutAheadOnPreciousResources` holds it over a year and four seeds, under full cover.
+
+**Save format 36.** `Estate.Stock: {Id, Units, Paid}`, one entry a resource held. An older save holds none. Format 35 is the save list of step S5-02 and changes nothing here. A save from before this step has the vault as a node in its research window, like any tower that earns its rooms.
+
+**On screen.** The Estate window gains "The vault": room filled, security cover, the cost a day, and a row a resource with the day's unit prices, what is held, and buttons to buy or sell one or ten units. The vault's picture fills its racks with the units that lie in it and shows a green lamp under cover, a red one without. Neither has been seen on screen.
+
+**Tests.** `VaultTests`: buying by the unit, the refusals and part sales; the guard; units left without a vault; the lean against the cycle and the bounds; the trader who knows the future; collateral and the sale before the loan; save round trip, the format 34 fixture holding none and the format 36 fixture; the wording.
+
+**Not built.** Seawall bonds (they come with the brokerage, F6); funds as collateral (F7); a theft or raid on an unguarded vault (an incident, OD-20).

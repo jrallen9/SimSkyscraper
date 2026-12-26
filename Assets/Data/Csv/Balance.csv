@@ -328,6 +328,11 @@ StandingRank2,100
 StandingRank3,300
 StandingRank4,800
 StandingRank5,1600
+PreciousCycleBeta,0.05
+PreciousWander,0.06
+PreciousCarryPerDay,0.0003
+UnguardedCarry,1
+CollateralShare,0.5
 LedgerDetailDays,30
 BreakdownBasePerDay,0.003
 BreakdownWearGain,6

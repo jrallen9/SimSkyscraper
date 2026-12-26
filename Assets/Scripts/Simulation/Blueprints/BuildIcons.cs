@@ -135,6 +135,7 @@ namespace Game.Simulation.Blueprints
             // Rooms other work is adding. Their pictures wait here under the ids they are expected to take.
             // The owner's rooms: a penthouse window over a sofa, and a framed picture under its lamp.
             { "room.owners_residence", "R r 3,5 26,22; R d 17,8 10,9; c Y 24,11 1.8; R Y 5,8 8,6; r b 6.2,9.2 5.6,3.6; R T 5,19 13,5; r t 5,22 13,2; L Y 1.6 3,27 29,27" },
+            { "room.vault", "R g 3,4 26,24; C w 16,16 9; C d 16,16 6.2; L Y 2 16,16 16,10.5; L Y 2 16,16 20.8,18.8; L Y 2 16,16 11.2,18.8; c Y 16,16 1.8; R d 4.5,9 2.5,4; R d 4.5,19 2.5,4" },
             { "room.gallery", "R W 3,4 26,24; R Y 8,9 16,13; r B 10,11 12,9; r b 10,16.5 12,3.5; c O 18.5,14.5 1.8; L Y 1.6 13,6 19,6; L g 1.6 6,25.5 26,25.5" },
             { "room.school", "R W 5,14 22,15.5; P R 16,6 29,14.5 3,14.5; R A 14.3,2 3.4,4.5; c Y 16,11.5 1.5; R t 13.5,21 5,8.5; r C 7.5,18 3.5,4; r C 21,18 3.5,4" },
             { "room.university", "L K 3 25.5,12 25.5,21; L Y 1.4 25.5,12 25.5,21; c Y 25.5,22 1.9; P d 9,15 23,15 23,22 16,25 9,22; P A 16,4 30,11.5 16,19 2,11.5" },

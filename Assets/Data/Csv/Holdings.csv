@@ -17,6 +17,10 @@ holding.orbit_morning_side,holding.orbit_morning_side.name,Orbit Morning Side,Pi
 holding.last_dry_street,holding.last_dry_street.name,The Last Dry Street,Oil. The painting the city reproduces on its anniversaries.,Art,180000000,180
 holding.shuttle_rising,holding.shuttle_rising.name,Shuttle Rising,A light sculpture nine metres tall. It needs a room of its own.,Art,240000000,240
 holding.commission_in_session,holding.commission_in_session.name,The Commission in Session,Oil. Fourteen portraits in one frame and the only full sitting they ever gave.,Art,300000000,300
+holding.bullion,holding.bullion.name,Bullion,"Cast bars from the Commission's own refinery, stamped and numbered.",Precious,2000000,1
+holding.rare_earths,holding.rare_earths.name,Rare earths,Sealed drums of separated oxides. Every motor in the delta needs them.,Precious,4000000,2
+holding.orbital_platinum,holding.orbital_platinum.name,Orbital platinum,Ingots refined in orbit from a captured asteroid.,Precious,8000000,4
+holding.helium3,holding.helium3.name,Helium-3,"Pressure canisters of reactor fuel, brought down from the lunar works.",Precious,16000000,8
 holding.reed_tea_service,holding.reed_tea_service.name,Reed-handled tea service,Porcelain for twelve with handles of delta reed.,Luxury,2000000,2
 holding.tide_clock,holding.tide_clock.name,Tide clock,Brass and glass. It keeps the tide for the old harbour mouth.,Luxury,3000000,3
 holding.basalt_chess_set,holding.basalt_chess_set.name,Basalt and shell chess set,Hand cut. The board is a slab of the quarry face.,Luxury,4000000,4

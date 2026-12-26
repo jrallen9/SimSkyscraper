@@ -61,6 +61,7 @@ MonoBehaviour:
     MaxPerTower: 0
     ArtSlots: 0
     LuxurySlots: 0
+    VaultUnits: 0
     MaxFloor: 30
     BuildCost: 9000000
     BaseUpkeep: 100000
