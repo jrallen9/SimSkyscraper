@@ -2896,6 +2896,22 @@ The runs are the owner's for good: they stay when racks are sold and bought agai
 
 **Tests.** `TrainingTests`: a run's cost, gain, rising price and refusal, kept through a sale and a save; the two goal metrics; the crown by rank; what the lender sells and what is kept; the format 42 fixture with no runs and the format 43 fixture.
 
+**The closing run (step F12).** No new rule: the whole of sections 69 to 79 on one tower. `WealthBalanceTests` loads the milestone 4 reference tower (`M4ResearchTower.sav`, 180 rooms, about 8M a day), adds the residence, two galleries, the data hall, a bank branch, a brokerage and an investment house, and runs it beside the same tower left alone. The owner follows one rule each morning: every fund at its full target, racks up to the tower's demand five at a time, every commission and dealer's lot that leaves 60M in hand, and bonds 25M at a time.
+
+| After | Cash, owner / alone | Net worth, owner / alone | Standing (rank) | Pieces | Racks | Carrying cost | Investment income |
+|---|---|---|---|---|---|---|---|
+| 40 days | 69M / 363M | 297M / 363M | 171 (2) | 18 | 10 | 64k a day | 454k a day |
+| 80 days | 105M / 676M | 618M / 676M | 324 (3) | 24 | 19 | 138k a day | 826k a day |
+| 120 days | 94M / 946M | 910M / 946M | 612 (3) | 30 | 19 | 301k a day | 975k a day |
+
+The owner turned about 850M of cash into things and ended 36M (4%) poorer in net worth than the tower that kept the cash: the spreads, the ageing of racks and the carrying cost are the price of the show, and the funds' income pays most of it back. The tower was solvent on every day and its lowest cash was 20M. The pile of idle cash that milestone 4 closed with (946M by day 120) is what the system is there to absorb, and it does.
+
+A trader with perfect sight of the outside cycle (all funds in while the cycle will be higher 5, 15 or 30 days on, all out while it will be lower) ended 55M, 42M and 53M *behind* an owner who simply held every fund, on a tower netting 1,014M over the 120 days: minus 4 to 5 percent, against the specification's bound of plus 3. The spread and the daily step on a stake cost more than the timing gains. The same for single pieces is `BrokerTests` (section 74).
+
+**What the run found and left.** The vault found no room on this tower (it has no basement floor to spare), so the reference save holds no vault units; `VaultTests` covers them. Fund prices swing by 300k to 400k a job across a cycle, wider than the specification expected; since timing them still loses, they are left. Standing and investment income are goal kinds no shipped scenario uses yet. The crown is counted but not drawn.
+
+**Tests.** `WealthBalanceTests.AnOwnerWhoBuysEverythingStaysSolventAndIsNoRicherForItInCash`, `ATraderWhoSeesTheCycleDoesNoBetterThanOneWhoHolds`, `TheWealthReferenceSaveHoldsFundsHoldingsAndRacksAndKeepsRunning` (`M5WealthTower.sav`, save format 43, day 80 of the tower's life), and two measurements run by hand.
+
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 
 Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.
