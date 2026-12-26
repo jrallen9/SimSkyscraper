@@ -137,7 +137,7 @@ internal static class Program
         foreach (RoomDef r in rooms)
         {
             var emits = new List<string>();
-            foreach (EmitterDef e in r.Emitters) emits.Add(e.Kind + " " + Num(e.Strength) + " / " + Num(e.Radius));
+            foreach (EmitterDef e in r.Emitters) emits.Add(e.Kind + " " + Num(e.Strength) + " / " + Num(e.Radius) + (e.Hours == NuisanceHours.Day ? " by day" : e.Hours == NuisanceHours.Night ? " at night" : ""));
             sb.Append("| ").Append(r.Id).Append(" | ").Append(emits.Count == 0 ? "none" : string.Join(", ", emits))
               .Append(" | ").Append(Join(r.Sensitivity))
               .Append(" | ").Append(Num(r.HeightWeight)).Append(", ").Append(Num(r.AccessWeight)).Append(", ").Append(Num(r.QuietWeight)).Append(", ").Append(Num(r.ServiceWeight)).Append(", ").Append(Num(r.AmenityWeight))

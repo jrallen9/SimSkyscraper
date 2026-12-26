@@ -86,6 +86,8 @@ namespace Game.Tests
         {
             RoomState office;
             TowerSim sim = OneOffice(out office);
+            // Hiring alone: with the loss rule on, a business this far under would give the room up first (Formulas.md 82, LossTests).
+            sim.Balance.LossGraceDays = 0f;
             TestTower.Do(sim, Command.SetRentSlider(RoomCategory.Workplace, 1.6f));
             Days(sim, 1);
             Assert.Less(office.Business.FullMargin, 0f);

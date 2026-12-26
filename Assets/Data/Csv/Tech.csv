@@ -8,7 +8,7 @@ tech.parking,tech.parking.name,Parking garage,"A second way in for workers and v
 tech.kitchen,tech.kitchen.name,Shared kitchen,"Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.",80,None,0,0,1
 tech.freight_elevator,tech.freight_elevator.name,Freight elevator,A large goods shaft that carries far more per trip than a service elevator.,100,None,0,0,1
 tech.marketing,tech.marketing.name,Marketing offices,A sector that buys software and sells to vehicle makers.,80,None,0,0,1
-tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories.",150,None,0,0,1
+tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.",150,None,0,0,1
 tech.estate,tech.estate.name,The owner's rooms,A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.,120,None,0,0,1
 tech.vault,tech.vault.name,The vault,"A strongroom below ground for precious resources bought by the unit. They hold their worth when the outside economy falls and stand behind the tower's debt. Unguarded, they cost twice as much to keep.",200,None,0,0,1
 tech.data_hall,tech.data_hall.name,The data hall,"A hall of racks the owner fills with compute. The tower's software, laboratory and finance businesses use it first and laboratories it covers research faster. It draws a great deal of power and water, and racks lose value every day.",300,None,0,0,1

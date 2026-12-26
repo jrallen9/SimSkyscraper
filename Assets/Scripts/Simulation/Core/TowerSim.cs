@@ -125,6 +125,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new OccupancySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new MoveInSystem(), GameClock.TicksPerHour);
             Scheduler.Add(new Game.Simulation.Economy.BreakdownSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.IncidentSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new Game.Simulation.Economy.EstateSystem(), GameClock.TicksPerDay, daily);
@@ -139,6 +140,7 @@ namespace Game.Simulation.Core
             if (blueprints == null) throw new ArgumentNullException("blueprints");
             BalanceDef balance = blueprints.Balance;
             var state = new TowerState();
+            state.GoodsRules = 1;
             state.Grid.Columns = settings.Columns;
             state.Grid.Rows = settings.Rows;
             state.Grid.MinFloor = settings.MinFloor;
@@ -493,7 +495,7 @@ namespace Game.Simulation.Core
             double held = 0.0, waste = 0.0;
             foreach (RoomState r in State.Rooms)
             {
-                held += r.Stock + r.InputStock; waste += r.Waste;
+                held += r.Stock + r.InputStock + r.InputStock2; waste += r.Waste;
                 if (r.Stock < 0f || r.Waste < 0f || r.StockInside < 0f || r.StockInside > r.Stock + 1e-3f || float.IsNaN(r.Stock) || float.IsNaN(r.Waste))
                 { problem = "Room " + r.Id + " has impossible goods: stock " + r.Stock + ", made here " + r.StockInside + ", waste " + r.Waste; return false; }
             }
