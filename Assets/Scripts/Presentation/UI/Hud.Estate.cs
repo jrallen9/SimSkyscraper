@@ -19,7 +19,8 @@ namespace Game.Presentation.UI
         private readonly List<Label> _estateVaultText = new List<Label>();
         private readonly List<Button> _estateVaultButtons = new List<Button>();
         private static readonly int[] VaultSteps = { 1, 10 };
-        private Label _estateBank;
+        private Label _estateBank, _estateBroker;
+        private readonly Button[] _estateBondButtons = new Button[4];
         private static readonly long[] CreditSteps = { 5000000, 25000000 };
         private readonly Button[] _estateCreditButtons = new Button[4];
         private Label _estateSummary, _estateNoLots, _estateNoneHeld;
@@ -73,6 +74,27 @@ namespace Game.Presentation.UI
             {
                 long amount = CreditSteps[s];
                 _estateCreditButtons[2 + s] = NewButton(credit, "Repay " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.Repay(amount)));
+            }
+
+            // The brokerage (Formulas.md 74): the spread, and Seawall bonds bought and sold at par in the same steps as credit.
+            Label broker = Text(scroll, "The brokerage: spread and Seawall bonds");
+            broker.style.unityFontStyleAndWeight = FontStyle.Bold;
+            broker.style.marginTop = 8;
+            broker.style.marginBottom = 4;
+            _estateBroker = Text(scroll, "");
+            _estateBroker.style.whiteSpace = WhiteSpace.Normal;
+            var bonds = new VisualElement();
+            bonds.style.flexDirection = FlexDirection.Row;
+            scroll.Add(bonds);
+            for (int s = 0; s < CreditSteps.Length; s++)
+            {
+                long amount = CreditSteps[s];
+                _estateBondButtons[s] = NewButton(bonds, "Buy " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.BuyBonds(amount)));
+            }
+            for (int s = 0; s < CreditSteps.Length; s++)
+            {
+                long amount = CreditSteps[s];
+                _estateBondButtons[2 + s] = NewButton(bonds, "Sell " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.SellBonds(amount)));
             }
 
             Label vault = Text(scroll, "The vault: precious resources");
@@ -198,6 +220,13 @@ namespace Game.Presentation.UI
             }
 
             RefreshEstateVault(sim);
+            string whyNoBonds = EstateText.WhyNotBonds(sim, sim.Validate(Command.BuyBonds(CreditSteps[0])));
+            _estateBroker.text = EstateText.BrokerSummary(sim) + (whyNoBonds.Length > 0 && sim.Brokerages > 0 ? "\n" + whyNoBonds + "." : "");
+            for (int s = 0; s < CreditSteps.Length; s++)
+            {
+                _estateBondButtons[s].SetEnabled(sim.Validate(Command.BuyBonds(CreditSteps[s])) == RejectReason.None);
+                _estateBondButtons[2 + s].SetEnabled(sim.Validate(Command.SellBonds(CreditSteps[s])) == RejectReason.None);
+            }
             RejectReason draw = sim.Validate(Command.Borrow(CreditSteps[0]));
             string whyNot = EstateText.WhyNotCredit(sim, draw, true);
             _estateBank.text = EstateText.BankSummary(sim) + (whyNot.Length > 0 && sim.BankBranches > 0 ? "\n" + whyNot + "." : "");

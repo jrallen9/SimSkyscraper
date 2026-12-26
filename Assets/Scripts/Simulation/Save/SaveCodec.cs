@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 38;
+        public const int CurrentFormatVersion = 39;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -113,7 +113,7 @@ namespace Game.Simulation.Save
                         if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.StockCapacity - room.Stock;
                         room.Stock = def.StockCapacity;
                     }
-                if (state != null && state.Rooms != null && state.Economy != null && version >= 15 && version < 38)
+                if (state != null && state.Rooms != null && state.Economy != null && version >= 15 && state.GoodsRules < 1)
                     foreach (RoomState room in state.Rooms)
                     {
                         // From before a second input and a fleet existed (Formulas.md 84): a maker's second shelf and an entrance's fleet start full, counted as bought.
@@ -130,6 +130,7 @@ namespace Game.Simulation.Save
                             room.Stock = def.StockCapacity;
                         }
                     }
+                if (state != null) state.GoodsRules = 1;
                 if (state != null && state.Rooms != null && state.Economy != null && version < 20)
                     foreach (RoomState room in state.Rooms)
                     {
@@ -308,8 +309,11 @@ namespace Game.Simulation.Save
                     // 36 to 37 (Formulas.md 73): credit drawn on the bank, and one more ledger line; an older save has drawn nothing.
                     case 36: break;
                     // 37 to 38 (Formulas.md 82 to 84): a business's count of losses, a room's last incident and the incidents ledger line, a second
-                    // input shelf. An older save has no losses and no incidents; its second shelves and fleets are filled after loading, above.
+                    // input shelf. An older save has no losses and no incidents. Its second shelves and fleets are filled after loading, above,
+                    // by the state's own mark and not by this number, because saves were written at 39 before this step reached them.
                     case 37: break;
+                    // 38 to 39 (Formulas.md 74): Seawall bonds held, and one more ledger line; an older save holds none.
+                    case 38: break;
                     default: return false;
                 }
             }

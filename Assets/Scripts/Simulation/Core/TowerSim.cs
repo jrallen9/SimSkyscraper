@@ -138,6 +138,7 @@ namespace Game.Simulation.Core
             if (blueprints == null) throw new ArgumentNullException("blueprints");
             BalanceDef balance = blueprints.Balance;
             var state = new TowerState();
+            state.GoodsRules = 1;
             state.Grid.Columns = settings.Columns;
             state.Grid.Rows = settings.Rows;
             state.Grid.MinFloor = settings.MinFloor;
@@ -668,6 +669,14 @@ namespace Game.Simulation.Core
         public long CreditLimit { get { return FinanceModel.CreditLimit(this); } }
         public int BankBranches { get { return FinanceModel.Branches(this); } }
         public long CreditInterestPerDay { get { return FinanceModel.InterestPerDay(this); } }
+
+        /// <summary>The brokerage (Formulas.md 74): the spread paid today, the lots on offer, and the Seawall bonds held and allowed.</summary>
+        public double DealerSpreadNow { get { return BrokerModel.Spread(this); } }
+        public int Brokerages { get { return BrokerModel.Brokerages(this); } }
+        public int LotsOnOffer { get { return EstateModel.LotCount(this); } }
+        public long Bonds { get { return State.Estate.Bonds; } }
+        public long BondCap { get { return BrokerModel.BondCap(this); } }
+        public long BondCouponPerDay { get { return BrokerModel.CouponPerDay(this); } }
 
         /// <summary>Cash, less any loan and credit drawn, plus what the holdings would fetch today (Formulas.md 69, 73).</summary>
         public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this); } }

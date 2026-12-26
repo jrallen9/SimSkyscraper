@@ -569,6 +569,7 @@ The formulas that use them are in `Formulas.md`.
 | CollateralShare | 0.5 |
 | CreditInterestPerDay | 0.001 |
 | WorkingCapitalRelief | 0.5 |
+| BondCoupon | 0.0003 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |

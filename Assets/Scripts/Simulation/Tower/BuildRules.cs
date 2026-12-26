@@ -37,6 +37,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.Research: return ValidateResearch(sim, c);
                 case CommandKind.BuyLot: return ValidateBuyLot(sim, c, out cost);
                 case CommandKind.Borrow: return Game.Simulation.Economy.FinanceModel.ValidateBorrow(sim, c);
+                case CommandKind.BuyBonds: return Game.Simulation.Economy.BrokerModel.ValidateBuy(sim, c, out cost);
+                case CommandKind.SellBonds: return Game.Simulation.Economy.BrokerModel.ValidateSell(sim, c);
                 case CommandKind.Repay: return Game.Simulation.Economy.FinanceModel.ValidateRepay(sim, c);
                 case CommandKind.BuyPrecious: return Game.Simulation.Economy.VaultModel.ValidateBuy(sim, c, out cost);
                 case CommandKind.SellPrecious: return Game.Simulation.Economy.VaultModel.ValidateSell(sim, c);
@@ -137,6 +139,8 @@ namespace Game.Simulation.Tower
                     break;
                 case CommandKind.SellHolding: ApplySellHolding(sim, c); break;
                 case CommandKind.Borrow: Game.Simulation.Economy.FinanceModel.Change(sim, c.Amount); break;
+                case CommandKind.BuyBonds: Game.Simulation.Economy.BrokerModel.ChangeBonds(sim, c.Amount); break;
+                case CommandKind.SellBonds: Game.Simulation.Economy.BrokerModel.ChangeBonds(sim, -c.Amount); break;
                 case CommandKind.Repay: Game.Simulation.Economy.FinanceModel.Change(sim, -c.Amount); break;
                 case CommandKind.BuyPrecious: Game.Simulation.Economy.VaultModel.Buy(sim, c.BlueprintId, (int)c.Amount, cost); break;
                 case CommandKind.SellPrecious: Game.Simulation.Economy.VaultModel.Sell(sim, c.BlueprintId, (int)c.Amount); break;

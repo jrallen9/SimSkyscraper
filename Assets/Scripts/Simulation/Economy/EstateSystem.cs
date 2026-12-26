@@ -41,8 +41,8 @@ namespace Game.Simulation.Economy
         public static double CarryRate(BalanceDef b, HoldingClass c) { return c == HoldingClass.Art ? b.ArtCarryPerDay : c == HoldingClass.Luxury ? b.LuxuryCarryPerDay : b.PreciousCarryPerDay; }
 
         public static long Price(TowerSim sim, HoldingDef def, int day) { return Math.Max(1, SimMath.RoundMoney(def.BasePrice * Index(sim, def.Class, day))); }
-        public static long BuyPrice(TowerSim sim, HoldingDef def, int day) { return SimMath.RoundMoney(Price(sim, def, day) * (1.0 + sim.Balance.DealerSpread)); }
-        public static long SellPrice(TowerSim sim, HoldingDef def, int day) { return SimMath.RoundMoney(Price(sim, def, day) * (1.0 - sim.Balance.DealerSpread)); }
+        public static long BuyPrice(TowerSim sim, HoldingDef def, int day) { return SimMath.RoundMoney(Price(sim, def, day) * (1.0 + BrokerModel.Spread(sim))); }
+        public static long SellPrice(TowerSim sim, HoldingDef def, int day) { return SimMath.RoundMoney(Price(sim, def, day) * (1.0 - BrokerModel.Spread(sim))); }
 
         public static int IndexOfHeld(TowerSim sim, string id)
         {
@@ -65,21 +65,39 @@ namespace Game.Simulation.Economy
         /// </summary>
         public static HoldingDef Lot(TowerSim sim, int day, int i)
         {
-            IReadOnlyList<HoldingDef> all = sim.Blueprints.Pieces;
             int lots = sim.Balance.DealerLotsPerDay;
-            if (i < 0 || i >= lots || all.Count == 0) return null;
-            int from = (int)((long)i * all.Count / lots), to = (int)((long)(i + 1) * all.Count / lots);
+            if (i < 0 || i >= LotCount(sim) || lots <= 0) return null;
+            HoldingDef drawn = Draw(sim, day, i, null);
+            // A brokerage's lots (Formulas.md 74) are a second draw from each band, never the piece the dealer drew from it.
+            if (i >= lots && drawn != null) drawn = Draw(sim, day, i, Draw(sim, day, i - lots, null));
+            // A piece bought today was this lot: its place stays empty until tomorrow.
+            return drawn == null || IndexOfHeld(sim, drawn.Id) >= 0 ? null : drawn;
+        }
+
+        /// <summary>The dealer's three lots, and as many again as the best staffed brokerage adds.</summary>
+        public static int LotCount(TowerSim sim) { return sim.Balance.DealerLotsPerDay + Math.Min(sim.Balance.DealerLotsPerDay, BrokerModel.ExtraLots(sim)); }
+
+        /// <summary>
+        /// The piece draw number i of a day lands on: the band's pieces from a start the seed and the day fix, past whatever the
+        /// owner held before today and past <paramref name="not"/>. What was bought today still counts as drawn, so buying one
+        /// lot never changes the others that day.
+        /// </summary>
+        private static HoldingDef Draw(TowerSim sim, int day, int i, HoldingDef not)
+        {
+            IReadOnlyList<HoldingDef> all = sim.Blueprints.Pieces;
+            int lots = sim.Balance.DealerLotsPerDay, band = i % lots;
+            if (all.Count == 0) return null;
+            int from = (int)((long)band * all.Count / lots), to = (int)((long)(band + 1) * all.Count / lots);
             if (to <= from) return null;
             ulong h = Mix(sim.State.Estate.Seed + 0x9E3779B97F4A7C15UL * (ulong)((long)day * 16 + i + 1));
             int start = (int)(h % (ulong)(to - from));
-            // Walk on from the drawn piece past what the owner already held. A piece bought today was this lot: its place stays empty until tomorrow.
             List<HeldPiece> pieces = sim.State.Estate.Pieces;
             for (int k = 0; k < to - from; k++)
             {
                 HoldingDef def = all[from + (start + k) % (to - from)];
+                if (def == not) continue;
                 int held = IndexOfHeld(sim, def.Id);
-                if (held < 0) return def;
-                if (pieces[held].BoughtDay == day) return null;
+                if (held < 0 || pieces[held].BoughtDay == day) return def;
             }
             return null;
         }
@@ -87,7 +105,8 @@ namespace Game.Simulation.Economy
         public static void Lots(TowerSim sim, int day, List<HoldingDef> into)
         {
             into.Clear();
-            for (int i = 0; i < sim.Balance.DealerLotsPerDay; i++)
+            int count = LotCount(sim);
+            for (int i = 0; i < count; i++)
             {
                 HoldingDef def = Lot(sim, day, i);
                 if (def != null) into.Add(def);
@@ -96,7 +115,8 @@ namespace Game.Simulation.Economy
 
         public static bool Offered(TowerSim sim, string id)
         {
-            for (int i = 0; i < sim.Balance.DealerLotsPerDay; i++)
+            int count = LotCount(sim);
+            for (int i = 0; i < count; i++)
             {
                 HoldingDef def = Lot(sim, sim.CurrentDay, i);
                 if (def != null && def.Id == id) return true;
@@ -210,7 +230,7 @@ namespace Game.Simulation.Economy
                 HoldingDef def;
                 if (sim.Blueprints.TryGetHolding(pieces[i].Id, out def)) value += SellPrice(sim, def, day);
             }
-            return value + VaultModel.SaleValue(sim);
+            return value + VaultModel.SaleValue(sim) + sim.State.Estate.Bonds;
         }
 
         /// <summary>What everything held costs to keep for a day.</summary>
@@ -384,6 +404,77 @@ namespace Game.Simulation.Economy
         {
             List<HeldStock> stock = sim.State.Estate.Stock;
             for (int i = stock.Count - 1; i >= 0; i--) Sell(sim, stock[i].Id, stock[i].Units);
+            // Bonds go too: they are money lent to the Commission, and it pays them back at par.
+            if (sim.State.Estate.Bonds > 0) BrokerModel.ChangeBonds(sim, -sim.State.Estate.Bonds);
+        }
+    }
+
+    /// <summary>
+    /// The brokerage's doors (Formulas.md 74): while one is staffed the owner pays its narrower spread, the day's sale has more
+    /// lots, and Seawall bonds can be bought.
+    /// </summary>
+    internal static class BrokerModel
+    {
+        public static bool Staffed(RoomState room)
+        {
+            return room.Def.BrokerSpread > 0f && room.Occupancy == OccupancyState.Occupied && room.HasAccess && room.Fault <= 0f && room.Headcount > 0f;
+        }
+
+        public static int Brokerages(TowerSim sim)
+        {
+            int n = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++) if (Staffed(rooms[i])) n++;
+            return n;
+        }
+
+        /// <summary>The spread each way on everything bought and sold: the outside dealer's, or the narrowest a staffed brokerage gives.</summary>
+        public static double Spread(TowerSim sim)
+        {
+            double spread = sim.Balance.DealerSpread;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++) if (Staffed(rooms[i]) && rooms[i].Def.BrokerSpread < spread) spread = rooms[i].Def.BrokerSpread;
+            return spread;
+        }
+
+        public static int ExtraLots(TowerSim sim)
+        {
+            int extra = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++) if (Staffed(rooms[i]) && rooms[i].Def.BrokerLots > extra) extra = rooms[i].Def.BrokerLots;
+            return extra;
+        }
+
+        public static long BondCap(TowerSim sim)
+        {
+            long cap = 0;
+            List<RoomState> rooms = sim.State.Rooms;
+            for (int i = 0; i < rooms.Count; i++) if (Staffed(rooms[i])) cap += rooms[i].Def.BondCap;
+            return cap;
+        }
+
+        public static long CouponPerDay(TowerSim sim) { return SimMath.RoundMoney(sim.State.Estate.Bonds * (double)sim.Balance.BondCoupon); }
+
+        public static RejectReason ValidateBuy(TowerSim sim, Command c, out long cost)
+        {
+            cost = 0;
+            if (c.Amount <= 0) return RejectReason.InvalidValue;
+            if (sim.State.Estate.Bonds + c.Amount > BondCap(sim)) return RejectReason.BondLimit;
+            cost = c.Amount;
+            if (sim.State.Economy.Solvency.Status == SolvencyStatus.Receivership) return RejectReason.Receivership;
+            return sim.CanSpend(cost);
+        }
+
+        public static RejectReason ValidateSell(TowerSim sim, Command c)
+        {
+            return c.Amount > 0 && c.Amount <= sim.State.Estate.Bonds ? RejectReason.None : RejectReason.InvalidValue;
+        }
+
+        /// <summary>Bonds bought (positive) or sold (negative), at par, on the holdings line.</summary>
+        public static void ChangeBonds(TowerSim sim, long amount)
+        {
+            sim.State.Estate.Bonds += amount;
+            sim.Post(LedgerCategory.Holdings, -amount);
         }
     }
 
@@ -394,6 +485,8 @@ namespace Game.Simulation.Economy
 
         public void Run(TowerSim sim)
         {
+            // Bonds pay their coupon (Formulas.md 74).
+            if (sim.State.Estate.Bonds > 0) sim.Post(LedgerCategory.Investments, BrokerModel.CouponPerDay(sim));
             if (sim.State.Estate.Pieces.Count == 0 && sim.State.Estate.Stock.Count == 0) return;
             sim.Post(LedgerCategory.Carrying, -EstateModel.CarryPerDay(sim));
         }

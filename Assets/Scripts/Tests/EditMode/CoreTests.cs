@@ -175,7 +175,7 @@ namespace Game.Tests
             watch.Stop();
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.Less(watch.ElapsedMilliseconds, 500, "10,000 empty ticks took " + watch.ElapsedMilliseconds + " ms.");
-            // Seven daily ledger records are the only allocations an empty tower makes. Each holds one amount per ledger line (25 now), so the budget grows with the lines.
+            // Seven daily ledger records are the only allocations an empty tower makes. Each holds one amount per ledger line (27 now), so the budget grows with the lines.
             Assert.Less(allocated, 2688, "Empty ticks allocated " + allocated + " bytes over 10,000 ticks.");
         }
 

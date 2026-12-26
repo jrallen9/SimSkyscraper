@@ -538,6 +538,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.TooMany: return "the tower already has as many of these as it may";
                 case RejectReason.VaultFull: return "the vaults are full";
                 case RejectReason.CreditLimit: return "over the credit limit";
+                case RejectReason.BondLimit: return "over the bond limit";
                 case RejectReason.Receivership: return "the tower is in receivership and today's building allowance is spent";
                 case RejectReason.TowerClosed: return "the tower is closed: its lender closed it, or the scenario was lost (the goals window lets you play on)";
                 case RejectReason.NeedsOutsideEdge: return "it must stand at an end of its floor, with no floor beyond it on one side";

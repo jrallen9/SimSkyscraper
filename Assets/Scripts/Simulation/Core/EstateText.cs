@@ -106,6 +106,34 @@ namespace Game.Simulation.Core
             return sb.ToString();
         }
 
+        /// <summary>The brokerage part of the estate window: the spread paid today and the Seawall bonds (Formulas.md 74).</summary>
+        public static string BrokerSummary(TowerSim sim)
+        {
+            int brokers = sim.Brokerages;
+            var sb = new StringBuilder();
+            sb.Append("The dealer's spread today is ").Append((sim.DealerSpreadNow * 100.0).ToString("0.#", CultureInfo.InvariantCulture)).Append("% each way");
+            if (brokers == 0)
+                sb.Append(". A staffed brokerage in the tower narrows it, adds lots to the day's sale and places Seawall bonds. Research \"Brokerages\", build one and let it.");
+            else
+                sb.Append(", through your brokerage; the outside dealer takes ").Append((sim.Balance.DealerSpread * 100f).ToString("0.#", CultureInfo.InvariantCulture)).Append("%. ")
+                  .Append(sim.LotsOnOffer).Append(" lots come up each day.");
+            if (brokers > 0 || sim.Bonds > 0)
+            {
+                sb.Append("\nSeawall bonds held ").Append(Money(sim.Bonds)).Append(" of ").Append(Money(sim.BondCap)).Append(". They trade at face value, pay ")
+                  .Append((sim.Balance.BondCoupon * 100f).ToString("0.###", CultureInfo.InvariantCulture)).Append("% a day (").Append(Money(sim.BondCouponPerDay))
+                  .Append(" a day now), cost nothing to keep and give no standing.");
+                if (sim.Bonds > sim.BondCap) sb.Append(" The limit has fallen below what is held: the bonds are kept, but no more can be bought.");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Why bonds cannot be bought, in a few words; empty when they can.</summary>
+        public static string WhyNotBonds(TowerSim sim, RejectReason reason)
+        {
+            if (reason == RejectReason.BondLimit) return sim.Brokerages == 0 ? "No staffed brokerage" : "Over the bond limit";
+            return WhyNot(reason);
+        }
+
         /// <summary>The bank part of the estate window: the credit drawn, the limit and what it costs (Formulas.md 73).</summary>
         public static string BankSummary(TowerSim sim)
         {
@@ -216,6 +244,7 @@ namespace Game.Simulation.Core
                 case RejectReason.InvalidValue: return "Already yours";
                 case RejectReason.VaultFull: return "No room in a vault";
                 case RejectReason.CreditLimit: return "Over the credit limit";
+                case RejectReason.BondLimit: return "Over the bond limit";
                 default: return "Not available";
             }
         }

@@ -231,7 +231,7 @@ namespace Game.Tests
         }
 
         /// <summary>
-        /// Writes the reference save of format 38: the format 37 tower two hours later. Run on purpose, once:
+        /// Writes the reference save of format 38: the format 37 tower two hours later, written when 38 was the newest format. Run on purpose, once:
         /// dotnet test Tools/Headless/Game.Tests --filter WriteTheFormat38ReferenceSave
         /// </summary>
         [Test, Explicit("Writes a file into the repository.")]
@@ -251,14 +251,22 @@ namespace Game.Tests
             RoomState deck = Place(sim, TestBlueprints.AirTaxiDeck, 8);
             SetInput(sim, maker, 1, 0f);
             TestTower.SetStock(sim, deck, 0f);
-            string json = System.Text.RegularExpressions.Regex.Replace(SaveCodec.Save(sim, "test", "", ""), "(\"SaveFormatVersion\"\\s*:\\s*)" + SaveCodec.CurrentFormatVersion, "${1}37");
+            // As a save from before the second shelf and the fleet existed: it carries no mark, whatever its format number.
+            sim.State.GoodsRules = 0;
+            string json = SaveCodec.Save(sim, "test", "", "");
             TowerSim loaded; SaveHeader header; string error;
             Assert.IsTrue(SaveCodec.TryLoad(json, WithGroundDeck(), out loaded, out header, out error), error);
-            Assert.AreEqual(37, header.SaveFormatVersion);
+            Assert.AreEqual(1, loaded.State.GoodsRules);
             Assert.AreEqual(maker.Def.Input2Capacity, loaded.FindRoom(maker.Id).InputStock2);
             Assert.AreEqual(deck.Def.StockCapacity, loaded.FindRoom(deck.Id).Stock);
             string problem;
             Assert.IsTrue(loaded.CheckGoodsConservation(out problem), problem);
+
+            // Saved again and loaded again, nothing is filled a second time.
+            SetInput(loaded, loaded.FindRoom(maker.Id), 1, 0f);
+            TowerSim twice;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.Save(loaded, "test", "", ""), WithGroundDeck(), out twice, out header, out error), error);
+            Assert.AreEqual(0f, twice.FindRoom(maker.Id).InputStock2);
         }
     }
 }
