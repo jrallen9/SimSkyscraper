@@ -47,7 +47,8 @@ namespace Game.Simulation.Economy
             EconomyState economy = sim.State.Economy;
             SolvencyState s = economy.Solvency;
             SolvencyStatus was = s.Status;
-            s.DebtLimit = DebtLimit(balance, cells);
+            // What the owner holds stands behind the debt (Formulas.md 71): a share of its sale value is added to the limit.
+            s.DebtLimit = DebtLimit(balance, cells) + SimMath.RoundMoney(balance.CollateralShare * EstateModel.SaleValue(sim));
             s.SpentToday = 0;
             long interest = 0;
             switch (s.Status)
@@ -62,6 +63,9 @@ namespace Game.Simulation.Economy
                         s.DaysOverLimit++;
                         if (s.DaysOverLimit >= balance.InsolvencyGraceDays)
                         {
+                            // Before the lender lends, the precious resources are sold (Formulas.md 71). If that clears the debt there is no loan.
+                            VaultModel.SellEverything(sim);
+                            if (economy.Balance >= 0) { s.DaysOverLimit = 0; break; }
                             // The lender steps in: a loan that clears the debt and leaves a small cushion to run on.
                             long lent = balance.SolvencyRecoverBalance - economy.Balance;
                             s.Loan += lent;
@@ -433,6 +437,9 @@ namespace Game.Simulation.Economy
                 interest = SimMath.RoundMoney(-economy.Balance * (double)balance.DebtInterestPerDay);
                 sim.Post(LedgerCategory.Interest, -interest);
             }
+            // Bank credit costs its interest whatever else happens (Formulas.md 73).
+            long creditInterest = FinanceModel.InterestPerDay(sim);
+            if (creditInterest > 0) { sim.Post(LedgerCategory.Interest, -creditInterest); interest += creditInterest; }
             interest += SolvencyModel.Settle(sim, cells);
             sim.Events.Raise(new DaySettled
             {

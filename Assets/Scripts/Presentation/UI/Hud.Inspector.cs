@@ -352,6 +352,8 @@ namespace Game.Presentation.UI
                     ? "extra revenue because the tower leads with this sector (day " + sim.State.Economy.Focus.Days + " of " + bb.FocusRampDays + ")"
                     : biz.Focus > 0f ? "extra revenue because the tower's focus, " + SectorName(sim.State.Economy.Focus.Sector) + ", buys from this sector"
                     : "less revenue because the tower leads with " + SectorName(sim.State.Economy.Focus.Sector) + ", not this sector");
+            if (biz.BankCover > 0f)
+                g.Fact(Percent(biz.BankCover), "Working capital", EstateText.WorkingCapitalLine(sim, biz.BankCover));
             if (biz.Kitchen >= 0 && biz.Catered > 0f)
                 g.Stat(SignedMoney(biz.CateringSaved), biz.CateringSaved, "Staff meals", Percent(biz.Catered) + " cooked by the tower's kitchen (room " + biz.Kitchen + "), cheaper than the caterer outside; already taken off its supplies");
             g.Fact(Percent(biz.FullMargin), "Margin if fully hired", "it hires above " + Percent(bb.MarginHireLow) + " and lets staff go below " + Percent(bb.MarginFireHigh));
@@ -507,6 +509,7 @@ namespace Game.Presentation.UI
                 case SectorKind.MedicalDevices: return "medical devices";
                 case SectorKind.Automotive: return "vehicles";
                 case SectorKind.Repair: return "repairs";
+                case SectorKind.Finance: return "finance";
                 default: return "none";
             }
         }

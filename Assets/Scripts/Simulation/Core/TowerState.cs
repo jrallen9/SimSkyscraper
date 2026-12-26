@@ -47,6 +47,22 @@ namespace Game.Simulation.Core
         public ulong Seed;
         /// <summary>In the order they were bought.</summary>
         public List<HeldPiece> Pieces = new List<HeldPiece>();
+        /// <summary>Precious resources, by the unit (Formulas.md 71). One entry a resource held.</summary>
+        public List<HeldStock> Stock = new List<HeldStock>();
+    }
+
+    public sealed class FinanceState
+    {
+        /// <summary>Credit drawn and not yet repaid. It stays when a branch closes; only the limit falls.</summary>
+        public long Credit;
+    }
+
+    public sealed class HeldStock
+    {
+        public string Id = "";
+        public int Units;
+        /// <summary>What the units still held cost, spread included. Selling some takes their share of it away.</summary>
+        public long Paid;
     }
 
     public sealed class HeldPiece
@@ -655,7 +671,9 @@ namespace Game.Simulation.Core
         Holdings = 22,
         /// <summary>What small incidents cost the tower: a medical call, a small fire, a theft (Formulas.md 83).</summary>
         Incidents = 23,
-        Count = 24,
+        /// <summary>Bank credit (Formulas.md 73): money drawn (positive) and repaid (negative). Capital, not income.</summary>
+        Credit = 24,
+        Count = 25,
     }
 
     public sealed class LedgerDay
@@ -690,6 +708,8 @@ namespace Game.Simulation.Core
         public UtilityState Utilities = new UtilityState();
         /// <summary>Solvency (Formulas.md 52). An older save reads as solvent with no loan.</summary>
         public SolvencyState Solvency = new SolvencyState();
+        /// <summary>What the owner has drawn on the bank's credit line (Formulas.md 73).</summary>
+        public FinanceState Finance = new FinanceState();
         /// <summary>How hard the outside cycle swings in this game (Formulas.md 31, 66): 1 as tuned, chosen at the start of a sandbox. A save from before the choice reads 0, which means 1.</summary>
         public float CycleScale;
         /// <summary>Derived, for the player to read: today's outside economy, its forecast and how much the tower leans on it. Refreshed daily.</summary>
@@ -955,6 +975,8 @@ namespace Game.Simulation.Core
         public float Catered;
         public long CateringSaved;
         public int Kitchen;
+        /// <summary>How far a bank branch in reach covers this business with working capital, 0 to 1 (Formulas.md 73).</summary>
+        public float BankCover;
     }
 
     /// <summary>The small incidents of Formulas.md 83.</summary>

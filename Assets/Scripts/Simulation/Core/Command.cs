@@ -28,6 +28,12 @@ namespace Game.Simulation.Core
         // 20 to 29 are left for other work in milestone 5; the estate and finance commands are 30 to 49.
         BuyLot = 30,
         SellHolding = 31,
+        /// <summary>Buys or sells units of a precious resource (Formulas.md 71). BlueprintId is the resource, Amount the units.</summary>
+        BuyPrecious = 32,
+        SellPrecious = 33,
+        /// <summary>Draws on, or repays, the bank's credit line (Formulas.md 73). Amount is the money.</summary>
+        Borrow = 34,
+        Repay = 35,
     }
 
     /// <summary>
@@ -181,6 +187,24 @@ namespace Game.Simulation.Core
         {
             return new Command { Kind = CommandKind.BuyLot, BlueprintId = holdingId };
         }
+
+        /// <summary>Buys units of a precious resource at today's price plus the spread; they need room in a vault (Formulas.md 71).</summary>
+        public static Command BuyPrecious(string holdingId, int units)
+        {
+            return new Command { Kind = CommandKind.BuyPrecious, BlueprintId = holdingId, Amount = units };
+        }
+
+        /// <summary>Sells units of a precious resource the owner holds (Formulas.md 71).</summary>
+        public static Command SellPrecious(string holdingId, int units)
+        {
+            return new Command { Kind = CommandKind.SellPrecious, BlueprintId = holdingId, Amount = units };
+        }
+
+        /// <summary>Draws money on the credit line the tower's bank branches open (Formulas.md 73).</summary>
+        public static Command Borrow(long amount) { return new Command { Kind = CommandKind.Borrow, Amount = amount }; }
+
+        /// <summary>Repays credit drawn (Formulas.md 73).</summary>
+        public static Command Repay(long amount) { return new Command { Kind = CommandKind.Repay, Amount = amount }; }
 
         /// <summary>Sells a piece the owner holds, at today's price less the dealer's spread (Formulas.md 69).</summary>
         public static Command SellHolding(string holdingId)

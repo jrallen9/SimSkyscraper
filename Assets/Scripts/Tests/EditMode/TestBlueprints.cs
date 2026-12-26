@@ -18,6 +18,8 @@ namespace Game.Tests
         public const string CivilEngineering = "room.office_civil_engineering";
         public const string SoftwareSystems = "room.office_software";
         public const string Marketing = "room.office_marketing";
+        /// <summary>The finance sector (Formulas.md 72).</summary>
+        public const string BankBranch = "room.bank_branch", Brokerage = "room.brokerage", InvestmentHouse = "room.investment_house";
         public const string RepairTechnicians = "room.office_repair";
         public const string Laboratory = "room.lab";
         public const string MedicalDevices = "room.office_medical_devices";
@@ -52,6 +54,8 @@ namespace Game.Tests
         public const string University = "room.university";
         /// <summary>The owner's rooms (Formulas.md 70): where what the owner buys is shown.</summary>
         public const string OwnersResidence = "room.owners_residence", Gallery = "room.gallery";
+        /// <summary>Where precious resources are kept (Formulas.md 71): below ground, and it wants a security post in reach.</summary>
+        public const string Vault = "room.vault";
         public const string ElevatedRail = "room.elevated_rail_station";
         public const string AirTaxiDeck = "room.air_taxi_deck";
         public const string Skybridge = "room.skybridge";
@@ -137,7 +141,8 @@ namespace Game.Tests
                 case SectorKind.Repair: return WorkerType.Technical;
                 case SectorKind.CivilEngineering:
                 case SectorKind.Software:
-                case SectorKind.Marketing: return WorkerType.Professional;
+                case SectorKind.Marketing:
+                case SectorKind.Finance: return WorkerType.Professional;
                 case SectorKind.Laboratory: return WorkerType.Research;
                 default: return WorkerType.General;
             }
@@ -148,7 +153,8 @@ namespace Game.Tests
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
-            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate";
+            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault",
+            UnlockBanking = "unlock.banking", UnlockBrokerage = "unlock.brokerage", UnlockInvestmentHouse = "unlock.investment_house";
 
         /// <summary>
         /// What is earned through research (Formulas.md 54; the owner's ruling of 25 December 2026). Anything not named here a
@@ -175,7 +181,8 @@ namespace Game.Tests
             { Marketing, UnlockMarketing },
             { MedicalDevices, UnlockMedicalDevices }, { Fabricator, UnlockMedicalDevices },
             { Automotive, UnlockVehicles },
-            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate },
+            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate }, { Vault, UnlockVault },
+            { BankBranch, UnlockBanking }, { Brokerage, UnlockBrokerage }, { InvestmentHouse, UnlockInvestmentHouse },
         };
 
         private static TechNodeDef Node(string id, string title, string summary, int cost, string unlock, params string[] needs)
@@ -260,6 +267,11 @@ namespace Game.Tests
                 Holding("holding.last_dry_street", "The Last Dry Street", "Oil. The painting the city reproduces on its anniversaries.", HoldingClass.Art, 180000000),
                 Holding("holding.shuttle_rising", "Shuttle Rising", "A light sculpture nine metres tall. It needs a room of its own.", HoldingClass.Art, 240000000),
                 Holding("holding.commission_in_session", "The Commission in Session", "Oil. Fourteen portraits in one frame and the only full sitting they ever gave.", HoldingClass.Art, 300000000),
+                // Precious resources (Formulas.md 71): bought by the unit and kept in a vault. A unit's standing is half its price in millions.
+                Precious("holding.bullion", "Bullion", "Cast bars from the Commission's own refinery, stamped and numbered.", 2000000),
+                Precious("holding.rare_earths", "Rare earths", "Sealed drums of separated oxides. Every motor in the delta needs them.", 4000000),
+                Precious("holding.orbital_platinum", "Orbital platinum", "Ingots refined in orbit from a captured asteroid.", 8000000),
+                Precious("holding.helium3", "Helium-3", "Pressure canisters of reactor fuel, brought down from the lunar works.", 16000000),
                 Holding("holding.reed_tea_service", "Reed-handled tea service", "Porcelain for twelve with handles of delta reed.", HoldingClass.Luxury, 2000000),
                 Holding("holding.tide_clock", "Tide clock", "Brass and glass. It keeps the tide for the old harbour mouth.", HoldingClass.Luxury, 3000000),
                 Holding("holding.basalt_chess_set", "Basalt and shell chess set", "Hand cut. The board is a slab of the quarry face.", HoldingClass.Luxury, 4000000),
@@ -283,6 +295,11 @@ namespace Game.Tests
         {
             // Prestige is the base price in millions: what a piece adds to standing is what it is worth, not what the market does to it.
             return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, Class = kind, BasePrice = price, Prestige = (int)(price / 1000000) };
+        }
+
+        private static HoldingDef Precious(string id, string title, string summary, long price)
+        {
+            return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, Class = HoldingClass.Precious, BasePrice = price, Prestige = (int)(price / 2000000) };
         }
 
         private static ScenarioDef Scenario(string id, string title, string brief, ScenarioStart start, long balance, int days, long loan = 0, bool researchStart = false)
@@ -319,6 +336,10 @@ namespace Game.Tests
                 When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
                 When(Node("tech.estate", "The owner's rooms", "A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.", 120, UnlockEstate), TechMetric.Residents, 90),
+                Node("tech.vault", "The vault", "A strongroom below ground for precious resources bought by the unit. They hold their worth when the outside economy falls and stand behind the tower's debt. Unguarded, they cost twice as much to keep.", 200, UnlockVault, "tech.estate"),
+                Node("tech.banking", "Bank branches", "A finance office that rents like any other and buys software. It is steady through the cycle.", 150, UnlockBanking),
+                Node("tech.brokerage", "Brokerages", "A finance office with high revenue and the widest swings of any tenant in the tower.", 250, UnlockBrokerage, "tech.banking"),
+                When(Node("tech.investment_house", "Investment houses", "The dearest tenant there is by the job. It buys software and wants good floors.", 350, UnlockInvestmentHouse, "tech.brokerage"), TechMetric.SectorStaff, 24, SectorKind.Software),
                 When(Node("tech.school", "Trade school", "Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.", 80, UnlockSchool), TechMetric.Residents, 60),
                 When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
                 Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
@@ -350,6 +371,17 @@ namespace Game.Tests
                 ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 1f, AmenityWeight = 0.3f,
             };
         }
+
+        private static RoomDef Finance(string id, string key, int jobs, long rent, long cost, long revenue, long wage, long supplies, float cycle)
+        {
+            RoomDef def = SectorOffice(id, key, SectorKind.Finance, SectorKind.Software, revenue, wage, supplies, 600, 1700, 0f, cycle);
+            def.JobSlots = jobs; def.OccupantCapacity = jobs; def.BaseRent = rent; def.BuildCost = cost;
+            def.InteriorStyles = 2;
+            return def;
+        }
+
+        /// <summary>A bank branch opens a credit line and keeps businesses in reach in working capital (Formulas.md 73).</summary>
+        private static RoomDef Bank(RoomDef def, long creditLine, float clients) { def.CreditLine = creditLine; def.BankClients = clients; return def; }
 
         private static float[] Needs(float security, float medical, float maintenance) { return new[] { security, medical, maintenance }; }
 
@@ -428,7 +460,7 @@ namespace Game.Tests
                     // An enclosed walkway to a neighbouring tower (Formulas.md 65): a door people walk through at any moment, with no fare. It brings
                     // that tower's workers and, above all, its shoppers to this floor, and gives residents its jobs. Small, so a shopping floor can have one.
                     Id = Skybridge, DisplayNameKey = "room.skybridge.name", Category = RoomCategory.Entrance,
-                    Width = 4, Depth = 1, MinWidth = 4, MaxWidth = 8, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor | PlacementRules.OutsideEdge, MinFloor = 15, MaxFloor = 60, MaxPerTower = 4,
+                    Width = 4, Depth = 1, MinWidth = 4, MaxWidth = 8, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor | PlacementRules.OutsideEdge, MinFloor = 15, MaxFloor = 60, MaxCount = 4,
                     BuildCost = 5000000, BaseUpkeep = 50000, UpkeepIsFixed = true, PowerDemand = 2f,
                     ThroughputPerTick = 6, OutsideWorkerPool = 400, OutsideJobPool = 400, VisitorDraw = 3f,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Crowd, Strength = 0.4f, Radius = 5f } },
@@ -535,7 +567,7 @@ namespace Game.Tests
                 new RoomDef
                 {
                     Id = OwnersResidence, PowerDemand = 4f, WaterDemand = 3f, DisplayNameKey = "room.owners_residence.name", Category = RoomCategory.Structure,
-                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.MinFloor, MinFloor = 10, MaxPerTower = 1,
+                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.MinFloor, MinFloor = 10, MaxCount = 1,
                     BuildCost = 20000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
                     LuxurySlots = 8, ArtSlots = 2,
                 },
@@ -545,6 +577,14 @@ namespace Game.Tests
                     Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
                     BuildCost = 12000000, BaseUpkeep = 40000, UpkeepIsFixed = true,
                     ArtSlots = 6,
+                },
+                // The vault (Formulas.md 71): below ground, holds precious resources by the unit, and needs a security post's cover.
+                new RoomDef
+                {
+                    Id = Vault, PowerDemand = 2f, WaterDemand = 0f, DisplayNameKey = "room.vault.name", Category = RoomCategory.Structure,
+                    Width = 5, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.BelowGroundOnly,
+                    BuildCost = 15000000, BaseUpkeep = 50000, UpkeepIsFixed = true,
+                    VaultUnits = 40, ServiceNeed = Needs(1f, 0f, 0f),
                 },
                 // Education (Formulas.md 63): rooms the tower runs, costly whatever their use, that raise the skills of residents who live within reach.
                 new RoomDef
@@ -618,6 +658,10 @@ namespace Game.Tests
                 SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f, 0.15f),
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
                 RepairOffice(),
+                // Finance (Formulas.md 72): three tenants that buy software and sell nothing to other tenants. Fewer jobs than an office, each worth more.
+                Bank(Finance(BankBranch, "room.bank_branch", 10, 60000, 900000, 18000, 6500, 2000, 0.2f), 30000000, 20f),
+                Finance(Brokerage, "room.brokerage", 8, 70000, 1000000, 26000, 9000, 3000, 0.4f),
+                Finance(InvestmentHouse, "room.investment_house", 6, 80000, 1200000, 40000, 14000, 4000, 0.35f),
                 SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
                 Researching(SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f), 1f),
                 Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6, 1f, 80f),
@@ -869,6 +913,8 @@ namespace Game.Tests
                 ArtDriftPerDay = 0.0002f, LuxuryFadePerDay = 0.0003f, ArtCycleBeta = 0.04f, LuxuryCycleBeta = 0.05f, ArtWander = 0.08f, LuxuryWander = 0.05f,
                 ArtCarryPerDay = 0.0005f, LuxuryCarryPerDay = 0.0004f, DealerSpread = 0.1f, DealerLotsPerDay = 3,
                 HoldingWaveDaysA = 23f, HoldingWaveDaysB = 41f, HoldingWaveDaysC = 97f,
+                PreciousCycleBeta = 0.05f, PreciousWander = 0.06f, PreciousCarryPerDay = 0.0003f, UnguardedCarry = 1f, CollateralShare = 0.5f,
+                CreditInterestPerDay = 0.001f, WorkingCapitalRelief = 0.5f,
                 StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,

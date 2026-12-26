@@ -59,12 +59,16 @@ namespace Game.Simulation.Core
         ConditionNotMet,
         /// <summary>The piece is not among today's lots (Formulas.md 69).</summary>
         NotOffered,
-        /// <summary>The tower already has as many of this room as it may (the owner's residence, Formulas.md 70).</summary>
-        NoMoreAllowed,
+        /// <summary>Precious resources need room in a vault (Formulas.md 71).</summary>
+        VaultFull,
+        /// <summary>More credit than the staffed bank branches allow (Formulas.md 73).</summary>
+        CreditLimit,
         /// <summary>The room must stand at an end of its floor, with no floor beyond it on one side (Formulas.md 80).</summary>
         NeedsOutsideEdge,
         /// <summary>The floor would wall in a room that must stay at the end of its floor (Formulas.md 80).</summary>
         ClosesOutsideEdge,
+        /// <summary>The tower already holds as many of this room as it may (Formulas.md 80).</summary>
+        TooMany,
         /// <summary>There is no lost scenario to play on from (Formulas.md 81).</summary>
         NothingToPlayOn,
     }
@@ -155,8 +159,10 @@ namespace Game.Simulation.Core
     /// <summary>The scenario was won or lost (Formulas.md 66).</summary>
     public struct ScenarioEnded { public string ScenarioId; public ScenarioStatus Status; public ScenarioLoss Loss; public int DaysPlayed; }
     /// <summary>The owner bought a piece, or sold one (Formulas.md 69). Paid is what it cost when bought.</summary>
-    public struct HoldingBought { public string HoldingId; public long Price; }
-    public struct HoldingSold { public string HoldingId; public long Price; public long Paid; }
+    public struct HoldingBought { public string HoldingId; public long Price; public int Units; }
+    public struct HoldingSold { public string HoldingId; public long Price; public long Paid; public int Units; }
+    /// <summary>The owner drew on the bank's credit line (positive) or repaid it (negative) (Formulas.md 73).</summary>
+    public struct CreditChanged { public long Amount; public long Credit; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
     public struct LevyRateChanged { public LevyKind Kind; public float Value; }

@@ -2461,11 +2461,11 @@ posted on the ledger line `Carrying` and counted in the day's expense.
 
 The second step of the owner's wealth: rooms in the tower where what the dealer sells (section 69) is shown, the standing that showing it gives, and the Estate window that makes all of it playable. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` section 4.3.
 
-**The rooms.** Both are `Structure` rooms: no tenant, no rent, a fixed upkeep whoever looks at them, power and water like any room. They are earned with the research node `tech.estate` ("The owner's rooms", 120 points, the tower holds 90 residents); a tower that starts with everything open, and every older save, has them.
+**The rooms.** Both are `Structure` rooms: no tenant, no rent, a fixed upkeep whoever looks at them, power and water like any room. They are earned with the research node `tech.estate` ("The owner's rooms", 120 points, the tower holds 90 residents); a new tower that starts with everything open has them, and an older save finds the node in its research window.
 
 | Room | Cells | Cost | Upkeep a day | Places | Rules |
 |---|---|---|---|---|---|
-| `room.owners_residence` | 8 | 20,000,000 | 60,000 | 2 art, 8 luxury goods | floor 10 or above (`MinFloor`); one to a tower (`MaxPerTower`, refused `NoMoreAllowed`) |
+| `room.owners_residence` | 8 | 20,000,000 | 60,000 | 2 art, 8 luxury goods | floor 10 or above (`MinFloor`); one to a tower (`MaxCount = 1`, refused `TooMany`, section 80) |
 | `room.gallery` | 6 | 12,000,000 | 40,000 | 6 art | as many as the owner pays for |
 
 **Places.** A room has `ArtSlots` and `LuxurySlots`. For each class, the pieces held are ranked by `Prestige`, highest first (the id breaks a tie), and the rooms take them in the order the rooms were built:
@@ -2506,9 +2506,132 @@ The residence and two galleries filled with the finest pieces of the first catal
 **Tests.** `EstateTests`: the residence is one to a tower and wants a high floor; standing counts only what is on show, the finest pieces take the places, a gallery gives a stored piece a wall and demolishing it takes nothing away; looks and ranks; the rooms cost their upkeep and earn nothing; the windows' wording.
 
 **Not built.** Moving a piece by hand; visitors who come to see a gallery; the vault and precious resources (F3). The pictures and the window have not been seen on screen.
+
+## 71. The vault, precious resources and wealth behind the debt as built (milestone 5 step S5-01 F3; 26 December 2026)
+
+The third step of the owner's wealth: a store of value that moves against the outside economy, a room to keep it in that wants guarding, and the first tie between what the owner holds and the tower's solvency (section 52). Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.3, 5.3 and 6.
+
+**Precious resources.** Four rows of `Holdings.csv` with `Class = Precious`. They are never among the dealer's lots (section 69 draws those from the named pieces only): they are bought and sold by the unit, any day, at the day's price and the dealer's spread.
+
+| Resource | Unit `BasePrice` | Standing a unit (`Prestige`) |
+|---|---|---|
+| `holding.bullion` | 2,000,000 | 1 |
+| `holding.rare_earths` | 4,000,000 | 2 |
+| `holding.orbital_platinum` | 8,000,000 | 4 |
+| `holding.helium3` | 16,000,000 | 8 |
+
+A unit gives half the standing of a named piece of the same price: it is kept for a bad day, not for show.
+
+```
+Index_precious(day) = 1 - PreciousCycleBeta * Cycle(day) + PreciousWander * Noise_precious(day)      no drift
+Price, buy and sell prices as section 69
+```
+
+**The vault.** `room.vault`: a `Structure` room of 5 cells, below ground only, 15,000,000 to build and 50,000 a day, `VaultUnits = 40`, with a need for security (`ServiceNeed` security 1). Earned with `tech.vault` ("The vault", 200 points, after `tech.estate`). `BuyPrecious(id, units)` is refused `VaultFull` when the units held and the units asked for exceed the room in all vaults (so also with no vault), `Receivership` while the lender is in, else whatever `CanSpend` says. `SellPrecious(id, units)` is always allowed for units held. The vaults fill in the order they were built. Demolishing a vault destroys nothing: units with no vault to lie in are still owned and can be sold, but they count as unguarded and give no standing.
+
+**The guard.**
+
+```
+cover = sum over vaults of units in the vault * its security cover (section 21; 0 if unreachable), over all units held
+guard = 1 + UnguardedCarry * (1 - cover)
+Carry_precious = sum of Price * units * PreciousCarryPerDay * guard          posted with the rest on Carrying
+```
+
+Smooth: half cover costs half the penalty. With no security post anywhere the cover is 0.
+
+**Standing.** Units lying in a vault add `units * Prestige`, the most prestigious counted first when there is not room for all.
+
+**Wealth behind the debt.**
+
+```
+DebtLimit = DebtLimitBase + DebtLimitPerCell * cells + CollateralShare * (everything held, at today's sale price)
+```
+
+When the grace days past the limit run out, the precious resources are sold first, at the day's sale price. If that brings the balance to zero or above there is no loan and the count of days starts again; otherwise the lender lends as in section 52. Art and luxury goods are not sold for the owner, and nothing may be bought in receivership.
+
+| Constant | Value | |
+|---|---|---|
+| `PreciousCycleBeta` | 0.05 | applied against the cycle |
+| `PreciousWander` | 0.06 | the spec proposed 0.10; at that a round trip could beat the spreads |
+| `PreciousCarryPerDay` | 0.0003 | |
+| `UnguardedCarry` | 1.0 | no cover doubles the carrying cost |
+| `CollateralShare` | 0.5 | |
+
+**Why trading does not pay.** The largest swing is `2 * (PreciousCycleBeta * CycleAmplitudeMax + PreciousWander)`, 19.5%, against 20% in spreads plus the carrying cost. `VaultTests.ATraderWhoKnowsTheFutureDoesNotComeOutAheadOnPreciousResources` holds it over a year and four seeds, under full cover.
+
+**Save format 36.** `Estate.Stock: {Id, Units, Paid}`, one entry a resource held. An older save holds none. Format 35 is the save list of step S5-02 and changes nothing here. A save from before this step has the vault as a node in its research window, like any tower that earns its rooms.
+
+**On screen.** The Estate window gains "The vault": room filled, security cover, the cost a day, and a row a resource with the day's unit prices, what is held, and buttons to buy or sell one or ten units. The vault's picture fills its racks with the units that lie in it and shows a green lamp under cover, a red one without. Neither has been seen on screen.
+
+**Tests.** `VaultTests`: buying by the unit, the refusals and part sales; the guard; units left without a vault; the lean against the cycle and the bounds; the trader who knows the future; collateral and the sale before the loan; save round trip, the format 34 fixture holding none and the format 36 fixture; the wording.
+
+**Not built.** Seawall bonds (they come with the brokerage, F6); funds as collateral (F7); a theft or raid on an unguarded vault (an incident, OD-20).
+
+## 72. Finance as a sector: the bank branch, the brokerage and the investment house as built (milestone 5 step S5-01 F4; 26 December 2026)
+
+A ninth sector, `SectorKind.Finance`, with three rooms. In this step they are tenants and nothing more: ordinary sector offices under sections 29 and 30 that employ professionals (section 50), buy their input from Software in the tower or outside, sell nothing to other tenants (`SupplyPerStaff = 0`), pay the services levy and can be the tower's sector focus (section 56). What each opens for the owner (credit, spreads and bonds, funds) comes with steps F5 to F8. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.1 and 5.1.
+
+| Room | Jobs | Revenue / wage / supplies a job a day | Input inside / outside a job | Rent | Build | `CycleSensitivity` | Margin at full staff, input bought inside |
+|---|---|---|---|---|---|---|---|
+| `room.bank_branch` | 10 | 18,000 / 6,500 / 2,000 | 600 / 1,700 | 60,000 | 900,000 | 0.20 | 16% |
+| `room.brokerage` | 8 | 26,000 / 9,000 / 3,000 | 600 / 1,700 | 70,000 | 1,000,000 | 0.40 | 18% |
+| `room.investment_house` | 6 | 40,000 / 14,000 / 4,000 | 600 / 1,700 | 80,000 | 1,200,000 | 0.35 | 20% |
+
+All are four cells with an upkeep of 15,000 a day, like the other sector offices. A plain office has 12 jobs at 60,000 rent; the most cyclical sector before this was marketing and vehicles at 0.45, so the brokerage is close behind them, not ahead as the spec proposed.
+
+**Research.** `tech.banking` (150 points), `tech.brokerage` (250, after banking), `tech.investment_house` (350, after the brokerage, and the tower has 24 software staff). None gates anything a tower could build before, so the opening is no slower. The tree is 750 points longer; with the owner's rooms and the vault, milestone 5 has added 1,070 points so far, and the test tower with four laboratories that finished milestone 4's tree inside 90 days now takes about 104 (`UnlockTests.AResearchGameCanReachTheEndOfTheTree`, bound moved to 120).
+
+**No save format change.** A sector is an enum value and three rows of `Rooms.csv`.
+
+**Tests.** `FinanceSectorTests`: sector, input, worker type, levy, toolbar group, fewer jobs and more per job than an office, the margins, the cycle ordering; the research chain; a let bank buys from a software office in the tower, has a firm's name and finance can be the focus.
+
+**Not built.** The investment house wanting tier 2 or better (there is no lower bound on a tenant's tier yet); everything the three rooms open for the owner (F5 to F8). The pictures and icons have not been seen on screen.
+
+## 73. The bank's doors: the credit line and working capital as built (milestone 5 step S5-01 F5; 26 December 2026)
+
+What a bank branch (section 72) opens for the owner and for the businesses around it. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.1 and 5.1.
+
+**A staffed branch** is a room with `CreditLine > 0` that is let, reachable, in working order and has staff.
+
+**The credit line.**
+
+```
+CreditLimit = sum of CreditLine over staffed branches            30,000,000 each
+Borrow(amount): refused CreditLimit if Credit + amount > CreditLimit; Receivership while the lender is in
+Repay(amount):  refused InvalidValue above what is drawn, InsufficientFunds above the cash there is
+Interest a day = Credit * CreditInterestPerDay                   posted on Interest with the rest
+```
+
+Drawing and repaying are posted on `Credit`, a capital line like `Loan` and `Holdings`: money changing form. `NetWorth = Balance - Loan - Credit + holdings at sale price`, so borrowing moves cash and not net worth. A branch that closes, loses its staff or is demolished calls nothing in: the limit falls, what is drawn stays drawn and keeps costing interest, and no more can be drawn until the limit is above it again. Credit is the cheapest of the three ways to owe: 0.1% a day against 0.2% on a debt (section 6) and 0.4% on the lender's loan (section 52). It is the owner's choice; nothing draws it for them.
+
+**Working capital.**
+
+```
+for each staffed branch b:  clients_b = sum over other staffed businesses i of Reach(b, i)        Reach as section 30
+                            share_b   = min(1, BankClients_b / clients_b)                         BankClients 20
+cover_i = clamp01( sum over branches b of share_b * Reach(b, i) )
+fire_i  = FireStepPerDay * (1 - Smoothstep(MarginFireLow, MarginFireHigh, FullMargin_i)) * (1 - WorkingCapitalRelief * cover_i)
+```
+
+A business fully covered lets staff go half as fast in a slump (`WorkingCapitalRelief` 0.5); it still lets them go. Hiring is not changed. The cover is smooth in distance and in load: a branch with forty businesses in full reach covers each by half.
+
+| Constant | Value |
+|---|---|
+| `CreditLine` (bank branch) | 30,000,000 |
+| `BankClients` (bank branch) | 20 |
+| `CreditInterestPerDay` | 0.001 |
+| `WorkingCapitalRelief` | 0.5 |
+
+**Save format 37.** `Economy.Finance {Credit}` and the ledger line `Credit` (24; 23 is the incidents line of step S5-02). An older save has drawn nothing and its ledger days gain the line at zero.
+
+**On screen.** The Estate window gains "The bank: credit" with what is drawn, the limit, the interest a day, the three rates side by side, and buttons to draw or repay 5 or 25 million. The inspector of a business shows its working capital cover. The budget has a row for credit drawn and repaid. None of it has been seen on screen.
+
+**Tests.** `BankTests`: drawing and repaying and the refusals; the interest and the order of the three rates; a branch that closes; nothing drawn in receivership; a failing office beside a branch has let fewer than three quarters as many staff go after six days; a branch with more clients than it can carry; save round trip, the format 36 fixture owing nothing and the format 37 fixture.
+
+**Not built.** Credit as part of the solvency rule: a tower can still fall into debt while holding unused credit, by the owner's choice.
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 
-Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxPerTower` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.
+Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.
 
 **The end of the floor.** A room whose `PlacementRules` hold `OutsideEdge` must stand at an end of its floor: on its west side or on its east side there is no floor between it and the edge of the plot. A bridge in the middle of a floor is refused (`NeedsOutsideEdge`). Floor is carried from below (ADR003), so in practice a bridge takes the last cells of a floor that is already there.
 
@@ -2516,7 +2639,7 @@ Two loose ends of section 65. **The limit of four is a first value, not the owne
 
 **It stays there.** Floor that would wall in a bridge is refused (`ClosesOutsideEdge`), whether it is laid by hand, by a room laying its own floor (the rule of 26 December 2026) or by a shaft. A gap does not help: any floor between the bridge and the plot's edge on that side closes it. A bridge that faces out on both sides may lose one of them. Demolish the bridge and the end of the floor is free again.
 
-**How many.** `MaxPerTower` on a room: the most of it a tower may hold, 0 for no limit. The skybridge has 4 (`NoMoreAllowed` for a fifth). The neighbouring towers are finite, and a tower with a bridge at the end of every floor is not the picture the owner agreed to. Demolishing one frees a place.
+**How many.** `MaxCount` on a room: the most of it a tower may hold, 0 for no limit. The skybridge has 4 (`TooMany` for a fifth). The neighbouring towers are finite, and a tower with a bridge at the end of every floor is not the picture the owner agreed to. Demolishing one frees a place.
 
 **Earlier saves.** A tower saved before the rule keeps every bridge it has, wherever it stands and however many there are; they work as before. A bridge that is already walled in cannot be closed again, so floor can still be laid on its level. Only new bridges meet the two rules.
 
@@ -2553,7 +2676,7 @@ Homes fill as soon as they are built, so the first two goals can be met on the f
 
 ## 82. A business that loses money leaves its room (milestone 5 step S5-02; 26 December 2026)
 
-The gap left in section 29: a business that lost money let staff go down to the floor and then stayed for ever. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 35: two numbers on a room.
+The gap left in section 29: a business that lost money let staff go down to the floor and then stayed for ever. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 38: two numbers on a room.
 
 It applies to businesses with revenue of their own (the plain office and every sector office). Homes are not judged on money, and shops already leave when customers stay away (section 6).
 
@@ -2584,7 +2707,7 @@ So a loss the size of the rent counts a full day and a small loss counts a littl
 
 ## 83. Small incidents: a medical call, a small fire, a theft (milestone 5 step S5-02; 26 December 2026)
 
-Open decision OD-20, option A: small events the tower's own services answer, not disasters. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 35: the last incident and how shaken the tenant is, on a room. Ledger line `Incidents` (23).
+Open decision OD-20, option A: small events the tower's own services answer, not disasters. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 38: the last incident and how shaken the tenant is, on a room. Ledger line `Incidents` (23).
 
 **Who can have one.** A room with a tenant in it and a way in: a home, a workplace or a shop. Not an empty room, a lobby, or the tower's own facilities.
 
@@ -2618,7 +2741,7 @@ It is paid on the day on the `Incidents` line of the books. A fire also adds `In
 
 ## 84. More goods: parts made in the tower, a maker with two inputs, vehicles used in the tower (milestone 5 step S5-02; 26 December 2026)
 
-The three things section 44 left unbuilt. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Rooms.csv` or `Balance.csv`. Save format 35: a second input shelf on a room and which shelf a load of porters is for. Chains stay two steps at most (GamePillars): bay, maker, user.
+The three things section 44 left unbuilt. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Rooms.csv` or `Balance.csv`. Save format 38: a second input shelf on a room and which shelf a load of porters is for. Chains stay two steps at most (GamePillars): bay, maker, user.
 
 **Parts made in the tower: the fabricator bay** (`room.fabricator`, 4 cells, 1.5M, 9,000 a day fixed, power 10, water 2, noisy). It is the tower's own room, like the growing bay: no tenant, no staff, no input. It makes `ProducePerHour` 12 parts an hour onto a shelf of 240 and sends up to 8 carts an hour. It is opened by the research that opens medical device makers.
 
@@ -2642,7 +2765,7 @@ with section 34's `StockFactor`, so it is a smooth fall to half, never a stop. A
 
 **Conservation.** The goods ledger's held total includes the second shelf. Parts taken from the bay were counted as made there and are counted as used when made into something.
 
-**Earlier saves.** A vehicle office in a save before format 35 is given a full second shelf, counted as bought. A deck in an earlier save is given its full fleet, counted as bought.
+**Earlier saves.** A vehicle office in a save before format 38 is given a full second shelf, counted as bought. A deck in an earlier save is given its full fleet, counted as bought.
 
 **What the player sees.** The maker's lines show each input on hand and say which is missing; the deck's lines show its fleet, what it costs and how often it flies; the build tooltips of the bay, the vehicle maker and the deck say all of this; the budget row reads "Clinic, kitchen and fleet supplies".
 

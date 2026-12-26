@@ -625,6 +625,7 @@ namespace Game.Presentation.UI
                 if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
                 _text.Append('\n');
                 if (def.ArtSlots + def.LuxurySlots > 0) _text.Append(EstateText.RoomLines(sim, room, _inspectorShown)).Append('\n');
+                if (def.VaultUnits > 0) _text.Append(EstateText.VaultRoomLines(sim, room)).Append('\n');
                 if (def.Teaches != TeachLevel.None)
                 {
                     // Education (Formulas.md 63): who it teaches, how full it is, and what it costs whoever attends.

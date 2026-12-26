@@ -201,7 +201,7 @@ namespace Game.Tests
             TowerSim sim = Tower(BridgeFloor + 4, null, out none, out high);
             int past = TestTower.ElevatorColumn + 1;
             RoomDef def; Assert.IsTrue(sim.Blueprints.TryGetRoom(TestBlueprints.Skybridge, out def));
-            Assert.AreEqual(4, def.MaxPerTower);
+            Assert.AreEqual(4, def.MaxCount);
             WingBelow(sim, BridgeFloor);
 
             // In the middle of a floor there is floor on both sides of it.
@@ -219,8 +219,8 @@ namespace Game.Tests
             Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceFloor(past, 0, BridgeFloor, 2, 1)));
 
             // Four in a tower, each at the end of a floor of its own; the fifth is refused.
-            for (int k = 0; k < def.MaxPerTower; k++) TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + k));
-            Assert.AreEqual(RejectReason.NoMoreAllowed, sim.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + 4)));
+            for (int k = 0; k < def.MaxCount; k++) TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + k));
+            Assert.AreEqual(RejectReason.TooMany, sim.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + 4)));
             TestTower.Do(sim, Command.Demolish(BridgeColumn, 0, BridgeFloor + 1, def.Width, 1));
             Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Skybridge, BridgeColumn, 0, BridgeFloor + 4)), "Taking one down frees a place.");
             StressTests.AssertSane(sim);

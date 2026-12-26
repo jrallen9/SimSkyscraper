@@ -33,7 +33,8 @@ namespace Game.Presentation.Views
             ProvisionsShop, Lounge, LoadingDock, Storage, Hydroponics, PowerPlant, WaterPlant, Pharmacy, Sanitation,
             OfficeConstruction, OfficeCivil, OfficeSoftware, OfficeMarketing, Lab, OfficeMedical, OfficeAutomotive, OfficeRepair, ParkingGarage, Kitchen, TransitStation, DockingPort, ElevatedRail, AirTaxiDeck, TradeSchool, University, Skybridge,
             HomeCrew, HomeStudio, HomeSuite, HomeResidence,
-            OwnersResidence, Gallery,
+            OwnersResidence, Gallery, Vault,
+            OfficeBank, OfficeBrokerage, OfficeInvestment,
         }
 
         /// <summary>The cell the drawn door stands in.</summary>
@@ -125,6 +126,10 @@ namespace Game.Presentation.Views
                 case "room.university": kind = Kind.University; return true;
                 case "room.owners_residence": kind = Kind.OwnersResidence; return true;
                 case "room.gallery": kind = Kind.Gallery; return true;
+                case "room.vault": kind = Kind.Vault; return true;
+                case "room.bank_branch": kind = Kind.OfficeBank; return true;
+                case "room.brokerage": kind = Kind.OfficeBrokerage; return true;
+                case "room.investment_house": kind = Kind.OfficeInvestment; return true;
                 case "room.kitchen": kind = Kind.Kitchen; return true;
                 case "room.office_construction": kind = Kind.OfficeConstruction; return true;
                 case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
@@ -155,7 +160,10 @@ namespace Game.Presentation.Views
         private static bool IsHome(Kind kind) { return kind == Kind.Apartment || (kind >= Kind.HomeCrew && kind <= Kind.HomeResidence); }
 
         /// <summary>The small office and the seven sector offices: rooms a firm rents, with workers at desks.</summary>
-        private static bool IsOffice(Kind kind) { return kind == Kind.Office || (kind >= Kind.OfficeConstruction && kind <= Kind.OfficeRepair); }
+        private static bool IsOffice(Kind kind) { return kind == Kind.Office || (kind >= Kind.OfficeConstruction && kind <= Kind.OfficeRepair) || IsFinance(kind); }
+
+        /// <summary>The bank branch, the brokerage and the investment house (Formulas.md 72).</summary>
+        private static bool IsFinance(Kind kind) { return kind >= Kind.OfficeBank && kind <= Kind.OfficeInvestment; }
 
         /// <summary>The food counter, provisions shop and lounge: rooms a tenant runs, with patrons in front of a counter.</summary>
         private static bool IsShop(Kind kind) { return kind == Kind.FoodCounter || kind == Kind.ProvisionsShop || kind == Kind.Lounge || kind == Kind.Pharmacy; }
@@ -352,6 +360,17 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(250, 238, 214, 255); p.Wall = new Color32(132, 70, 84, 255); p.Wainscot = new Color32(84, 50, 58, 255);
                 p.Floor = new Color32(52, 34, 38, 255); p.Desk = new Color32(226, 216, 200, 255); p.Screen = new Color32(214, 186, 132, 255); p.Glow = new Color32(196, 150, 110, 255);
             }
+            else if (IsFinance(kind))
+            {
+                // Dark green walls, pale stone and brass: money kept quietly.
+                p.Ceiling = new Color32(232, 236, 222, 255); p.Wall = new Color32(58, 104, 92, 255); p.Wainscot = new Color32(40, 70, 64, 255);
+                p.Floor = new Color32(30, 44, 42, 255); p.Desk = new Color32(222, 214, 196, 255); p.Screen = new Color32(132, 240, 170, 255); p.Wood = new Color32(150, 104, 70, 255);
+            }
+            else if (kind == Kind.Vault)
+            {
+                p.Ceiling = new Color32(206, 212, 220, 255); p.Wall = new Color32(104, 114, 130, 255); p.Wainscot = new Color32(70, 78, 92, 255);
+                p.Floor = new Color32(40, 44, 54, 255); p.Desk = new Color32(150, 160, 174, 255); p.Door = new Color32(120, 130, 146, 255);
+            }
             else if (kind == Kind.Gallery)
             {
                 p.Ceiling = new Color32(250, 250, 246, 255); p.Wall = new Color32(226, 224, 216, 255); p.Wainscot = new Color32(176, 172, 162, 255);
@@ -501,6 +520,7 @@ namespace Game.Presentation.Views
                 case Kind.University: University(b, p, width, style); break;
                 case Kind.OwnersResidence: OwnersResidence(b, p, width, contents); break;
                 case Kind.Gallery: Gallery(b, p, width, contents); break;
+                case Kind.Vault: Vault(b, p, width, contents); break;
                 case Kind.ElevatedRail: ElevatedRail(b, p, lit, width, style); break;
                 case Kind.Skybridge: Skybridge(b, p, lit, width, style); break;
                 case Kind.AirTaxiDeck: AirTaxiDeck(b, p, lit, width, style); break;
@@ -513,6 +533,9 @@ namespace Game.Presentation.Views
                 case Kind.OfficeMedical:
                 case Kind.OfficeAutomotive:
                 case Kind.OfficeRepair: SectorOffice(b, p, kind, style, right); break;
+                case Kind.OfficeBank:
+                case Kind.OfficeBrokerage:
+                case Kind.OfficeInvestment: if (style == 0) Bare(b, p, right); else FinanceOffice(b, p, kind, style); break;
                 default: Office(b, p, style, right); break;
             }
 

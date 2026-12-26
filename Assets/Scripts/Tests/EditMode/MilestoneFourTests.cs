@@ -16,6 +16,9 @@ namespace Game.Tests.EditMode
     public sealed class MilestoneFourTests
     {
         /// <summary>The upper tower a player adds once the research tree is open: one list of rooms per floor from floor 14 up.</summary>
+        /// <summary>Nodes added after milestone 4's reference save was made (milestone 5): it does not hold them.</summary>
+        private static bool Later(string id) { return id == "tech.estate" || id == "tech.vault" || id == "tech.banking" || id == "tech.brokerage" || id == "tech.investment_house"; }
+
         private static readonly string[][] UpperPlan =
         {
             new[] { TestBlueprints.ElevatedRail, TestBlueprints.School, TestBlueprints.Construction, TestBlueprints.Construction, TestBlueprints.CrewQuarters, TestBlueprints.CrewQuarters, TestBlueprints.CrewQuarters, TestBlueprints.CrewQuarters, TestBlueprints.Studio, TestBlueprints.Studio },
@@ -337,7 +340,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(40, sim.CurrentDay);
             foreach (string id in SignatureRooms) Assert.IsTrue(Has(sim, id), "The tower has a " + id);
             // Standing programmes (Formulas.md 68) and the owner's rooms (Formulas.md 70) came after this save; it holds none of them.
-            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None && node.Id != "tech.estate") Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
+            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None && !Later(node.Id)) Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
             Assert.AreEqual(SectorKind.Laboratory, sim.State.Economy.Focus.Sector);
             Assert.IsTrue(sim.PolicyOn(PolicyKind.Recycling));
             Assert.Greater(sim.State.Research.Earned, 0.0);

@@ -20,7 +20,7 @@ namespace Game.Presentation.Views
         public static bool ShowsHoldings(string blueprintId)
         {
             Kind kind;
-            return TryKind(blueprintId, out kind) && (kind == Kind.OwnersResidence || kind == Kind.Gallery);
+            return TryKind(blueprintId, out kind) && (kind == Kind.OwnersResidence || kind == Kind.Gallery || kind == Kind.Vault);
         }
 
         /// <summary>
@@ -43,7 +43,7 @@ namespace Game.Presentation.Views
             if (state != CelState.Unreachable && state != CelState.Broken) state = CelState.Occupied;
             bool bare = state == CelState.Unreachable;
             lit = lit && !bare && state != CelState.Broken;
-            long key = (((contents * 2 + (kind == Kind.Gallery ? 1 : 0)) * 16 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
+            long key = (((contents * 4 + (kind == Kind.Gallery ? 1 : kind == Kind.Vault ? 2 : 0)) * 16 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
             Mesh mesh;
             if (EstateMeshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
             Builder built = Build(kind, bare ? 0 : 1, state, lit, width, height, false, contents);
@@ -84,6 +84,101 @@ namespace Game.Presentation.Views
             float from = 3.85f, step = (width - 1.2f - from) / 7f;
             for (int i = 0; i < 8; i++) Plinth(b, p, from + i * step, Place(contents, 2 + i));
             Viewport(b, p, width - 0.95f, width - 0.14f, 0.5f, 1.06f);
+        }
+
+        /// <summary>What a vault's picture is drawn from: the units that lie in it, and whether a security post covers it.</summary>
+        public static long VaultCode(int units, bool guarded) { return (units < 0 ? 0 : units > 255 ? 255 : units) | (guarded ? 256L : 0L); }
+
+        /// <summary>
+        /// The vault (Formulas.md 71): racks that fill with bars and canisters as units are bought, the round strongroom door
+        /// at the far end, and by the room's own door a lamp that is green under a security post's cover and red without.
+        /// </summary>
+        private static void Vault(Builder b, Palette p, int cells, long contents)
+        {
+            float width = cells * WorldSpace.CellSize;
+            int units = (int)(contents & 255L);
+            bool guarded = (contents & 256L) != 0;
+            // The guard lamp and its plate.
+            b.Panel(0.38f, 0.62f, 0.82f, 0.98f, 0.05f, p.Glass);
+            Octagon(b, 0.6f, 0.8f, 0.09f, On(p, guarded ? new Color32(96, 226, 132, 255) : new Color32(240, 84, 76, 255)));
+            // The strongroom door: a ring, a dark plate and a three-spoked wheel.
+            float cx = width - 0.66f, cy = 0.57f;
+            Octagon(b, cx, cy, 0.43f + Line, Ink);
+            Octagon(b, cx, cy, 0.43f, p.Desk);
+            Octagon(b, cx, cy, 0.32f, p.Wainscot);
+            Strip(b, cx, cy, cx, cy + 0.22f, 0.022f, Gold);
+            Strip(b, cx, cy, cx + 0.19f, cy - 0.12f, 0.022f, Gold);
+            Strip(b, cx, cy, cx - 0.19f, cy - 0.12f, 0.022f, Gold);
+            Octagon(b, cx, cy, 0.07f, Gold);
+            // The racks: five shelves of eight places. Bars fill from the floor up; every fifth place holds a canister.
+            float x0 = 2.05f, x1 = width - 1.3f, cell = (x1 - x0) / 8f;
+            b.Rect(x0 - 0.05f, 0.11f, x0 - 0.02f, 1.02f, Ink);
+            b.Rect(x1 + 0.02f, 0.11f, x1 + 0.05f, 1.02f, Ink);
+            for (int shelf = 0; shelf < 5; shelf++) b.Rect(x0 - 0.05f, 0.14f + shelf * 0.18f, x1 + 0.05f, 0.155f + shelf * 0.18f, p.Desk);
+            for (int i = 0; i < units && i < 40; i++)
+            {
+                float x = x0 + (i % 8) * cell + cell * 0.5f, y = 0.155f + (i / 8) * 0.18f;
+                if (i % 5 == 4)
+                {
+                    b.Panel(x - cell * 0.22f, y, x + cell * 0.22f, y + 0.13f, 0.03f, Ink);
+                    b.Panel(x - cell * 0.22f + 0.012f, y + 0.012f, x + cell * 0.22f - 0.012f, y + 0.118f, 0.025f, On(p, p.Glow));
+                }
+                else
+                {
+                    b.Polygon(Ink, new Vector2(x - cell * 0.42f, y), new Vector2(x + cell * 0.42f, y), new Vector2(x + cell * 0.32f, y + 0.085f), new Vector2(x - cell * 0.32f, y + 0.085f));
+                    b.Polygon(i % 3 == 1 ? Silver : Gold, new Vector2(x - cell * 0.42f + 0.014f, y + 0.01f), new Vector2(x + cell * 0.42f - 0.014f, y + 0.01f), new Vector2(x + cell * 0.32f - 0.01f, y + 0.075f), new Vector2(x - cell * 0.32f + 0.01f, y + 0.075f));
+                }
+            }
+        }
+
+        // ---- Finance (Formulas.md 72): the bank's counter, the brokerage's price wall, the investment house's table ----
+
+        private static void FinanceOffice(Builder b, Palette p, Kind kind, int style)
+        {
+            bool second = style % 2 == 0;
+            Desk(b, p, 0.2f, 1f);
+            if (kind == Kind.OfficeBank)
+            {
+                // A crest on the wall, then a long counter with brass grilles and a queue rope.
+                Octagon(b, 0.62f, 0.86f, 0.13f, Gold);
+                Octagon(b, 0.62f, 0.86f, 0.08f, p.Wall);
+                b.Panel(2.0f, 0.11f, 3.9f, 0.5f, 0.03f, p.Desk);
+                b.Rect(2.0f, 0.5f, 3.9f, 0.54f, p.Wood);
+                for (int i = 0; i < (second ? 4 : 3); i++)
+                {
+                    float x = 2.14f + i * (second ? 0.44f : 0.6f);
+                    b.Panel(x, 0.54f, x + 0.34f, 0.94f, 0.04f, p.Glass);
+                    b.Rect(x + 0.04f, 0.6f, x + 0.3f, 0.615f, Gold);
+                    b.Rect(x + 0.04f, 0.7f, x + 0.3f, 0.715f, Gold);
+                    b.Rect(x + 0.04f, 0.8f, x + 0.3f, 0.815f, Gold);
+                }
+            }
+            else if (kind == Kind.OfficeBrokerage)
+            {
+                // A wall of prices: a jagged line that ends higher than it began, and a ticker under it.
+                b.Panel(2.0f, 0.56f, 3.9f, 1.06f, 0.05f, p.Glass);
+                float[] ys = second ? new[] { 0.7f, 0.82f, 0.74f, 0.9f, 0.8f, 0.98f } : new[] { 0.66f, 0.76f, 0.7f, 0.86f, 0.92f, 0.84f, 1.0f };
+                float step = 1.7f / (ys.Length - 1);
+                for (int i = 0; i + 1 < ys.Length; i++)
+                    Strip(b, 2.1f + i * step, ys[i], 2.1f + (i + 1) * step, ys[i + 1], 0.02f, On(p, ys[i + 1] >= ys[i] ? p.Screen : new Color32(240, 96, 88, 255)));
+                for (int i = 0; i < 6; i++) b.Rect(2.1f + i * 0.3f, 0.6f, 2.3f + i * 0.3f, 0.625f, On(p, i % 2 == 0 ? p.Screen : HazardOrange));
+                Desk(b, p, 3.66f, -1f);
+            }
+            else
+            {
+                // A long table under a picture, and a globe on a stand.
+                b.Rect(2.2f - Line, 0.66f - Line, 3.3f + Line, 1.04f + Line, Ink);
+                b.Rect(2.2f, 0.66f, 3.3f, 1.04f, Gold);
+                b.Rect(2.25f, 0.71f, 3.25f, 0.99f, second ? new Color32(52, 96, 150, 255) : new Color32(58, 44, 66, 255));
+                Octagon(b, 2.75f, 0.85f, 0.1f, new Color32(246, 186, 132, 255));
+                b.Panel(2.1f, 0.34f, 3.4f, 0.42f, 0.02f, p.Wood);
+                b.Rect(2.2f, 0.11f, 2.25f, 0.34f, Ink);
+                b.Rect(3.25f, 0.11f, 3.3f, 0.34f, Ink);
+                b.Rect(3.69f, 0.11f, 3.71f, 0.5f, Ink);
+                Octagon(b, 3.7f, 0.62f, 0.14f + Line * 0.6f, Ink);
+                Octagon(b, 3.7f, 0.62f, 0.14f, On(p, p.Glow));
+                Strip(b, 3.58f, 0.58f, 3.82f, 0.66f, 0.014f, Gold);
+            }
         }
 
         /// <summary>A place on the wall: a faint mark where a picture would hang, or the picture in its frame.</summary>

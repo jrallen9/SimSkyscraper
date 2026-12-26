@@ -231,16 +231,16 @@ namespace Game.Tests
         }
 
         /// <summary>
-        /// Writes the reference save of format 35: the format 34 tower two hours later. Run on purpose, once:
-        /// dotnet test Tools/Headless/Game.Tests --filter WriteTheFormat35ReferenceSave
+        /// Writes the reference save of format 38: the format 37 tower two hours later. Run on purpose, once:
+        /// dotnet test Tools/Headless/Game.Tests --filter WriteTheFormat38ReferenceSave
         /// </summary>
         [Test, Explicit("Writes a file into the repository.")]
-        public void WriteTheFormat35ReferenceSave()
+        public void WriteTheFormat38ReferenceSave()
         {
             TowerSim sim; SaveHeader header; string error;
-            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.ReadFile(System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format34SmallTower.sav")), TestBlueprints.Build(), out sim, out header, out error), error);
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.ReadFile(System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format37SmallTower.sav")), TestBlueprints.Build(), out sim, out header, out error), error);
             TestTower.Run(sim, 2 * GameClock.TicksPerHour);
-            SaveCodec.WriteFile(System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format35SmallTower.sav"), SaveCodec.Save(sim, "0.5.0", "Format 35 small tower", "2026-12-26T00:00:00Z"));
+            SaveCodec.WriteFile(System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format38SmallTower.sav"), SaveCodec.Save(sim, "0.5.0", "Format 38 small tower", "2026-12-26T00:00:00Z"));
         }
 
         [Test]
@@ -251,10 +251,10 @@ namespace Game.Tests
             RoomState deck = Place(sim, TestBlueprints.AirTaxiDeck, 8);
             SetInput(sim, maker, 1, 0f);
             TestTower.SetStock(sim, deck, 0f);
-            string json = System.Text.RegularExpressions.Regex.Replace(SaveCodec.Save(sim, "test", "", ""), "(\"SaveFormatVersion\"\\s*:\\s*)" + SaveCodec.CurrentFormatVersion, "${1}34");
+            string json = System.Text.RegularExpressions.Regex.Replace(SaveCodec.Save(sim, "test", "", ""), "(\"SaveFormatVersion\"\\s*:\\s*)" + SaveCodec.CurrentFormatVersion, "${1}37");
             TowerSim loaded; SaveHeader header; string error;
             Assert.IsTrue(SaveCodec.TryLoad(json, WithGroundDeck(), out loaded, out header, out error), error);
-            Assert.AreEqual(34, header.SaveFormatVersion);
+            Assert.AreEqual(37, header.SaveFormatVersion);
             Assert.AreEqual(maker.Def.Input2Capacity, loaded.FindRoom(maker.Id).InputStock2);
             Assert.AreEqual(deck.Def.StockCapacity, loaded.FindRoom(deck.Id).Stock);
             string problem;

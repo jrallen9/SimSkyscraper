@@ -204,7 +204,14 @@ namespace Game.Simulation.Core
                 if (def.Category == RoomCategory.Entrance) Entrances.Add(room);
             }
             if (State.Estate == null) State.Estate = new EstateState();
+            if (State.Economy.Finance == null) State.Economy.Finance = new FinanceState();
             if (State.Estate.Pieces == null) State.Estate.Pieces = new List<HeldPiece>();
+            if (State.Estate.Stock == null) State.Estate.Stock = new List<HeldStock>();
+            foreach (HeldStock stock in State.Estate.Stock)
+            {
+                HoldingDef kind;
+                if (stock == null || stock.Units <= 0 || !Blueprints.TryGetHolding(stock.Id, out kind) || kind.Class != HoldingClass.Precious) { error = "The save holds a precious resource this version does not have: '" + (stock == null ? "" : stock.Id) + "'."; return false; }
+            }
             foreach (HeldPiece piece in State.Estate.Pieces)
             {
                 HoldingDef held;
@@ -645,8 +652,25 @@ namespace Game.Simulation.Core
             for (int c = 0; c < HoldingClasses.Count; c++) { EstateModel.ShownIn(this, room, (HoldingClass)c, _estateScratch); shown += _estateScratch.Count; }
             return EstateModel.Look(shown, room.Def.ArtSlots + room.Def.LuxurySlots);
         }
-        /// <summary>Cash, less any loan, plus what the holdings would fetch today (Formulas.md 69).</summary>
-        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan + EstateModel.SaleValue(this); } }
+        /// <summary>Precious resources and the vaults (Formulas.md 71): units held, room for them, and how well they are guarded.</summary>
+        public int PreciousUnits(string holdingId) { return VaultModel.UnitsOf(this, holdingId); }
+        public int VaultUnitsHeld { get { return VaultModel.Units(this); } }
+        public int VaultCapacity { get { return VaultModel.Capacity(this); } }
+        public int VaultUnitsIn(RoomState room) { return VaultModel.UnitsIn(this, room); }
+        public float VaultCover { get { return VaultModel.Cover(this); } }
+        public long PreciousCarryPerDay { get { return VaultModel.CarryPerDay(this); } }
+        public long PreciousSaleValue { get { return VaultModel.SaleValue(this); } }
+        public int VaultStanding { get { return VaultModel.Standing(this); } }
+        public long DebtLimitFromHoldings { get { return SimMath.RoundMoney(Balance.CollateralShare * EstateModel.SaleValue(this)); } }
+
+        /// <summary>The bank's credit line (Formulas.md 73): what is drawn, what the staffed branches allow, and what it costs a day.</summary>
+        public long Credit { get { return State.Economy.Finance.Credit; } }
+        public long CreditLimit { get { return FinanceModel.CreditLimit(this); } }
+        public int BankBranches { get { return FinanceModel.Branches(this); } }
+        public long CreditInterestPerDay { get { return FinanceModel.InterestPerDay(this); } }
+
+        /// <summary>Cash, less any loan and credit drawn, plus what the holdings would fetch today (Formulas.md 69, 73).</summary>
+        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)

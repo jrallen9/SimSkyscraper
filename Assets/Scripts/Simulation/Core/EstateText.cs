@@ -15,7 +15,7 @@ namespace Game.Simulation.Core
 
         public static string RankName(int rank) { return Ranks[rank < 0 ? 0 : rank >= Ranks.Length ? Ranks.Length - 1 : rank]; }
         public static string LookName(int look) { return Looks[look < 0 ? 0 : look >= Looks.Length ? Looks.Length - 1 : look]; }
-        public static string ClassName(HoldingClass kind) { return kind == HoldingClass.Art ? "Art" : "Luxury goods"; }
+        public static string ClassName(HoldingClass kind) { return kind == HoldingClass.Art ? "Art" : kind == HoldingClass.Luxury ? "Luxury goods" : "Precious resources"; }
 
         public static string Money(long amount) { return amount.ToString("#,0", CultureInfo.InvariantCulture); }
 
@@ -106,6 +106,103 @@ namespace Game.Simulation.Core
             return sb.ToString();
         }
 
+        /// <summary>The bank part of the estate window: the credit drawn, the limit and what it costs (Formulas.md 73).</summary>
+        public static string BankSummary(TowerSim sim)
+        {
+            long credit = sim.Credit, limit = sim.CreditLimit;
+            int branches = sim.BankBranches;
+            var sb = new StringBuilder();
+            if (branches == 0 && credit == 0)
+                return "A staffed bank branch in the tower opens a credit line of " + Money(CreditPerBranch(sim)) + ", at half the cost of running a debt. Research \"Bank branches\", build one and let it.";
+            sb.Append("Credit drawn ").Append(Money(credit)).Append(" of ").Append(Money(limit)).Append(" (").Append(branches).Append(branches == 1 ? " staffed branch" : " staffed branches").Append(").");
+            if (credit > 0) sb.Append(" Interest ").Append(Money(sim.CreditInterestPerDay)).Append(" a day.");
+            if (credit > limit) sb.Append("\nThe limit has fallen below what is drawn. Nothing is called in, but no more can be drawn until it is repaid or a branch is staffed again.");
+            sb.Append("\nCredit costs ").Append((sim.Balance.CreditInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("% a day; a debt costs ")
+              .Append((sim.Balance.DebtInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("% and the lender's loan ").Append((sim.Balance.LoanInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("%.");
+            return sb.ToString();
+        }
+
+        private static long CreditPerBranch(TowerSim sim)
+        {
+            foreach (RoomDef def in sim.Blueprints.Rooms) if (def.CreditLine > 0) return def.CreditLine;
+            return 0;
+        }
+
+        /// <summary>Why credit cannot be drawn or repaid, in a few words; empty when it can.</summary>
+        public static string WhyNotCredit(TowerSim sim, RejectReason reason, bool borrowing)
+        {
+            if (reason == RejectReason.None) return "";
+            if (reason == RejectReason.CreditLimit) return sim.BankBranches == 0 ? "No staffed bank branch" : "Over the credit limit";
+            if (reason == RejectReason.InvalidValue) return borrowing ? "Not available" : "More than is drawn";
+            return WhyNot(reason);
+        }
+
+        /// <summary>What the inspector says of a business's working capital, or empty when no branch reaches it.</summary>
+        public static string WorkingCapitalLine(TowerSim sim, float cover)
+        {
+            if (cover <= 0f) return "";
+            int slower = (int)System.Math.Round(sim.Balance.WorkingCapitalRelief * cover * 100f);
+            return "a bank branch in reach keeps it in working capital (" + (int)System.Math.Round(cover * 100f) + "% covered): in a slump it lets staff go " + slower + "% more slowly";
+        }
+
+        /// <summary>The head of the vault part of the estate window: room, cover and what the guard costs (Formulas.md 71).</summary>
+        public static string VaultSummary(TowerSim sim)
+        {
+            int capacity = sim.VaultCapacity, held = sim.VaultUnitsHeld;
+            var sb = new StringBuilder();
+            if (capacity == 0 && held == 0)
+                return "Precious resources are bought by the unit and kept in a vault below ground. Research \"The vault\" and build one to buy any.";
+            sb.Append(held).Append(" of ").Append(capacity).Append(" units of room filled. Worth ").Append(Money(sim.PreciousSaleValue))
+              .Append(" if sold; half of what all your holdings would sell for stands behind the tower's debt (").Append(Money(sim.DebtLimitFromHoldings)).Append(").");
+            if (held > 0)
+            {
+                int cover = (int)System.Math.Round(sim.VaultCover * 100f);
+                sb.Append("\nSecurity cover ").Append(cover).Append("%. Keeping them costs ").Append(Money(sim.PreciousCarryPerDay)).Append(" a day");
+                if (cover < 100) sb.Append(", up to twice as much as under full cover. Put a security post within reach of every vault");
+                sb.Append('.');
+                if (held > capacity) sb.Append("\n").Append(held - capacity).Append(" units have no vault to lie in: they are unguarded and give no standing.");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>One precious resource as the estate window lists it: the day's prices by the unit and what is held.</summary>
+        public static string PreciousLine(TowerSim sim, HoldingDef kind)
+        {
+            int units = sim.PreciousUnits(kind.Id);
+            var sb = new StringBuilder();
+            sb.Append(kind.Title).Append("  (standing ").Append(kind.Prestige).Append(" a unit)\n").Append(kind.Summary).Append('\n');
+            sb.Append("A unit costs ").Append(Money(sim.HoldingBuyPrice(kind))).Append(" and sells for ").Append(Money(sim.HoldingSellPrice(kind))).Append(" today.");
+            if (units > 0)
+            {
+                long paid = 0;
+                for (int i = 0; i < sim.State.Estate.Stock.Count; i++) if (sim.State.Estate.Stock[i].Id == kind.Id) paid = sim.State.Estate.Stock[i].Paid;
+                long sells = sim.HoldingSellPrice(kind) * units, gain = sells - paid;
+                sb.Append("\nYou hold ").Append(units).Append(units == 1 ? " unit" : " units").Append(", bought for ").Append(Money(paid)).Append(". They sell for ")
+                  .Append(Money(sells)).Append(gain >= 0 ? ", a gain of " : ", a loss of ").Append(Money(gain < 0 ? -gain : gain)).Append('.');
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Why units cannot be bought, in a few words; empty when they can.</summary>
+        public static string WhyNotPrecious(TowerSim sim, RejectReason reason)
+        {
+            if (reason == RejectReason.VaultFull) return sim.VaultCapacity == 0 ? "Build a vault first" : "The vaults are full";
+            return WhyNot(reason);
+        }
+
+        /// <summary>What the inspector says of a vault.</summary>
+        public static string VaultRoomLines(TowerSim sim, RoomState room)
+        {
+            int units = sim.VaultUnitsIn(room);
+            int cover = (int)System.Math.Round((room.Reachable ? System.Math.Max(0f, System.Math.Min(1f, room.Coverage[(int)ServiceKind.Security])) : 0f) * 100f);
+            var sb = new StringBuilder();
+            sb.Append("The owner's vault. It earns nothing; it keeps precious resources bought in the Estate window.\n");
+            sb.Append("Holds ").Append(units).Append(" of ").Append(room.Def.VaultUnits).Append(" units. Security cover ").Append(cover).Append('%');
+            if (cover < 100) sb.Append(units > 0 ? ": what lies here costs more to keep. Build a security post within reach" : ". Build a security post within reach before you fill it");
+            sb.Append('.');
+            return sb.ToString();
+        }
+
         /// <summary>Why a lot cannot be bought, in a few words; empty when it can.</summary>
         public static string WhyNot(RejectReason reason)
         {
@@ -117,6 +214,8 @@ namespace Game.Simulation.Core
                 case RejectReason.TowerClosed: return "The tower is closed";
                 case RejectReason.NotOffered: return "No longer offered";
                 case RejectReason.InvalidValue: return "Already yours";
+                case RejectReason.VaultFull: return "No room in a vault";
+                case RejectReason.CreditLimit: return "Over the credit limit";
                 default: return "Not available";
             }
         }

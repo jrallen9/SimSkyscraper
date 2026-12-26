@@ -103,6 +103,8 @@ namespace Game.Simulation.Blueprints
         Automotive = 7,
         /// <summary>Repair technicians (Formulas.md 46): a business that sells repairs to the tower.</summary>
         Repair = 8,
+        /// <summary>Banks, brokerages and investment houses (Formulas.md 72): ordinary tenants that also open doors for the owner.</summary>
+        Finance = 9,
     }
 
     [Flags]
@@ -359,12 +361,20 @@ namespace Game.Simulation.Blueprints
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;
         public int MinFloor;
-        /// <summary>How many of this room a tower may have; 0 for any number. The owner's residence is one to a tower (Formulas.md 70).</summary>
-        public int MaxPerTower;
         /// <summary>Places in the room where the owner's pieces of art, and luxury goods, are shown (Formulas.md 70).</summary>
         public int ArtSlots;
         public int LuxurySlots;
+        /// <summary>Units of precious resources the room holds (Formulas.md 71).</summary>
+        public int VaultUnits;
+        /// <summary>
+        /// A bank branch (Formulas.md 73): the credit it lets the owner draw while it is staffed, and how many businesses within
+        /// its reach it can keep in working capital.
+        /// </summary>
+        public long CreditLine;
+        public float BankClients;
         public int MaxFloor;
+        /// <summary>The most of this room a tower may hold (Formulas.md 80). 0 is no limit.</summary>
+        public int MaxCount;
         public long BuildCost;
         public long BaseUpkeep;
         public bool UpkeepIsFixed;
@@ -1115,6 +1125,22 @@ namespace Game.Simulation.Blueprints
         public int StandingRank3;
         public int StandingRank4;
         public int StandingRank5;
+        /// <summary>
+        /// Precious resources (Formulas.md 71): they lean against the outside cycle by PreciousCycleBeta, wander by PreciousWander and
+        /// cost PreciousCarryPerDay of their value a day, times 1 + UnguardedCarry × (1 − security cover of the vaults).
+        /// CollateralShare of what all the holdings would sell for is added to the debt limit.
+        /// </summary>
+        public float PreciousCycleBeta;
+        public float PreciousWander;
+        public float PreciousCarryPerDay;
+        public float UnguardedCarry;
+        public float CollateralShare;
+        /// <summary>
+        /// The bank (Formulas.md 73): credit drawn costs CreditInterestPerDay, and a business fully covered by a branch lets
+        /// staff go slower by WorkingCapitalRelief.
+        /// </summary>
+        public float CreditInterestPerDay;
+        public float WorkingCapitalRelief;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)
@@ -1337,11 +1363,16 @@ namespace Game.Simulation.Blueprints
     {
         Art = 0,
         Luxury = 1,
+        /// <summary>Bought by the unit and kept in a vault, not a single named piece (Formulas.md 71).</summary>
+        Precious = 2,
     }
 
     public static class HoldingClasses
     {
+        /// <summary>The classes of single named pieces, which the dealer offers as lots and rooms put on show.</summary>
         public const int Count = 2;
+        /// <summary>Every class, precious resources included.</summary>
+        public const int All = 3;
     }
 
     /// <summary>

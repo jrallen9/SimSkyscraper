@@ -44,6 +44,7 @@ namespace Game.Simulation.Core
                 case SectorKind.MedicalDevices: return new[] { "Medical", "Instruments", "Devices" };
                 case SectorKind.Automotive: return new[] { "Motive", "Vehicle Works", "Drives" };
                 case SectorKind.Repair: return new[] { "Repairs", "Maintenance", "Fitters" };
+                case SectorKind.Finance: return new[] { "Savings", "Securities", "Capital" };
                 default: return new[] { "Holdings", "Associates", "Trading" };
             }
         }

@@ -69,6 +69,7 @@ namespace Game.Simulation.Economy
         private float[] _catered = new float[0];
         private int[] _kitchen = new int[0];
         private float[] _meals = new float[0];
+        private float[] _bank = new float[0];
 
         /// <summary>
         /// Sector inputs and clusters (Formulas.md 30). A business buys its input from the supplier in the tower that reaches it
@@ -84,7 +85,7 @@ namespace Game.Simulation.Economy
             {
                 _staffed = new float[n]; _inside = new float[n]; _cluster = new float[n]; _linked = new float[n];
                 _supplier = new int[n]; _load = new float[n];
-                _catered = new float[n]; _kitchen = new int[n]; _meals = new float[n];
+                _catered = new float[n]; _kitchen = new int[n]; _meals = new float[n]; _bank = new float[n];
             }
             for (int i = 0; i < n; i++)
             {
@@ -189,6 +190,8 @@ namespace Game.Simulation.Economy
             float[] sliders = sim.State.Economy.RentSliders;
             float[] levies = sim.State.Economy.LevyRates;
             ComputeSectors(sim, fill);
+            // Working capital from the bank branches in reach (Formulas.md 73).
+            FinanceModel.Cover(sim, _staffed, _bank);
             OutsideCycleModel.Refresh(sim);
             OutsideEconomy outside = sim.State.Economy.Outside;
             float cycle = outside.Cycle;
@@ -267,6 +270,7 @@ namespace Game.Simulation.Economy
                     day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain) * (1f + methodsGain);
                     researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
+                    day.BankCover = _bank[i];
                     // The focus's rent premium (Formulas.md 56) is rent the business pays, so it comes off its profit.
                     day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category] * (1.0 + sim.FocusRentPremiumOf(def)));
                     day.Levy = SimMath.RoundMoney(day.Revenue * (double)levies[(int)def.LevyKind]);
@@ -281,6 +285,8 @@ namespace Game.Simulation.Economy
                     // Hire when the business would do well fully staffed, let go when it would not, and change nothing in the band between.
                     float hire = balance.HireStepPerDay * SimMath.Smoothstep(balance.MarginHireLow, balance.MarginHireHigh, day.FullMargin);
                     float fire = balance.FireStepPerDay * (1f - SimMath.Smoothstep(balance.MarginFireLow, balance.MarginFireHigh, day.FullMargin));
+                    // A business a bank branch keeps in working capital rides out a slump: it lets staff go more slowly (Formulas.md 73).
+                    fire *= 1f - balance.WorkingCapitalRelief * day.BankCover;
                     room.Unhired = Math.Max(0f, Math.Min(1f - balance.MinHeadcountShare, room.Unhired - hire + fire));
                     LossModel.Count(balance, room, day);
                 }

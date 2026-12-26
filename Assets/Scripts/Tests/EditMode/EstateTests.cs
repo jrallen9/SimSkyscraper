@@ -242,7 +242,7 @@ namespace Game.Tests
             TowerSim sim = TowerWithAHighFloor();
             Assert.AreEqual(RejectReason.WrongFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.OwnersResidence, 0, 0, 3)));
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.OwnersResidence, 0, 0, 10));
-            Assert.AreEqual(RejectReason.NoMoreAllowed, sim.Validate(Command.PlaceRoom(TestBlueprints.OwnersResidence, 10, 0, 10)));
+            Assert.AreEqual(RejectReason.TooMany, sim.Validate(Command.PlaceRoom(TestBlueprints.OwnersResidence, 10, 0, 10)));
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Gallery, 10, 0, 10));
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Gallery, 16, 0, 10));
             RoomDef residence; sim.Blueprints.TryGetRoom(TestBlueprints.OwnersResidence, out residence);

@@ -535,7 +535,9 @@ namespace Game.Presentation.Controllers
                 case RejectReason.Locked: return "it needs research first (see the Research window)";
                 case RejectReason.NotEnoughResearch: return "not enough research points";
                 case RejectReason.ConditionNotMet: return "the tower has not reached what it asks for yet";
-                case RejectReason.NoMoreAllowed: return "the tower already has as many of these as it may";
+                case RejectReason.TooMany: return "the tower already has as many of these as it may";
+                case RejectReason.VaultFull: return "the vaults are full";
+                case RejectReason.CreditLimit: return "over the credit limit";
                 case RejectReason.Receivership: return "the tower is in receivership and today's building allowance is spent";
                 case RejectReason.TowerClosed: return "the tower is closed: its lender closed it, or the scenario was lost (the goals window lets you play on)";
                 case RejectReason.NeedsOutsideEdge: return "it must stand at an end of its floor, with no floor beyond it on one side";
