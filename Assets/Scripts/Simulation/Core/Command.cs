@@ -24,8 +24,9 @@ namespace Game.Simulation.Core
         Research = 17,
         SetPolicy = 18,
         SetFocus = 19,
-        BuyLot = 20,
-        SellHolding = 21,
+        // 20 to 29 are left for other work in milestone 5; the estate and finance commands are 30 to 49.
+        BuyLot = 30,
+        SellHolding = 31,
     }
 
     /// <summary>
