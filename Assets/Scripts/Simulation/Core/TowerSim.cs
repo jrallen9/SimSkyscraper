@@ -127,6 +127,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new Game.Simulation.Economy.BreakdownSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.EstateSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new ScenarioSystem(), GameClock.TicksPerDay, daily);
         }
@@ -149,6 +150,7 @@ namespace Game.Simulation.Core
             for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = balance.LevyDefaultRate;
             state.Economy.CyclePhaseLong = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 1);
             state.Economy.CyclePhaseShort = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 2);
+            state.Estate.Seed = settings.Seed;
             state.Demand.Residential = balance.InitialDemand_R;
             state.Demand.Workplace = balance.InitialDemand_W;
             state.Demand.Commercial = balance.InitialDemand_C;
@@ -199,6 +201,13 @@ namespace Game.Simulation.Core
                     }
                 RoomsById[room.Id] = room;
                 if (def.Category == RoomCategory.Entrance) Entrances.Add(room);
+            }
+            if (State.Estate == null) State.Estate = new EstateState();
+            if (State.Estate.Pieces == null) State.Estate.Pieces = new List<HeldPiece>();
+            foreach (HeldPiece piece in State.Estate.Pieces)
+            {
+                HoldingDef held;
+                if (piece == null || !Blueprints.TryGetHolding(piece.Id, out held)) { error = "The save holds a piece this version does not have: '" + (piece == null ? "" : piece.Id) + "'."; return false; }
             }
             int total = Grid.FloorCount * Grid.CellsPerFloor;
             int lastFloorCell = -1;
@@ -589,6 +598,21 @@ namespace Game.Simulation.Core
                 return Math.Max(0, def.DeadlineDays - State.Scenario.DaysPlayed);
             }
         }
+
+        /// <summary>A piece's price today before the dealer's spread, and what the dealer sells it for and buys it back at (Formulas.md 69).</summary>
+        public long HoldingPrice(HoldingDef def) { return EstateModel.Price(this, def, CurrentDay); }
+        public long HoldingBuyPrice(HoldingDef def) { return EstateModel.BuyPrice(this, def, CurrentDay); }
+        public long HoldingSellPrice(HoldingDef def) { return EstateModel.SellPrice(this, def, CurrentDay); }
+        /// <summary>What a piece costs to keep for a day at today's price.</summary>
+        public long HoldingCarry(HoldingDef def) { return SimMath.RoundMoney(EstateModel.Price(this, def, CurrentDay) * EstateModel.CarryRate(Balance, def.Class)); }
+        /// <summary>Fills the list with the lots the dealer offers today. For windows; it is not called inside a tick.</summary>
+        public void LotsToday(List<HoldingDef> into) { EstateModel.Lots(this, CurrentDay, into); }
+        public bool Holds(string holdingId) { return EstateModel.IndexOfHeld(this, holdingId) >= 0; }
+        /// <summary>What everything the owner holds would fetch today, and what it costs to keep for a day.</summary>
+        public long HoldingsSaleValue { get { return EstateModel.SaleValue(this); } }
+        public long HoldingsCarryPerDay { get { return EstateModel.CarryPerDay(this); } }
+        /// <summary>Cash, less any loan, plus what the holdings would fetch today (Formulas.md 69).</summary>
+        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan + EstateModel.SaleValue(this); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)

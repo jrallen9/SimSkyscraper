@@ -329,6 +329,19 @@ MonoBehaviour:
     SandboxFundsGenerous: 1.75
     SandboxCycleCalm: 0.5
     SandboxCycleStormy: 1.5
+    ArtDriftPerDay: 0.0002
+    LuxuryFadePerDay: 0.0003
+    ArtCycleBeta: 0.04
+    LuxuryCycleBeta: 0.05
+    ArtWander: 0.08
+    LuxuryWander: 0.05
+    ArtCarryPerDay: 0.0005
+    LuxuryCarryPerDay: 0.0004
+    DealerSpread: 0.1
+    DealerLotsPerDay: 3
+    HoldingWaveDaysA: 23
+    HoldingWaveDaysB: 41
+    HoldingWaveDaysC: 97
     LedgerDetailDays: 30
     BreakdownBasePerDay: 0.003
     BreakdownWearGain: 6

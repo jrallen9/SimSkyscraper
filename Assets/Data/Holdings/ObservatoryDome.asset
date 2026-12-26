@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5d0fcd34f054cb3adacf2cefd8842e2, type: 3}
+  m_Name: ObservatoryDome
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: holding.observatory_dome
+    DisplayNameKey: holding.observatory_dome.name
+    Title: Private observatory dome
+    Summary: A half-metre mirror under a dome that opens without a sound.
+    Class: 1
+    BasePrice: 52000000
+    Prestige: 52

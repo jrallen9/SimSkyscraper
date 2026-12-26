@@ -14,6 +14,23 @@ namespace Game.Simulation.Blueprints
     {
         /// <summary>The research tree (Formulas.md 53): ids, costs, known prerequisites, no cycle, and nothing held for research that no node grants.</summary>
         /// <summary>Scenarios (Formulas.md 66): each has a deadline, at least one goal, and goals that name things that exist.</summary>
+        /// <summary>The owner's pieces (Formulas.md 69): an id, a name, a price and a prestige above zero.</summary>
+        public static List<string> ValidateHoldings(IList<HoldingDef> holdings)
+        {
+            var errors = new List<string>();
+            var ids = new HashSet<string>();
+            foreach (HoldingDef h in holdings)
+            {
+                CheckId(errors, ids, h.Id, "holding.");
+                string name = "Holding '" + h.Id + "'";
+                if (string.IsNullOrEmpty(h.Title)) errors.Add(name + ": no Title.");
+                if (h.BasePrice <= 0) errors.Add(name + ": BasePrice must be above zero.");
+                if (h.Prestige <= 0) errors.Add(name + ": Prestige must be above zero.");
+                if ((int)h.Class < 0 || (int)h.Class >= HoldingClasses.Count) errors.Add(name + ": unknown Class.");
+            }
+            return errors;
+        }
+
         public static List<string> ValidateScenarios(IList<ScenarioDef> scenarios, IList<RoomDef> rooms)
         {
             var errors = new List<string>();
