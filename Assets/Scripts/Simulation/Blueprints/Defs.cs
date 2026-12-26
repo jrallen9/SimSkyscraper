@@ -872,6 +872,11 @@ namespace Game.Simulation.Blueprints
         /// <summary>A workplace earns this much more when its staff live nearby: in full once skilled residents within reach cover LocalStaffFullShare of its jobs worked.</summary>
         public float LocalStaffBonus;
         public float LocalStaffFullShare;
+        /// <summary>
+        /// How much of both cluster bonuses a home that is not built for one kind of worker (the apartment) brings: 1 counts it like a
+        /// typed home, 0 not at all. Below 1 so that a cluster is something the player plans, by building the right homes beside the work.
+        /// </summary>
+        public float ClusterMixedHomeShare;
 
         public float[] WantsOf(WorkerType type)
         {
@@ -1007,6 +1012,8 @@ namespace Game.Simulation.Blueprints
         public float FocusLinkedShare;
         /// <summary>What every other sector's revenue loses at full focus, as a share of the bonus reached: the price of leading with one.</summary>
         public float FocusOtherCut;
+        /// <summary>What the offices of the focused sector pay more in rent at full focus; the sector it buys from pays FocusLinkedShare of that. Nothing is taken off the others.</summary>
+        public float FocusRentPremium;
         public float FreeTransitPoolGain;
         public long RecyclingCostPerRoom;
         public float RecyclingWasteCut;

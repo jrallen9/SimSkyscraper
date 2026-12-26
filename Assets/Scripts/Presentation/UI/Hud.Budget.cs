@@ -309,14 +309,14 @@ namespace Game.Presentation.UI
             }
             if (focus.Sector == SectorKind.None)
             {
-                _focusNote.text = "No focus chosen. A focus is worth up to " + SignedPercent(b.FocusBonusMax) + " revenue for its sector after " + b.FocusRampDays + " days.";
+                _focusNote.text = "No focus chosen. A focus is worth up to " + SignedPercent(b.FocusBonusMax) + " revenue and " + SignedPercent(b.FocusRentPremium) + " rent for its sector after " + b.FocusRampDays + " days.";
                 _focusNote.style.color = Neutral;
                 return;
             }
             SectorKind linked = sim.FocusLinkedSector;
             float bonus = sim.FocusBonus;
             _focusNote.text = "Focus: " + SectorName(focus.Sector) + ", day " + focus.Days + " of " + b.FocusRampDays + ". Revenue " + SignedPercent(bonus)
-                + " now, " + SignedPercent(b.FocusBonusMax) + " at full."
+                + " now, " + SignedPercent(b.FocusBonusMax) + " at full. Its offices pay " + SignedPercent(sim.FocusRentPremiumOf(focus.Sector)) + " rent, and a laboratory focus earns research points to match."
                 + (linked != SectorKind.None ? " " + SectorName(linked) + " gains " + SignedPercent(bonus * b.FocusLinkedShare) + "." : "")
                 + " Other sectors " + SignedPercent(-bonus * b.FocusOtherCut) + "."
                 + (focus.Days == 0 ? " Days count while a business of this sector is at work." : " Changing focus loses this.");

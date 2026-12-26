@@ -325,5 +325,55 @@ namespace Game.Tests.EditMode
             StressTests.AssertSane(sim);
             Assert.Greater(sim.State.Economy.Balance, before, "It still earns.");
         }
+        /// <summary>The weak spots found at the close of milestone 4, on the same full tower: where cluster bonuses land, and what a focus, the university and rent control are worth over forty days.</summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureTheWeakSpots()
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+            {
+                Full full = GrowFull(seed, 40, 1, true, null);
+                TowerSim g = full.Grown.Sim;
+                string save = SaveCodec.Save(g, "0.4.0", "t", "");
+                report.Append("Seed ").Append(seed).Append(":\n");
+                for (int part = 0; part < 2; part++)
+                {
+                    float near = 0f, local = 0f, study = 0f, tier = 0f; int homes = 0, works = 0, labs = 0;
+                    var nears = new List<float>(); var locals = new List<float>();
+                    foreach (RoomState r in g.State.Rooms)
+                    {
+                        if (r.Occupancy != OccupancyState.Occupied || (r.Floor >= TuningMeasurement.TopFloor) != (part == 1)) continue;
+                        if (r.Def.Category == RoomCategory.Residential) { homes++; near += r.NearWorkShare; nears.Add(r.NearWorkShare); tier += r.Tier; }
+                        if (r.Def.RevenuePerStaff > 0 && r.Def.WorkerType != WorkerType.General && r.Headcount > 0) { works++; float sh = r.LocalStaff / r.Headcount; local += sh; locals.Add(sh); }
+                        if (r.Def.ResearchPerStaff > 0f) { labs++; study += r.StudyGain; }
+                    }
+                    nears.Sort(); locals.Sort();
+                    report.Append(part == 0 ? "  bot floors: " : "  planned floors: ").Append(homes).Append(" homes, near-work share mean ").Append((near / Math.Max(1, homes)).ToString("0.000"))
+                          .Append(" max ").Append((nears.Count > 0 ? nears[nears.Count - 1] : 0f).ToString("0.000")).Append(" tier ").Append((tier / Math.Max(1, homes)).ToString("0.0"))
+                          .Append("; ").Append(works).Append(" skilled workplaces, local staff per job mean ").Append((local / Math.Max(1, works)).ToString("0.000"))
+                          .Append(" median ").Append((locals.Count > 0 ? locals[locals.Count / 2] : 0f).ToString("0.000")).Append(" max ").Append((locals.Count > 0 ? locals[locals.Count - 1] : 0f).ToString("0.000"))
+                          .Append("; ").Append(labs).Append(" labs, study gain mean ").Append((study / Math.Max(1, labs)).ToString("0.000")).Append('\n');
+                }
+                string[] names = { "nothing", "no university", "focus Laboratory", "focus Construction", "focus Software", "rent control" };
+                for (int v = 0; v < names.Length; v++)
+                {
+                    TowerSim sim = Copy(save);
+                    if (v == 1)
+                        foreach (RoomState r in new List<RoomState>(sim.State.Rooms))
+                            if (r.Def.Id == TestBlueprints.University) TestTower.Do(sim, Command.Demolish(r.Column, 0, r.Floor, r.Width, 1));
+                    if (v == 2) TestTower.Do(sim, Command.SetFocus(SectorKind.Laboratory));
+                    if (v == 3) TestTower.Do(sim, Command.SetFocus(SectorKind.Construction));
+                    if (v == 4) TestTower.Do(sim, Command.SetFocus(SectorKind.Software));
+                    if (v == 5) TestTower.Do(sim, Command.SetPolicy(PolicyKind.RentControl, true));
+                    long start = sim.State.Economy.Balance; double earned = sim.State.Research.Earned;
+                    TestTower.Run(sim, 40 * GameClock.TicksPerDay);
+                    float sat = 0f; int homes = 0, tiers = 0;
+                    foreach (RoomState r in sim.State.Rooms) if (r.Def.Category == RoomCategory.Residential && r.Occupancy == OccupancyState.Occupied) { homes++; sat += r.Satisfaction; tiers += r.Tier; }
+                    report.Append("  ").Append(names[v].PadRight(20)).Append(" net/day ").Append((sim.State.Economy.Balance - start) / 40 / 1000).Append("k, research/day ").Append(((sim.State.Research.Earned - earned) / 40).ToString("0.0"))
+                          .Append(", demand R ").Append(sim.State.Demand.Residential.ToString("0.00")).Append(", home satisfaction ").Append((sat / Math.Max(1, homes)).ToString("0.000")).Append(" tier sum ").Append(tiers).Append('\n');
+                }
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
     }
 }

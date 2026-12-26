@@ -41,7 +41,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.lab | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_medical_devices | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_automotive | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
-| room.apartment_small | Residential | 3 | 350,000 | 7,000 | 36,000 | 3 | 0 | 0 | 0 | 3 |
+| room.apartment_small | Residential | 3 | 350,000 | 7,000 | 38,000 | 3 | 0 | 0 | 0 | 3 |
 | room.crew_quarters | Residential | 2 | 200,000 | 4,500 | 21,000 | 3 | 0 | 0 | 0 | 2 |
 | room.technician_studio | Residential | 3 | 340,000 | 7,000 | 34,000 | 3 | 0 | 0 | 0 | 3 |
 | room.professional_suite | Residential | 4 | 560,000 | 11,000 | 60,000 | 4 | 0 | 0 | 0 | 3 |
@@ -417,6 +417,7 @@ The formulas that use them are in `Formulas.md`.
 | NearWorkRentPremium | 0.15 |
 | LocalStaffBonus | 0.2 |
 | LocalStaffFullShare | 0.25 |
+| ClusterMixedHomeShare | 0.25 |
 | PartsOutsidePrice | 100 |
 | CateringOutsidePerStaff | 300 |
 | CateringInsidePerStaff | 240 |
@@ -447,13 +448,14 @@ The formulas that use them are in `Formulas.md`.
 | FocusRampDays | 30 |
 | FocusLinkedShare | 0.5 |
 | FocusOtherCut | 0.25 |
+| FocusRentPremium | 0.2 |
 | FreeTransitPoolGain | 0.25 |
 | RecyclingCostPerRoom | 60 |
 | RecyclingWasteCut | 0.4 |
 | TrainingCostPerWorker | 500 |
 | TrainingSkillGain | 0.5 |
-| RentControlCut | 0.15 |
-| RentControlDemand | 0.15 |
+| RentControlCut | 0.08 |
+| RentControlDemand | 0.2 |
 | DebtLimitBase | 3000000 |
 | DebtLimitPerCell | 10000 |
 | InsolvencyGraceDays | 7 |

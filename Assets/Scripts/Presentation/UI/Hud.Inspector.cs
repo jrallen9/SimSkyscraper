@@ -415,8 +415,13 @@ namespace Game.Presentation.UI
             if (room.TaughtVocational > 0f) _text.Append("  Trade school in reach: trades and technical skills +").Append(Percent(room.TaughtVocational)).Append('\n');
             if (room.TaughtHigher > 0f) _text.Append("  University in reach: professional and research skills +").Append(Percent(room.TaughtHigher)).Append('\n');
             if (room.TaughtRentPremium > 0f) _text.Append("  Rent premium +").Append(Percent(room.TaughtRentPremium)).Append(" for the school or university close by\n");
-            _text.Append("  Rent premium +").Append(Percent(balance.NearWorkRentPremium * p.NearWorkShare)).Append(": ").Append(Percent(p.NearWorkShare))
-                 .Append(" of them have matching work within reach (up to +").Append(Percent(balance.NearWorkRentPremium)).Append(")\n");
+            // A home built for one kind of worker counts in full toward a cluster; the mixed apartment counts a share (Formulas.md 59).
+            bool mixedHome = def.HousesType == WorkerType.General;
+            float clusterCounts = mixedHome ? balance.ClusterMixedHomeShare : 1f;
+            _text.Append("  Rent premium +").Append(Percent(balance.NearWorkRentPremium * p.NearWorkShare * clusterCounts)).Append(": ").Append(Percent(p.NearWorkShare))
+                 .Append(" of them have matching work within reach (up to +").Append(Percent(balance.NearWorkRentPremium * clusterCounts)).Append(")");
+            if (mixedHome) _text.Append(". A mixed home counts ").Append(Percent(clusterCounts)).Append(" of what a home built for one kind of worker would");
+            _text.Append('\n');
             if (def.Patience > 1f)
                 _text.Append("  Its residents accept trips ").Append(Percent(def.Patience - 1f)).Append(" longer and go that much further for a shop.\n");
             _text.Append("  Work nearby counts for every home once the tower has a workplace for that type. A clinic, garden, shop or lounge can only raise how a home suits someone, never lower it.\n");

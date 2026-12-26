@@ -44,6 +44,31 @@ namespace Game.Tests
             return -1f;
         }
 
+        private static long Rent(TowerSim sim)
+        {
+            foreach (LedgerDay d in sim.State.Economy.LedgerDays) if (d.Day == sim.CurrentDay - 1) return d.Amounts[(int)LedgerCategory.Rent];
+            return 0;
+        }
+
+        [Test]
+        public void TheFocusedSectorsOfficesPayMoreRentAndNoOthersPayLess()
+        {
+            // Added at the close of milestone 4: the tower earns rent and a levy, so a bonus on revenue alone barely reached it.
+            TowerSim plain = Tower(), focused = Tower();
+            TestTower.Do(focused, Command.SetFocus(SectorKind.Construction));
+            BalanceDef b = focused.Balance;
+            Days(plain, b.FocusRampDays + 1); Days(focused, b.FocusRampDays + 1);
+            RoomDef construction, civil, software, office;
+            focused.Blueprints.TryGetRoom(TestBlueprints.Construction, out construction); focused.Blueprints.TryGetRoom(TestBlueprints.CivilEngineering, out civil);
+            focused.Blueprints.TryGetRoom(TestBlueprints.SoftwareSystems, out software); focused.Blueprints.TryGetRoom(TestBlueprints.Office, out office);
+            Assert.AreEqual(b.FocusRentPremium, focused.FocusRentPremiumOf(construction), 1e-5f, "In full once the focus has been kept for the ramp.");
+            Assert.AreEqual(b.FocusRentPremium * b.FocusLinkedShare, focused.FocusRentPremiumOf(civil), 1e-5f, "The sector it buys from pays a share of it.");
+            Assert.AreEqual(0f, focused.FocusRentPremiumOf(software));
+            Assert.AreEqual(0f, focused.FocusRentPremiumOf(office));
+            Assert.AreEqual(0f, plain.FocusRentPremiumOf(construction));
+            Assert.Greater(Rent(focused), Rent(plain), "The tower's rent is higher for it.");
+        }
+
         [Test]
         public void WithNoFocusNothingIsGained()
         {

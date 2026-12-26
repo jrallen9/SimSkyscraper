@@ -36,10 +36,10 @@ MonoBehaviour:
     ServiceCapacity: 0
     Teaches: 2
     TeachGain: 0.6
-    StudentCapacity: 80
+    StudentCapacity: 120
     TeachRentPremium: 0.2
-    ResearchGain: 0.4
-    ResearchStaffServed: 96
+    ResearchGain: 0.6
+    ResearchStaffServed: 120
     ServiceNeed:
     - 0
     - 0
