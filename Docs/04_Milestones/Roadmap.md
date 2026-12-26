@@ -150,6 +150,8 @@ Ordering principles:
 
 ## M5. Content and Look
 
+**Status.** Not started. A draft plan for the owner to react to is [Sprint5.md](Sprint5.md) (26 December 2026). It adds two things to the scope below: the owner's ideas of that day (a finance sector, investments in the tower's sectors, and an owner's collection), as its first step, and what milestones 3 and 4 left open.
+
 **Goal.** Everything the player sees and hears at release quality, on top of systems that no longer change shape.
 
 **Scope.**
