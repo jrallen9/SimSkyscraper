@@ -657,7 +657,7 @@ namespace Game.Simulation.Core
         // 23 is the incidents line of step S5-02 (the loose ends of milestones 1 to 4).
         /// <summary>Bank credit (Formulas.md 73): money drawn (positive) and repaid (negative). Capital, not income.</summary>
         Credit = 24,
-        /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and later the dividends of sector funds.</summary>
+        /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and the dividends of sector funds after duty (Formulas.md 75).</summary>
         Investments = 25,
         Count = 26,
     }

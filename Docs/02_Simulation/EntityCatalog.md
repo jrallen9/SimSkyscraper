@@ -560,6 +560,15 @@ The formulas that use them are in `Formulas.md`.
 | CreditInterestPerDay | 0.001 |
 | WorkingCapitalRelief | 0.5 |
 | BondCoupon | 0.0003 |
+| ValuationDays | 60 |
+| ValuationTauDays | 56 |
+| FundFloorPerJob | 500 |
+| StakeCapOutside | 0.1 |
+| StakeStepPerDay | 0.02 |
+| FundSpreadOutside | 0.08 |
+| DividendDuty | 0.25 |
+| BackedGraceDays | 7 |
+| BackedDecayPerDay | 0.1 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |
