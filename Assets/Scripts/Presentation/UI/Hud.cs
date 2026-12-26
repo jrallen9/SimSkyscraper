@@ -26,6 +26,7 @@ namespace Game.Presentation.UI
         public WorldBootstrap World;
 
         private StatGrid _bizGrid;
+        private StatTable _residentTable, _wantsTable;
         private Label _inspectorTail;
         /// <summary>Where in the inspector text the business grid goes; -1 when the room has none.</summary>
         private int _bizSplit = -1;
@@ -177,6 +178,9 @@ namespace Game.Presentation.UI
             _inspector = Text(inspectorBody, "");
             _inspector.style.whiteSpace = WhiteSpace.Normal;
             _bizGrid = new StatGrid(inspectorBody, 4);
+            // A home's residents (Formulas.md 58): one row per worker type, then what each type wants of the home.
+            _residentTable = new StatTable(inspectorBody, 4, 2.4f, 1f, 1f, 1f);
+            _wantsTable = new StatTable(inspectorBody, 8, 2f, 1f, 1f, 1f, 1.35f);
             _inspectorTail = Text(inspectorBody, "");
             _inspectorTail.style.whiteSpace = WhiteSpace.Normal;
             _extendButton = NewButton(inspectorBody, "", () => { if (_selectedTransport != 0) Runner.Enqueue(Command.ExtendTransport(_selectedTransport, ExtendTarget())); });
@@ -520,12 +524,16 @@ namespace Game.Presentation.UI
             _text.Length = 0;
             _bizSplit = -1;
             _bizGrid.Begin();
+            _residentTable.Begin();
+            _wantsTable.Begin();
             RoomState room = _selectedRoom != 0 ? sim.FindRoom(_selectedRoom) : null;
             TransportState transport = _selectedTransport != 0 ? sim.FindTransport(_selectedTransport) : null;
             if (room != null) DescribeRoom(sim, room);
             else if (transport != null) DescribeTransport(transport);
             _inspectorPanel.style.display = _text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _bizGrid.End();
+            _residentTable.End();
+            _wantsTable.End();
             string all = _text.ToString();
             if (_bizSplit >= 0)
             {
