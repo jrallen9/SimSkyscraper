@@ -25,7 +25,13 @@ namespace Game.Tests
         [Test]
         public void OneLoudNeighbourCountsInFullForAHomeAndByHalfForAnOffice()
         {
-            TowerSim sim = Ground();
+            // This is about how the kinds stack, so the lounge is made loud at every hour (by time of day: Formulas.md 85, below).
+            BlueprintDatabase db = TestBlueprints.Build();
+            RoomDef loud;
+            Assert.IsTrue(db.TryGetRoom(TestBlueprints.Lounge, out loud));
+            foreach (EmitterDef e in loud.Emitters) e.Hours = NuisanceHours.Always;
+            TowerSim sim = TestTower.NewSim(1, db);
+            TestTower.BuildGround(sim);
             RoomState home = Place(sim, TestBlueprints.Apartment, 14, 0);
             RoomState office = Place(sim, TestBlueprints.Office, 2, 0);
             RoomState lounge = Place(sim, TestBlueprints.Lounge, 8, 0);
@@ -110,6 +116,90 @@ namespace Game.Tests
             foreach (FactorEntry e in home.LastBreakdown)
                 if (e.Weight * (1f - e.Value) > most) { most = e.Weight * (1f - e.Value); worst = e; }
             Assert.AreEqual(FactorId.Quiet, worst.Factor, "And the inspector's breakdown shows quiet as what costs most.");
+        }
+
+        // ---- Noise by time of day (Formulas.md 85) ----
+
+        private static RoomState PlaceAt(TowerSim sim, string id, int column, bool occupy = true)
+        {
+            TestTower.Do(sim, Command.PlaceRoom(id, column, 0, 0));
+            RoomState room = TestTower.LastRoom(sim);
+            if (occupy && room.Def.BaseRent > 0) TestTower.Occupy(sim, room);
+            return room;
+        }
+
+        private static TowerSim Beside(string emitter, out RoomState home, out RoomState office)
+        {
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.Build());
+            TestTower.BuildGround(sim);
+            home = PlaceAt(sim, TestBlueprints.Apartment, 4);
+            RoomState source = PlaceAt(sim, emitter, 4 + home.Def.Width);
+            office = PlaceAt(sim, TestBlueprints.Office, source.Column + source.Width);
+            TestTower.Run(sim, 2);
+            return sim;
+        }
+
+        [Test]
+        public void ALoungeIsHeardAtNightSoAHomeMindsItInFullAndAnOfficeHardlyAtAll()
+        {
+            RoomState home, office;
+            TowerSim sim = Beside(TestBlueprints.Lounge, out home, out office);
+            BalanceDef b = sim.Balance;
+            Assert.Greater(home.NuisanceLoadNight, 0.2f);
+            Assert.AreEqual(0f, home.NuisanceLoadDay, "A lounge is quiet by day.");
+            Assert.AreEqual(b.MindNight_Home * home.NuisanceLoadNight, home.NuisanceLoad, 1e-5f);
+            Assert.AreEqual(1f, b.MindNight_Home, "A home minds the night in full, so a lounge beside a home is what it was.");
+            Assert.Greater(office.NuisanceLoadNight, 0.05f, "The noise reaches the office too,");
+            Assert.AreEqual(b.MindNight_Work * office.NuisanceLoadNight, office.NuisanceLoad, 1e-5f, "but few are in at night to mind it.");
+            Assert.Less(office.NuisanceLoad, 0.25f * office.NuisanceLoadNight);
+            var sources = new List<NuisanceSource>();
+            sim.NuisanceSources(home, sources);
+            Assert.AreEqual(NuisanceHours.Night, sources[0].Hours);
+        }
+
+        [Test]
+        public void ALoadingDockIsHeardByDaySoAnOfficeMindsItInFullAndAHomeByHalf()
+        {
+            RoomState home, office;
+            TowerSim sim = Beside(TestBlueprints.LoadingDock, out home, out office);
+            BalanceDef b = sim.Balance;
+            Assert.Greater(home.NuisanceLoadDay, 0.2f);
+            Assert.AreEqual(0f, home.NuisanceLoadNight);
+            Assert.AreEqual(b.MindDay_Home * home.NuisanceLoadDay, home.NuisanceLoad, 1e-5f);
+            Assert.Less(home.NuisanceLoad, home.NuisanceLoadDay);
+            Assert.AreEqual(office.NuisanceLoadDay, office.NuisanceLoad, 1e-5f);
+            Assert.Greater(office.NuisanceLoad, 0.05f);
+        }
+
+        [Test]
+        public void ARoomThatIsLoudAtAnyHourCountsExactlyAsBefore()
+        {
+            RoomState home, office;
+            TowerSim sim = Beside(TestBlueprints.PowerPlant, out home, out office);
+            Assert.Greater(home.NuisanceLoad, 0.1f);
+            Assert.AreEqual(home.NuisanceLoadDay, home.NuisanceLoadNight);
+            Assert.AreEqual(home.NuisanceLoadNight, home.NuisanceLoad, 1e-6f);
+            Assert.AreEqual(office.NuisanceLoadDay, office.NuisanceLoad, 1e-6f);
+            // The overlay shows everything that is made at any hour.
+            float shown = sim.GetLayer(FieldLayerId.Noise).At(home.Column, home.Floor);
+            Assert.Greater(shown, 0f);
+        }
+
+        [Test]
+        public void TheWorseOfDayAndNightCountsNotTheirSum()
+        {
+            // A home between a dock (day) and a lounge (night): it minds the lounge in full and the dock by half, and only the worse counts.
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.Build());
+            TestTower.BuildGround(sim);
+            RoomState dock = PlaceAt(sim, TestBlueprints.LoadingDock, 2);
+            RoomState home = PlaceAt(sim, TestBlueprints.Apartment, dock.Column + dock.Width);
+            PlaceAt(sim, TestBlueprints.Lounge, home.Column + home.Def.Width);
+            TestTower.Run(sim, 2);
+            BalanceDef b = sim.Balance;
+            Assert.Greater(home.NuisanceLoadDay, 0f);
+            Assert.Greater(home.NuisanceLoadNight, 0f);
+            Assert.AreEqual(System.Math.Max(b.MindDay_Home * home.NuisanceLoadDay, b.MindNight_Home * home.NuisanceLoadNight), home.NuisanceLoad, 1e-6f);
+            Assert.LessOrEqual(home.NuisanceLoad, System.Math.Max(home.NuisanceLoadDay, home.NuisanceLoadNight));
         }
     }
 }

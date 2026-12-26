@@ -77,16 +77,16 @@ From Sprint3.md and Sprint4.md, and, since the owner's approval of 26 December 2
 
 | Item | From | Note |
 |---|---|---|
-| A list of several saves, with names and dates | ADR009 | Today "Load Game" means the one quick save. Autosave and recovery from a damaged save stay in milestone 6, as the roadmap has them |
-| Playing on after a scenario is lost | S4-08 | |
-| A scenario that starts from an empty plot | S4-08 | Also the natural base for the guided first tower (S5-08) |
-| A limit on skybridges, and the rule that a bridge needs an outside edge | S4-06d | Money does not need the limit; the picture might |
+| A list of several saves, with names and dates | ADR009 | Today "Load Game" means the one quick save. Autosave and recovery from a damaged save stay in milestone 6, as the roadmap has them **Built 26 December 2026** (pull request 129, ADR009). |
+| Playing on after a scenario is lost | S4-08 | **Built 26 December 2026** (pull request 129, Formulas 81). |
+| A scenario that starts from an empty plot | S4-08 | Also the natural base for the guided first tower (S5-08) **Built 26 December 2026**: "First charter" (pull request 129, Formulas 81). |
+| A limit on skybridges, and the rule that a bridge needs an outside edge | S4-06d | Money does not need the limit; the picture might **Built 26 December 2026**: four to a tower, at an end of its floor (pull request 129, Formulas 80). |
 | Jobs given by nearness, and trips that follow who fills which job | S3-01, S3-02, S4-06b | Residents do not yet walk to the offices they work in. This changes traffic, so it wants the owner's playtest of clusters first |
-| A business that loses money leaves its room | S3-02 | Needs the grace and warning rules every other move-out has |
-| Visitors rising and falling with the outside cycle | S3-04 | |
-| Noise by time of day, and whether noise alone can empty a room | S3-09 | The owner said on 25 December 2026 he would review noise and move-outs later |
-| Incidents: fire, medical calls, security | OD-20 | Choice 5 below |
-| More goods: parts made in the tower, vehicles used in it, a maker with two inputs | S3-07 | Two-step chains at most (GamePillars) |
+| A business that loses money leaves its room | S3-02 | Needs the grace and warning rules every other move-out has **Built 26 December 2026** (pull request 135, Formulas 82). |
+| Visitors rising and falling with the outside cycle | S3-04 | **Was already built** (Formulas 32); a test now shows it. |
+| Noise by time of day, and whether noise alone can empty a room | S3-09 | The owner said on 25 December 2026 he would review noise and move-outs later **Noise by time of day built 26 December 2026** (Formulas 85). Whether noise alone can empty a room: asked of the owner on that day, not built. |
+| Incidents: fire, medical calls, security | OD-20 | Choice 5 below **Built 26 December 2026** as small incidents (pull request 135, Formulas 83). |
+| More goods: parts made in the tower, vehicles used in it, a maker with two inputs | S3-07 | Two-step chains at most (GamePillars) **Built 26 December 2026** (pull request 135, Formulas 84). |
 | Tuning carried from milestone 3 | Sprint3.md | Folded into S5-10 |
 | Research after the tree ends; sector focus, the university and rent control | Sprint4.md items 2 and 4 | First fix made in milestone 4 on 26 December 2026 (Formulas 67, see Sprint4.md); the numbers want the owner's playtest |
 | Cluster bonuses that reward unplanned towers too | Sprint4.md item 5 | Waits on the owner's playtest of clusters |
