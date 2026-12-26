@@ -16,6 +16,8 @@ namespace Game.Simulation.Fields
     {
         private readonly TowerSim _sim;
         private readonly FieldLayer[] _layers;
+        /// <summary>The nuisance of each kind as it is by day and as it is at night (Formulas.md 85). The layers shown are everything, at any hour.</summary>
+        private readonly FieldLayer[] _day, _night;
         private long _signature = long.MinValue;
         public readonly ServiceCoverage Services = new ServiceCoverage();
         private readonly List<RoomState> _emitters = new List<RoomState>();
@@ -28,6 +30,13 @@ namespace Game.Simulation.Fields
             _layers = new FieldLayer[count];
             for (int i = 0; i < count; i++)
                 _layers[i] = new FieldLayer((FieldLayerId)i, grid.Columns, grid.MinFloor, grid.FloorCount);
+            _day = new FieldLayer[NuisanceKinds.Count];
+            _night = new FieldLayer[NuisanceKinds.Count];
+            for (int k = 0; k < NuisanceKinds.Count; k++)
+            {
+                _day[k] = new FieldLayer((FieldLayerId)k, grid.Columns, grid.MinFloor, grid.FloorCount);
+                _night[k] = new FieldLayer((FieldLayerId)k, grid.Columns, grid.MinFloor, grid.FloorCount);
+            }
         }
 
         public FieldLayer Layer(FieldLayerId id) { return _layers[(int)id]; }
@@ -80,6 +89,8 @@ namespace Game.Simulation.Fields
             {
                 FieldLayer layer = _layers[k];
                 Array.Clear(layer.Values, 0, layer.Values.Length);
+                Array.Clear(_day[k].Values, 0, layer.Values.Length);
+                Array.Clear(_night[k].Values, 0, layer.Values.Length);
                 for (int i = 0; i < layer.Valid.Length; i++) layer.Valid[i] = true;
                 float floorWeight = balance.FloorDistanceWeight(k);
                 bool any = false;
@@ -94,28 +105,40 @@ namespace Game.Simulation.Fields
                         if ((int)em.Kind != k || em.Radius <= 0f || em.Strength <= 0f) continue;
                         any = true;
                         AddEmitter(layer, left, right, room.Floor, em, floorWeight);
+                        if (em.Hours != NuisanceHours.Night) AddEmitter(_day[k], left, right, room.Floor, em, floorWeight);
+                        if (em.Hours != NuisanceHours.Day) AddEmitter(_night[k], left, right, room.Floor, em, floorWeight);
                     }
                 }
                 if (!any) continue;
-                for (int i = 0; i < layer.Values.Length; i++) layer.Values[i] = SimMath.SoftCap(layer.Values[i]);
+                for (int i = 0; i < layer.Values.Length; i++)
+                {
+                    layer.Values[i] = SimMath.SoftCap(layer.Values[i]);
+                    _day[k].Values[i] = SimMath.SoftCap(_day[k].Values[i]);
+                    _night[k].Values[i] = SimMath.SoftCap(_night[k].Values[i]);
+                }
             }
 
             for (int i = 0; i < rooms.Count; i++)
             {
                 RoomState room = rooms[i];
                 RoomDef def = room.Def;
-                float spared = 1f;
+                // Formulas.md 41: each kind bothers by its own sensitivity and the kinds stack, so one loud neighbour counts in full
+                // and is not thinned by the kinds that are absent. Formulas.md 85: the day and the night are each worked out so, and
+                // what counts is the worse of the two, each by how much this kind of tenant minds that part of the day.
+                float mindDay = balance.MindDay(def.Category), mindNight = balance.MindNight(def.Category);
+                float sparedDay = 1f, sparedNight = 1f;
                 for (int k = 0; k < NuisanceKinds.Count; k++)
                 {
-                    FieldLayer layer = _layers[k];
-                    float sum = 0f;
-                    for (int c = 0; c < room.Width; c++) sum += layer.At(room.Column + c, room.Floor);
-                    room.Nuisance[k] = room.Width > 0 ? sum / room.Width : 0f;
-                    spared *= 1f - SimMath.Clamp01(def.Sensitivity[k] * room.Nuisance[k]);
+                    float day = 0f, night = 0f;
+                    for (int c = 0; c < room.Width; c++) { day += _day[k].At(room.Column + c, room.Floor); night += _night[k].At(room.Column + c, room.Floor); }
+                    if (room.Width > 0) { day /= room.Width; night /= room.Width; }
+                    room.Nuisance[k] = Math.Max(mindDay * day, mindNight * night);
+                    sparedDay *= 1f - SimMath.Clamp01(def.Sensitivity[k] * day);
+                    sparedNight *= 1f - SimMath.Clamp01(def.Sensitivity[k] * night);
                 }
-                // Formulas.md 41: each kind bothers by its own sensitivity and the kinds stack, so one loud neighbour counts in full
-                // and is not thinned by the kinds that are absent.
-                room.NuisanceLoad = SimMath.Clamp01(1f - spared);
+                room.NuisanceLoadDay = SimMath.Clamp01(1f - sparedDay);
+                room.NuisanceLoadNight = SimMath.Clamp01(1f - sparedNight);
+                room.NuisanceLoad = Math.Max(mindDay * room.NuisanceLoadDay, mindNight * room.NuisanceLoadNight);
             }
         }
 
@@ -148,8 +171,11 @@ namespace Game.Simulation.Fields
                         float t = 1f - (dc + vertical) / em.Radius;
                         if (t > 0f) sum += em.Strength * t * t;
                     }
-                    float bother = room.Width > 0 ? sensitivity * sum / room.Width : 0f;
-                    if (bother > 0.005f) into.Add(new NuisanceSource { Room = from, Kind = em.Kind, Bother = bother });
+                    // By how much this tenant minds the part of the day it is made in (Formulas.md 85).
+                    float mind = em.Hours == NuisanceHours.Day ? balance.MindDay(room.Def.Category) : em.Hours == NuisanceHours.Night ? balance.MindNight(room.Def.Category)
+                               : Math.Max(balance.MindDay(room.Def.Category), balance.MindNight(room.Def.Category));
+                    float bother = room.Width > 0 ? mind * sensitivity * sum / room.Width : 0f;
+                    if (bother > 0.005f) into.Add(new NuisanceSource { Room = from, Kind = em.Kind, Bother = bother, Hours = em.Hours });
                 }
             }
             into.Sort((a, b) => b.Bother != a.Bother ? b.Bother.CompareTo(a.Bother) : a.Room.Id.CompareTo(b.Room.Id));
@@ -389,5 +415,7 @@ namespace Game.Simulation.Fields
         public RoomState Room;
         public NuisanceKind Kind;
         public float Bother;
+        /// <summary>The part of the day it is made in (Formulas.md 85).</summary>
+        public NuisanceHours Hours;
     }
 }

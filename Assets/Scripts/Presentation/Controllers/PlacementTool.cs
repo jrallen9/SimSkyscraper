@@ -535,6 +535,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.Locked: return "it needs research first (see the Research window)";
                 case RejectReason.NotEnoughResearch: return "not enough research points";
                 case RejectReason.ConditionNotMet: return "the tower has not reached what it asks for yet";
+                case RejectReason.TooMany: return "the tower already has as many of these as it may";
                 case RejectReason.VaultFull: return "the vaults are full";
                 case RejectReason.CreditLimit: return "over the credit limit";
                 case RejectReason.BondLimit: return "over the bond limit";
@@ -542,7 +543,6 @@ namespace Game.Presentation.Controllers
                 case RejectReason.TowerClosed: return "the tower is closed: its lender closed it, or the scenario was lost (the goals window lets you play on)";
                 case RejectReason.NeedsOutsideEdge: return "it must stand at an end of its floor, with no floor beyond it on one side";
                 case RejectReason.ClosesOutsideEdge: return "floor here would wall in a skybridge, which must stay at the end of its floor";
-                case RejectReason.TooMany: return "the tower already has as many of these as it may";
                 case RejectReason.NeedsSkyLobby: return "needs a sky lobby on the top floor of the block below";
                 default: return reason.ToString();
             }

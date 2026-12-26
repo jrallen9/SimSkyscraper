@@ -29,10 +29,21 @@ namespace Game.Presentation.UI
                 BalanceDef b0 = sim.Balance;
                 float prospect = TenantProspect.Satisfaction(sim, room);
                 float let = TenantProspect.LetFactor(sim, room);
+                if (room.TopFactor == FactorId.Losses)
+                {
+                    // A business that failed (Formulas.md 82): the room stands empty a while, then lets as any other.
+                    _text.Append("\nThe last business here lost money for too long and gave up the room. What it paid in rent, levy, wages and supplies was more than it earned.\n");
+                    if (let < 1f) _text.Append("  The room lets slowly for ").Append(b0.LossVacancyDays.ToString("0")).Append(" days after a failure (").Append(Percent(let)).Append(" of the usual chance today).\n");
+                    else _text.Append("  It lets as any other room now.\n");
+                    _text.Append("  A lower rent or levy, a supplier or a kitchen within reach, or more workers of the kind it needs would help the next one.\n");
+                }
+                else
+                {
                 _text.Append("\nThe last tenant left unhappy. A new one would expect satisfaction of ").Append(Percent(prospect)).Append(" here today.\n");
                 if (let <= 0f) _text.Append("  Nobody will take it until that is above ").Append(Percent(b0.MoveOutThreshold)).Append(". Fix what drove the last tenant out.\n");
                 else if (let < 1f) _text.Append("  It lets slowly (").Append(Percent(let)).Append(" of the usual chance) until that reaches ").Append(Percent(b0.RecoverThreshold)).Append(".\n");
                 else _text.Append("  The problem looks fixed: it lets as any other room.\n");
+                }
             }
 
             if (hasDesirability)
@@ -103,9 +114,16 @@ namespace Game.Presentation.UI
                 _text.Append(".\n");
                 if (def.NeedsInput)
                 {
-                    _text.Append("Parts on hand: ").Append(room.InputStock.ToString("0")).Append(" of ").Append(def.InputCapacity.ToString("0")).Append(", ").Append(def.InputPerUnit.ToString("0.#"))
-                         .Append(" used for each one made. They come in from outside by freight, and it pays for them.\n");
-                    if (room.InputStock < def.InputPerUnit) _text.Append("It is out of parts, so it makes nothing. It needs a freight route from a dock or the lobby with carts to spare.\n");
+                    for (int slot = 0; slot < def.InputCount; slot++)
+                    {
+                        string input = GoodsKindName(def.InputKindOf(slot));
+                        float held = room.InputStockOf(slot);
+                        _text.Append(char.ToUpperInvariant(input[0])).Append(input.Substring(1)).Append(" on hand: ").Append(held.ToString("0")).Append(" of ").Append(def.InputCapacityOf(slot).ToString("0")).Append(", ")
+                             .Append(def.InputPerUnitOf(slot).ToString("0.#")).Append(def.InputKindOf(slot) == GoodsKind.Parts
+                                 ? " used for each one made. A fabricator bay in the tower supplies them first, at a lower price; otherwise they come in from outside by freight. It pays for them.\n"
+                                 : " used for each one made. They come in from outside by freight, and it pays for them.\n");
+                        if (held < def.InputPerUnitOf(slot)) _text.Append("It is out of ").Append(input).Append(", so it makes nothing. It needs a freight route from a dock or the lobby with carts to spare.\n");
+                    }
                 }
                 float output = room.OutputFactor(b);
                 if (room.CouldMakeYesterday > 0f)
@@ -127,10 +145,21 @@ namespace Game.Presentation.UI
             if (def.GoodsPerHour > 0f && def.StockCapacity > 0f && !def.IsKitchen)
             {
                 BalanceDef b = sim.Balance;
-                float supplied = SimMath.Lerp(b.ClinicNoDevicesShare, 1f, room.StockFactor(b));
-                _text.Append("Devices on the shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", using ").Append(def.GoodsPerHour.ToString("0.#"))
-                     .Append(" an hour. The tower pays for them: ").Append(b.DevicesInsidePrice).Append(" each from a maker in the tower, ").Append(b.DevicesOutsidePrice).Append(" from outside.");
-                if (supplied < 1f) _text.Append(" It is running short, so it can care for ").Append(Percent(supplied)).Append(" of the people it could. It needs a freight route.");
+                if (def.StockKind == GoodsKind.Vehicles)
+                {
+                    // An entrance with a fleet of its own (Formulas.md 84).
+                    float flying = SimMath.Lerp(b.FleetShortShare, 1f, room.StockFactor(b));
+                    _text.Append("Vehicles in its fleet: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", wearing out ").Append((def.GoodsPerHour * 24f).ToString("0.#"))
+                         .Append(" a day. The tower pays for them: ").Append(b.VehiclesInsidePrice).Append(" each from a vehicle maker in the tower, ").Append(b.VehiclesOutsidePrice).Append(" from outside.");
+                    if (flying < 1f) _text.Append(" It is running short, so it flies ").Append(Percent(flying)).Append(" as often as it could. It needs a freight route.");
+                }
+                else
+                {
+                    float supplied = SimMath.Lerp(b.ClinicNoDevicesShare, 1f, room.StockFactor(b));
+                    _text.Append("Devices on the shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", using ").Append(def.GoodsPerHour.ToString("0.#"))
+                         .Append(" an hour. The tower pays for them: ").Append(b.DevicesInsidePrice).Append(" each from a maker in the tower, ").Append(b.DevicesOutsidePrice).Append(" from outside.");
+                    if (supplied < 1f) _text.Append(" It is running short, so it can care for ").Append(Percent(supplied)).Append(" of the people it could. It needs a freight route.");
+                }
                 _text.Append('\n');
             }
             if (def.IsSanitation)
@@ -230,11 +259,15 @@ namespace Game.Presentation.UI
                 {
                     NuisanceSource source = _nuisanceSources[i];
                     int floors = source.Room.Floor - room.Floor;
-                    _text.Append(i == 0 ? "  Mostly from: " : "  Then: ").Append(Game.Presentation.Controllers.PlacementTool.DisplayName(source.Room.Def.Id)).Append(" (").Append(NuisanceNames[(int)source.Kind].ToLowerInvariant()).Append("), ");
+                    _text.Append(i == 0 ? "  Mostly from: " : "  Then: ").Append(Game.Presentation.Controllers.PlacementTool.DisplayName(source.Room.Def.Id)).Append(" (").Append(NuisanceNames[(int)source.Kind].ToLowerInvariant())
+                         .Append(source.Hours == NuisanceHours.Day ? ", by day" : source.Hours == NuisanceHours.Night ? ", in the evening and at night" : "").Append("), ");
                     if (floors == 0) _text.Append("on this floor");
                     else _text.Append(System.Math.Abs(floors)).Append(System.Math.Abs(floors) == 1 ? " floor " : " floors ").Append(floors > 0 ? "above" : "below");
                     _text.Append('\n');
                 }
+                if (room.NuisanceLoadDay != room.NuisanceLoadNight)
+                    _text.Append("  By day ").Append(Percent(room.NuisanceLoadDay)).Append(", at night ").Append(Percent(room.NuisanceLoadNight))
+                         .Append(def.Category == RoomCategory.Residential ? ". A home minds the night in full and the day by half.\n" : def.Category == RoomCategory.Workplace ? ". A workplace minds the day in full and the night hardly at all: few are in.\n" : ".\n");
                 if (_nuisanceSources.Count > 0) _text.Append("  A floor between costs it more reach than a few rooms along the corridor. A tenant of a higher tier minds it more.\n");
             }
 
@@ -295,6 +328,9 @@ namespace Game.Presentation.UI
             g.Stat(SignedMoney(-biz.Rent), -biz.Rent, "Rent", "paid to the tower");
             g.Stat(SignedMoney(-biz.Levy), -biz.Levy, "Levy", "the tower's cut of the revenue");
             g.Stat(SignedMoney(biz.Profit), biz.Profit, "Kept", Percent(biz.Margin) + " of what it earned");
+            if (Game.Simulation.Economy.LossModel.Applies(sim.Balance, def) && (room.Losses > 0f || room.ProfitTrend < 0f))
+                g.Stat(room.Losses.ToString("0.0") + " of " + sim.Balance.LossGraceDays.ToString("0"), -1f, "Days of losses", "its profit averaged over a few days is " + SignedMoney((long)room.ProfitTrend)
+                    + "; a loss the size of its rent counts a full day, and at " + sim.Balance.LossGraceDays.ToString("0") + " the business gives up the room. A day in profit takes " + sim.Balance.LossRecoveryPerDay.ToString("0.0") + " back");
             if (def.Sector != SectorKind.None)
             {
                 g.Fact("", "Sector: " + SectorName(def.Sector), null);
