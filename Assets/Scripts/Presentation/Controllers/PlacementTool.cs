@@ -210,8 +210,13 @@ namespace Game.Presentation.Controllers
                     }
                     Command command = Command.PlaceRoom(BlueprintId, start, row, floor, 0, stretch ? width : 0);
                     string label = DisplayName(def.Id) + (stretch ? ", " + width + " tiles wide" + (_dragging ? "" : " (drag sideways to set the width)") : "");
+                    // Where floor is missing and an elevator stops on the level, the room lays its own floor out to it.
+                    int laidStart, laidWidth, laidCells;
+                    bool lays = sim.RoomFloorSpan(command, out laidStart, out laidWidth, out laidCells);
+                    if (lays) label += ", with " + laidCells + (laidCells == 1 ? " tile" : " tiles") + " of new floor";
                     bool valid = Preview(sim, command, start, floor, width, 1, WorldSpace.FloorHeight * 0.85f, label, false);
                     if (valid || !_quiet) ShowDoors(def, start, floor, sim.WouldMirrorRoom(command));
+                    if (valid && lays) ShowFloorPreview(laidStart, floor, laidWidth);
                     if (stretch)
                     {
                         if (_dragging && (released || !mouse.leftButton.isPressed))
@@ -428,6 +433,7 @@ namespace Game.Presentation.Controllers
 
             if (_preview == null) _preview = WorldSpace.NewBox("Placement preview", transform, Vector3.zero, Vector3.one, ValidColour);
             _preview.SetActive(true);
+            if (_floorPreview != null) _floorPreview.SetActive(false);
             _preview.transform.position = WorldSpace.LayerCentre(column, floor, width, height, WorldSpace.OverlayZ);
             _preview.transform.localScale = new Vector3(width * WorldSpace.CellSize, height, 0.3f);
             WorldSpace.SetColour(_preview, !valid ? InvalidColour : demolish ? DemolishColour : ValidColour);
@@ -478,8 +484,20 @@ namespace Game.Presentation.Controllers
             for (int i = 0; i < _doorMarks.Count; i++) _doorMarks[i].SetActive(false);
         }
 
+        private GameObject _floorPreview;
+
+        /// <summary>Marks the run of floor a room will lay for itself, as a thin slab along the level.</summary>
+        private void ShowFloorPreview(int column, int floor, int width)
+        {
+            if (_floorPreview == null) _floorPreview = WorldSpace.NewBox("Floor preview", transform, Vector3.zero, Vector3.one, ValidColour);
+            _floorPreview.SetActive(true);
+            _floorPreview.transform.position = WorldSpace.LayerCentre(column, floor, width, 0.25f, WorldSpace.OverlayZ);
+            _floorPreview.transform.localScale = new Vector3(width * WorldSpace.CellSize, 0.25f, 0.3f);
+        }
+
         private void HidePreview()
         {
+            if (_floorPreview != null) _floorPreview.SetActive(false);
             if (_preview != null) _preview.SetActive(false);
             if (_grid != null) _grid.Hide();
             HideDoors();
@@ -510,7 +528,7 @@ namespace Game.Presentation.Controllers
                 case RejectReason.InvalidSpan: return "it cannot span these floors";
                 case RejectReason.InvalidCarCount: return "wrong number of cars";
                 case RejectReason.InvalidRotation: return "it cannot face that way";
-                case RejectReason.NoFloor: return "build floor here first";
+                case RejectReason.NoFloor: return "there is no floor here; build floor first, or an elevator that stops on this level";
                 case RejectReason.UnknownTarget: return "it is no longer there";
                 case RejectReason.BlocksDoor: return "a room's door would be behind it";
                 case RejectReason.InvalidValue: return "it cannot be that size";

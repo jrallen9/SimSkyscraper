@@ -557,6 +557,8 @@ What the code runs today, where it is narrower than or different from the sectio
 
 **Floor plate.** Laying floor costs `FloorBuildCost = 4,000` a cell. Plate has no upkeep line of its own: it counts as a built cell, so it pays structural upkeep and the charter fee per cell whether or not anything stands on it. Building on plate adds no further built cells.
 
+**A room lays its own floor (owner request, 26 December 2026).** A room may be placed where floor is missing if an elevator stops on that level (a shaft that reaches the level, is not closing, and has a door there). The room then lays floor under itself and across the gap to the nearest run of floor that such an elevator stands on, to the left or the right, so the room is joined to the rest of the level. Floor already there is kept and not paid for again. Each new cell costs `FloorBuildCost`, added to the room's build cost, and must pass the support rule and the sky lobby gate like any other floor; if one cell fails, the whole placement is refused. With no elevator stopping on the level, a room still needs floor under every cell (`NoFloor`). A room placed on floor that already exists lays nothing, even if that floor is not joined to an elevator.
+
 **First tuning pass (16 December 2026).** Measured on the scripted tower (per floor: four offices of 12, two apartments of 3, one shaft), 30 game days, tenants arriving on their own. Before the pass a 20-floor tower with one two-car shaft failed about 1,040 trips a day, kept every tenant, and earned 6.03M a day against 1.72M of costs. Changes:
 
 - Walking: `WalkCellsPerTick` 8 to 2, so a walk lasts long enough to be seen. `ComfortTripTicks` 20 to 30 and `MaxTripTicks` 60 to 75 to allow for the longer walks.

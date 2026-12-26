@@ -374,7 +374,27 @@ namespace Game.Simulation.Core
             return true;
         }
 
-        /// <summary>Scratch list for the floor cells a shaft would lay under itself.</summary>
+        /// <summary>
+        /// The floor a room placed by this command would lay for itself, for the build preview: the run of
+        /// columns it covers on the room's level and how many cells of it are new. False if it lays none.
+        /// </summary>
+        public bool RoomFloorSpan(Command command, out int start, out int width, out int cells)
+        {
+            start = 0; width = 0; cells = 0;
+            if (command.Kind != CommandKind.PlaceRoom || Validate(command) != RejectReason.None || PlatePlan.Count == 0) return false;
+            int lo = int.MaxValue, hi = int.MinValue;
+            for (int i = 0; i < PlatePlan.Count; i++)
+            {
+                int column, row, floor;
+                Grid.Decompose(PlatePlan[i], out column, out row, out floor);
+                if (column < lo) lo = column;
+                if (column > hi) hi = column;
+            }
+            start = lo; width = hi - lo + 1; cells = PlatePlan.Count;
+            return true;
+        }
+
+        /// <summary>Scratch list for the floor cells a shaft or a room would lay under itself.</summary>
         internal readonly List<int> PlatePlan = new List<int>();
 
         internal void MarkFloorDirty(int floor)

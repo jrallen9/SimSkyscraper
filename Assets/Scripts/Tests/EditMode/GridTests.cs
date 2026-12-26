@@ -45,6 +45,67 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ARoomLaysItsOwnFloorOutToAnElevatorOnTheLevel()
+        {
+            TowerSim sim = TestTower.NewSim();
+            TestTower.BuildGround(sim);
+            long floorCost = sim.Balance.FloorBuildCost;
+            long officeCost;
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 0, 0, 0), out officeCost), "On floor that is there, a room costs only itself.");
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, 12, 0, 1)), "No elevator on level 1 yet.");
+
+            // An elevator from the ground to level 2 at column 10; it lays only the tiles under itself.
+            TestTower.Do(sim, Command.PlaceTransport(TestBlueprints.Elevator, 10, 0, 0, 2));
+            TransportState elevator = sim.State.Transports[sim.State.Transports.Count - 1];
+            int shaftEnd = elevator.Column + elevator.Def.Width; // first column right of the shaft
+            int before = sim.State.FloorCells.Count;
+
+            // Three columns right of the shaft: the room lays floor under itself and across the gap.
+            int officeWidth = 0, depth;
+            RoomDef office;
+            sim.Blueprints.TryGetRoom(TestBlueprints.Office, out office);
+            Footprint.Size(office, 0, out officeWidth, out depth);
+            int at = shaftEnd + 3;
+            long cost;
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, at, 0, 1), out cost));
+            Assert.AreEqual(officeCost + (3 + officeWidth) * floorCost, cost, "The new floor is paid for, tile by tile.");
+            int start, span, cells;
+            Assert.IsTrue(sim.RoomFloorSpan(Command.PlaceRoom(TestBlueprints.Office, at, 0, 1), out start, out span, out cells));
+            Assert.AreEqual(shaftEnd, start);
+            Assert.AreEqual(3 + officeWidth, span);
+            Assert.AreEqual(3 + officeWidth, cells);
+            Assert.AreEqual(before, sim.State.FloorCells.Count, "Asking lays nothing.");
+
+            long cash = sim.State.Economy.Balance;
+            var laid = TestTower.Record<FloorChanged>(sim);
+            sim.Enqueue(Command.PlaceRoom(TestBlueprints.Office, at, 0, 1)); // not TestTower.Do, which lays floor first
+            sim.Tick();
+            Assert.AreEqual(3 + officeWidth, laid.Count, "The view hears of each new tile.");
+            Assert.AreEqual(1, TestTower.LastRoom(sim).Floor);
+            Assert.AreEqual(before + 3 + officeWidth, sim.State.FloorCells.Count);
+            Assert.AreEqual(cash - cost, sim.State.Economy.Balance);
+            for (int col = elevator.Column; col < at + officeWidth; col++) Assert.IsTrue(sim.Grid.Plate[sim.Grid.Index(col, 0, 1)], "Unbroken floor from the shaft to the far side of the room.");
+            Assert.IsFalse(sim.Grid.Plate[sim.Grid.Index(at + officeWidth, 0, 1)], "And no further.");
+            Assert.IsFalse(sim.Grid.Plate[sim.Grid.Index(elevator.Column - 1, 0, 1)]);
+
+            // Left of the shaft, on the same level: the gap is filled the other way.
+            int left = elevator.Column - 2 - officeWidth;
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, left, 0, 1), out cost));
+            Assert.AreEqual(officeCost + (2 + officeWidth) * floorCost, cost);
+
+            // Next to floor that is already joined to the elevator, only the missing tiles are laid.
+            int beside = at + officeWidth + 1;
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, beside, 0, 1), out cost));
+            Assert.AreEqual(officeCost + (1 + officeWidth) * floorCost, cost, "Only as far as the nearest floor.");
+
+            // A level the elevator does not reach is still refused.
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, at, 0, 3)));
+            // Too far out for the floors below to carry: refused whole, nothing half built.
+            int far = TestTower.GroundWidth + TowerGrid.MaxOverhang + 1;
+            Assert.AreEqual(RejectReason.Unsupported, sim.Validate(Command.PlaceRoom(TestBlueprints.Office, far, 0, 1)));
+        }
+
+        [Test]
         public void AnElevatorStartsOnOneFloorAndLaysItsOwnFloorTileAsItIsExtendedUpAndDown()
         {
             TowerSim sim = TestTower.NewSim();
