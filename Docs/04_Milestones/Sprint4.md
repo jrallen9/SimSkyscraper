@@ -36,11 +36,50 @@ It also has to answer the owner's play notes that are still open: the opening is
 | S4-07 | **Built: trade school and university (Formulas 63); the depot is left out, since the transit station covers it.** High fixed-upkeep civic and education rooms | A school, a university, a transit depot: expensive whatever their use, with payoffs through tiers, skills and research | The debt-trap test of the roadmap passes |
 | S4-08 | **Built (Formulas 66, save format 32).** Scenario framework and first scenarios; sandbox start options | A scenario is a row of data: a start, up to three goals, a last day, and whether a failed receivership loses it. Four first scenarios, which are the build's picks and not the owner's ruling: Out of the red (debt recovery), Research campus, Trades quarter (clusters), Sky link (elevated rail). A sandbox chooses its starting money, research or every room open, and how hard the outside economy swings | Met: each scenario is won by a scripted player and lost by one who does nothing, on two seeds (`ScenarioTests`). Not played by a person |
 | S4-09 | **Built.** Setting brief, applied to names and text ([SettingBrief.md](../00_Context/SettingBrief.md)) | The owner chose the names on 25 December 2026: the city is Brackwater, the charter comes from the Seawall Commission, the currency is ripples (after tally and eddies the same day), and companies are a founder's name and a trade | Met as far as a web search goes: none of the names came up as a game, book or company. A trademark clearance is still needed before release |
-| S4-10 | Close milestone 4 | Balance runs and a fixture save | No point where income outruns costs without player action; earlier fixture saves load |
+| S4-10 | **Built; closing is the owner's call (see "Closing milestone 4" below).** Close milestone 4 | Balance runs and a fixture save | No point where income outruns costs without player action; earlier fixture saves load |
 
 **Added on the owner's request, 25 December 2026:** a title screen (New Tower, Challenge Mode, Load Game, Exit Game) and a menu on the red cross for leaving a game (Exit to Menu, Save and Main Menu, Save and Exit Game). Built over S4-08's New game window; see ADR009. Written without Unity and not yet seen on screen.
 
 Why this order: solvency first, because every later step adds a way to spend more than the tower earns, and today nothing happens when it does. Research and unlocks next, because they change what a new game looks like and everything after them is content behind an unlock. Policies and sector focus use systems that exist. Entrances and civic rooms are the largest new content and want unlocks to sit behind. Scenarios come last because they are built out of everything else. The setting brief can be written at any time and is listed late only because it blocks nothing.
+
+## Closing milestone 4
+
+How each exit criterion of [Roadmap.md](Roadmap.md) section M4 stands on 25 December 2026. Closing the milestone is the owner's call.
+
+| Exit criterion | Where it is checked |
+|---|---|
+| A full sandbox run from empty site to the end of the tech tree is possible, and scripted balance runs show no point where income outruns costs without player action | `MilestoneFourTests.AResearchGameFromAnEmptyPlotReachesTheEndOfTheTreeAndThenEarnsNoFasterLeftAlone`: a research game built by the bot finishes the tree and builds every milestone 4 room from its own money with no loan, and left alone its second month earns no more than its first. `UnlockTests.AResearchGameCanReachTheEndOfTheTree` |
+| Unlocking a fixed-upkeep room too early produces a visible, recoverable cash problem | `EducationTests.AUniversityBuiltTooEarly...`, `DockTests.APortBuiltTooEarly...`, `MidTowerTests.ASkybridgeBuiltTooEarly...` and `AStationBuiltTooEarly...`, `TransitTests.AStationBuiltTooEarly...` |
+| Every policy and slider has a measurable downside | `PolicyTests`, `FocusTests`, the levy tests of milestone 3, and `MilestoneFourTests.OnAFullTowerMoreSkybridgesAndTheTrainingGrantAreNotFreeMoney` |
+| The docking port changes traffic patterns in the upper tower in a way playtesters notice | Measured only (`DockTests.PeopleForTheTopFloorsArriveByShuttleAndTheirTripsGetShorter`; upper-floor trips 20 to 16.5 minutes). **No playtester has seen it.** |
+| Earlier fixture saves load | `SaveFixtureTests` (every format to 32), the milestone 2 and 3 reference saves, and the new `M4ResearchTower.sav` (`MilestoneFourTests.TheMilestoneFourReferenceSaveStillLoadsAndRuns`) |
+| The owner's ruling that unlocks only add in the first ten days | `MilestoneFourTests.StartingOnResearchDoesNotSlowTheFirstTenDays`: 92 rooms on day 10 either way |
+
+**The balance runs** (`MilestoneFourTests.MeasureMilestoneFour` and `MeasureTheChoicesOnAFullTower`, seeds 7 and 11, run by hand). The bot grows a research game for fourteen floors, then builds seven more with every milestone 4 room: rail station, school, typed homes beside their work, sky lobby, skybridge, docking port, university and laboratories, air taxi deck.
+
+| What was looked at | What the runs show |
+|---|---|
+| Days 3 to 10 | 62, 72 and 92 rooms on days 3, 6 and 10 starting on research, against 61, 75 and 92 with everything open. No slower |
+| The tree | Finished on day 29 to 31 by a tower with about fifteen laboratories. After that research points pile up with nothing to spend them on (20,000 held by day 120) |
+| A full tower left alone | 180 rooms net about 8.7M a day on day 40, falling to about 7.1M by day 120 as wear raises upkeep. Nothing compounds. Cash still reaches 700M by day 120, because the bot has stopped building: what holds money back in play is having something left to build |
+| The connections together | Rail station, skybridge, docking port and air taxi deck add about 3.6% to net and 64% to research (the deck ends the shortage of researchers). They pay, modestly |
+| More skybridges | None, one, two and three bridges net 7.46M, 7.43M, 7.33M and 7.31M a day: each extra bridge costs 30k to 50k a day here, though visitors rise from 300 to 680 a day. No cap is needed for money's sake; a tower with many more shops was not measured |
+| Sector focus | On this evenly mixed tower a focus moves net by 0.1 to 0.3%. It is close to no choice at all unless the tower is specialised |
+| School and university | The school adds about 120k a day net. The university costs about 110k a day net, and the lift to research did not show above the day-to-day noise |
+| Policies | Free transit costs 46k a day, recycling 19k, rent control 730k (6% of net). **The training grant earned 51k a day more than it cost**, because skilled residents now raise the rent of homes near their work (Formulas 59). Fixed: `TrainingCostPerWorker` 80 to 500, so it is a small net cost where jobs are already filled |
+| Clusters | Not measured again. An unplanned tower already earns 5 to 8% more from the bonuses of Formulas 59, so planning a cluster is worth less than it should be |
+
+**Changed in this step.** Only the training grant's cost. Everything else above is reported, not tuned.
+
+**What is left, for the owner.**
+
+1. **Play it.** Nothing of milestone 4 has been seen in the game by anyone but the owner: the research window, the title screen, the New game window and scenarios, policies and focus in the Levies & Fees window, the connections, the homes, the names (Brackwater, the Seawall Commission, ripples). The docking port criterion needs a playtester's eye.
+2. **Something for research after the tree ends,** and whether a month is the right length for the tree.
+3. **Late-game money.** A full tower banks 7M to 8M a day. Whether that is fine while there are floors left to build, or needs a late sink (dearer upper floors, rising expectations).
+4. **Sector focus is nearly invisible on a mixed tower;** the university does not clearly pay; rent control is dear. All three want a number changed, and which way is a design choice.
+5. **Cluster bonuses** reward unplanned towers too. A choice: leave it, or make the bonus start only above the share an unplanned tower reaches.
+6. **Choices built on the coordinator's picks and never ruled:** the policies list (11), sector focus as a soft commitment (6), the docking port's depth (8), the four scenarios and their numbers, resident preferences, the setting's premise (9), incidents (10), the forecast (7).
+7. **Not built:** an empty-plot scenario, playing on after a scenario is lost, a limit on skybridges and the outside-edge rule, jobs assigned by nearness, a trademark clearance for the names.
 
 ## Housing and residents (S4-06b)
 

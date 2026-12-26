@@ -450,7 +450,7 @@ The formulas that use them are in `Formulas.md`.
 | FreeTransitPoolGain | 0.25 |
 | RecyclingCostPerRoom | 60 |
 | RecyclingWasteCut | 0.4 |
-| TrainingCostPerWorker | 80 |
+| TrainingCostPerWorker | 500 |
 | TrainingSkillGain | 0.5 |
 | RentControlCut | 0.15 |
 | RentControlDemand | 0.15 |

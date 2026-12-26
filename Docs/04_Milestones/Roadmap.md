@@ -121,6 +121,8 @@ Ordering principles:
 
 **Goal.** A game with a beginning, a middle and reasons to keep going: unlocks, commitments and the setting's signature pieces.
 
+**Closing.** The balance runs, exit tests and reference save are done (S4-10); how each exit criterion stands and what is left for the owner is in Sprint4.md, "Closing milestone 4". Not closed until the owner says so.
+
 **Scope.**
 
 - Research rooms, research points, tech tree, unlock conditions (OD-11). Points and the tree are built (S4-02, Formulas.md 53); conditions and gated rooms are built too (S4-03, Formulas.md 54).
