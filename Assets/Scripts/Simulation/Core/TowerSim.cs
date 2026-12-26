@@ -128,6 +128,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new Game.Simulation.Economy.EstateSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.FundSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new ScenarioSystem(), GameClock.TicksPerDay, daily);
         }
@@ -204,6 +205,13 @@ namespace Game.Simulation.Core
             }
             if (State.Estate == null) State.Estate = new EstateState();
             if (State.Economy.Finance == null) State.Economy.Finance = new FinanceState();
+            FinanceState funds = State.Economy.Finance;
+            // A save from before the funds, or from before a sector was added, has shorter lists: the missing sectors hold nothing.
+            if (funds.Backed == null || funds.Backed.Length != SectorKinds.Count) Array.Resize(ref funds.Backed, SectorKinds.Count);
+            if (funds.Target == null || funds.Target.Length != SectorKinds.Count) Array.Resize(ref funds.Target, SectorKinds.Count);
+            if (funds.SmoothedPerJob == null || funds.SmoothedPerJob.Length != SectorKinds.Count) Array.Resize(ref funds.SmoothedPerJob, SectorKinds.Count);
+            if (funds.Seen == null || funds.Seen.Length != SectorKinds.Count) Array.Resize(ref funds.Seen, SectorKinds.Count);
+            if (funds.OverCapDays == null || funds.OverCapDays.Length != SectorKinds.Count) Array.Resize(ref funds.OverCapDays, SectorKinds.Count);
             if (State.Estate.Pieces == null) State.Estate.Pieces = new List<HeldPiece>();
             if (State.Estate.Stock == null) State.Estate.Stock = new List<HeldStock>();
             foreach (HeldStock stock in State.Estate.Stock)
@@ -675,6 +683,20 @@ namespace Game.Simulation.Core
         public long Bonds { get { return State.Estate.Bonds; } }
         public long BondCap { get { return BrokerModel.BondCap(this); } }
         public long BondCouponPerDay { get { return BrokerModel.CouponPerDay(this); } }
+
+        /// <summary>Sector funds (Formulas.md 75): a sector's businesses today, the price of a backed job, the stake and what it pays.</summary>
+        public FundDay FundToday(SectorKind sector) { return FundModel.Gather(this, (int)sector); }
+        public long FundPricePerJob(SectorKind sector) { return SimMath.RoundMoney(FundModel.PerJob(this, (int)sector)); }
+        public float FundShare(SectorKind sector) { return FundModel.Share(this, (int)sector, FundModel.Gather(this, (int)sector).Jobs); }
+        public float FundTarget(SectorKind sector) { return State.Economy.Finance.Target[(int)sector]; }
+        public float FundCap(SectorKind sector) { return FundModel.Cap(this, (int)sector); }
+        public double FundSpread(SectorKind sector) { return FundModel.Spread(this, (int)sector); }
+        public float FundBackedJobs(SectorKind sector) { return State.Economy.Finance.Backed[(int)sector]; }
+        public int FundOverCapDays(SectorKind sector) { return State.Economy.Finance.OverCapDays[(int)sector]; }
+        public long FundSaleValue(SectorKind sector) { return FundModel.SaleValue(this, (int)sector, FundModel.Gather(this, (int)sector).Jobs); }
+        /// <summary>What the stake pays today after duty, at the profit the sector's businesses last made.</summary>
+        public long FundDividend(SectorKind sector) { long d = FundModel.Dividend(this, (int)sector, FundModel.Gather(this, (int)sector)); return d - SimMath.RoundMoney(d * (double)Balance.DividendDuty); }
+        public long FundsSaleValue { get { return FundModel.SaleValue(this); } }
 
         /// <summary>Cash, less any loan and credit drawn, plus what the holdings would fetch today (Formulas.md 69, 73).</summary>
         public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this); } }

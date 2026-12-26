@@ -230,7 +230,7 @@ namespace Game.Simulation.Economy
                 HoldingDef def;
                 if (sim.Blueprints.TryGetHolding(pieces[i].Id, out def)) value += SellPrice(sim, def, day);
             }
-            return value + VaultModel.SaleValue(sim) + sim.State.Estate.Bonds;
+            return value + VaultModel.SaleValue(sim) + sim.State.Estate.Bonds + FundModel.SaleValue(sim);
         }
 
         /// <summary>What everything held costs to keep for a day.</summary>
@@ -406,6 +406,7 @@ namespace Game.Simulation.Economy
             for (int i = stock.Count - 1; i >= 0; i--) Sell(sim, stock[i].Id, stock[i].Units);
             // Bonds go too: they are money lent to the Commission, and it pays them back at par.
             if (sim.State.Estate.Bonds > 0) BrokerModel.ChangeBonds(sim, -sim.State.Estate.Bonds);
+            FundModel.SellEverything(sim);
         }
     }
 

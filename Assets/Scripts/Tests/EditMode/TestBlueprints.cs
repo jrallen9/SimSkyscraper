@@ -890,6 +890,7 @@ namespace Game.Tests
                 ArtCarryPerDay = 0.0005f, LuxuryCarryPerDay = 0.0004f, DealerSpread = 0.1f, DealerLotsPerDay = 3,
                 HoldingWaveDaysA = 23f, HoldingWaveDaysB = 41f, HoldingWaveDaysC = 97f,
                 PreciousCycleBeta = 0.05f, PreciousWander = 0.06f, PreciousCarryPerDay = 0.0003f, UnguardedCarry = 1f, CollateralShare = 0.5f,
+                ValuationDays = 60f, ValuationTauDays = 56f, FundFloorPerJob = 500f, StakeCapOutside = 0.1f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
                 BondCoupon = 0.0003f, CreditInterestPerDay = 0.001f, WorkingCapitalRelief = 0.5f,
                 StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
