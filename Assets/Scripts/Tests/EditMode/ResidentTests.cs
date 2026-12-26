@@ -280,6 +280,21 @@ namespace Game.Tests
         }
 
         [Test]
+        public void AnApartmentBesideMatchingWorkCountsOnlyAShareSoAClusterIsPlanned()
+        {
+            // The close of milestone 4 found that an unplanned tower of apartments collected the cluster bonuses too. A home built for
+            // one kind of worker counts in full; the mixed apartment counts ClusterMixedHomeShare of what it would.
+            string[] labs = { TestBlueprints.Laboratory, TestBlueprints.Laboratory };
+            TowerSim typed = Tower(labs, new[] { TestBlueprints.Residence, TestBlueprints.Residence }, 1), mixed = Tower(labs, new[] { TestBlueprints.Apartment, TestBlueprints.Apartment }, 1);
+            RoomState a = First(typed, TestBlueprints.Residence), b = First(mixed, TestBlueprints.Apartment);
+            BalanceDef balance = mixed.Balance;
+            Assert.Less(balance.ClusterMixedHomeShare, 1f);
+            Assert.AreEqual(mixed.HomeProfileOf(b).NearWorkShare * balance.ClusterMixedHomeShare, b.NearWorkShare, 1e-5f);
+            Assert.Greater(a.NearWorkShare, 2f * b.NearWorkShare, "The research residence gains far more from the laboratories than the apartment does.");
+            Assert.Greater(First(typed, TestBlueprints.Laboratory).Business.LocalStaff, 2f * First(mixed, TestBlueprints.Laboratory).Business.LocalStaff);
+        }
+
+        [Test]
         public void AHomeBesideMatchingWorkPaysARentPremiumAndOneFarAwayPaysTheUsualRent()
         {
             string[] labs = { TestBlueprints.Laboratory, TestBlueprints.Laboratory }, homes = { TestBlueprints.Residence, TestBlueprints.Residence };

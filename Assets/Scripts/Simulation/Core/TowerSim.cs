@@ -449,6 +449,18 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>The sector the focused sector buys its input from, which shares part of the bonus; None if there is none.</summary>
+/// <summary>The share more rent an office pays because the tower leads with its sector (Formulas.md 56): FocusRentPremium at full focus, a share of it for the sector the focus buys from, nothing otherwise.</summary>
+        public float FocusRentPremiumOf(RoomDef def) { return FocusRentPremiumOf(def.Sector); }
+
+        public float FocusRentPremiumOf(SectorKind sector)
+        {
+            if (sector == SectorKind.None || Balance.FocusBonusMax <= 0f) return 0f;
+            FocusState focus = State.Economy.Focus;
+            if (focus.Sector == SectorKind.None) return 0f;
+            float reached = FocusBonus / Balance.FocusBonusMax;
+            return sector == focus.Sector ? Balance.FocusRentPremium * reached : sector == FocusLinkedSector ? Balance.FocusRentPremium * Balance.FocusLinkedShare * reached : 0f;
+        }
+
         public SectorKind FocusLinkedSector
         {
             get

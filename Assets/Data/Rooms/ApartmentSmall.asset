@@ -62,7 +62,7 @@ MonoBehaviour:
     BuildCost: 350000
     BaseUpkeep: 7000
     UpkeepIsFixed: 0
-    BaseRent: 36000
+    BaseRent: 38000
     CohortArchetypeId: cohort.resident
     OccupantCapacity: 3
     JobSlots: 0

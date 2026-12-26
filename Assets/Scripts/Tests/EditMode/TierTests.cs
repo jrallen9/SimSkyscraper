@@ -114,7 +114,7 @@ namespace Game.Tests
             var settled = TestTower.Record<DaySettled>(sim);
             Days(sim, 2);
             long baseRent = settled[settled.Count - 1].Income;
-            Assert.AreEqual(36000, baseRent, "One apartment at the shipped rent.");
+            Assert.AreEqual(38000, baseRent, "One apartment at the shipped rent.");
             home.TierIndex = 1;
             Days(sim, 2);
             Assert.AreEqual(baseRent * (double)sim.Balance.TierRentMult_2, settled[settled.Count - 1].Income, 1.0);

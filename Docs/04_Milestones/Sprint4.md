@@ -71,6 +71,8 @@ How each exit criterion of [Roadmap.md](Roadmap.md) section M4 stands on 25 Dece
 
 **Changed in this step.** Only the training grant's cost. Everything else above is reported, not tuned.
 
+**Fixed after this list was written (26 December 2026, Formulas 67), with the owner's agreement:** cluster bonuses now reward homes built for a kind of worker and count apartments a quarter; sector focus also raises its offices' rent and a laboratory focus raises research; the university gives more; rent control costs about half. The apartment's rent went from 36,000 to 38,000 so the first ten days are as quick as before. Items 4 and 5 below are therefore answered with first numbers; a use for research after the tree (item 2) is the next step, and late-game money (item 3) is being designed in its own thread.
+
 **What is left, for the owner.**
 
 1. **Play it.** Nothing of milestone 4 has been seen in the game by anyone but the owner: the research window, the title screen, the New game window and scenarios, policies and focus in the Levies & Fees window, the connections, the homes, the names (Brackwater, the Seawall Commission, ripples). The docking port criterion needs a playtester's eye.

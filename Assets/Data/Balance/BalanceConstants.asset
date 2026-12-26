@@ -278,6 +278,7 @@ MonoBehaviour:
     NearWorkRentPremium: 0.15
     LocalStaffBonus: 0.2
     LocalStaffFullShare: 0.25
+    ClusterMixedHomeShare: 0.25
     PartsOutsidePrice: 100
     CateringOutsidePerStaff: 300
     CateringInsidePerStaff: 240
@@ -308,13 +309,14 @@ MonoBehaviour:
     FocusRampDays: 30
     FocusLinkedShare: 0.5
     FocusOtherCut: 0.25
+    FocusRentPremium: 0.2
     FreeTransitPoolGain: 0.25
     RecyclingCostPerRoom: 60
     RecyclingWasteCut: 0.4
     TrainingCostPerWorker: 500
     TrainingSkillGain: 0.5
-    RentControlCut: 0.15
-    RentControlDemand: 0.15
+    RentControlCut: 0.08
+    RentControlDemand: 0.2
     DebtLimitBase: 3000000
     DebtLimitPerCell: 10000
     InsolvencyGraceDays: 7

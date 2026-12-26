@@ -185,8 +185,10 @@ namespace Game.Simulation.Economy
                     sim.Residents.Shares(sim, room, sim.TrainedFactor, shares, sim.Residents.Scratch);
                     for (int k = 1; k < WorkerTypes.Count; k++) into[k].Residents += workers * shares[k];
                     // Clusters (Formulas.md 59): what the home's rent gains from work nearby, and whose staff its residents are.
-                    room.NearWorkShare = sim.Residents.Scratch.NearWorkShare;
-                    sim.Residents.CreditLocalStaff(workers, shares);
+                    // A home built for one kind of worker counts in full; the mixed apartment counts ClusterMixedHomeShare of it, so a cluster is planned.
+                    float counts = room.Def.HousesType != WorkerType.General ? 1f : balance.ClusterMixedHomeShare;
+                    room.NearWorkShare = sim.Residents.Scratch.NearWorkShare * counts;
+                    sim.Residents.CreditLocalStaff(workers * counts, shares);
                 }
             }
             float inbound = Math.Min(labour.OutsideSupply, labour.CommuteCapacity);
@@ -368,7 +370,8 @@ namespace Game.Simulation.Economy
                 {
                     // A home whose residents have matching work nearby pays a premium (Formulas.md 59); NearWorkShare is zero for every other room.
                     // So does a home taught by a school or a university (Formulas.md 63).
-                    double premium = 1.0 + balance.NearWorkRentPremium * room.NearWorkShare + room.TaughtRentPremium;
+                    // And so does an office of the sector the tower leads with (Formulas.md 56).
+                    double premium = 1.0 + balance.NearWorkRentPremium * room.NearWorkShare + room.TaughtRentPremium + sim.FocusRentPremiumOf(def);
                     double full = (double)def.BaseRent * balance.TierRentMult(room.Tier) * economy.RentSliders[(int)def.Category] * premium;
                     long charged = SimMath.RoundMoney((double)def.BaseRent * balance.TierRentMult(room.Tier) * sim.RentFactor(def.Category) * premium);
                     rent += charged;

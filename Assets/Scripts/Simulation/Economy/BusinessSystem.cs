@@ -217,10 +217,12 @@ namespace Game.Simulation.Economy
                     day.LocalStaff = room.LocalStaff;
                     // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
                     day.Study = def.ResearchPerStaff > 0f ? room.StudyGain : 0f;
-                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study);
+                    // A tower that leads with the research sector earns more points, and one that leads with another a little fewer (Formulas.md 56).
+                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain);
                     researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
-                    day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category]);
+                    // The focus's rent premium (Formulas.md 56) is rent the business pays, so it comes off its profit.
+                    day.Rent = SimMath.RoundMoney((double)def.BaseRent * tier * sliders[(int)def.Category] * (1.0 + sim.FocusRentPremiumOf(def)));
                     day.Levy = SimMath.RoundMoney(day.Revenue * (double)levies[(int)def.LevyKind]);
                     day.Profit = day.Revenue - day.Wages - day.Supplies - day.Rent - day.Levy;
                     day.Margin = day.Revenue > 0 ? (float)((double)day.Profit / day.Revenue) : -1f;

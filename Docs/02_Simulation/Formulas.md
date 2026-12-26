@@ -1883,6 +1883,8 @@ That is with the goods rooms left out of both. With them, the research tower has
 
 ## 55. Policies as built (milestone 4 step S4-04; 25 December 2026)
 
+**Changed by section 67 (26 December 2026):** rent control's numbers.
+
 A policy is a switch with a cost every day it is on and one effect on a number these formulas already name. **Which policies to build is the owner's choice 11 in Sprint4.md and is not ruled yet.** These four are the coordinator's pick so that work could go on; each is one enum value, a pair of constants and a few lines, so the list is easy to change. All are off in a new tower and in an older save. The switches are in the Levies & Fees window under "Policies"; costs are paid on the `Policies` ledger line.
 
 | Policy | Costs each day | Changes |
@@ -1916,6 +1918,8 @@ So on a full, healthy tower every policy is a cost, as it should be: each is wor
 **Changed at the close of milestone 4 (S4-10).** `TrainingCostPerWorker` was 80. On a full tower with homes beside their work the grant then earned more than it cost (51k a day on the 180-room tower of Sprint4.md, "Closing milestone 4"), because skilled residents raise the rent of homes near matching work (section 59). At 500 it is a small net cost where jobs are already filled, and pays where skilled jobs go unfilled. The measured table above is from before the change.
 
 ## 56. Sector focus as built (milestone 4 step S4-05; 25 December 2026)
+
+**Changed by section 67 (26 December 2026):** what a focus gives.
 
 The tower can lead with one sector. **How hard the focus locks in is the owner's choice 6 in Sprint4.md and is not ruled yet.** This is option A, the soft commitment, on the coordinator's pick so that work could go on. It is three constants and a few lines in `BusinessSystem`, so it is easy to change.
 
@@ -1984,7 +1988,7 @@ The owner's words, 25 December 2026: "housing types and services for the differe
 |---|---|---|---|---|---|---|
 | Crew quarters | 2 | 3 | 21,000 | Trades | 0.8 | 2 |
 | Technician's studio | 3 | 3 | 34,000 | Technical | 0.7 | 3 |
-| Apartment (as before) | 3 | 3 | 36,000 | nobody: mixed, by tier (section 50) | | 3 |
+| Apartment (as before; rent 38,000 from section 67) | 3 | 3 | 36,000 | nobody: mixed, by tier (section 50) | | 3 |
 | Professional suite | 4 | 4 | 60,000 | Professional | 0.7 | 3 |
 | Research residence | 5 | 5 | 80,000 | Research | 0.6 | 3 |
 
@@ -2047,6 +2051,8 @@ That is a real gain and a modest one: a home holds three to five people and a la
 **Not built.** Section 59 adds what a cluster pays and patience by home. Jobs are still counted tower-wide (section 28). Rent by type, households moving between homes, a school or university raising skills (S4-07), pictures for the four homes (drawn in another thread; they are plain rooms until then), an overlay of where each type lives.
 
 ## 59. Clusters that pay, and patience by home, as built (milestone 4 step S4-06b, second part; 25 December 2026)
+
+**Changed by section 67 (26 December 2026):** which homes count toward a cluster.
 
 Section 58 made a cluster house more of its type, which lifted a laboratory's revenue by a few per cent: hard to notice in play. This section makes a well-placed cluster clearly worth building. Asked for by the coordinator on the owner's wish for "clusters of housing and workplaces aligned to the resident type"; **the three effects and their sizes are first guesses, not the owner's rulings.** Each is a bonus over what a tower did before, never a penalty, so nothing here can empty a room. Nothing is saved and the save format does not change.
 
@@ -2131,6 +2137,8 @@ So on a full tower that exports, the port just about pays its 150k a day and tak
 **Not built.** Off-map contracts and a second play space (options B and C of choice 8); goods that can only be bought or sold through the port; shuttles that are full or late; a picture of the port (it draws as a plain room until the art is done); a limit of one port per tower.
 
 ## 63. The trade school and the university as built (milestone 4 step S4-07; 25 December 2026)
+
+**Changed by section 67 (26 December 2026):** the university's numbers.
 
 Rooms the tower runs, costly whatever their use, that raise the skills of residents who live close by. They build on sections 58 and 59: a place of learning belongs inside a cluster of homes of the types it teaches. Asked for by the coordinator from the roadmap; **every number is a first guess, not the owner's ruling.** The transit depot of the roadmap's list is left out, since the transit station (section 57) covers it. Nothing is saved: it is worked out from the layout each day, and the save format does not change.
 
@@ -2343,3 +2351,30 @@ Measured with the scripted players in `ScenarioTests` on seeds 1 to 8, which all
 
 **Not built.** A scenario that starts from an empty plot on research (the framework allows it; none is shipped, because a scripted player that wins one from nothing is a larger piece of work). Scenario-specific rules such as a fixed outside cycle, a locked room or a rent cap. Goals that must hold for several days. A score, medals or a harder tier of the same scenario. A way to carry on building after a loss. A main menu before the game: the game still opens on a standard sandbox, and New game replaces it. Starting towers made for a scenario rather than the two test towers. A seed choice.
 
+## 67. The weak spots of milestone 4, fixed (26 December 2026)
+
+The balance runs at the close of milestone 4 (Sprint4.md, "Closing milestone 4") found four things that were too weak or paid the wrong player. The owner agreed to have them fixed. **Every number here is a first value, not the owner's ruling,** and each is one constant. No save format change: everything here is worked out each day.
+
+**Clusters reward planning (changes section 59).** An unplanned tower of apartments collected both cluster bonuses, because in a mixed tower every home has some matching work within reach: its homes' near-work share averaged 0.68, the same as a planned cluster's. Now a home built for one kind of worker (crew quarters, studio, suite, research residence) counts in full, and the mixed apartment counts `ClusterMixedHomeShare` (0.25) of what it would, both for its rent premium and for the staff it lends to workplaces nearby:
+
+`near-work share of a home = (the share of section 59) × (1 for a typed home, ClusterMixedHomeShare for an apartment)`
+`local staff credited by a home = its working residents × the same factor, shared as in section 59`
+
+Measured on the full tower of the close-out: the bot's apartments now average a near-work share of 0.16 and the planned floors 0.68; local staff per job 0.04 against 0.16.
+
+**The apartment's rent is 38,000, was 36,000.** Taking the bonus from unplanned towers took about 3% from the opening (89 to 90 rooms on day 10 instead of 92). The apartment's rent makes that up, so the first ten days are as quick as before for a player who plans nothing: 62, 72 and 92 rooms on days 3, 6 and 10 on research (seed 7), 63, 72 and 91 (seed 11), against 62, 72, 92 and 63, 72, 92 before. A player who builds typed homes beside their work is ahead of that.
+
+**Sector focus reaches the tower (changes section 56).** The tower earns rent and a levy, not revenue, so a bonus on revenue alone moved a mixed tower by 0.1 to 0.3%. Two additions, both growing with the same ramp as the revenue bonus:
+
+`rent of an office of the focused sector × (1 + FocusRentPremium × bonus reached / FocusBonusMax)`, `FocusRentPremium` 0.2; the sector it buys from pays `FocusLinkedShare` of that. No office pays less rent. The premium is rent the business pays and comes off its profit.
+`research of a laboratory × (1 + its focus gain)`: more for a tower that leads with laboratories, a little less (the `FocusOtherCut` share) for one that leads with something else.
+
+Measured on the same evenly mixed tower over forty days: a laboratory focus +2.9% net and +12% research, construction +2.0% net, software +1.2% net, each with 3% less research. A specialised tower gains up to the full 20% on its offices' rent.
+
+**The university (changes section 63).** `ResearchGain` 0.4 to 0.6, `ResearchStaffServed` 96 to 120, `StudentCapacity` 80 to 120. Measured: research +16% on the full tower (was +8%), for about 110k a day net. It is still a cost in money; what it buys is research, which wants the use for points after the tree that is the next step.
+
+**Rent control (changes section 55).** `RentControlCut` 0.15 to 0.08 and `RentControlDemand` 0.15 to 0.2. Measured on the full tower: 376k a day (4.6% of net) instead of 730k, for the same lift to demand for homes. On a tower whose homes are already full it is still only a cost; it pays where homes stand empty.
+
+**Tests.** `ResidentTests.AnApartmentBesideMatchingWorkCountsOnlyAShareSoAClusterIsPlanned`, `FocusTests.TheFocusedSectorsOfficesPayMoreRentAndNoOthersPayLess`, `MilestoneFourTests.StartingOnResearchDoesNotSlowTheFirstTenDays`; the measurement is `MilestoneFourTests.MeasureTheWeakSpots`.
+
+**Not done here.** A use for research points after the tree ends (next step, its own pull request). A late-game money sink is being designed separately.
