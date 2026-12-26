@@ -2452,3 +2452,34 @@ Homes fill as soon as they are built, so the first two goals can be met on the f
 **Tests.** `ScenarioTests.ALostScenarioCanBePlayedOnAsASandbox`, `TheEmptyPlotScenarioStartsWithNothingBuiltOnTheStandardMoney`, and `EveryShippedScenarioCanBeWonAndLostByAScriptedPlayer`, which now plays five scenarios.
 
 **Not built.** Steps and hints for the first charter (that is the guided tower, S5-08). A record of scenarios won and lost across games.
+
+## 82. A business that loses money leaves its room (milestone 5 step S5-02; 26 December 2026)
+
+The gap left in section 29: a business that lost money let staff go down to the floor and then stayed for ever. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 35: two numbers on a room.
+
+It applies to businesses with revenue of their own (the plain office and every sector office). Homes are not judged on money, and shops already leave when customers stay away (section 6).
+
+**The trend.** A business's profit is smoothed, so one dear delivery of parts or one day out of order is not a bad week:
+
+`ProfitTrend += (the day's profit − ProfitTrend) / LossTrendDays` (4 days). A new tenant starts at zero.
+
+**Counting.** Once a day, after the books of section 29:
+
+`ProfitTrend < 0: Losses += min(1, −ProfitTrend / the day's rent)`
+`ProfitTrend ≥ 0: Losses −= LossRecoveryPerDay` (0.5), never below zero
+
+So a loss the size of the rent counts a full day and a small loss counts a little: there is no cliff. No day counts more than one.
+
+**Warning and leaving.** At `WarningShare × LossGraceDays` (3 of 10) the room is warned about, with the same alert row and the same look as an unhappy tenant, reading "losing money". At `LossGraceDays` (10) the business moves out, with `Losses` as the reason. Ten is the fastest it can be: ten days in a row each losing a full day's rent. A lower rent, a lower levy, a supplier or a kitchen within reach, more of the workers it needs, or the end of a slump all turn the trend, and the count then runs back down.
+
+**The empty room.** It keeps the reason. For `LossVacancyDays` (5) after a failure it lets slowly, from nothing on the day itself up to the usual chance (a smooth step), then as any other room. The inspector says so, and what would help the next tenant.
+
+**What the player sees.** The business table has a row "Days of losses" with the smoothed profit and the rule in words; the room's lines show "Losing money: 3.4 of 10.0 days"; the alert list names the room; the empty room says a business failed there and how long it will let slowly.
+
+**Measured** (`LossTests.MeasureBusinessesLeavingForLosses`, seeds 7 and 11, 120 days on the small and large sample towers, 60 days on the building bot's tower from an empty plot). At the shipped rents and levies no business leaves any of them. Through the slumps (the cycle reaches −0.75 on day 80) up to 19 of the large tower's 146 businesses are losing money and up to 7 are warned, and they recover as the cycle turns. Days 3, 6 and 10 of a new tower are unchanged (62, 72 and 92 rooms). One office alone with its rent raised to 1.6 times is warned after 14 days and leaves after 27, because it first lets staff go and its loss is about a fifth of its rent a day. The rule bites a tower that is run badly, not one that is run as shipped; whether it should bite harder in a slump is for the balance pass (S5-10).
+
+**Earlier saves** read both numbers as zero, so every business starts with a clean count.
+
+**Tests.** `LossTests`: the warning comes days before the move-out and never before the grace days; a loss put right is forgiven; a small loss counts less than a large one; one bad day is not a bad week; homes and shops are not judged, and `LossGraceDays` of 0 switches the rule off; the count comes through a save.
+
+**Not built.** A prospective tenant that judges whether a business could profit in the room before taking it (today the room only waits). Shops leaving over losses directly, not through their customers. A notice to the player when a slump is about to push businesses under.
