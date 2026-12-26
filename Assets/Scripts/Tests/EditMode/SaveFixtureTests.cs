@@ -63,6 +63,7 @@ namespace Game.Tests
         [TestCase(34)]
         [TestCase(36)]
         [TestCase(37)]
+        [TestCase(38)]
         [TestCase(39)]
         public void AnOlderSaveLoadsAndKeepsRunning(int format)
         {

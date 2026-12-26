@@ -38,6 +38,7 @@ namespace Game.Tests
         public const string LoadingDock = "room.loading_dock";
         public const string Storage = "room.storage";
         public const string Hydroponics = "room.hydroponics";
+        public const string Fabricator = "room.fabricator";
         public const string Sanitation = "room.sanitation";
         public const string Pharmacy = "room.shop_pharmacy";
         public const string FreightElevator = "transport.elevator_freight";
@@ -122,7 +123,13 @@ namespace Game.Tests
             return office;
         }
 
-        /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
+        /// <summary>A maker that needs a second kind of goods for every unit it makes (Formulas.md 84).</summary>
+        private static RoomDef SecondInput(RoomDef maker, GoodsKind kind, float perUnit, float shelf)
+        {
+            maker.Input2Kind = kind; maker.Input2PerUnit = perUnit; maker.Input2Capacity = shelf;
+            return maker;
+        }
+
         /// <summary>The worker type a sector's jobs need (Formulas.md 50).</summary>
         private static WorkerType WorkerTypeOf(SectorKind sector)
         {
@@ -172,7 +179,7 @@ namespace Game.Tests
             { FreightElevator, UnlockFreightElevator },
             { RepairTechnicians, UnlockRepairServices },
             { Marketing, UnlockMarketing },
-            { MedicalDevices, UnlockMedicalDevices },
+            { MedicalDevices, UnlockMedicalDevices }, { Fabricator, UnlockMedicalDevices },
             { Automotive, UnlockVehicles },
             { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate }, { Vault, UnlockVault },
             { BankBranch, UnlockBanking }, { Brokerage, UnlockBrokerage }, { InvestmentHouse, UnlockInvestmentHouse },
@@ -327,7 +334,7 @@ namespace Game.Tests
                 Node("tech.kitchen", "Shared kitchen", "Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.", 80, UnlockKitchen, "tech.growing"),
                 Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
                 When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
-                When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
                 When(Node("tech.estate", "The owner's rooms", "A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.", 120, UnlockEstate), TechMetric.Residents, 90),
                 Node("tech.vault", "The vault", "A strongroom below ground for precious resources bought by the unit. They hold their worth when the outside economy falls and stand behind the tower's debt. Unguarded, they cost twice as much to keep.", 200, UnlockVault, "tech.estate"),
                 Node("tech.banking", "Bank branches", "A finance office that rents like any other and buys software. It is steady through the cycle.", 150, UnlockBanking),
@@ -404,7 +411,7 @@ namespace Game.Tests
                     Width = 10, Depth = 1, MinWidth = 6, MaxWidth = 40, PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 1200000, BaseUpkeep = 15000, UpkeepIsFixed = true, PowerDemand = 2f,
                     ThroughputPerTick = 12, OutsideWorkerPool = 600, FeePerUse = 250,
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f, Hours = NuisanceHours.Day } },
                 },
                 new RoomDef
                 {
@@ -446,8 +453,10 @@ namespace Game.Tests
                     Width = 6, Depth = 1, MinWidth = 6, MaxWidth = 12, PlacementRules = PlacementRules.MinFloor, MinFloor = 20,
                     BuildCost = 4000000, BaseUpkeep = 60000, UpkeepIsFixed = true, PowerDemand = 4f,
                     ThroughputPerTick = 1, ArrivalEveryTicks = 8, ArrivalSize = 4, OutsideWorkerPool = 200, OutsideJobPool = 100, FarePerUse = 400,
+                    // Its taxis wear out (Formulas.md 84): it uses vehicles by the hour, from a maker in the tower or from outside, and flies fewer without.
+                    StockKind = GoodsKind.Vehicles, StockCapacity = 40f, GoodsPerHour = 0.2f,
                     ArrivalSkillShare = new[] { 0f, 0f, 0f, 0.5f, 0.3f },
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f, Hours = NuisanceHours.Day } },
                 },
                 new RoomDef
                 {
@@ -481,7 +490,7 @@ namespace Game.Tests
                     Id = LoadingDock, PowerDemand = 3f, DisplayNameKey = "room.loading_dock.name", Category = RoomCategory.Structure,
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.GroundOnly,
                     BuildCost = 1500000, BaseUpkeep = 20000, UpkeepIsFixed = true, FreightPerHour = 30,
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 8f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.7f, Radius = 8f, Hours = NuisanceHours.Day } },
                 },
                 new RoomDef
                 {
@@ -506,6 +515,15 @@ namespace Game.Tests
                     BuildCost = 1000000, BaseUpkeep = 12000, UpkeepIsFixed = true,
                     StockCapacity = 300f, FreightPerHour = 10, ProducePerHour = 15f, SpoilPerDay = 0.05f, StockKind = GoodsKind.Food,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.4f, Radius = 6f } },
+                },
+                new RoomDef
+                {
+                    // Makes parts in the tower (Formulas.md 84): makers that take them pay the tower, not the outside. Fixed upkeep whether the parts are wanted or not.
+                    Id = Fabricator, PowerDemand = 10f, WaterDemand = 2f, DisplayNameKey = "room.fabricator.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1500000, BaseUpkeep = 9000, UpkeepIsFixed = true,
+                    StockCapacity = 240f, FreightPerHour = 8, ProducePerHour = 12f, StockKind = GoodsKind.Parts,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f, Hours = NuisanceHours.Day } },
                 },
                 // Plant rooms (Formulas.md 39): supply beyond what the site's mains give. No tenant, fixed upkeep, and neighbours hear them.
                 new RoomDef
@@ -635,7 +653,7 @@ namespace Game.Tests
                     JobSlots = 4, VisitorCapacity = 16, SpendPerVisit = 1500, ExpectedVisitsPerDay = 30,
                     VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, InteriorStyles = 4, OpenHour = 12, CloseHour = 24,
                     GoodsPerVisit = 0.5f, StockCapacity = 60f, SpoilPerDay = 0.02f, WasteCapacity = 30f,
-                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.9f, Radius = 8f } },
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.9f, Radius = 8f, Hours = NuisanceHours.Night } },
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.3f,
                 },
@@ -651,7 +669,7 @@ namespace Game.Tests
                 Researching(SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f), 1f),
                 Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6, 1f, 80f),
                 // Vehicles (Formulas.md 44): three units of parts in, one vehicle out, all exported; a vehicle earns the tower four times a device's handling fee.
-                Maker(SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods), GoodsKind.Vehicles, 1f, 60f, 4, 3f, 120f, 4f),
+                SecondInput(Maker(SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods), GoodsKind.Vehicles, 1f, 60f, 4, 3f, 120f, 4f), GoodsKind.General, 0.25f, 40f),
                 new RoomDef
                 {
                     Id = Apartment, PowerDemand = 2f, WaterDemand = 3f, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
@@ -856,6 +874,10 @@ namespace Game.Tests
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
                 BreakdownBasePerDay = 0.003f, BreakdownWearGain = 6f, BreakdownWorkMin = 0.5f, BreakdownWorkMax = 3f, BreakdownWearStart = 0.1f, BreakdownWearFull = 0.3f, BayRepairPerDay = 3f, TechRepairPerRoomDay = 2f,
                 OutsideRepairPerDay = 1f, OutsideCallDays = 1, RepairFeePerWork = 8000, OutsideFeeMult = 3f, RepairWearRelief = 0.15f, SatWeightFault = 4f,
+                MindDay_Home = 0.5f, MindNight_Home = 1f, MindDay_Work = 1f, MindNight_Work = 0.1f,
+                IncidentStartDay = 5, IncidentMedicalPerPersonDay = 0.0003f, IncidentFirePerDay = 0.001f, IncidentFireWearGain = 8f, IncidentTheftPerVisit = 0.0002f,
+                IncidentCost_Medical = 30000, IncidentCost_Fire = 150000, IncidentCost_Theft = 40000, IncidentCoveredCostShare = 0.15f, IncidentFireWear = 0.1f,
+                IncidentHurtMax = 0.6f, IncidentMemoryDays = 4f, SatWeightIncident = 3f,
                 ElevatorBreakdownPerDay = 0.002f, ElevatorBreakdownWearGain = 6f, ElevatorWearPerDay = 0.003f, ElevatorWearUsageFactor = 1f, ElevatorBusyRidersPerCar = 120f, FaultSpeedShare = 0.35f, ElevatorServiceFloorTicks = 4f,
                 TierUp_1 = 0.7f, TierUp_2 = 0.85f, TierDown_2 = 0.62f, TierDown_3 = 0.78f, TierDwellDays = 10,
                 TierRentMult_1 = 1f, TierRentMult_2 = 1.4f, TierRentMult_3 = 2f,
@@ -864,7 +886,7 @@ namespace Game.Tests
                 TierEntryShare_2 = 0.5f, TierEntryShare_3 = 0.4f, TierDemandGain = 0.5f,
 
                 aR1 = 1.2f, aR2 = 0.8f, aR3 = 1f, aW1 = 1.2f, aW2 = 0.8f, aW3 = 1f, aC1 = 1.5f, aC2 = 0.6f, aC3 = 0.8f, SpendingPerOccupantPerDay = 500f, CommutePeakHours = 3f, UnemployedSpendShare = 0.4f,
-                MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
+                MinHeadcountShare = 0.5f, HireStepPerDay = 0.1f, FireStepPerDay = 0.05f, MarginHireLow = 0.05f, MarginHireHigh = 0.15f, MarginFireHigh = 0.02f, MarginFireLow = -0.1f, LossGraceDays = 10f, LossTrendDays = 4f, LossRecoveryPerDay = 0.5f, LossVacancyDays = 5f, MarginNeutral = 0.08f, aW4 = 0.8f, LevyDefaultRate = 0.05f, LevyRateMax = 0.3f, LevyFree = 0.05f, LevyMax = 0.25f, aC4 = 1f, InputReachTicks = 220f, ClusterBonus = 0.1f, ClusterFullStaff = 24f,
                 CycleLongDays = 56f, CycleShortDays = 17f, CycleQuietDays = 7f, CycleRampDays = 14f, CycleAmplitudeMax = 0.8f, JobCycleGain = 0.4f, SlackCycleGain = 0.3f, OutsidePriceCycleGain = 0.25f, ForecastDays = 7, ForecastErrorPerDay = 0.03f,
                 SpendShare_Meals = 0.45f, SpendShare_Provisions = 0.27f, SpendShare_Leisure = 0.18f, SatWeightVariety = 1f, SpendCycleGain = 0.2f, CartLoad = 20f, ReorderShare = 0.5f, LowStockShare = 0.25f, FreightPassengerCarPenaltyTicks = 40f,
                 MainsPower = 450f, MainsWater = 260f, UtilityBufferHours = 6f, PowerMinSpeedShare = 0.5f, SatWeightUtility = 8f, FeeShare_Maintenance = 0.04f, FeeShare_Security = 0.04f, SatWeightFee = 1f, FeeLoadFull = 0.08f, FeeDispleasure = 0.5f, ParkingFeeDeterrent = 0.15f, UtilityGrantHeadroom = 0.1f, MainsReachFloors = 20, BandBlendFloors = 5, OutOfBandShare = 0.5f,
@@ -883,7 +905,7 @@ namespace Game.Tests
                 ResidentFitLow = 0.5f, ResidentFitHigh = 1.25f, RentCheapPerHead = 6000f, RentDearPerHead = 24000f,
                 NearWorkRentPremium = 0.15f, LocalStaffBonus = 0.2f, LocalStaffFullShare = 0.25f, ClusterMixedHomeShare = 0.25f,
                 TypedHomeTierShare_1 = 0.6f, TypedHomeTierShare_2 = 0.8f, TypedHomeTierShare_3 = 1f,
-                UnskilledOutput = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
+                UnskilledOutput = 0.5f, PartsOutsidePrice = 100, PartsInsidePrice = 80, VehiclesOutsidePrice = 900, VehiclesInsidePrice = 700, FleetShortShare = 0.5f, CycleTurnDeadband = 0.05f,
                 CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
                 FocusBonusMax = 0.2f, FocusRampDays = 30, FocusLinkedShare = 0.5f, FocusOtherCut = 0.25f, FocusRentPremium = 0.2f,
                 FreeTransitPoolGain = 0.25f, RecyclingCostPerRoom = 60, RecyclingWasteCut = 0.4f,

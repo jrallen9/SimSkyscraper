@@ -1332,7 +1332,7 @@ The factor still fades in from nothing, so a quiet room is scored exactly as bef
 
 **Measured (same grown tower, day 30).** Homes with a load over 0.3: 9 of 61 (before: none); their mean satisfaction 0.90 against 0.98 for all homes; highest load 0.51 (before 0.21). Offices: highest load 0.26 (before 0.32). Nobody is under the content line or moving out. The large sample tower: 3 of 204 homes over 0.3, at 0.79 against 0.85. Days 3, 6 and 10 of a grown tower are unchanged (60, 73, 92 rooms).
 
-**Not built.** Noise by time of day (a lounge at night, an office by day). A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
+**Not built.** (Noise by time of day was built later: section 85.) A way to deaden noise other than distance and a floor between. Shops are not bothered by anything.
 ## 42. Finishing goods as built: sanitation, the freight elevator, the stock overlay and the cycle's turn (milestone 3 steps S3-06, S3-07 and S3-10; 25 December 2026)
 
 Save format 18. Saved: `RoomState.WasteOnCall`, `BatchState.Collecting`, and a twelfth ledger column, `WasteDisposal`.
@@ -1476,7 +1476,7 @@ With no parts nothing is made, and section 43's `OutputFactor` does the rest: re
 
 **Older saves.** An occupied maker in a save before format 20 is given a full input shelf, counted as bought.
 
-**Not built.** Parts made in the tower; vehicles sold or used inside the tower; more than one input per maker; separate storage for kinds other than food.
+**Not built.** Separate storage for kinds other than food. (Parts made in the tower, vehicles used inside it and a second input per maker were built later: section 84.)
 
 
 ## 45. Service fees as built (milestone 3, fee switches; 25 December 2026)
@@ -2714,3 +2714,129 @@ Homes fill as soon as they are built, so the first two goals can be met on the f
 **Tests.** `ScenarioTests.ALostScenarioCanBePlayedOnAsASandbox`, `TheEmptyPlotScenarioStartsWithNothingBuiltOnTheStandardMoney`, and `EveryShippedScenarioCanBeWonAndLostByAScriptedPlayer`, which now plays five scenarios.
 
 **Not built.** Steps and hints for the first charter (that is the guided tower, S5-08). A record of scenarios won and lost across games.
+
+## 82. A business that loses money leaves its room (milestone 5 step S5-02; 26 December 2026)
+
+The gap left in section 29: a business that lost money let staff go down to the floor and then stayed for ever. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 38: two numbers on a room.
+
+It applies to businesses with revenue of their own (the plain office and every sector office). Homes are not judged on money, and shops already leave when customers stay away (section 6).
+
+**The trend.** A business's profit is smoothed, so one dear delivery of parts or one day out of order is not a bad week:
+
+`ProfitTrend += (the day's profit − ProfitTrend) / LossTrendDays` (4 days). A new tenant starts at zero.
+
+**Counting.** Once a day, after the books of section 29:
+
+`ProfitTrend < 0: Losses += min(1, −ProfitTrend / the day's rent)`
+`ProfitTrend ≥ 0: Losses −= LossRecoveryPerDay` (0.5), never below zero
+
+So a loss the size of the rent counts a full day and a small loss counts a little: there is no cliff. No day counts more than one.
+
+**Warning and leaving.** At `WarningShare × LossGraceDays` (3 of 10) the room is warned about, with the same alert row and the same look as an unhappy tenant, reading "losing money". At `LossGraceDays` (10) the business moves out, with `Losses` as the reason. Ten is the fastest it can be: ten days in a row each losing a full day's rent. A lower rent, a lower levy, a supplier or a kitchen within reach, more of the workers it needs, or the end of a slump all turn the trend, and the count then runs back down.
+
+**The empty room.** It keeps the reason. For `LossVacancyDays` (5) after a failure it lets slowly, from nothing on the day itself up to the usual chance (a smooth step), then as any other room. The inspector says so, and what would help the next tenant.
+
+**What the player sees.** The business table has a row "Days of losses" with the smoothed profit and the rule in words; the room's lines show "Losing money: 3.4 of 10.0 days"; the alert list names the room; the empty room says a business failed there and how long it will let slowly.
+
+**Measured** (`LossTests.MeasureBusinessesLeavingForLosses`, seeds 7 and 11, 120 days on the small and large sample towers, 60 days on the building bot's tower from an empty plot). At the shipped rents and levies no business leaves any of them. Through the slumps (the cycle reaches −0.75 on day 80) up to 19 of the large tower's 146 businesses are losing money and up to 7 are warned, and they recover as the cycle turns. Days 3, 6 and 10 of a new tower are unchanged (62, 72 and 92 rooms). One office alone with its rent raised to 1.6 times is warned after 14 days and leaves after 27, because it first lets staff go and its loss is about a fifth of its rent a day. The rule bites a tower that is run badly, not one that is run as shipped; whether it should bite harder in a slump is for the balance pass (S5-10).
+
+**Earlier saves** read both numbers as zero, so every business starts with a clean count.
+
+**Tests.** `LossTests`: the warning comes days before the move-out and never before the grace days; a loss put right is forgiven; a small loss counts less than a large one; one bad day is not a bad week; homes and shops are not judged, and `LossGraceDays` of 0 switches the rule off; the count comes through a save.
+
+**Not built.** A prospective tenant that judges whether a business could profit in the room before taking it (today the room only waits). Shops leaving over losses directly, not through their customers. A notice to the player when a slump is about to push businesses under.
+
+## 83. Small incidents: a medical call, a small fire, a theft (milestone 5 step S5-02; 26 December 2026)
+
+Open decision OD-20, option A: small events the tower's own services answer, not disasters. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 38: the last incident and how shaken the tenant is, on a room. Ledger line `Incidents` (23).
+
+**Who can have one.** A room with a tenant in it and a way in: a home, a workplace or a shop. Not an empty room, a lobby, or the tower's own facilities.
+
+**The chance, once a day, after the breakdowns.** One draw per room decides whether anything happens and which kind:
+
+`medical = IncidentMedicalPerPersonDay (0.0003) × (residents + staff of the room)`
+`fire    = IncidentFirePerDay (0.001) × (1 + IncidentFireWearGain (8) × Wear)`
+`theft   = IncidentTheftPerVisit (0.0002) × yesterday's customers` (shops only)
+
+So a full office has a call about once in five months, a worn room burns several times as often as a kept one (maintenance bays lower the chance by lowering wear), and a busy shop is robbed more than a quiet one. Nothing happens before day `IncidentStartDay` (5), so a new tower's opening is as before; a negative start day switches incidents off. The draws use a stream of their own, started from the saved random state and the day, so no other draw in the tower moves because incidents exist, and the same save has the same incidents.
+
+**The answer.** A clinic answers a medical call; a security post answers a fire and a theft. `cover` is how well the best working one reaches the room, 0 to 1, by the route without queues, as for a maintenance bay (section 46). Where nothing of the tower's reaches, the city's services come.
+
+**What it costs.**
+
+`bill = full cost × Lerp(1, IncidentCoveredCostShare (0.15), cover)`, full cost 30,000 (medical), 150,000 (fire), 40,000 (theft)
+
+It is paid on the day on the `Incidents` line of the books. A fire also adds `IncidentFireWear (0.1) × (1 − cover)` to the room's wear. Cover lowers both evenly: there is no cliff.
+
+**What the tenant thinks.** `IncidentHurt = max(itself, IncidentHurtMax (0.6) × (1 − cover))`, fading by `1 / IncidentMemoryDays` (4) a day. While it lasts it is a part of satisfaction of its own, "A badly handled incident", with weight `SatWeightIncident (3) × IncidentHurt` and value `1 − IncidentHurt`: like quiet, a room with no incident is scored exactly as before. An incident answered in full leaves no mark. A tenant who moves out takes the memory along.
+
+**What the player sees.** The alert list has a row for each incident of today and yesterday, naming the room, what happened, which room answered and how well, and the bill; the room's lines keep "Last incident" for a week; the satisfaction breakdown names the part; the budget has an "Incidents" row.
+
+**Measured** (`IncidentTests.MeasureIncidents`, seeds 7 and 11, 60 days, sample towers, which have no clinic or security post in reach, so this is the worst case). Small tower (47 rooms): about 20 incidents, 26,000 a day against 3.1M of rent a day. Large tower (365 rooms): about 125 incidents, two a day, 135,000 to 165,000 a day against 19M of rent. That is under 1% of rent, and nobody moved out over an incident. With full cover the bill is 15% of that.
+
+**Earlier saves** read every room as never having had an incident.
+
+**Tests.** `IncidentTests`: an unanswered fire costs in full, shows on its own ledger line, wears the room and is forgotten in days without a warning; a security post next door answers a fire cheaply and a clinic a medical call, and neither does the other's work; cover lowers the bill evenly; nothing before the start day, and the rule can be switched off; empty rooms, lobbies and facilities have none; incidents move no other draw and come through a save; at shipped numbers they are under a twentieth of rent on the large tower and drive nobody out.
+
+**Not built.** A fire that spreads or closes a room, an injury that takes a worker off the job, a theft that takes stock: each incident is a bill and a mood, nothing more. A facility's capacity does not limit how many incidents it answers in a day. No sound or picture in the room. The player cannot force one from the debug console.
+
+## 84. More goods: parts made in the tower, a maker with two inputs, vehicles used in the tower (milestone 5 step S5-02; 26 December 2026)
+
+The three things section 44 left unbuilt. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Rooms.csv` or `Balance.csv`. Save format 38: a second input shelf on a room and which shelf a load of porters is for. Chains stay two steps at most (GamePillars): bay, maker, user.
+
+**Parts made in the tower: the fabricator bay** (`room.fabricator`, 4 cells, 1.5M, 9,000 a day fixed, power 10, water 2, noisy). It is the tower's own room, like the growing bay: no tenant, no staff, no input. It makes `ProducePerHour` 12 parts an hour onto a shelf of 240 and sends up to 8 carts an hour. It is opened by the research that opens medical device makers.
+
+A maker ordering an input (section 44) now looks first for a shelf of that kind in the tower that makes it and has whole carts to spare, the nearest by freight route; only if there is none does it order from outside through a dock or the lobby. On arrival the maker pays
+
+`units × (inside share × PartsInsidePrice (80) + outside share × PartsOutsidePrice (100) × the cycle of section 44)`
+
+and the inside part comes to the tower on the `GoodsSales` line, as food from the growing bay does. So a bay saves a maker a fifth on parts whatever the outside cycle does, earns the tower 80 a part, and frees the dock's carts. One bay at full output covers four vehicle makers or a dozen device makers; with two makers it roughly pays its upkeep, with more it earns. Porters who cannot get there put the parts back on the bay's shelf.
+
+**A maker with two inputs: the vehicle office.** `RoomDef.Input2Kind / Input2PerUnit / Input2Capacity` give a maker a second input shelf. The vehicle office now needs 3 parts and 0.25 of general goods (fittings) for each vehicle, on shelves of 120 and 40. Section 44's rule becomes
+
+`made = min(section 43's made, InputStock / InputPerUnit, InputStock2 / Input2PerUnit)`
+
+and both are used in step, so a maker short of one input makes nothing and uses up none of the other. Each shelf is ordered for by itself, by the same rule and at the price of its own kind; a new tenant arrives with both full. Fittings come only from outside (nothing in the tower makes general goods). The second input was first tried at 0.5 a vehicle; the freight it took from the lobby of a tower with no dock was enough to move the growing bay's payback test, so it is 0.25.
+
+**Vehicles used in the tower: the air taxi deck's fleet.** The deck now holds vehicles (`StockKind` Vehicles, shelf 40) and wears out `GoodsPerHour` 0.2 an hour, 4.8 a day. It restocks like a clinic does with devices: from a vehicle maker's shelf in the tower first, at `VehiclesInsidePrice` 700, otherwise from outside at `VehiclesOutsidePrice` 900 times the cycle, and the tower pays on the `FacilitySupplies` line (about 3,400 to 4,300 a day). A new deck comes with its fleet. As the fleet runs down the deck flies fewer:
+
+`people per arrival = max(1, round(ArrivalBatch × Lerp(FleetShortShare (0.5), 1, StockFactor)))`
+
+with section 34's `StockFactor`, so it is a smooth fall to half, never a stop. Any entrance that uses goods follows the same rule; the deck is the only one. What the maker does not sell to a deck is exported as before.
+
+**Conservation.** The goods ledger's held total includes the second shelf. Parts taken from the bay were counted as made there and are counted as used when made into something.
+
+**Earlier saves.** A vehicle office in a save from before this step is given a full second shelf, and a deck its full fleet, both counted as bought. The save is told apart by a mark of its own in the state (`GoodsRules`), not by its format number, because other work reached format 39 before this step was merged; once loaded it carries the mark and is not filled again.
+
+**What the player sees.** The maker's lines show each input on hand and say which is missing; the deck's lines show its fleet, what it costs and how often it flies; the build tooltips of the bay, the vehicle maker and the deck say all of this; the budget row reads "Clinic, kitchen and fleet supplies".
+
+**Tests.** `GoodsChainTests`: makers take the bay's parts before any from outside and their payment comes to the tower, and they order outside again when the bay is empty; the vehicle office needs both inputs and uses them in step; the deck takes vehicles from the tower's maker first, flies half without a fleet and in full with one; with no maker its vehicles come from outside; the chain adds up and comes through a save.
+
+**Not built.** A picture and a toolbar icon of its own for the bay (it uses its group's). The deck's outside worker pool does not shrink with its fleet, only the people per arrival. Vehicles for the parking garage or the docks. Storage for parts. A third input.
+
+## 85. Noise by time of day (milestone 5 step S5-02; 26 December 2026)
+
+What section 41 left unbuilt. No save format change: it is worked out from the layout. **The numbers are first values, not the owner's ruling.** Whether noise alone may empty a room is unchanged (it cannot) and is still the owner's to rule.
+
+**When a nuisance is made.** An emitter has `Hours`: at any hour (the default, and every emitter before this), by day, or in the evening and at night. The lounge is heard at night. The loading dock, the parking garage, the air taxi deck and the fabricator bay are heard by day. Plant rooms, stations, the docking port and every smell stay at any hour.
+
+**Two fields.** Each kind of nuisance is worked out twice by section 4's rule: once from what is made by day (any-hour and day emitters) and once from what is made at night (any-hour and night emitters). Section 41's load is taken for each: `LoadDay` and `LoadNight`.
+
+**How much the tenant minds each.**
+
+```
+NuisanceLoad = max(MindDay × LoadDay, MindNight × LoadNight)
+home:       MindDay 0.5, MindNight 1      asleep at night, half of them out by day
+workplace:  MindDay 1,   MindNight 0.1    few are in at night
+other rooms mind both in full
+```
+
+It is the worse of the two, not their sum: a tenant bothered by day and by night is not bothered twice at once. Everything after the load (the quiet score, desirability, the tier, the satisfaction factor of section 41) is unchanged.
+
+**What changes and what does not.** A room that is loud at any hour counts exactly as before, for every tenant. A lounge beside a home counts exactly as before; beside an office it now counts a tenth. A loading dock beside an office counts as before; beside a home it counts half. So the planning rule the player learns is: evening rooms by the offices, daytime rooms away from the offices, and neither beside homes if it can be helped.
+
+**What the player sees.** The room's lines show the load by day and at night where they differ, and say how its kind of tenant minds each; each named source says "by day" or "in the evening and at night". The entity catalog lists each emitter's hours. The noise overlay still shows everything that is made at any hour.
+
+**Tests.** `NoiseTests`: a lounge is minded in full by a home and hardly by an office; a loading dock in full by an office and by half by a home; a room loud at any hour counts exactly as before; the worse of day and night counts, not their sum.
+
+**Not built.** An overlay that follows the clock. Hours of the emitting business itself (a lounge shut for want of customers is still heard). Shops are still bothered by nothing.

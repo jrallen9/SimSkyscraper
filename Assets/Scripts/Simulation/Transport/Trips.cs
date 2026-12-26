@@ -42,7 +42,7 @@ namespace Game.Simulation.Transport
         }
 
         /// <summary>As above, for a cohort id. <see cref="VisitorState.OutsideCohort"/> starts outside visitors, who belong to no room.</summary>
-        public static void Spawn(TowerSim sim, int cohortId, RoomState origin, RoomState destination, TripPurpose purpose, int count, List<RouteLeg> legs, float insideShare = 0f, bool collecting = false, bool exporting = false, bool forInput = false)
+        public static void Spawn(TowerSim sim, int cohortId, RoomState origin, RoomState destination, TripPurpose purpose, int count, List<RouteLeg> legs, float insideShare = 0f, bool collecting = false, bool exporting = false, bool forInput = false, int inputSlot = 0)
         {
             BalanceDef balance = sim.Balance;
             long tick = sim.State.Clock.Tick;
@@ -51,7 +51,7 @@ namespace Game.Simulation.Transport
             {
                 BatchState b = batches[i];
                 if (b.StartedTick < tick - balance.BatchMergeTicks) break;
-                if (b.CohortRoomId != cohortId || b.OriginRoomId != origin.Id || b.DestinationRoomId != destination.Id || b.Purpose != purpose || b.Collecting != collecting || b.Exporting != exporting || b.ForInput != forInput) continue;
+                if (b.CohortRoomId != cohortId || b.OriginRoomId != origin.Id || b.DestinationRoomId != destination.Id || b.Purpose != purpose || b.Collecting != collecting || b.Exporting != exporting || b.ForInput != forInput || b.InputSlot != inputSlot) continue;
                 if (b.Returning || b.NeedsReplan || b.Phase != BatchPhase.Walking || b.LegIndex != 0 || b.Count <= 0 || b.Count >= balance.MaxBatchSize) continue;
                 int join = Math.Min(count, balance.MaxBatchSize - b.Count);
                 b.InsideShare = (b.InsideShare * b.Count + insideShare * join) / (b.Count + join);
@@ -73,6 +73,7 @@ namespace Game.Simulation.Transport
                     Collecting = collecting,
                     Exporting = exporting,
                     ForInput = forInput,
+                    InputSlot = inputSlot,
                     Column = origin.AccessColumn,
                     Row = origin.AccessRow,
                     Floor = origin.Floor,

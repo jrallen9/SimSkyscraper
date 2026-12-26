@@ -196,7 +196,7 @@ namespace Game.Simulation.Blueprints
     {
         public const int Count = 5;
         /// <summary>Goods the tower itself makes (the growing bay), so what a shop pays for the tower-made part comes to the tower. The other kinds are a tenant's.</summary>
-        public static bool TowerOwned(GoodsKind kind) { return kind == GoodsKind.General || kind == GoodsKind.Food; }
+        public static bool TowerOwned(GoodsKind kind) { return kind == GoodsKind.General || kind == GoodsKind.Food || kind == GoodsKind.Parts; }
     }
 
     /// <summary>A door on the footprint edge: the cell it is in (unrotated, relative to the origin) and the side it opens to.</summary>
@@ -224,6 +224,16 @@ namespace Game.Simulation.Blueprints
         public NuisanceKind Kind;
         public float Strength;
         public float Radius;
+        /// <summary>When it is heard (Formulas.md 85): at any hour, by day, or in the evening and at night.</summary>
+        public NuisanceHours Hours;
+    }
+
+    /// <summary>The part of the day a nuisance is made in (Formulas.md 85).</summary>
+    public enum NuisanceHours
+    {
+        Always = 0,
+        Day = 1,
+        Night = 2,
     }
 
     /// <summary>
@@ -483,6 +493,16 @@ namespace Game.Simulation.Blueprints
         public float InputPerUnit;
         public float InputCapacity;
         public bool NeedsInput { get { return InputCapacity > 0f && InputPerUnit > 0f; } }
+        /// <summary>A maker's second input (Formulas.md 84), on a shelf of its own: both are needed for every unit made. Zero capacity: it needs only the first.</summary>
+        public GoodsKind Input2Kind;
+        public float Input2PerUnit;
+        public float Input2Capacity;
+        public bool NeedsInput2 { get { return NeedsInput && Input2Capacity > 0f && Input2PerUnit > 0f; } }
+        /// <summary>The input shelves a maker has, 0 to 2, and each by its number.</summary>
+        public int InputCount { get { return NeedsInput2 ? 2 : NeedsInput ? 1 : 0; } }
+        public GoodsKind InputKindOf(int slot) { return slot == 1 ? Input2Kind : InputKind; }
+        public float InputPerUnitOf(int slot) { return slot == 1 ? Input2PerUnit : InputPerUnit; }
+        public float InputCapacityOf(int slot) { return slot == 1 ? Input2Capacity : InputCapacity; }
         /// <summary>What the tower earns per unit this maker exports, as a multiple of the balance's ExportFeePerUnit. Zero reads as 1.</summary>
         public float ExportFeeMult;
         /// <summary>For a dock: what goods exported through it earn on top of the usual handling fee, as a share (Formulas.md 62). A docking port sells further afield than a loading dock.</summary>
@@ -745,6 +765,15 @@ namespace Game.Simulation.Blueprints
         /// <summary>Margin at which letting staff go starts (above it nobody goes) and reaches full speed. Below MarginHireLow so there is a band where nothing changes.</summary>
         public float MarginFireHigh;
         public float MarginFireLow;
+        /// <summary>
+        /// A business that loses money leaves its room (Formulas.md 82). Its profit is smoothed over LossTrendDays; each day the
+        /// smoothed profit is a loss counts toward LossGraceDays, a full day for a loss the size of its rent; a day in profit takes
+        /// LossRecoveryPerDay back. The room it leaves lets again over LossVacancyDays. LossGraceDays of 0 switches the rule off.
+        /// </summary>
+        public float LossGraceDays;
+        public float LossTrendDays;
+        public float LossRecoveryPerDay;
+        public float LossVacancyDays;
         /// <summary>The average office margin that adds nothing to workplace demand.</summary>
         public float MarginNeutral;
         /// <summary>Workplace demand gained per unit of average office margin above neutral.</summary>
@@ -834,6 +863,13 @@ namespace Game.Simulation.Blueprints
         /// <summary>What a buyer pays per device brought in from outside, and per device made in the tower.</summary>
         public int DevicesOutsidePrice;
         public int DevicesInsidePrice;
+        /// <summary>What a maker pays the tower for a part made in the tower's fabricator bay (Formulas.md 84). Zero reads as the outside price.</summary>
+        public int PartsInsidePrice;
+        /// <summary>What the tower pays for a vehicle for its own fleet (Formulas.md 84): from outside, and from a vehicle maker in the tower.</summary>
+        public int VehiclesOutsidePrice;
+        public int VehiclesInsidePrice;
+        /// <summary>The share of an entrance's arrivals that still run when it has none of the vehicles it uses (Formulas.md 84).</summary>
+        public float FleetShortShare;
         /// <summary>The share of its capacity a clinic keeps with no devices on its shelf.</summary>
         public float ClinicNoDevicesShare;
         /// <summary>A maker sends out what is on its shelf above this share of the shelf, and the tower earns this much a unit for handling it, moved by the outside cycle.</summary>
@@ -967,6 +1003,7 @@ namespace Game.Simulation.Blueprints
             {
                 case GoodsKind.Devices: return DevicesOutsidePrice;
                 case GoodsKind.Parts: return PartsOutsidePrice;
+                case GoodsKind.Vehicles: return VehiclesOutsidePrice;
                 default: return GoodsOutsidePrice;
             }
         }
@@ -975,7 +1012,8 @@ namespace Game.Simulation.Blueprints
             switch (kind)
             {
                 case GoodsKind.Devices: return DevicesInsidePrice;
-                case GoodsKind.Parts: return PartsOutsidePrice;
+                case GoodsKind.Parts: return PartsInsidePrice > 0 ? PartsInsidePrice : PartsOutsidePrice;
+                case GoodsKind.Vehicles: return VehiclesInsidePrice;
                 default: return GoodsInsidePrice;
             }
         }
@@ -1138,6 +1176,38 @@ namespace Game.Simulation.Blueprints
         public float RepairWearRelief;
         /// <summary>Weight of a fault in a room's satisfaction while it is out of order.</summary>
         public float SatWeightFault;
+
+        // 85. Noise by time of day (Formulas.md 85)
+        /// <summary>How much a home minds a nuisance made by day and one made at night, 0 to 1, and the same for a workplace. Other rooms mind both in full.</summary>
+        public float MindDay_Home;
+        public float MindNight_Home;
+        public float MindDay_Work;
+        public float MindNight_Work;
+        public float MindDay(RoomCategory c) { return c == RoomCategory.Residential ? MindDay_Home : c == RoomCategory.Workplace ? MindDay_Work : 1f; }
+        public float MindNight(RoomCategory c) { return c == RoomCategory.Residential ? MindNight_Home : c == RoomCategory.Workplace ? MindNight_Work : 1f; }
+
+        // 83. Small incidents (Formulas.md 83)
+        /// <summary>The first day on which an incident can happen, so a new tower's opening is left alone. Negative switches incidents off.</summary>
+        public int IncidentStartDay;
+        /// <summary>A room's chance in a day of a medical call, per person who lives or works in it.</summary>
+        public float IncidentMedicalPerPersonDay;
+        /// <summary>A room's chance in a day of a small fire when unworn; wear multiplies it by 1 + IncidentFireWearGain * Wear.</summary>
+        public float IncidentFirePerDay;
+        public float IncidentFireWearGain;
+        /// <summary>A shop's chance in a day of a theft, per customer it had yesterday.</summary>
+        public float IncidentTheftPerVisit;
+        /// <summary>What each kind costs the tower when nobody in the tower answers it and the city's services are called.</summary>
+        public long IncidentCost_Medical;
+        public long IncidentCost_Fire;
+        public long IncidentCost_Theft;
+        /// <summary>The share of that cost still paid when the tower's own clinic or security post answers in full.</summary>
+        public float IncidentCoveredCostShare;
+        /// <summary>Wear a fire adds to its room when nobody answers it; a full answer adds none.</summary>
+        public float IncidentFireWear;
+        /// <summary>How shaken a tenant is by an incident nobody answered, 0 to 1, the days it takes to fade, and its weight in satisfaction while it lasts.</summary>
+        public float IncidentHurtMax;
+        public float IncidentMemoryDays;
+        public float SatWeightIncident;
 
         // 48. Elevator breakdowns (Formulas.md 48)
         /// <summary>A car's chance in a day of breaking down when unworn; wear multiplies it by 1 + ElevatorBreakdownWearGain * Wear.</summary>

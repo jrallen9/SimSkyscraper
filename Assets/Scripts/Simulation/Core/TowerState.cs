@@ -12,6 +12,8 @@ namespace Game.Simulation.Core
     {
         public ClockState Clock = new ClockState();
         public RngState Rng = new RngState();
+        /// <summary>Which goods rules the tower was last run under: 0 from before a second input shelf and a fleet existed (Formulas.md 84), 1 since. A save marked 0 has those shelves filled once when it is loaded.</summary>
+        public int GoodsRules;
         public GridState Grid = new GridState();
         public int NextRoomId = 1;
         public int NextTransportId = 1;
@@ -217,6 +219,18 @@ namespace Game.Simulation.Core
         public int TierIndex;
         /// <summary>Share of the room's job slots a business has not hired, 0 to 1 less MinHeadcountShare. Zero means every job is hired, so an older save reads as fully hired (Formulas.md 29).</summary>
         public float Unhired;
+        /// <summary>A business's profit a day, smoothed over a few days so one dear delivery is not a bad week (Formulas.md 82). Zero for a new tenant and in an older save.</summary>
+        public float ProfitTrend;
+        /// <summary>Days of losses counted against a business, a full day for a loss the size of its rent (Formulas.md 82). It leaves at LossGraceDays.</summary>
+        public float Losses;
+        /// <summary>The last incident in the room (Formulas.md 83): which day (-1 for none), what it was, how well it was answered (0 to 1), by which room (-1 for the city's services) and what it cost the tower.</summary>
+        public int IncidentDay = -1;
+        public IncidentKind IncidentKind;
+        public float IncidentCover;
+        public int IncidentResponder = -1;
+        public long IncidentCost;
+        /// <summary>How shaken the tenant still is by a badly answered incident, 0 to 1; it fades over IncidentMemoryDays (Formulas.md 83).</summary>
+        public float IncidentHurt;
         /// <summary>Goods on the shelves, in units, 0 to the blueprint's StockCapacity (Formulas.md 34). A shop from before goods existed starts full.</summary>
         public float Stock;
         /// <summary>Goods ordered and on their way with porters, in units.</summary>
@@ -233,6 +247,16 @@ namespace Game.Simulation.Core
         /// <summary>A maker's input shelf (Formulas.md 44): units of its InputKind held, and on their way with porters.</summary>
         public float InputStock;
         public float InputOnOrder;
+        /// <summary>The second input shelf (Formulas.md 84), for a maker that needs two kinds.</summary>
+        public float InputStock2;
+        public float InputOnOrder2;
+        public float InputStockOf(int slot) { return slot == 1 ? InputStock2 : InputStock; }
+        public float InputOnOrderOf(int slot) { return slot == 1 ? InputOnOrder2 : InputOnOrder; }
+        public void AddInputStock(int slot, float units) { if (slot == 1) InputStock2 += units; else InputStock += units; }
+        public void AddInputOnOrder(int slot, float units)
+        {
+            if (slot == 1) InputOnOrder2 = Math.Max(0f, InputOnOrder2 + units); else InputOnOrder = Math.Max(0f, InputOnOrder + units);
+        }
         /// <summary>A tenant maker: what it made, and what its staff could have made with room on the shelf, today and yesterday (Formulas.md 43).</summary>
         public float MadeToday;
         public float MadeYesterday;
@@ -306,6 +330,9 @@ namespace Game.Simulation.Core
         [NonSerialized] public float[] Nuisance = new float[NuisanceKinds.Count];
         /// <summary>Derived: sensitivity-weighted mean of <see cref="Nuisance"/>. 0 for a room nothing bothers.</summary>
         [NonSerialized] public float NuisanceLoad;
+        /// <summary>Derived (Formulas.md 85): the load from what is heard by day and from what is heard at night, before how much the tenant minds each.</summary>
+        [NonSerialized] public float NuisanceLoadDay;
+        [NonSerialized] public float NuisanceLoadNight;
         /// <summary>Derived, for the inspector: the component scores and the target the desirability is approaching (Formulas.md 5). Set when the hourly update has run.</summary>
         /// <summary>Derived: coverage of each service kind, 0 to 1, and whether that kind counts for this room (it needs it and some facility of that kind exists).</summary>
         [NonSerialized] public float[] Coverage = new float[ServiceKinds.Count];
@@ -563,6 +590,8 @@ namespace Game.Simulation.Core
         public bool Exporting;
         /// <summary>Porters bringing a maker its input, for the input shelf and not the shelf of what it makes (Formulas.md 44).</summary>
         public bool ForInput;
+        /// <summary>Which input shelf the load is for: 0 the first, 1 the second (Formulas.md 84).</summary>
+        public int InputSlot;
     }
 
     /// <summary>
@@ -644,7 +673,8 @@ namespace Game.Simulation.Core
         Carrying = 21,
         /// <summary>Money spent on holdings (negative) and got back by selling them (positive) (Formulas.md 69). Capital changing form, not income or cost.</summary>
         Holdings = 22,
-        // 23 is the incidents line of step S5-02 (the loose ends of milestones 1 to 4).
+        /// <summary>What small incidents cost the tower: a medical call, a small fire, a theft (Formulas.md 83).</summary>
+        Incidents = 23,
         /// <summary>Bank credit (Formulas.md 73): money drawn (positive) and repaid (negative). Capital, not income.</summary>
         Credit = 24,
         /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and later the dividends of sector funds.</summary>
@@ -953,6 +983,14 @@ namespace Game.Simulation.Core
         public int Kitchen;
         /// <summary>How far a bank branch in reach covers this business with working capital, 0 to 1 (Formulas.md 73).</summary>
         public float BankCover;
+    }
+
+    /// <summary>The small incidents of Formulas.md 83.</summary>
+    public enum IncidentKind
+    {
+        Medical = 0,
+        Fire = 1,
+        Theft = 2,
     }
 
     /// <summary>One day of repair work on a broken room (Formulas.md 46), worked out by the daily run.</summary>
