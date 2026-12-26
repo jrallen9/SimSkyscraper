@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Presentation.Controllers;
 using Game.Simulation.Core;
+using Game.Simulation.Save;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -171,6 +172,7 @@ namespace Game.Presentation.UI
             if (_title == null) return;
             if (NewGameOpen) CloseNewGame();
             if (GoalsOpen) ToggleGoals();
+            if (SavesOpen) CloseSaves();
             _leave.style.display = DisplayStyle.None;
             VisualElement root = Document.rootVisualElement;
             foreach (VisualElement child in root.Children())
@@ -189,6 +191,7 @@ namespace Game.Presentation.UI
         {
             if (!TitleOpen) return;
             if (NewGameOpen) CloseNewGame();
+            if (SavesOpen) CloseSaves();
             _title.style.display = DisplayStyle.None;
             foreach (VisualElement child in Document.rootVisualElement.Children()) child.style.visibility = StyleKeyword.Null;
             Rig.KeysEnabled = true;
@@ -197,14 +200,15 @@ namespace Game.Presentation.UI
 
         private void RefreshTitle()
         {
-            bool hasSave = World.HasQuickSave;
-            string savedAt = World.QuickSaveTime;
+            // Load Game opens the list of saves, so it is offered when any save can be read.
+            List<SaveSlot> slots = World.ListSaves();
+            bool hasSave = TitleMenu.AnyLoadable(slots);
             int scenarios = Runner.Sim != null ? Runner.Sim.Blueprints.Scenarios.Count : 0;
             for (int i = 0; i < _titleButtons.Count; i++)
             {
                 TitleChoice choice = TitleMenu.Choices[i];
                 _titleButtons[i].SetEnabled(TitleMenu.Enabled(choice, hasSave, scenarios));
-                string hint = TitleMenu.Hint(choice, hasSave, scenarios, savedAt);
+                string hint = choice == TitleChoice.LoadGame ? TitleMenu.LoadHint(slots) : TitleMenu.Hint(choice, hasSave, scenarios, "");
                 _titleHints[i].text = hint;
                 _titleHints[i].style.display = hint.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             }
@@ -215,14 +219,9 @@ namespace Game.Presentation.UI
             _titleMessage.text = "";
             switch (choice)
             {
-                case TitleChoice.NewTower: OpenNewGame(NewGameMode.Sandbox); break;
-                case TitleChoice.ChallengeMode: OpenNewGame(NewGameMode.Scenarios); break;
-                case TitleChoice.LoadGame:
-                    string message;
-                    if (NewGameOpen) CloseNewGame();
-                    if (World.TryQuickLoad(out message)) { HideTitle(); Flash(message); }
-                    else { _titleMessage.text = message; RefreshTitle(); }
-                    break;
+                case TitleChoice.NewTower: if (SavesOpen) CloseSaves(); OpenNewGame(NewGameMode.Sandbox); break;
+                case TitleChoice.ChallengeMode: if (SavesOpen) CloseSaves(); OpenNewGame(NewGameMode.Scenarios); break;
+                case TitleChoice.LoadGame: OpenSaves(); break;
                 default: QuitNow(); break;
             }
         }
@@ -291,6 +290,12 @@ namespace Game.Presentation.UI
             if (LeaveOpen)
             {
                 if (keys.escapeKey.wasPressedThisFrame) CloseLeave();
+                return true;
+            }
+            if (SavesOpen)
+            {
+                // The window has a name field, so no key reaches the game while it is open.
+                if (keys.escapeKey.wasPressedThisFrame) CloseSaves();
                 return true;
             }
             if (!TitleOpen) return false;

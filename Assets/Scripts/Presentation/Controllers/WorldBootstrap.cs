@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Game.Presentation.UI;
 using Game.Presentation.Views;
@@ -199,6 +200,49 @@ namespace Game.Presentation.Controllers
             }
         }
 
+        // ---- The list of saves (Sprint5.md S5-02) ----
+
+        private static string SaveRoot { get { return Application.persistentDataPath; } }
+
+        /// <summary>Every save there is, newest first: the quick save and the named saves. Never throws.</summary>
+        public List<SaveSlot> ListSaves()
+        {
+            try { return SaveSlots.List(SaveRoot); }
+            catch (Exception e) { Debug.LogException(e); return new List<SaveSlot>(); }
+        }
+
+        /// <summary>True if saving under this name would write over a save that is already there.</summary>
+        public bool SaveExists(string name) { return SaveSlots.Exists(SaveRoot, name); }
+
+        /// <summary>Saves the tower under a name of the player's choosing and says whether it was written.</summary>
+        public bool TrySaveAs(string name, out string message)
+        {
+            try
+            {
+                string clean = SaveSlots.CleanName(name);
+                SaveSlots.Write(SaveRoot, clean, Runner.Sim, Application.version, DateTime.UtcNow.ToString("o"));
+                message = "Saved as \"" + clean + "\".";
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                message = "Could not save: " + e.Message;
+                return false;
+            }
+        }
+
+        /// <summary>Loads one save of the list. The tower on screen is kept if it cannot be loaded.</summary>
+        public bool TryLoadSave(SaveSlot slot, out string message)
+        {
+            if (slot == null) { message = "There is no such save."; return false; }
+            if (!TryLoadPath(slot.Path, out message)) return false;
+            message = "Loaded \"" + slot.Name + "\".";
+            return true;
+        }
+
+        public bool DeleteSave(SaveSlot slot) { return SaveSlots.Delete(SaveRoot, slot); }
+
         /// <summary>Swaps in one of the ready-made test towers, keeping the speed, and frames it. Never touches the quick save.</summary>
         public string LoadSample(SampleTower kind)
         {
@@ -270,11 +314,17 @@ namespace Game.Presentation.Controllers
         /// </summary>
         public bool TryQuickLoad(out string message)
         {
+            if (!HasQuickSave) { message = "There is no quick save yet."; return false; }
+            return TryLoadPath(QuickSavePath, out message);
+        }
+
+        private bool TryLoadPath(string path, out string message)
+        {
             try
             {
-                if (!File.Exists(QuickSavePath)) { message = "There is no quick save yet."; return false; }
+                if (!File.Exists(path)) { message = "That save is no longer there."; return false; }
                 TowerSim sim; SaveHeader header; string error;
-                if (!SaveCodec.TryLoad(SaveCodec.ReadFile(QuickSavePath), _blueprints, out sim, out header, out error)) { message = "Could not load: " + error; return false; }
+                if (!SaveCodec.TryLoad(SaveCodec.ReadFile(path), _blueprints, out sim, out header, out error)) { message = "Could not load: " + error; return false; }
                 if (Backdrop != null) Swap(sim);
                 else
                 {
