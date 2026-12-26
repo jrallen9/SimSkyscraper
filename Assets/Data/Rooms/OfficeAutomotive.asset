@@ -120,7 +120,7 @@ MonoBehaviour:
     InputPerUnit: 3
     InputCapacity: 120
     Input2Kind: 0
-    Input2PerUnit: 0.5
+    Input2PerUnit: 0.25
     Input2Capacity: 40
     ExportFeeMult: 4
     ExportFeeBonus: 0

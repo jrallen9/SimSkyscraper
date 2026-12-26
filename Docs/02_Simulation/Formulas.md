@@ -2615,3 +2615,37 @@ It is paid on the day on the `Incidents` line of the books. A fire also adds `In
 **Tests.** `IncidentTests`: an unanswered fire costs in full, shows on its own ledger line, wears the room and is forgotten in days without a warning; a security post next door answers a fire cheaply and a clinic a medical call, and neither does the other's work; cover lowers the bill evenly; nothing before the start day, and the rule can be switched off; empty rooms, lobbies and facilities have none; incidents move no other draw and come through a save; at shipped numbers they are under a twentieth of rent on the large tower and drive nobody out.
 
 **Not built.** A fire that spreads or closes a room, an injury that takes a worker off the job, a theft that takes stock: each incident is a bill and a mood, nothing more. A facility's capacity does not limit how many incidents it answers in a day. No sound or picture in the room. The player cannot force one from the debug console.
+
+## 84. More goods: parts made in the tower, a maker with two inputs, vehicles used in the tower (milestone 5 step S5-02; 26 December 2026)
+
+The three things section 44 left unbuilt. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Rooms.csv` or `Balance.csv`. Save format 35: a second input shelf on a room and which shelf a load of porters is for. Chains stay two steps at most (GamePillars): bay, maker, user.
+
+**Parts made in the tower: the fabricator bay** (`room.fabricator`, 4 cells, 1.5M, 9,000 a day fixed, power 10, water 2, noisy). It is the tower's own room, like the growing bay: no tenant, no staff, no input. It makes `ProducePerHour` 12 parts an hour onto a shelf of 240 and sends up to 8 carts an hour. It is opened by the research that opens medical device makers.
+
+A maker ordering an input (section 44) now looks first for a shelf of that kind in the tower that makes it and has whole carts to spare, the nearest by freight route; only if there is none does it order from outside through a dock or the lobby. On arrival the maker pays
+
+`units × (inside share × PartsInsidePrice (80) + outside share × PartsOutsidePrice (100) × the cycle of section 44)`
+
+and the inside part comes to the tower on the `GoodsSales` line, as food from the growing bay does. So a bay saves a maker a fifth on parts whatever the outside cycle does, earns the tower 80 a part, and frees the dock's carts. One bay at full output covers four vehicle makers or a dozen device makers; with two makers it roughly pays its upkeep, with more it earns. Porters who cannot get there put the parts back on the bay's shelf.
+
+**A maker with two inputs: the vehicle office.** `RoomDef.Input2Kind / Input2PerUnit / Input2Capacity` give a maker a second input shelf. The vehicle office now needs 3 parts and 0.25 of general goods (fittings) for each vehicle, on shelves of 120 and 40. Section 44's rule becomes
+
+`made = min(section 43's made, InputStock / InputPerUnit, InputStock2 / Input2PerUnit)`
+
+and both are used in step, so a maker short of one input makes nothing and uses up none of the other. Each shelf is ordered for by itself, by the same rule and at the price of its own kind; a new tenant arrives with both full. Fittings come only from outside (nothing in the tower makes general goods). The second input was first tried at 0.5 a vehicle; the freight it took from the lobby of a tower with no dock was enough to move the growing bay's payback test, so it is 0.25.
+
+**Vehicles used in the tower: the air taxi deck's fleet.** The deck now holds vehicles (`StockKind` Vehicles, shelf 40) and wears out `GoodsPerHour` 0.2 an hour, 4.8 a day. It restocks like a clinic does with devices: from a vehicle maker's shelf in the tower first, at `VehiclesInsidePrice` 700, otherwise from outside at `VehiclesOutsidePrice` 900 times the cycle, and the tower pays on the `FacilitySupplies` line (about 3,400 to 4,300 a day). A new deck comes with its fleet. As the fleet runs down the deck flies fewer:
+
+`people per arrival = max(1, round(ArrivalBatch × Lerp(FleetShortShare (0.5), 1, StockFactor)))`
+
+with section 34's `StockFactor`, so it is a smooth fall to half, never a stop. Any entrance that uses goods follows the same rule; the deck is the only one. What the maker does not sell to a deck is exported as before.
+
+**Conservation.** The goods ledger's held total includes the second shelf. Parts taken from the bay were counted as made there and are counted as used when made into something.
+
+**Earlier saves.** A vehicle office in a save before format 35 is given a full second shelf, counted as bought. A deck in an earlier save has an empty fleet shelf and orders within the hour; it flies at half until the carts arrive.
+
+**What the player sees.** The maker's lines show each input on hand and say which is missing; the deck's lines show its fleet, what it costs and how often it flies; the build tooltips of the bay, the vehicle maker and the deck say all of this; the budget row reads "Clinic, kitchen and fleet supplies".
+
+**Tests.** `GoodsChainTests`: makers take the bay's parts before any from outside and their payment comes to the tower, and they order outside again when the bay is empty; the vehicle office needs both inputs and uses them in step; the deck takes vehicles from the tower's maker first, flies half without a fleet and in full with one; with no maker its vehicles come from outside; the chain adds up and comes through a save.
+
+**Not built.** A picture and a toolbar icon of its own for the bay (it uses its group's). The deck's outside worker pool does not shrink with its fleet, only the people per arrival. Vehicles for the parking garage or the docks. Storage for parts. A third input.
