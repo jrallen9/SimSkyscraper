@@ -218,6 +218,155 @@ namespace Game.Tests
             StressTests.AssertSane(older);
         }
 
+        /// <summary>A tower with money, a floor ten storeys up, and the owner's rooms open to build.</summary>
+        private static TowerSim TowerWithAHighFloor()
+        {
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.BuildRich());
+            TestTower.BuildGround(sim);
+            for (int floor = 1; floor <= 11; floor++) TestTower.Do(sim, TestTower.UpperFloor(floor));
+            return sim;
+        }
+
+        /// <summary>Buys a named piece whatever the day's lots are, as a test may: it is added to the estate at today's buy price.</summary>
+        private static HoldingDef Give(TowerSim sim, string id)
+        {
+            HoldingDef def;
+            Assert.IsTrue(sim.Blueprints.TryGetHolding(id, out def), id);
+            sim.State.Estate.Pieces.Add(new HeldPiece { Id = id, BoughtDay = sim.CurrentDay - 1, Paid = sim.HoldingBuyPrice(def) });
+            return def;
+        }
+
+        [Test]
+        public void TheResidenceIsOneToATowerAndWantsAHighFloor()
+        {
+            TowerSim sim = TowerWithAHighFloor();
+            Assert.AreEqual(RejectReason.WrongFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.OwnersResidence, 0, 0, 3)));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.OwnersResidence, 0, 0, 10));
+            Assert.AreEqual(RejectReason.NoMoreAllowed, sim.Validate(Command.PlaceRoom(TestBlueprints.OwnersResidence, 10, 0, 10)));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Gallery, 10, 0, 10));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Gallery, 16, 0, 10));
+            RoomDef residence; sim.Blueprints.TryGetRoom(TestBlueprints.OwnersResidence, out residence);
+            RoomDef gallery; sim.Blueprints.TryGetRoom(TestBlueprints.Gallery, out gallery);
+            Assert.AreEqual(residence.ArtSlots + 2 * gallery.ArtSlots, sim.PlacesFor(HoldingClass.Art));
+            Assert.AreEqual(residence.LuxurySlots, sim.PlacesFor(HoldingClass.Luxury));
+            Assert.AreEqual(BuildGroup.Services, BuildMenu.GroupOf(residence));
+        }
+
+        [Test]
+        public void StandingCountsOnlyWhatIsOnShowAndTheFinestPiecesTakeThePlaces()
+        {
+            TowerSim sim = TowerWithAHighFloor();
+            HoldingDef cheap = Give(sim, "holding.tideline_study"), dear = Give(sim, "holding.old_shoreline");
+            HoldingDef clock = Give(sim, "holding.tide_clock");
+            Assert.AreEqual(0, sim.Standing, "With no room nothing is on show.");
+            Assert.IsNull(sim.RoomShowing(dear));
+            StringAssert.Contains("no room shows art", EstateText.Where(sim, dear));
+
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.OwnersResidence, 0, 0, 10));
+            RoomState residence = TestTower.LastRoom(sim);
+            Assert.AreEqual(cheap.Prestige + dear.Prestige + clock.Prestige, sim.Standing);
+            Assert.AreSame(residence, sim.RoomShowing(clock));
+            var shown = new List<HoldingDef>();
+            sim.ShownIn(residence, HoldingClass.Art, shown);
+            CollectionAssert.AreEqual(new[] { dear, cheap }, shown, "The finer piece hangs first.");
+
+            // A third and finer piece of art: the residence has two places, so the cheapest goes into storage.
+            HoldingDef finest = Give(sim, "holding.commission_in_session");
+            Assert.AreEqual(finest.Prestige + dear.Prestige + clock.Prestige, sim.Standing);
+            Assert.IsNull(sim.RoomShowing(cheap));
+            StringAssert.Contains("every place is taken", EstateText.Where(sim, cheap));
+            long carryWithStorage = sim.HoldingsCarryPerDay;
+            Assert.Greater(carryWithStorage, sim.HoldingCarry(finest) + sim.HoldingCarry(dear), "What is in storage is still paid for.");
+
+            // A gallery gives it a wall again.
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Gallery, 10, 0, 10));
+            RoomState gallery = TestTower.LastRoom(sim);
+            Assert.AreSame(gallery, sim.RoomShowing(cheap));
+            Assert.AreEqual(finest.Prestige + dear.Prestige + cheap.Prestige + clock.Prestige, sim.Standing);
+            StringAssert.Contains("On show, floor 10", EstateText.Where(sim, cheap));
+
+            // Demolishing the gallery destroys nothing: the piece goes back into storage and is still the owner's.
+            TestTower.Do(sim, Command.Demolish(gallery.Column, 0, gallery.Floor, gallery.Width, 1));
+            Assert.IsTrue(sim.Holds(cheap.Id));
+            Assert.IsNull(sim.RoomShowing(cheap));
+            Assert.AreEqual(carryWithStorage, sim.HoldingsCarryPerDay);
+        }
+
+        [Test]
+        public void TheWindowsSayWhatIsHeldWhatItFetchesAndWhereItHangs()
+        {
+            TowerSim sim = TowerWithAHighFloor();
+            StringAssert.Contains("No room shows anything yet", EstateText.Summary(sim));
+            var lots = new List<HoldingDef>();
+            sim.LotsToday(lots);
+            Assert.IsNotEmpty(lots);
+            string lot = EstateText.LotLine(sim, lots[0]);
+            StringAssert.Contains(lots[0].Title, lot);
+            StringAssert.Contains("Asked " + EstateText.Money(sim.HoldingBuyPrice(lots[0])), lot);
+
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.OwnersResidence, 0, 0, 10));
+            RoomState residence = TestTower.LastRoom(sim);
+            HoldingDef dear = Give(sim, "holding.old_shoreline");
+            StringAssert.Contains("Places on show: 2 for art, 8 for luxury goods", EstateText.Summary(sim));
+            StringAssert.Contains("Standing " + dear.Prestige, EstateText.Summary(sim));
+            string held = EstateText.HeldLine(sim, sim.State.Estate.Pieces[0], dear);
+            StringAssert.Contains("a day ago", held);
+            StringAssert.Contains("a loss of", held, "Sold at once, a piece loses the two spreads.");
+            StringAssert.Contains("On show, floor 10", held);
+            string room = EstateText.RoomLines(sim, residence, new List<HoldingDef>());
+            StringAssert.Contains("Art: 1 of 2 places filled (" + dear.Title + ")", room);
+            StringAssert.Contains("Luxury goods: 0 of 8 places filled", room);
+            StringAssert.Contains("It looks sparse", room);
+            Assert.IsTrue(BuildIcons.HasOwnIcon(TestBlueprints.OwnersResidence) && BuildIcons.HasOwnIcon(TestBlueprints.Gallery));
+        }
+
+        [Test]
+        public void ARoomLooksFullerAsItFillsAndRanksFollowStanding()
+        {
+            Assert.AreEqual(0, Game.Simulation.Economy.EstateModel.Look(0, 6));
+            Assert.AreEqual(1, Game.Simulation.Economy.EstateModel.Look(1, 6));
+            Assert.AreEqual(2, Game.Simulation.Economy.EstateModel.Look(2, 6));
+            Assert.AreEqual(3, Game.Simulation.Economy.EstateModel.Look(4, 6));
+            Assert.AreEqual(3, Game.Simulation.Economy.EstateModel.Look(5, 6));
+            Assert.AreEqual(4, Game.Simulation.Economy.EstateModel.Look(6, 6));
+            Assert.AreEqual(0, Game.Simulation.Economy.EstateModel.Look(3, 0));
+
+            TowerSim sim = TowerWithAHighFloor();
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Gallery, 0, 0, 10));
+            RoomState gallery = TestTower.LastRoom(sim);
+            Assert.AreEqual(0, sim.LookOf(gallery));
+            Assert.AreEqual(0, sim.StandingRank);
+            Assert.AreEqual("Charter holder", EstateText.RankName(sim.StandingRank));
+            Assert.AreEqual(sim.Balance.StandingRank1, sim.NextRankAt);
+            int last = 0, lastRank = 0;
+            string[] art = { "holding.commission_in_session", "holding.shuttle_rising", "holding.last_dry_street", "holding.orbit_morning_side", "holding.old_shoreline", "holding.charter_clerk" };
+            foreach (string id in art)
+            {
+                Give(sim, id);
+                Assert.GreaterOrEqual(sim.LookOf(gallery), last);
+                Assert.GreaterOrEqual(sim.StandingRank, lastRank);
+                last = sim.LookOf(gallery); lastRank = sim.StandingRank;
+            }
+            Assert.AreEqual(4, sim.LookOf(gallery), "A full gallery is lavish.");
+            Assert.AreEqual(300 + 240 + 180 + 135 + 100 + 75, sim.Standing);
+            Assert.AreEqual(4, sim.StandingRank);
+            StringAssert.StartsWith("Standing 1030: Grandee (Luminary at 1600)", EstateText.StandingLine(sim));
+        }
+
+        [Test]
+        public void TheOwnersRoomsCostTheirUpkeepAndEarnNothing()
+        {
+            TowerSim sim = TowerWithAHighFloor();
+            TestTower.Run(sim, GameClock.TicksPerDay);
+            long upkeepBefore = LedgerToday(sim, LedgerCategory.Upkeep), rentBefore = LedgerToday(sim, LedgerCategory.Rent);
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.OwnersResidence, 0, 0, 10));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Gallery, 10, 0, 10));
+            TestTower.Run(sim, GameClock.TicksPerDay);
+            Assert.AreEqual(rentBefore, LedgerToday(sim, LedgerCategory.Rent));
+            Assert.LessOrEqual(LedgerToday(sim, LedgerCategory.Upkeep), upkeepBefore - 100000, "Sixty and forty thousand a day, used or not.");
+            StressTests.AssertSane(sim);
+        }
+
         /// <summary>
         /// Writes the reference save of format 34: the format 33 tower a few ticks later, holding two pieces. Run on purpose, once:
         /// dotnet test Tools/Headless/Game.Tests --filter WriteTheFormat34ReferenceSave

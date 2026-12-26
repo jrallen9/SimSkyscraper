@@ -80,6 +80,7 @@ namespace Game.Presentation.UI
             NewButton(top, "Load", () => Flash(World.QuickLoad()));
             NewButton(top, "Budget", () => ToggleBudget());
             NewButton(top, "Research", () => ToggleResearch());
+            NewButton(top, "Estate", () => ToggleEstate());
             NewButton(top, "New game", () => ToggleNewGame());
             // Shown only while a scenario is played: goals met and days left; click for the goals window.
             _goalsButton = NewButton(top, "", () => ToggleGoals());
@@ -117,6 +118,7 @@ namespace Game.Presentation.UI
             BuildBudget(root);
             BuildDemandPanel(root);
             BuildResearchPanel(root);
+            BuildEstatePanel(root);
             BuildScenarioPanels(root);
             BuildDebugPanel(root);
             BuildTooltip(root);
@@ -223,6 +225,8 @@ namespace Game.Presentation.UI
         private static readonly Color QuitColour = new Color(0.96f, 0.62f, 0.62f);
         private Button _quitButton;
 
+        private readonly List<HoldingDef> _inspectorShown = new List<HoldingDef>();
+
         private static Label Text(VisualElement parent, string text)
         {
             var label = new Label(text);
@@ -270,6 +274,7 @@ namespace Game.Presentation.UI
                 if (keys.escapeKey.wasPressedThisFrame && _budget != null && _budget.style.display != DisplayStyle.None) ToggleBudget();
                 if (keys.escapeKey.wasPressedThisFrame && DemandPanelOpen) ToggleDemand();
                 if (keys.escapeKey.wasPressedThisFrame && ResearchPanelOpen) ToggleResearch();
+                if (keys.escapeKey.wasPressedThisFrame && EstatePanelOpen) ToggleEstate();
                 if (keys.escapeKey.wasPressedThisFrame && NewGameOpen) ToggleNewGame();
                 if (keys.escapeKey.wasPressedThisFrame && GoalsOpen) ToggleGoals();
                 UpdateDebugKeys(keys);
@@ -340,6 +345,7 @@ namespace Game.Presentation.UI
             if (_budget != null && _budget.style.display != DisplayStyle.None) RefreshBudget(sim);
             if (DemandPanelOpen) RefreshDemand(sim);
             if (ResearchPanelOpen) RefreshResearch(sim);
+            if (EstatePanelOpen) RefreshEstate(sim);
             RefreshScenario(sim);
             if (DebugOpen) RefreshDebug(sim);
             long tick = sim.State.Clock.Tick;
@@ -600,6 +606,7 @@ namespace Game.Presentation.UI
                 _text.Append("Facility: it takes no tenant, so nothing is let here");
                 if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
                 _text.Append('\n');
+                if (def.ArtSlots + def.LuxurySlots > 0) _text.Append(EstateText.RoomLines(sim, room, _inspectorShown)).Append('\n');
                 if (def.Teaches != TeachLevel.None)
                 {
                     // Education (Formulas.md 63): who it teaches, how full it is, and what it costs whoever attends.

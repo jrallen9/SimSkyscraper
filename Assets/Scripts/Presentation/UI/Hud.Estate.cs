@@ -1,0 +1,136 @@
+using System.Collections.Generic;
+using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Game.Presentation.UI
+{
+    /// <summary>
+    /// The estate window (Formulas.md 69 and 70): the owner's net worth and standing, the sale room's lots of the day,
+    /// and the pieces held with what each would fetch. Opened by "Estate" in the top bar. It reads the simulation and
+    /// issues the BuyLot and SellHolding commands; the wording is the simulation's (EstateText).
+    /// </summary>
+    public sealed partial class Hud
+    {
+        private VisualElement _estatePanel, _estateLots, _estateHeld;
+        private Label _estateSummary, _estateNoLots, _estateNoneHeld;
+        private readonly List<HoldingDef> _estateLotDefs = new List<HoldingDef>();
+        private readonly List<string> _estateLotIds = new List<string>(), _estateHeldIds = new List<string>();
+        private readonly List<Label> _estateLotText = new List<Label>(), _estateHeldText = new List<Label>();
+        private readonly List<Button> _estateLotButtons = new List<Button>();
+
+        private void BuildEstatePanel(VisualElement root)
+        {
+            _estatePanel = NewWindow(root, "Estate", () => ToggleEstate(), 520);
+            _estateSummary = Text(_estatePanel, "");
+            _estateSummary.style.whiteSpace = WhiteSpace.Normal;
+            _estateSummary.style.marginBottom = 8;
+            var scroll = new ScrollView();
+            scroll.style.maxHeight = 520;
+            _estatePanel.Add(scroll);
+
+            Label lots = Text(scroll, "The sale room today");
+            lots.style.unityFontStyleAndWeight = FontStyle.Bold;
+            lots.style.marginBottom = 4;
+            _estateNoLots = Text(scroll, "Nothing is left on offer today. New lots come each morning.");
+            _estateNoLots.style.whiteSpace = WhiteSpace.Normal;
+            _estateLots = new VisualElement();
+            scroll.Add(_estateLots);
+
+            Label held = Text(scroll, "Your holdings");
+            held.style.unityFontStyleAndWeight = FontStyle.Bold;
+            held.style.marginTop = 8;
+            held.style.marginBottom = 4;
+            _estateNoneHeld = Text(scroll, "You hold nothing yet.");
+            _estateHeld = new VisualElement();
+            scroll.Add(_estateHeld);
+        }
+
+        private void ToggleEstate()
+        {
+            bool show = _estatePanel.style.display == DisplayStyle.None;
+            _estatePanel.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (show && Runner.Sim != null) RefreshEstate(Runner.Sim);
+        }
+
+        private bool EstatePanelOpen { get { return _estatePanel != null && _estatePanel.style.display != DisplayStyle.None; } }
+
+        private static VisualElement EstateRow(VisualElement parent, out Label text)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginBottom = 6;
+            text = Text(row, "");
+            text.style.whiteSpace = WhiteSpace.Normal;
+            text.style.flexGrow = 1;
+            text.style.flexShrink = 1;
+            parent.Add(row);
+            return row;
+        }
+
+        private void RefreshEstate(TowerSim sim)
+        {
+            _estateSummary.text = EstateText.Summary(sim);
+
+            // The lots of the day: rows are made again only when the list itself changes (a new day, or a lot bought).
+            sim.LotsToday(_estateLotDefs);
+            bool same = _estateLotDefs.Count == _estateLotIds.Count;
+            for (int i = 0; same && i < _estateLotDefs.Count; i++) same = _estateLotDefs[i].Id == _estateLotIds[i];
+            if (!same)
+            {
+                _estateLots.Clear();
+                _estateLotIds.Clear();
+                _estateLotText.Clear();
+                _estateLotButtons.Clear();
+                for (int i = 0; i < _estateLotDefs.Count; i++)
+                {
+                    string id = _estateLotDefs[i].Id;
+                    Label text;
+                    VisualElement row = EstateRow(_estateLots, out text);
+                    Button buy = NewButton(row, "Buy", () => Runner.Enqueue(Command.BuyLot(id)));
+                    buy.style.flexShrink = 0;
+                    _estateLotIds.Add(id);
+                    _estateLotText.Add(text);
+                    _estateLotButtons.Add(buy);
+                }
+            }
+            _estateNoLots.style.display = _estateLotDefs.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < _estateLotDefs.Count; i++)
+            {
+                _estateLotText[i].text = EstateText.LotLine(sim, _estateLotDefs[i]);
+                _estateLotButtons[i].SetEnabled(sim.Validate(Command.BuyLot(_estateLotDefs[i].Id)) == RejectReason.None);
+            }
+
+            // What is held, in the order it was bought.
+            List<HeldPiece> pieces = sim.State.Estate.Pieces;
+            same = pieces.Count == _estateHeldIds.Count;
+            for (int i = 0; same && i < pieces.Count; i++) same = pieces[i].Id == _estateHeldIds[i];
+            if (!same)
+            {
+                _estateHeld.Clear();
+                _estateHeldIds.Clear();
+                _estateHeldText.Clear();
+                for (int i = 0; i < pieces.Count; i++)
+                {
+                    string id = pieces[i].Id;
+                    Label text;
+                    VisualElement row = EstateRow(_estateHeld, out text);
+                    Button sell = NewButton(row, "Sell", () => Runner.Enqueue(Command.SellHolding(id)));
+                    sell.style.flexShrink = 0;
+                    _estateHeldIds.Add(id);
+                    _estateHeldText.Add(text);
+                }
+            }
+            _estateNoneHeld.style.display = pieces.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                HoldingDef piece;
+                if (!sim.Blueprints.TryGetHolding(pieces[i].Id, out piece)) { _estateHeldText[i].text = pieces[i].Id; continue; }
+                _estateHeldText[i].text = EstateText.HeldLine(sim, pieces[i], piece);
+                _estateHeldText[i].style.color = sim.RoomShowing(piece) != null ? Gain : Color.white;
+            }
+        }
+    }
+}

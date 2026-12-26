@@ -323,6 +323,11 @@ DealerLotsPerDay,3
 HoldingWaveDaysA,23
 HoldingWaveDaysB,41
 HoldingWaveDaysC,97
+StandingRank1,25
+StandingRank2,100
+StandingRank3,300
+StandingRank4,800
+StandingRank5,1600
 LedgerDetailDays,30
 BreakdownBasePerDay,0.003
 BreakdownWearGain,6

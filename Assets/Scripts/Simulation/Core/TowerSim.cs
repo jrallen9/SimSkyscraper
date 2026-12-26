@@ -611,6 +611,39 @@ namespace Game.Simulation.Core
         /// <summary>What everything the owner holds would fetch today, and what it costs to keep for a day.</summary>
         public long HoldingsSaleValue { get { return EstateModel.SaleValue(this); } }
         public long HoldingsCarryPerDay { get { return EstateModel.CarryPerDay(this); } }
+        // The windows and views that show the estate ask one at a time on the main thread, between ticks, so one scratch list serves them.
+        private readonly List<HoldingDef> _estateScratch = new List<HoldingDef>();
+        /// <summary>The owner's standing (Formulas.md 70): the prestige of every piece on show in a room. Its rank is 0 to 5.</summary>
+        public int Standing { get { return EstateModel.Standing(this, _estateScratch); } }
+        public int StandingRank { get { return EstateModel.Rank(Balance, Standing); } }
+        /// <summary>The standing the next rank needs, or 0 at the last.</summary>
+        public int NextRankAt
+        {
+            get
+            {
+                switch (StandingRank)
+                {
+                    case 0: return Balance.StandingRank1;
+                    case 1: return Balance.StandingRank2;
+                    case 2: return Balance.StandingRank3;
+                    case 3: return Balance.StandingRank4;
+                    case 4: return Balance.StandingRank5;
+                    default: return 0;
+                }
+            }
+        }
+        /// <summary>Fills the list with the pieces of a class shown in a room, best first.</summary>
+        public void ShownIn(RoomState room, HoldingClass kind, List<HoldingDef> into) { EstateModel.ShownIn(this, room, kind, into); }
+        /// <summary>The room a held piece is shown in, or null when it is in storage for want of a place.</summary>
+        public RoomState RoomShowing(HoldingDef piece) { return EstateModel.RoomShowing(this, piece, _estateScratch); }
+        /// <summary>Places for a class across every room, and how full a room looks, 0 bare to 4 lavish.</summary>
+        public int PlacesFor(HoldingClass kind) { return EstateModel.Places(this, kind); }
+        public int LookOf(RoomState room)
+        {
+            int shown = 0;
+            for (int c = 0; c < HoldingClasses.Count; c++) { EstateModel.ShownIn(this, room, (HoldingClass)c, _estateScratch); shown += _estateScratch.Count; }
+            return EstateModel.Look(shown, room.Def.ArtSlots + room.Def.LuxurySlots);
+        }
         /// <summary>Cash, less any loan, plus what the holdings would fetch today (Formulas.md 69).</summary>
         public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan + EstateModel.SaleValue(this); } }
 

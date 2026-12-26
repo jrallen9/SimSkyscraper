@@ -2456,3 +2456,53 @@ posted on the ledger line `Carrying` and counted in the day's expense.
 **Tests.** `EstateTests`: the lots (bands, the same on the same day, different by day and by tower); buying (price, ledger line, net worth, not twice, the slot stays empty); the refusals; carrying on the day's price and none for an empty estate; selling and the cost of a round trip; prices inside their wander with art up and luxury down over 400 days; the trader who knows the future; save round trip and the format 33 and 34 reference saves; the shipped table against the code.
 
 **Not built.** Rooms to show pieces in, looks, standing and the sale room window (F2); precious resources and the vault (F3); wealth as collateral (F3); the brokerage (F6); commissions (F9).
+
+## 70. The owner's rooms: places on show, standing and looks as built (milestone 5 step S5-01 F2; 26 December 2026)
+
+The second step of the owner's wealth: rooms in the tower where what the dealer sells (section 69) is shown, the standing that showing it gives, and the Estate window that makes all of it playable. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` section 4.3.
+
+**The rooms.** Both are `Structure` rooms: no tenant, no rent, a fixed upkeep whoever looks at them, power and water like any room. They are earned with the research node `tech.estate` ("The owner's rooms", 120 points, the tower holds 90 residents); a tower that starts with everything open, and every older save, has them.
+
+| Room | Cells | Cost | Upkeep a day | Places | Rules |
+|---|---|---|---|---|---|
+| `room.owners_residence` | 8 | 20,000,000 | 60,000 | 2 art, 8 luxury goods | floor 10 or above (`MinFloor`); one to a tower (`MaxPerTower`, refused `NoMoreAllowed`) |
+| `room.gallery` | 6 | 12,000,000 | 40,000 | 6 art | as many as the owner pays for |
+
+**Places.** A room has `ArtSlots` and `LuxurySlots`. For each class, the pieces held are ranked by `Prestige`, highest first (the id breaks a tie), and the rooms take them in the order the rooms were built:
+
+```
+Ranked_class   = pieces held of the class, by Prestige descending
+room r shows   Ranked_class[ before_r .. before_r + Slots_r )     before_r = places of the class in rooms built earlier
+```
+
+A piece past the last place is in storage. It is still the owner's, still costs its carrying (section 69) and can still be sold; it gives no standing. Nothing is moved by hand in this step, and demolishing a room destroys nothing: its pieces fall back into the ranking.
+
+**Standing.**
+
+```
+Standing = sum of Prestige over pieces on show          (Prestige = BasePrice in millions)
+Rank     = how many of StandingRank1..5 the standing has reached
+```
+
+Cash gives no standing, nor does a piece in storage. Rank is a name only (the owner's ruling as read by the coordinator on 26 December 2026: standing is show, it changes nothing in the simulation).
+
+| Rank | Standing from | Name |
+|---|---|---|
+| 0 | 0 | Charter holder |
+| 1 | `StandingRank1` 25 | Collector |
+| 2 | `StandingRank2` 100 | Patron |
+| 3 | `StandingRank3` 300 | Magnate |
+| 4 | `StandingRank4` 800 | Grandee |
+| 5 | `StandingRank5` 1600 | Luminary |
+
+The residence and two galleries filled with the finest pieces of the first catalogue come to about 1,700, so the last rank asks for nearly all of it.
+
+**Looks.** `Look = 0` bare with nothing shown, `4` lavish with every place filled, otherwise `1 + min(2, floor(3 * shown / places))` (sparse, furnished, rich). The picture is drawn from the pieces themselves: every place is an empty mark or plinth until a piece is in it, and a piece is drawn by its tier (`BasePrice` under 20 million, under 100 million, above: wood, silver and gold frames or bronze, silver and gold metal, each larger than the last) and one of four shapes fixed by its id.
+
+**The Estate window** (top bar). Net worth, standing with the next rank, the carrying cost a day and the places there are; the day's lots with the asking price, what the piece would sell back for today and its cost a day, and a Buy button that says why when it is refused; the pieces held with what was paid, what each fetches, the gain or loss and whether it is on show. The inspector of an owner's room lists what it shows. All the wording is `EstateText`, on the simulation side, so the headless tests read it.
+
+**No save format change.** Places, standing and looks are worked out from the rooms and the pieces; nothing new is stored.
+
+**Tests.** `EstateTests`: the residence is one to a tower and wants a high floor; standing counts only what is on show, the finest pieces take the places, a gallery gives a stored piece a wall and demolishing it takes nothing away; looks and ranks; the rooms cost their upkeep and earn nothing; the windows' wording.
+
+**Not built.** Moving a piece by hand; visitors who come to see a gallery; the vault and precious resources (F3). The pictures and the window have not been seen on screen.
