@@ -46,7 +46,10 @@ namespace Game.Simulation.Core
             var sb = new StringBuilder();
             sb.Append("Net worth ").Append(Money(sim.NetWorth)).Append(' ').Append(Setting.Currency)
               .Append(" (cash less the loan, plus what the holdings would sell for: ").Append(Money(sim.HoldingsSaleValue)).Append(")\n");
-            sb.Append(StandingLine(sim)).Append(". Only pieces on show count; cash counts for nothing.\n");
+            sb.Append(StandingLine(sim)).Append(". Only pieces on show count; cash counts for nothing.");
+            string crown = CrownLine(sim);
+            if (crown.Length > 0) sb.Append(' ').Append(crown);
+            sb.Append('\n');
             sb.Append("Insurance and keeping: ").Append(Money(sim.HoldingsCarryPerDay)).Append(" a day");
             int art = sim.PlacesFor(HoldingClass.Art), luxury = sim.PlacesFor(HoldingClass.Luxury);
             if (art + luxury == 0) sb.Append("\nNo room shows anything yet. Research \"The owner's rooms\", then build the residence or a gallery.");
@@ -259,9 +262,33 @@ namespace Game.Simulation.Core
             int gain = (int)System.Math.Round(b.ComputeResearchGain * (demand > 0f ? System.Math.Min(1f, inside / demand) : 0f) * 100f);
             sb.Append("Laboratories research ").Append(gain).Append("% faster for it (up to ").Append((int)System.Math.Round(b.ComputeResearchGain * 100f)).Append("% when all the demand is covered). Standing from racks: ")
               .Append(sim.RackStanding).Append('.');
-            if (output < racks * sim.RackHealth - 0.05f) sb.Append("\nSome racks are not running at full: a hall is short of power or water, out of order or cannot be reached.");
+            sb.Append('\n').Append(TrainingLine(sim));
+            if (output < racks * sim.RackHealth * sim.ComputeEfficiency - 0.05f) sb.Append("\nSome racks are not running at full: a hall is short of power or water, out of order or cannot be reached.");
             if (racks > capacity) sb.Append("\n").Append(racks - capacity).Append(" racks have no hall to stand in and make nothing.");
             return sb.ToString();
+        }
+
+        /// <summary>Training runs as the estate window puts them (Formulas.md 79).</summary>
+        public static string TrainingLine(TowerSim sim)
+        {
+            int runs = sim.TrainingRuns;
+            var sb = new StringBuilder();
+            sb.Append("Training runs done: ").Append(runs).Append(". Every rack makes ").Append((int)System.Math.Round((sim.ComputeEfficiency - 1f) * 100f)).Append("% more for them. The next costs ")
+              .Append(sim.TrainingCost.ToString("0", CultureInfo.InvariantCulture)).Append(" research points (you have ").Append(System.Math.Floor(sim.State.Research.Points).ToString("0", CultureInfo.InvariantCulture))
+              .Append(") and adds ").Append((int)System.Math.Round(sim.Balance.TrainGain * 100f)).Append("%, for good.");
+            return sb.ToString();
+        }
+
+        /// <summary>What the roof wears for the owner's standing, in a few words; empty below the third rank.</summary>
+        public static string CrownLine(TowerSim sim)
+        {
+            switch (sim.CrownRank)
+            {
+                case 1: return "The roof wears a plain crown.";
+                case 2: return "The roof wears a lit crown.";
+                case 3: return "The roof wears the great crown.";
+                default: return "";
+            }
         }
 
         /// <summary>Why racks cannot be bought, in a few words; empty when they can.</summary>
@@ -337,6 +364,7 @@ namespace Game.Simulation.Core
                 case RejectReason.CreditLimit: return "Over the credit limit";
                 case RejectReason.BondLimit: return "Over the bond limit";
                 case RejectReason.NoRackSpace: return "No place in a data hall";
+                case RejectReason.NotEnoughResearch: return "Not enough research points";
                 default: return "Not available";
             }
         }

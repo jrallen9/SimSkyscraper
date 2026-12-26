@@ -2861,7 +2861,40 @@ A rack counts in net worth, and behind the debt (section 71) at half, at what it
 
 **Tests.** `ComputeTests`: racks need a place and cost a fixed price; inside first, the rest outside for less, ageing; a rack's lifetime inside and outside; the research gain in full and in part; selling by health; a hall out of order or short of power; save round trip; the format 41 fixture holding none and the format 42 fixture.
 
-**Not built.** Reach from a hall to its users; an alert for a hall short of power; racks arriving as freight; training runs (F11).
+**Not built.** Reach from a hall to its users; an alert for a hall short of power; racks arriving as freight. Training runs are section 79.
+
+## 79. Training runs, the owner's goals, the crown and the lender's order (milestone 5 step S5-01 F11; 26 December 2026)
+
+Four small things that close the owner's wealth. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.3, 5.4 and 6.
+
+**Training runs.** A second use for research points once the tree is done, beside the standing programmes of section 68.
+
+```
+Efficiency  = 1 + TrainGain (0.05) * TrainingRuns
+Output      = (section 78's sum) * Efficiency
+TrainingRun: costs round(TrainBaseCost (500) * TrainCostGrowth (1.5) ^ TrainingRuns) research points
+             refused NoRackSpace with no rack or no hall, NotEnoughResearch without the points
+```
+
+The runs are the owner's for good: they stay when racks are sold and bought again. Run 1 costs 500 points, run 5 about 2,500, run 10 about 19,000, so the gain is steep to buy and has no cap of its own. Efficiency multiplies what is sold inside and outside alike and the research gain only through the cover.
+
+**Scenario goals.** Two metrics join section 66: `Standing` (10), the owner's standing as shown in the Estate window, and `InvestmentIncome` (11), what coupons and dividends paid after duty on the last settled day. No shipped scenario uses them yet; one that does is for the balance runs of step F12, when its numbers can be played.
+
+**The crown.** `CrownRank = max(0, standing rank - 2)`: nothing below the third rank, then a plain crown, a lit crown and the great crown at ranks three, four and five (standing 300, 800 and 1,600). The Estate window says which the roof wears. **The crown is not drawn yet**: the tower view has no roof piece to hang it on, and the three crowns are with the art.
+
+**The lender's order.** Nothing new is built here; the rule of sections 71, 74 and 75 is now tested as a whole. Before the lender lends, the bonds, the precious resources and the sector funds are sold, in that order of certainty, and the fund targets are cleared. Art, luxury goods, racks and pieces on order are kept. While the lender is in, nothing may be bought, ordered or commissioned; everything may be sold.
+
+| Constant | Value |
+|---|---|
+| `TrainGain` | 0.05 |
+| `TrainBaseCost` | 500 |
+| `TrainCostGrowth` | 1.5 |
+
+**Save format 43.** `Estate.TrainingRuns`. An older save has done none.
+
+**On screen.** The data hall part of the Estate window gains a "Training run" button and a line with the runs done, what they add, and what the next costs against the points in hand. None of it has been seen on screen.
+
+**Tests.** `TrainingTests`: a run's cost, gain, rising price and refusal, kept through a sale and a save; the two goal metrics; the crown by rank; what the lender sells and what is kept; the format 42 fixture with no runs and the format 43 fixture.
 
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 

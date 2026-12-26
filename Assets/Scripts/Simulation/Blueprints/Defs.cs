@@ -1164,6 +1164,13 @@ namespace Game.Simulation.Blueprints
         public float ComputeCycleGain;
         public float ComputeResearchGain;
         public float RackPrestige;
+        /// <summary>
+        /// Training runs (Formulas.md 79): each makes every rack TrainGain more efficient, and run n (from 0) costs
+        /// TrainBaseCost * TrainCostGrowth^n research points.
+        /// </summary>
+        public float TrainGain;
+        public float TrainBaseCost;
+        public float TrainCostGrowth;
         public float FundSpreadManaged;
         public int LedgerDetailDays;
 
@@ -1312,6 +1319,10 @@ namespace Game.Simulation.Blueprints
         DebtCleared = 8,
         /// <summary>The highest floor with anything built on it.</summary>
         TopFloor = 9,
+        /// <summary>The owner's standing: the prestige of everything on show (Formulas.md 70).</summary>
+        Standing = 10,
+        /// <summary>What the owner's investments paid on the last settled day: coupons and dividends after duty (Formulas.md 74, 75).</summary>
+        InvestmentIncome = 11,
     }
 
     /// <summary>

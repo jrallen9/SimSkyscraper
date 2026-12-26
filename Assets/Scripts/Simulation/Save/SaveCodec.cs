@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 42;
+        public const int CurrentFormatVersion = 43;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -300,6 +300,8 @@ namespace Game.Simulation.Save
                     case 40: break;
                     // 41 to 42: racks of compute (Formulas.md 78). An older save has none.
                     case 41: break;
+                    // 42 to 43: training runs (Formulas.md 79). An older save has done none.
+                    case 42: break;
                     default: return false;
                 }
             }

@@ -23,6 +23,7 @@ namespace Game.Presentation.UI
         private VisualElement _estateMade;
         private Label _estateCompute;
         private readonly Button[] _estateRackButtons = new Button[4];
+        private Button _estateTrainButton;
         private Label _estateMadeSummary;
         private readonly List<Label> _estateMadeText = new List<Label>();
         private readonly List<Button> _estateMadeOrder = new List<Button>(), _estateMadeCancel = new List<Button>();
@@ -134,6 +135,7 @@ namespace Game.Presentation.UI
                 int count = VaultSteps[s];
                 _estateRackButtons[2 + s] = NewButton(racks, "Sell " + count, () => Runner.Enqueue(Command.SellRacks(count)));
             }
+            _estateTrainButton = NewButton(racks, "Training run", () => Runner.Enqueue(Command.TrainingRun()));
 
             Label vault = Text(scroll, "The vault: precious resources");
             vault.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -265,6 +267,7 @@ namespace Game.Presentation.UI
                 _estateRackButtons[s].SetEnabled(sim.Validate(Command.BuyRacks(VaultSteps[s])) == RejectReason.None);
                 _estateRackButtons[2 + s].SetEnabled(sim.Validate(Command.SellRacks(VaultSteps[s])) == RejectReason.None);
             }
+            _estateTrainButton.SetEnabled(sim.Validate(Command.TrainingRun()) == RejectReason.None);
             IReadOnlyList<HoldingDef> madeToOrder = sim.Blueprints.MadeToOrder;
             _estateMadeSummary.text = EstateText.CommissionSummary(sim);
             if (_estateMadeText.Count != madeToOrder.Count)

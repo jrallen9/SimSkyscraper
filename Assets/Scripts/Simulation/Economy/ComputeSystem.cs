@@ -50,7 +50,29 @@ namespace Game.Simulation.Economy
                 if (!room.HasAccess || room.Fault > 0f) continue;
                 output += here * health * sim.State.Economy.Utilities.RatioFor(room.Def, room.Floor, sim.Balance);
             }
-            return output;
+            return output * Efficiency(sim);
+        }
+
+        /// <summary>Training runs (Formulas.md 79): what every rack makes is multiplied by this, for good.</summary>
+        public static float Efficiency(TowerSim sim) { return 1f + sim.Balance.TrainGain * sim.State.Estate.TrainingRuns; }
+
+        /// <summary>What the next run costs in research points: each is dearer than the last.</summary>
+        public static float TrainCost(TowerSim sim)
+        {
+            return (float)Math.Round(sim.Balance.TrainBaseCost * Math.Pow(sim.Balance.TrainCostGrowth, sim.State.Estate.TrainingRuns));
+        }
+
+        /// <summary>A run needs racks in a hall to train on, and the points.</summary>
+        public static RejectReason ValidateTraining(TowerSim sim)
+        {
+            if (sim.State.Estate.Racks <= 0 || Capacity(sim) <= 0) return RejectReason.NoRackSpace;
+            return sim.State.Research.Points >= TrainCost(sim) ? RejectReason.None : RejectReason.NotEnoughResearch;
+        }
+
+        public static void Train(TowerSim sim)
+        {
+            sim.State.Research.Points -= TrainCost(sim);
+            sim.State.Estate.TrainingRuns++;
         }
 
         private static bool Uses(SectorKind sector) { return sector == SectorKind.Software || sector == SectorKind.Laboratory || sector == SectorKind.Finance; }
