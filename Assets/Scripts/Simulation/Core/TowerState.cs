@@ -208,6 +208,16 @@ namespace Game.Simulation.Core
         /// <summary>A maker's input shelf (Formulas.md 44): units of its InputKind held, and on their way with porters.</summary>
         public float InputStock;
         public float InputOnOrder;
+        /// <summary>The second input shelf (Formulas.md 84), for a maker that needs two kinds.</summary>
+        public float InputStock2;
+        public float InputOnOrder2;
+        public float InputStockOf(int slot) { return slot == 1 ? InputStock2 : InputStock; }
+        public float InputOnOrderOf(int slot) { return slot == 1 ? InputOnOrder2 : InputOnOrder; }
+        public void AddInputStock(int slot, float units) { if (slot == 1) InputStock2 += units; else InputStock += units; }
+        public void AddInputOnOrder(int slot, float units)
+        {
+            if (slot == 1) InputOnOrder2 = Math.Max(0f, InputOnOrder2 + units); else InputOnOrder = Math.Max(0f, InputOnOrder + units);
+        }
         /// <summary>A tenant maker: what it made, and what its staff could have made with room on the shelf, today and yesterday (Formulas.md 43).</summary>
         public float MadeToday;
         public float MadeYesterday;
@@ -538,6 +548,8 @@ namespace Game.Simulation.Core
         public bool Exporting;
         /// <summary>Porters bringing a maker its input, for the input shelf and not the shelf of what it makes (Formulas.md 44).</summary>
         public bool ForInput;
+        /// <summary>Which input shelf the load is for: 0 the first, 1 the second (Formulas.md 84).</summary>
+        public int InputSlot;
     }
 
     /// <summary>

@@ -263,10 +263,9 @@ namespace Game.Tests
             long cost = 0, importerNet = 0;
             for (int variant = 0; variant < 2; variant++)
             {
-                TuningMeasurement.Grown g = TuningMeasurement.Grow(7, 20, true, null, true);
-                TowerSim sim = g.Sim;
                 // The two towers are compared to the ripple, so the chance of a fire in one and not the other is taken out (Formulas.md 83).
-                sim.Balance.IncidentStartDay = -1;
+                TuningMeasurement.Grown g = TuningMeasurement.Grow(7, 20, true, null, true, false, false);
+                TowerSim sim = g.Sim;
                 int top = TuningMeasurement.AddTopFloor(g);
                 long before = sim.State.Economy.Balance;
                 if (variant == 1)

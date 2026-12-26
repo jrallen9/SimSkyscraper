@@ -36,6 +36,7 @@ namespace Game.Tests
         public const string LoadingDock = "room.loading_dock";
         public const string Storage = "room.storage";
         public const string Hydroponics = "room.hydroponics";
+        public const string Fabricator = "room.fabricator";
         public const string Sanitation = "room.sanitation";
         public const string Pharmacy = "room.shop_pharmacy";
         public const string FreightElevator = "transport.elevator_freight";
@@ -116,7 +117,13 @@ namespace Game.Tests
             return office;
         }
 
-        /// <summary>A sector office (Formulas.md 30): the plain office's rooms and needs, with its own sector, revenue, wages and input.</summary>
+        /// <summary>A maker that needs a second kind of goods for every unit it makes (Formulas.md 84).</summary>
+        private static RoomDef SecondInput(RoomDef maker, GoodsKind kind, float perUnit, float shelf)
+        {
+            maker.Input2Kind = kind; maker.Input2PerUnit = perUnit; maker.Input2Capacity = shelf;
+            return maker;
+        }
+
         /// <summary>The worker type a sector's jobs need (Formulas.md 50).</summary>
         private static WorkerType WorkerTypeOf(SectorKind sector)
         {
@@ -164,7 +171,7 @@ namespace Game.Tests
             { FreightElevator, UnlockFreightElevator },
             { RepairTechnicians, UnlockRepairServices },
             { Marketing, UnlockMarketing },
-            { MedicalDevices, UnlockMedicalDevices },
+            { MedicalDevices, UnlockMedicalDevices }, { Fabricator, UnlockMedicalDevices },
             { Automotive, UnlockVehicles },
         };
 
@@ -259,7 +266,7 @@ namespace Game.Tests
                 Node("tech.kitchen", "Shared kitchen", "Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.", 80, UnlockKitchen, "tech.growing"),
                 Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
                 When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
-                When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
                 When(Node("tech.school", "Trade school", "Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.", 80, UnlockSchool), TechMetric.Residents, 60),
                 When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
                 Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
@@ -359,6 +366,8 @@ namespace Game.Tests
                     Width = 6, Depth = 1, MinWidth = 6, MaxWidth = 12, PlacementRules = PlacementRules.MinFloor, MinFloor = 20,
                     BuildCost = 4000000, BaseUpkeep = 60000, UpkeepIsFixed = true, PowerDemand = 4f,
                     ThroughputPerTick = 1, ArrivalEveryTicks = 8, ArrivalSize = 4, OutsideWorkerPool = 200, OutsideJobPool = 100, FarePerUse = 400,
+                    // Its taxis wear out (Formulas.md 84): it uses vehicles by the hour, from a maker in the tower or from outside, and flies fewer without.
+                    StockKind = GoodsKind.Vehicles, StockCapacity = 40f, GoodsPerHour = 0.2f,
                     ArrivalSkillShare = new[] { 0f, 0f, 0f, 0.5f, 0.3f },
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f } },
                 },
@@ -419,6 +428,15 @@ namespace Game.Tests
                     BuildCost = 1000000, BaseUpkeep = 12000, UpkeepIsFixed = true,
                     StockCapacity = 300f, FreightPerHour = 10, ProducePerHour = 15f, SpoilPerDay = 0.05f, StockKind = GoodsKind.Food,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.4f, Radius = 6f } },
+                },
+                new RoomDef
+                {
+                    // Makes parts in the tower (Formulas.md 84): makers that take them pay the tower, not the outside. Fixed upkeep whether the parts are wanted or not.
+                    Id = Fabricator, PowerDemand = 10f, WaterDemand = 2f, DisplayNameKey = "room.fabricator.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1500000, BaseUpkeep = 9000, UpkeepIsFixed = true,
+                    StockCapacity = 240f, FreightPerHour = 8, ProducePerHour = 12f, StockKind = GoodsKind.Parts,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.4f, Radius = 6f } },
                 },
                 // Plant rooms (Formulas.md 39): supply beyond what the site's mains give. No tenant, fixed upkeep, and neighbours hear them.
                 new RoomDef
@@ -537,7 +555,7 @@ namespace Game.Tests
                 Researching(SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f), 1f),
                 Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6, 1f, 80f),
                 // Vehicles (Formulas.md 44): three units of parts in, one vehicle out, all exported; a vehicle earns the tower four times a device's handling fee.
-                Maker(SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods), GoodsKind.Vehicles, 1f, 60f, 4, 3f, 120f, 4f),
+                SecondInput(Maker(SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods), GoodsKind.Vehicles, 1f, 60f, 4, 3f, 120f, 4f), GoodsKind.General, 0.5f, 40f),
                 new RoomDef
                 {
                     Id = Apartment, PowerDemand = 2f, WaterDemand = 3f, DisplayNameKey = "room.apartment_small.name", Category = RoomCategory.Residential,
@@ -772,7 +790,7 @@ namespace Game.Tests
                 ResidentFitLow = 0.5f, ResidentFitHigh = 1.25f, RentCheapPerHead = 6000f, RentDearPerHead = 24000f,
                 NearWorkRentPremium = 0.15f, LocalStaffBonus = 0.2f, LocalStaffFullShare = 0.25f, ClusterMixedHomeShare = 0.25f,
                 TypedHomeTierShare_1 = 0.6f, TypedHomeTierShare_2 = 0.8f, TypedHomeTierShare_3 = 1f,
-                UnskilledOutput = 0.5f, PartsOutsidePrice = 100, CycleTurnDeadband = 0.05f,
+                UnskilledOutput = 0.5f, PartsOutsidePrice = 100, PartsInsidePrice = 80, VehiclesOutsidePrice = 900, VehiclesInsidePrice = 700, FleetShortShare = 0.5f, CycleTurnDeadband = 0.05f,
                 CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
                 FocusBonusMax = 0.2f, FocusRampDays = 30, FocusLinkedShare = 0.5f, FocusOtherCut = 0.25f, FocusRentPremium = 0.2f,
                 FreeTransitPoolGain = 0.25f, RecyclingCostPerRoom = 60, RecyclingWasteCut = 0.4f,

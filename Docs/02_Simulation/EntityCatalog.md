@@ -21,6 +21,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.storage | Structure | 4 | 900,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.sanitation | Structure | 4 | 800,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.hydroponics | Structure | 5 | 1,000,000 | 12,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.fabricator | Structure | 4 | 1,500,000 | 9,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.power_plant | Structure | 4 | 2,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.water_plant | Structure | 4 | 1,500,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.security_post | Structure | 3 | 1,500,000 | 20,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -67,6 +68,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.storage | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.sanitation | Odour 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.hydroponics | Odour 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
+| room.fabricator | Noise 0.4 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.power_plant | Noise 0.6 / 7, Vibration 0.5 / 5 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.water_plant | Odour 0.5 / 6 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.security_post | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -129,7 +131,7 @@ Bought with research points (Formulas.md 53).
 | tech.kitchen | Shared kitchen | 80 | tech.growing | nothing | unlock.kitchen | room.kitchen |
 | tech.freight_elevator | Freight elevator | 100 | nothing | nothing | unlock.freight_elevator | transport.elevator_freight |
 | tech.marketing | Marketing offices | 80 | nothing | 12 staff in Software | unlock.marketing | room.office_marketing |
-| tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.office_medical_devices |
+| tech.medical_devices | Medical device makers | 150 | tech.health | 12 staff in Laboratory | unlock.medical_devices | room.fabricator, room.office_medical_devices |
 | tech.school | Trade school | 80 | nothing | 60 residents | unlock.school | room.school |
 | tech.university | University | 250 | tech.school | 24 staff in Laboratory | unlock.university | room.university |
 | tech.elevated_rail | Elevated rail | 250 | tech.transit | nothing | unlock.elevated_rail | room.elevated_rail_station |
@@ -351,6 +353,10 @@ The formulas that use them are in `Formulas.md`.
 | SpendShare_Health | 0.1 |
 | DevicesOutsidePrice | 600 |
 | DevicesInsidePrice | 400 |
+| PartsInsidePrice | 80 |
+| VehiclesOutsidePrice | 900 |
+| VehiclesInsidePrice | 700 |
+| FleetShortShare | 0.5 |
 | ClinicNoDevicesShare | 0.6 |
 | ExportAboveShare | 0.5 |
 | ExportFeePerUnit | 150 |

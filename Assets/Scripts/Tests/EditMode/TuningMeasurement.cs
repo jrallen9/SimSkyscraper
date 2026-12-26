@@ -198,9 +198,11 @@ namespace Game.Tests
                  + ", power " + sim.State.Economy.Utilities.Demand[0].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[0].ToString("0") + " water " + sim.State.Economy.Utilities.Demand[1].ToString("0") + "/" + sim.State.Economy.Utilities.Supply[1].ToString("0") + " met " + Math.Min(sim.State.Economy.Utilities.Ratio[0], sim.State.Economy.Utilities.Ratio[1]).ToString("0.00");
         }
 
-        internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report, bool importOnly = false, bool researchStart = false)
+        internal static Grown Grow(ulong seed, int days, bool goodsRooms, StringBuilder report, bool importOnly = false, bool researchStart = false, bool incidents = true)
         {
             Grown g = Start(seed, researchStart);
+            // A test that compares two towers to the ripple takes the chance of a fire in one of them out (Formulas.md 83).
+            if (!incidents) g.Sim.Balance.IncidentStartDay = -1;
             g.ImportOnly = importOnly;
             for (int day = 0; day < days; day++)
             {

@@ -8,7 +8,7 @@ tech.parking,tech.parking.name,Parking garage,"A second way in for workers and v
 tech.kitchen,tech.kitchen.name,Shared kitchen,"Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.",80,None,0,0,1
 tech.freight_elevator,tech.freight_elevator.name,Freight elevator,A large goods shaft that carries far more per trip than a service elevator.,100,None,0,0,1
 tech.marketing,tech.marketing.name,Marketing offices,A sector that buys software and sells to vehicle makers.,80,None,0,0,1
-tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories.",150,None,0,0,1
+tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.",150,None,0,0,1
 tech.school,tech.school.name,Trade school,Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.,80,None,0,0,1
 tech.university,tech.university.name,University,Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.,250,None,0,0,1
 tech.elevated_rail,tech.elevated_rail.name,Elevated rail,"A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.",250,None,0,0,1

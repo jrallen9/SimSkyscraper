@@ -204,6 +204,10 @@ MonoBehaviour:
     SpendShare_Health: 0.1
     DevicesOutsidePrice: 600
     DevicesInsidePrice: 400
+    PartsInsidePrice: 80
+    VehiclesOutsidePrice: 900
+    VehiclesInsidePrice: 700
+    FleetShortShare: 0.5
     ClinicNoDevicesShare: 0.6
     ExportAboveShare: 0.5
     ExportFeePerUnit: 150

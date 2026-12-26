@@ -194,7 +194,7 @@ namespace Game.Simulation.Blueprints
     {
         public const int Count = 5;
         /// <summary>Goods the tower itself makes (the growing bay), so what a shop pays for the tower-made part comes to the tower. The other kinds are a tenant's.</summary>
-        public static bool TowerOwned(GoodsKind kind) { return kind == GoodsKind.General || kind == GoodsKind.Food; }
+        public static bool TowerOwned(GoodsKind kind) { return kind == GoodsKind.General || kind == GoodsKind.Food || kind == GoodsKind.Parts; }
     }
 
     /// <summary>A door on the footprint edge: the cell it is in (unrotated, relative to the origin) and the side it opens to.</summary>
@@ -463,6 +463,16 @@ namespace Game.Simulation.Blueprints
         public float InputPerUnit;
         public float InputCapacity;
         public bool NeedsInput { get { return InputCapacity > 0f && InputPerUnit > 0f; } }
+        /// <summary>A maker's second input (Formulas.md 84), on a shelf of its own: both are needed for every unit made. Zero capacity: it needs only the first.</summary>
+        public GoodsKind Input2Kind;
+        public float Input2PerUnit;
+        public float Input2Capacity;
+        public bool NeedsInput2 { get { return NeedsInput && Input2Capacity > 0f && Input2PerUnit > 0f; } }
+        /// <summary>The input shelves a maker has, 0 to 2, and each by its number.</summary>
+        public int InputCount { get { return NeedsInput2 ? 2 : NeedsInput ? 1 : 0; } }
+        public GoodsKind InputKindOf(int slot) { return slot == 1 ? Input2Kind : InputKind; }
+        public float InputPerUnitOf(int slot) { return slot == 1 ? Input2PerUnit : InputPerUnit; }
+        public float InputCapacityOf(int slot) { return slot == 1 ? Input2Capacity : InputCapacity; }
         /// <summary>What the tower earns per unit this maker exports, as a multiple of the balance's ExportFeePerUnit. Zero reads as 1.</summary>
         public float ExportFeeMult;
         /// <summary>For a dock: what goods exported through it earn on top of the usual handling fee, as a share (Formulas.md 62). A docking port sells further afield than a loading dock.</summary>
@@ -823,6 +833,13 @@ namespace Game.Simulation.Blueprints
         /// <summary>What a buyer pays per device brought in from outside, and per device made in the tower.</summary>
         public int DevicesOutsidePrice;
         public int DevicesInsidePrice;
+        /// <summary>What a maker pays the tower for a part made in the tower's fabricator bay (Formulas.md 84). Zero reads as the outside price.</summary>
+        public int PartsInsidePrice;
+        /// <summary>What the tower pays for a vehicle for its own fleet (Formulas.md 84): from outside, and from a vehicle maker in the tower.</summary>
+        public int VehiclesOutsidePrice;
+        public int VehiclesInsidePrice;
+        /// <summary>The share of an entrance's arrivals that still run when it has none of the vehicles it uses (Formulas.md 84).</summary>
+        public float FleetShortShare;
         /// <summary>The share of its capacity a clinic keeps with no devices on its shelf.</summary>
         public float ClinicNoDevicesShare;
         /// <summary>A maker sends out what is on its shelf above this share of the shelf, and the tower earns this much a unit for handling it, moved by the outside cycle.</summary>
@@ -956,6 +973,7 @@ namespace Game.Simulation.Blueprints
             {
                 case GoodsKind.Devices: return DevicesOutsidePrice;
                 case GoodsKind.Parts: return PartsOutsidePrice;
+                case GoodsKind.Vehicles: return VehiclesOutsidePrice;
                 default: return GoodsOutsidePrice;
             }
         }
@@ -964,7 +982,8 @@ namespace Game.Simulation.Blueprints
             switch (kind)
             {
                 case GoodsKind.Devices: return DevicesInsidePrice;
-                case GoodsKind.Parts: return PartsOutsidePrice;
+                case GoodsKind.Parts: return PartsInsidePrice > 0 ? PartsInsidePrice : PartsOutsidePrice;
+                case GoodsKind.Vehicles: return VehiclesInsidePrice;
                 default: return GoodsInsidePrice;
             }
         }

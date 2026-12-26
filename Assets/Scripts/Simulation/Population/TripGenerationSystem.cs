@@ -33,7 +33,10 @@ namespace Game.Simulation.Population
                 // A station lets a whole train through when one pulls in and nobody between trains (Formulas.md 57); the hourly total is the same.
                 RoomDef entrance = sim.Entrances[i].Def;
                 int every = entrance.ArrivalEveryTicks;
-                sim.Entrances[i].ThroughputLeft = every <= 1 || sim.State.Clock.Tick % every == 0 ? entrance.ArrivalBatch : 0;
+                int batch = entrance.ArrivalBatch;
+                // An entrance that runs on vehicles of its own (Formulas.md 84) lets fewer through as its fleet runs down, never fewer than one.
+                if (entrance.UsesGoods) batch = Math.Max(1, (int)Math.Round(batch * SimMath.Lerp(sim.Balance.FleetShortShare, 1f, sim.Entrances[i].StockFactor(sim.Balance))));
+                sim.Entrances[i].ThroughputLeft = every <= 1 || sim.State.Clock.Tick % every == 0 ? batch : 0;
             }
 
             DayType dayType = sim.CurrentDayType;
@@ -680,10 +683,12 @@ namespace Game.Simulation.Population
             room.TierIndex = tier - 1;
             room.Unhired = 0f;
             // A maker's new tenant arrives with its input shelf full (Formulas.md 44).
-            if (room.Def.NeedsInput && room.Def.InputCapacity > room.InputStock)
+            for (int slot = 0; slot < room.Def.InputCount; slot++)
             {
-                sim.State.Economy.Goods.Bought += room.Def.InputCapacity - room.InputStock;
-                room.InputStock = room.Def.InputCapacity;
+                float room_for = room.Def.InputCapacityOf(slot) - room.InputStockOf(slot);
+                if (room_for <= 0f) continue;
+                sim.State.Economy.Goods.Bought += room_for;
+                room.AddInputStock(slot, room_for);
             }
             // A new tenant arrives with full shelves (Formulas.md 34).
             if (room.Def.GoodsPerVisit > 0f && room.Def.StockCapacity > room.Stock)

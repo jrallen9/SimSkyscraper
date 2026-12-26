@@ -114,9 +114,16 @@ namespace Game.Presentation.UI
                 _text.Append(".\n");
                 if (def.NeedsInput)
                 {
-                    _text.Append("Parts on hand: ").Append(room.InputStock.ToString("0")).Append(" of ").Append(def.InputCapacity.ToString("0")).Append(", ").Append(def.InputPerUnit.ToString("0.#"))
-                         .Append(" used for each one made. They come in from outside by freight, and it pays for them.\n");
-                    if (room.InputStock < def.InputPerUnit) _text.Append("It is out of parts, so it makes nothing. It needs a freight route from a dock or the lobby with carts to spare.\n");
+                    for (int slot = 0; slot < def.InputCount; slot++)
+                    {
+                        string input = GoodsKindName(def.InputKindOf(slot));
+                        float held = room.InputStockOf(slot);
+                        _text.Append(char.ToUpperInvariant(input[0])).Append(input.Substring(1)).Append(" on hand: ").Append(held.ToString("0")).Append(" of ").Append(def.InputCapacityOf(slot).ToString("0")).Append(", ")
+                             .Append(def.InputPerUnitOf(slot).ToString("0.#")).Append(def.InputKindOf(slot) == GoodsKind.Parts
+                                 ? " used for each one made. A fabricator bay in the tower supplies them first, at a lower price; otherwise they come in from outside by freight. It pays for them.\n"
+                                 : " used for each one made. They come in from outside by freight, and it pays for them.\n");
+                        if (held < def.InputPerUnitOf(slot)) _text.Append("It is out of ").Append(input).Append(", so it makes nothing. It needs a freight route from a dock or the lobby with carts to spare.\n");
+                    }
                 }
                 float output = room.OutputFactor(b);
                 if (room.CouldMakeYesterday > 0f)
@@ -138,10 +145,21 @@ namespace Game.Presentation.UI
             if (def.GoodsPerHour > 0f && def.StockCapacity > 0f && !def.IsKitchen)
             {
                 BalanceDef b = sim.Balance;
-                float supplied = SimMath.Lerp(b.ClinicNoDevicesShare, 1f, room.StockFactor(b));
-                _text.Append("Devices on the shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", using ").Append(def.GoodsPerHour.ToString("0.#"))
-                     .Append(" an hour. The tower pays for them: ").Append(b.DevicesInsidePrice).Append(" each from a maker in the tower, ").Append(b.DevicesOutsidePrice).Append(" from outside.");
-                if (supplied < 1f) _text.Append(" It is running short, so it can care for ").Append(Percent(supplied)).Append(" of the people it could. It needs a freight route.");
+                if (def.StockKind == GoodsKind.Vehicles)
+                {
+                    // An entrance with a fleet of its own (Formulas.md 84).
+                    float flying = SimMath.Lerp(b.FleetShortShare, 1f, room.StockFactor(b));
+                    _text.Append("Vehicles in its fleet: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", wearing out ").Append((def.GoodsPerHour * 24f).ToString("0.#"))
+                         .Append(" a day. The tower pays for them: ").Append(b.VehiclesInsidePrice).Append(" each from a vehicle maker in the tower, ").Append(b.VehiclesOutsidePrice).Append(" from outside.");
+                    if (flying < 1f) _text.Append(" It is running short, so it flies ").Append(Percent(flying)).Append(" as often as it could. It needs a freight route.");
+                }
+                else
+                {
+                    float supplied = SimMath.Lerp(b.ClinicNoDevicesShare, 1f, room.StockFactor(b));
+                    _text.Append("Devices on the shelf: ").Append(room.Stock.ToString("0")).Append(" of ").Append(def.StockCapacity.ToString("0")).Append(", using ").Append(def.GoodsPerHour.ToString("0.#"))
+                         .Append(" an hour. The tower pays for them: ").Append(b.DevicesInsidePrice).Append(" each from a maker in the tower, ").Append(b.DevicesOutsidePrice).Append(" from outside.");
+                    if (supplied < 1f) _text.Append(" It is running short, so it can care for ").Append(Percent(supplied)).Append(" of the people it could. It needs a freight route.");
+                }
                 _text.Append('\n');
             }
             if (def.IsSanitation)
