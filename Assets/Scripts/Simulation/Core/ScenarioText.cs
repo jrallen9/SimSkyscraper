@@ -94,6 +94,7 @@ namespace Game.Simulation.Core
             if (def == null || st.Status == ScenarioStatus.None) return "";
             if (st.Status == ScenarioStatus.Won) return "Goals: scenario won";
             if (st.Status == ScenarioStatus.Lost) return "Goals: scenario lost";
+            if (st.Status == ScenarioStatus.PlayingOn) return "Goals: lost, playing on";
             int met, set;
             Count(sim, def, out met, out set);
             return "Goals " + met + " of " + set + ", " + Days(sim.ScenarioDaysLeft) + " left";
@@ -114,10 +115,24 @@ namespace Game.Simulation.Core
                     return "Won after " + Days(st.DaysPlayed) + ". The tower is yours to keep building, with nothing more to lose.";
                 case ScenarioStatus.Lost:
                     return st.Loss == ScenarioLoss.Receivership
-                        ? "Lost after " + Days(st.DaysPlayed) + ": the receivership term ran out with the loan unpaid. Nothing more can be built. Start again from New game."
-                        : "Lost: the last day closed with a goal unmet. Nothing more can be built. Start again from New game.";
+                        ? "Lost after " + Days(st.DaysPlayed) + ": the receivership term ran out with the loan unpaid. Nothing more can be built. " + PlayOnOffer(true)
+                        : "Lost: the last day closed with a goal unmet. Nothing more can be built. " + PlayOnOffer(false);
+                case ScenarioStatus.PlayingOn:
+                    return (st.Loss == ScenarioLoss.Receivership
+                        ? "Lost after " + Days(st.DaysPlayed) + ": the receivership term ran out with the loan unpaid."
+                        : "Lost: the last day closed with a goal unmet.") + " You kept the tower and play on as a sandbox, with nothing more to lose.";
                 default: return "";
             }
+        }
+
+        /// <summary>The label of the button that keeps a lost tower.</summary>
+        public const string PlayOnLabel = "Play on as a sandbox";
+
+        /// <summary>What playing on means, said before the player chooses it.</summary>
+        public static string PlayOnOffer(bool lenderClosed)
+        {
+            return "Start again from New game, or play on: the scenario stays lost and the tower is yours to keep building as a sandbox." +
+                   (lenderClosed ? " The loan stands, the lender starts a new term, and the term that ran out makes it dearer." : "");
         }
 
         /// <summary>The goals window: the name, the brief, each goal with the tower's standing, and the outcome line.</summary>

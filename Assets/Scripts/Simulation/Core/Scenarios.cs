@@ -51,6 +51,26 @@ namespace Game.Simulation.Core
             state.Scenario.ResearchAtStart = state.Research.Earned;
             return sim;
         }
+
+        /// <summary>
+        /// Playing on after a loss (Formulas.md 81). The scenario stays lost and is not judged again; the tower becomes a
+        /// sandbox. A lender who had closed it comes back on sandbox terms: the loan stands, a new term starts, and the term
+        /// that ran out makes the loan dearer, exactly as a failed term does in a sandbox.
+        /// </summary>
+        internal static void PlayOn(TowerSim sim)
+        {
+            ScenarioState st = sim.State.Scenario;
+            if (st.Status != ScenarioStatus.Lost) return;
+            st.Status = ScenarioStatus.PlayingOn;
+            SolvencyState solvency = sim.State.Economy.Solvency;
+            solvency.FailureEnds = false;
+            if (solvency.Status == SolvencyStatus.Failed)
+            {
+                solvency.Status = SolvencyStatus.Receivership;
+                solvency.TermDay = 0;
+                sim.Events.Raise(new SolvencyChanged { From = SolvencyStatus.Failed, To = SolvencyStatus.Receivership, Loan = solvency.Loan, FailedTerms = solvency.FailedTerms });
+            }
+        }
     }
 
     public enum SandboxFunds { Standard = 0, Lean = 1, Generous = 2 }
