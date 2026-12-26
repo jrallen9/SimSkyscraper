@@ -61,6 +61,8 @@ MonoBehaviour:
     ArtSlots: 0
     LuxurySlots: 0
     VaultUnits: 0
+    CreditLine: 0
+    BankClients: 0
     MaxFloor: 60
     MaxCount: 4
     BuildCost: 5000000

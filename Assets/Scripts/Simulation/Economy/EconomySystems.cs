@@ -437,6 +437,9 @@ namespace Game.Simulation.Economy
                 interest = SimMath.RoundMoney(-economy.Balance * (double)balance.DebtInterestPerDay);
                 sim.Post(LedgerCategory.Interest, -interest);
             }
+            // Bank credit costs its interest whatever else happens (Formulas.md 73).
+            long creditInterest = FinanceModel.InterestPerDay(sim);
+            if (creditInterest > 0) { sim.Post(LedgerCategory.Interest, -creditInterest); interest += creditInterest; }
             interest += SolvencyModel.Settle(sim, cells);
             sim.Events.Raise(new DaySettled
             {

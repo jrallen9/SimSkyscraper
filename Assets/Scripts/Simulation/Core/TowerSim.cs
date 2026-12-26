@@ -203,6 +203,7 @@ namespace Game.Simulation.Core
                 if (def.Category == RoomCategory.Entrance) Entrances.Add(room);
             }
             if (State.Estate == null) State.Estate = new EstateState();
+            if (State.Economy.Finance == null) State.Economy.Finance = new FinanceState();
             if (State.Estate.Pieces == null) State.Estate.Pieces = new List<HeldPiece>();
             if (State.Estate.Stock == null) State.Estate.Stock = new List<HeldStock>();
             foreach (HeldStock stock in State.Estate.Stock)
@@ -661,8 +662,14 @@ namespace Game.Simulation.Core
         public int VaultStanding { get { return VaultModel.Standing(this); } }
         public long DebtLimitFromHoldings { get { return SimMath.RoundMoney(Balance.CollateralShare * EstateModel.SaleValue(this)); } }
 
-        /// <summary>Cash, less any loan, plus what the holdings would fetch today (Formulas.md 69).</summary>
-        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan + EstateModel.SaleValue(this); } }
+        /// <summary>The bank's credit line (Formulas.md 73): what is drawn, what the staffed branches allow, and what it costs a day.</summary>
+        public long Credit { get { return State.Economy.Finance.Credit; } }
+        public long CreditLimit { get { return FinanceModel.CreditLimit(this); } }
+        public int BankBranches { get { return FinanceModel.Branches(this); } }
+        public long CreditInterestPerDay { get { return FinanceModel.InterestPerDay(this); } }
+
+        /// <summary>Cash, less any loan and credit drawn, plus what the holdings would fetch today (Formulas.md 69, 73).</summary>
+        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)
