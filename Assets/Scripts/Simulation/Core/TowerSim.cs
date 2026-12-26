@@ -706,7 +706,12 @@ namespace Game.Simulation.Core
         public float FundCapMost { get { return FundModel.ManagedSlots(this) > 0 ? Balance.StakeCapManaged : Balance.StakeCapOutside; } }
 
         /// <summary>Cash, less any loan and credit drawn, plus what the holdings would fetch today (Formulas.md 69, 73).</summary>
-        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this); } }
+        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this) + CommissionModel.Refundable(this); } }
+        /// <summary>Commissions (Formulas.md 77): what a piece costs made here, the staff its sector has at work, and whether work on an order goes on today.</summary>
+        public long CommissionCost(HoldingDef def) { return CommissionModel.Cost(this, def); }
+        public float SectorStaffAtWork(SectorKind sector) { return CommissionModel.StaffAtWork(this, sector); }
+        public bool CommissionAtWork(OpenOrder order) { return CommissionModel.AtWork(this, order); }
+        public long CommissionsRefundable { get { return CommissionModel.Refundable(this); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)

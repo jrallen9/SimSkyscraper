@@ -20,3 +20,5 @@ MonoBehaviour:
     Class: 1
     BasePrice: 6000000
     Prestige: 6
+    MadeBy: 0
+    MakeDays: 0

@@ -51,6 +51,8 @@ namespace Game.Simulation.Core
         public List<HeldStock> Stock = new List<HeldStock>();
         /// <summary>Seawall bonds held, at face value (Formulas.md 74). They trade at par and pay a coupon a day.</summary>
         public long Bonds;
+        /// <summary>Pieces being made in the tower (Formulas.md 77), in the order they were asked for. A sector works on its first.</summary>
+        public List<OpenOrder> Orders = new List<OpenOrder>();
     }
 
     public sealed class FinanceState
@@ -75,6 +77,17 @@ namespace Game.Simulation.Core
         public int Units;
         /// <summary>What the units still held cost, spread included. Selling some takes their share of it away.</summary>
         public long Paid;
+    }
+
+    /// <summary>A commission (Formulas.md 77): paid for in full when placed, and passed to the sector's businesses a day's share at a time.</summary>
+    public sealed class OpenOrder
+    {
+        public string Id = "";
+        public int OrderedDay;
+        public int DaysLeft;
+        public long Paid;
+        /// <summary>What has reached the businesses so far. The rest comes back if the order is called off.</summary>
+        public long Credited;
     }
 
     public sealed class HeldPiece
@@ -928,6 +941,8 @@ namespace Game.Simulation.Core
         public long Revenue;
         /// <summary>The part of Revenue that was repair fees paid by the tower (Formulas.md 46).</summary>
         public long Repairs;
+        /// <summary>Its share of the day's work on a piece the owner commissioned (Formulas.md 77); part of Revenue.</summary>
+        public long Commission;
         public long Wages;
         public long Supplies;
         public long Rent;

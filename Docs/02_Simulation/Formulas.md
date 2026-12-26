@@ -2766,6 +2766,54 @@ The day of grace applies only where the cap came down. Where the owner asked for
 
 **Not built.** Choosing managed funds by hand; a fee to the house; funds for shops.
 
+## 77. Commissions: pieces made in the tower (milestone 5 step S5-01 F9; 26 December 2026)
+
+The owner as a customer of the tower. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.3 and 5.3. Six pieces in the catalogue carry a sector (`MadeBy`) and a number of days of work (`MakeDays`). The dealer never has them (they are left out of the bands of section 69, so the day's lots are what they were), and they are held, shown, kept and sold like any other piece.
+
+| Piece | Class | Made by | Base price | Days |
+|---|---|---|---|---|
+| Household system | luxury | software and systems | 10,000,000 | 5 |
+| Working tidal model | art | civil engineering | 14,000,000 | 8 |
+| Private medical suite | luxury | medical devices | 18,000,000 | 10 |
+| First working prototype | art | laboratories | 20,000,000 | 15 |
+| Coachbuilt tower car | luxury | vehicles | 24,000,000 | 12 |
+| Roof garden pavilion | luxury | construction | 32,000,000 | 20 |
+
+```
+Cost            = Price(day) * (1 + DealerSpread) * CommissionDiscount       0.10 and 0.95: 1.045 of the day's price
+StaffAtWork_k   = sum of Staffed over the sector's let businesses, on the last business day
+Commission(piece): refused NotOffered unless StaffAtWork >= CommissionMinStaff (36); InvalidValue if held or on order;
+                   Receivership while the lender is in; InsufficientFunds. The whole Cost is paid at once, on Holdings.
+Each day, after the businesses' own day, each sector works on its first open order if StaffAtWork >= CommissionMinStaff:
+  today         = (Paid - Credited) / DaysLeft                                the last day takes whatever is left
+  each business gets today * Staffed / StaffAtWork as Revenue (shown as Commission)
+    Levy       += share * levy rate                                           the tower's, as on any revenue
+    Supplies   += share * CommissionCostShare                                 0.7: materials, bought outside
+    Profit     += share - levy - materials
+  Credited += today, DaysLeft -= 1; at 0 the piece joins the holdings at the price paid
+CancelCommission(piece): returns Paid - Credited, on Holdings
+```
+
+A sector without the staff does no work that day and takes nothing: the order waits, however long. A sector makes one piece at a time, in the order asked. Net worth counts an open order at what calling it off would return. The hiring rule (section 29) does not see commission revenue, so an order does not make a business hire.
+
+**What it costs and what comes back.** The spec priced a commission at 0.8 of the outside price and passed the whole price to the makers as profit. Built that way it was a pump: the piece cost 0.88 of the day's price and sold at once for 0.90, and an owner holding 30 percent of the sector got another 26 percent back. So two things changed. The price is 0.95 of what the **outside dealer** would ask, 1.045 of the day's price: under any dealer's ask (1.07 through a brokerage, 1.10 without) and well over what the piece sells for (0.93 or 0.90). And seven tenths of the price is the makers' materials, so what returns to the tower is the levy (5 percent) and the owner's share of a 25 percent margin after duty: 6 to 7 percent with a tenth of the sector, 10.5 percent measured with the full 30 (`CommissionTests.ACommissionReturnsFarLessThanItCostsEvenWithTheLargestStake`). Ordering a piece to sell it loses money in every case at the price of the day.
+
+What a commission is for: a piece of standing the owner can have on any day without waiting for the dealer's draw, a little cheaper than outside, with the money spent among the tower's own tenants, who earn more on those days.
+
+| Constant | Value |
+|---|---|
+| `CommissionDiscount` | 0.95 |
+| `CommissionMinStaff` | 36 |
+| `CommissionCostShare` | 0.7 |
+
+**Save format 41.** `Estate.Orders`: each open order's piece, day ordered, days of work left, price paid and the part already passed on. An older save has none.
+
+**On screen.** The Estate window gains "Made to order in your tower": the six pieces, each with what it costs here, what it would sell for and cost to keep, or the days of work left and what calling it off returns, or that it is yours. A piece its sector is too small for says how many staff the sector has and needs. Buttons: Order, and Call off while it is on order. None of it has been seen on screen.
+
+**Tests.** `CommissionTests`: the dealer never offers the six; paid at once, an equal share a day to the sector with the levy on it, delivered on the last day; a sector without the staff waits and takes nothing, and calling off returns the rest; what comes back with the largest stake; one piece at a time and orders through a save; the format 40 fixture holding none and the format 41 fixture.
+
+**Not built.** Pieces arriving as freight through the dock; a commission that several sectors work on; businesses hiring for an order.
+
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 
 Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.

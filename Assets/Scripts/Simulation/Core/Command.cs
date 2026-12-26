@@ -39,6 +39,9 @@ namespace Game.Simulation.Core
         SellBonds = 37,
         /// <summary>Sets the share of a sector's fund the owner wants to hold (Formulas.md 75). Sector and Value.</summary>
         SetFundTarget = 38,
+        /// <summary>Orders a piece from the tower's own businesses (Formulas.md 77).</summary>
+        Commission = 39,
+        CancelCommission = 40,
     }
 
     /// <summary>
@@ -218,6 +221,8 @@ namespace Game.Simulation.Core
         public static Command SellBonds(long amount) { return new Command { Kind = CommandKind.SellBonds, Amount = amount }; }
 
         /// <summary>Sets the share of a sector's jobs the owner wants to back, 0 to 1 (Formulas.md 75). The stake moves toward it day by day.</summary>
+        public static Command Commission(string holdingId) { return new Command { Kind = CommandKind.Commission, BlueprintId = holdingId }; }
+        public static Command CancelCommission(string holdingId) { return new Command { Kind = CommandKind.CancelCommission, BlueprintId = holdingId }; }
         public static Command SetFundTarget(SectorKind sector, float share) { return new Command { Kind = CommandKind.SetFundTarget, Sector = sector, Value = share }; }
 
         /// <summary>Sells a piece the owner holds, at today's price less the dealer's spread (Formulas.md 69).</summary>
