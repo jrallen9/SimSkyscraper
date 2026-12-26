@@ -398,7 +398,8 @@ namespace Game.Presentation.UI
                     {
                         Column = room.Column, Floor = room.Floor, RoomId = room.Id,
                         Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + (movingOut ? ": moving out" : ": thinking of leaving") +
-                               (room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : ""),
+                               (!movingOut && Game.Simulation.Economy.LossModel.Warned(sim.Balance, room) ? " (losing money)" :
+                                room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : ""),
                     });
                 }
             int warnAt = Mathf.Max(1, sim.Balance.QueueOverflowPeople / 2);
@@ -462,6 +463,20 @@ namespace Game.Presentation.UI
                 brokenRooms++;
             }
 
+            // Yesterday's and today's incidents (Formulas.md 83), after the things out of order: each says who answered and what it cost.
+            int incidents = 0;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                RoomState room = rooms[i];
+                if (room.IncidentDay < 0 || sim.CurrentDay - room.IncidentDay > 1) continue;
+                _alerts.Insert(crowded + brokenRooms + brokenCars + incidents, new Alert
+                {
+                    Column = room.Column, Floor = room.Floor, RoomId = room.Id,
+                    Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + ": " + IncidentText(sim, room),
+                });
+                incidents++;
+            }
+
             // The outside economy is about to turn, by the forecast (Formulas.md 42): time to lean in or brace.
             OutsideEconomy outside = sim.State.Economy.Outside;
             bool turning = outside != null && outside.Valid && outside.TurnInDays > 0;
@@ -502,6 +517,7 @@ namespace Game.Presentation.UI
             }
             if (crowded > 0) _text.Append("\nCrowded elevators: ").Append(crowded);
             if (brokenRooms + brokenCars > 0) _text.Append("\nOut of order: ").Append(brokenRooms).Append(brokenRooms == 1 ? " room" : " rooms").Append(", ").Append(brokenCars).Append(brokenCars == 1 ? " elevator car" : " elevator cars");
+            if (incidents > 0) _text.Append("\nIncidents since yesterday: ").Append(incidents);
             if (unhappy > 0) _text.Append("\nTenants thinking of leaving: ").Append(unhappy).Append(" (yellow rooms)");
             if (leaving > 0) _text.Append("\nTenants moving out: ").Append(leaving).Append(" (orange rooms)");
             if (turning)
@@ -645,6 +661,8 @@ namespace Game.Presentation.UI
                     _text.Append("Rent per day ").Append(rent.ToString("N0")).Append('\n');
                     _text.Append("Satisfaction ").Append(Percent(room.Satisfaction)).Append('\n');
                     if (room.WarningActive) _text.Append("WARNING: tenant is thinking of leaving\n");
+                    if (room.Losses > 0f) _text.Append("Losing money: ").Append(room.Losses.ToString("0.0")).Append(" of ").Append(sim.Balance.LossGraceDays.ToString("0.0")).Append(" days before the business gives up the room\n");
+                    if (room.IncidentDay >= 0 && sim.CurrentDay - room.IncidentDay <= 7) _text.Append("Last incident: ").Append(IncidentText(sim, room)).Append('\n');
                     if (room.Grievance > 0f) _text.Append("Grievance ").Append(room.Grievance.ToString("0.0")).Append(" of ").Append(sim.Balance.MoveOutGraceDays.ToString("0.0")).Append(" days\n");
                     if (room.HasTripStats) _text.Append("Average trip ").Append(room.AvgTripTicks.ToString("0")).Append(" min, failed ").Append(Percent(room.FailedTripShare)).Append('\n');
                 }
@@ -658,7 +676,7 @@ namespace Game.Presentation.UI
 
             if (room.LastBreakdown.Count > 0)
             {
-                _text.Append(room.Occupancy == OccupancyState.Vacant ? "\nWhy the last tenant left:\n" : "\nWhat shapes satisfaction:\n");
+                _text.Append(room.Occupancy != OccupancyState.Vacant ? "\nWhat shapes satisfaction:\n" : room.TopFactor == FactorId.Losses ? "\nHow satisfied the last tenant was (it left over money, not over these):\n" : "\nWhy the last tenant left:\n");
                 float sum = 0f;
                 for (int i = 0; i < room.LastBreakdown.Count; i++) sum += room.LastBreakdown[i].Weight;
                 for (int i = 0; i < room.LastBreakdown.Count; i++)
@@ -711,6 +729,13 @@ namespace Game.Presentation.UI
 
         private static string Percent(float value) { return (value * 100f).ToString("0") + "%"; }
 
+        /// <summary>A room's last incident in words (Formulas.md 83), naming the room that answered it.</summary>
+        private static string IncidentText(TowerSim sim, RoomState room)
+        {
+            RoomState responder = room.IncidentResponder >= 0 ? sim.FindRoom(room.IncidentResponder) : null;
+            return Game.Simulation.Economy.IncidentModel.Describe(room, responder != null ? PlacementTool.DisplayName(responder.Def.Id) : null, sim.CurrentDay);
+        }
+
         private static string FactorName(FactorId factor)
         {
             switch (factor)
@@ -725,6 +750,8 @@ namespace Game.Presentation.UI
                 case FactorId.Utility: return "Power and water";
                 case FactorId.Fee: return "Service fees";
                 case FactorId.Fault: return "Out of order";
+                case FactorId.Losses: return "Losing money";
+                case FactorId.Incident: return "A badly handled incident";
                 default: return factor.ToString();
             }
         }
