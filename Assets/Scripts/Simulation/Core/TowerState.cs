@@ -184,6 +184,14 @@ namespace Game.Simulation.Core
         public float ProfitTrend;
         /// <summary>Days of losses counted against a business, a full day for a loss the size of its rent (Formulas.md 82). It leaves at LossGraceDays.</summary>
         public float Losses;
+        /// <summary>The last incident in the room (Formulas.md 83): which day (-1 for none), what it was, how well it was answered (0 to 1), by which room (-1 for the city's services) and what it cost the tower.</summary>
+        public int IncidentDay = -1;
+        public IncidentKind IncidentKind;
+        public float IncidentCover;
+        public int IncidentResponder = -1;
+        public long IncidentCost;
+        /// <summary>How shaken the tenant still is by a badly answered incident, 0 to 1; it fades over IncidentMemoryDays (Formulas.md 83).</summary>
+        public float IncidentHurt;
         /// <summary>Goods on the shelves, in units, 0 to the blueprint's StockCapacity (Formulas.md 34). A shop from before goods existed starts full.</summary>
         public float Stock;
         /// <summary>Goods ordered and on their way with porters, in units.</summary>
@@ -607,7 +615,10 @@ namespace Game.Simulation.Core
         Policies = 19,
         /// <summary>Fares kept from people who come in through a transit station (Formulas.md 57).</summary>
         TransitFares = 20,
-        Count = 21,
+        // 21 and 22 are the owner's carrying costs and holdings (Formulas.md 69 on).
+        /// <summary>What small incidents cost the tower: a medical call, a small fire, a theft (Formulas.md 83).</summary>
+        Incidents = 23,
+        Count = 24,
     }
 
     public sealed class LedgerDay
@@ -907,6 +918,14 @@ namespace Game.Simulation.Core
         public float Catered;
         public long CateringSaved;
         public int Kitchen;
+    }
+
+    /// <summary>The small incidents of Formulas.md 83.</summary>
+    public enum IncidentKind
+    {
+        Medical = 0,
+        Fire = 1,
+        Theft = 2,
     }
 
     /// <summary>One day of repair work on a broken room (Formulas.md 46), worked out by the daily run.</summary>

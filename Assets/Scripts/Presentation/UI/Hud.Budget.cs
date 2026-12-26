@@ -33,6 +33,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Clinic and kitchen supplies", Category = LedgerCategory.FacilitySupplies },
             new BudgetRow { Label = "Waste taken away", Category = LedgerCategory.WasteDisposal },
             new BudgetRow { Label = "Repairs", Category = LedgerCategory.Repairs },
+            new BudgetRow { Label = "Incidents", Category = LedgerCategory.Incidents },
             new BudgetRow { Label = "Elevators and stairs upkeep", Category = LedgerCategory.TransportUpkeep },
             new BudgetRow { Label = "Schedule surcharge", Category = LedgerCategory.ScheduleSurcharge },
             new BudgetRow { Label = "Structure upkeep", Category = LedgerCategory.StructuralUpkeep },

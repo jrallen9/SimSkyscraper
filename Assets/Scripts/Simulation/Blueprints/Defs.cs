@@ -1083,6 +1083,29 @@ namespace Game.Simulation.Blueprints
         /// <summary>Weight of a fault in a room's satisfaction while it is out of order.</summary>
         public float SatWeightFault;
 
+        // 83. Small incidents (Formulas.md 83)
+        /// <summary>The first day on which an incident can happen, so a new tower's opening is left alone. Negative switches incidents off.</summary>
+        public int IncidentStartDay;
+        /// <summary>A room's chance in a day of a medical call, per person who lives or works in it.</summary>
+        public float IncidentMedicalPerPersonDay;
+        /// <summary>A room's chance in a day of a small fire when unworn; wear multiplies it by 1 + IncidentFireWearGain * Wear.</summary>
+        public float IncidentFirePerDay;
+        public float IncidentFireWearGain;
+        /// <summary>A shop's chance in a day of a theft, per customer it had yesterday.</summary>
+        public float IncidentTheftPerVisit;
+        /// <summary>What each kind costs the tower when nobody in the tower answers it and the city's services are called.</summary>
+        public long IncidentCost_Medical;
+        public long IncidentCost_Fire;
+        public long IncidentCost_Theft;
+        /// <summary>The share of that cost still paid when the tower's own clinic or security post answers in full.</summary>
+        public float IncidentCoveredCostShare;
+        /// <summary>Wear a fire adds to its room when nobody answers it; a full answer adds none.</summary>
+        public float IncidentFireWear;
+        /// <summary>How shaken a tenant is by an incident nobody answered, 0 to 1, the days it takes to fade, and its weight in satisfaction while it lasts.</summary>
+        public float IncidentHurtMax;
+        public float IncidentMemoryDays;
+        public float SatWeightIncident;
+
         // 48. Elevator breakdowns (Formulas.md 48)
         /// <summary>A car's chance in a day of breaking down when unworn; wear multiplies it by 1 + ElevatorBreakdownWearGain * Wear.</summary>
         public float ElevatorBreakdownPerDay;

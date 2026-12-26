@@ -2483,3 +2483,37 @@ So a loss the size of the rent counts a full day and a small loss counts a littl
 **Tests.** `LossTests`: the warning comes days before the move-out and never before the grace days; a loss put right is forgiven; a small loss counts less than a large one; one bad day is not a bad week; homes and shops are not judged, and `LossGraceDays` of 0 switches the rule off; the count comes through a save.
 
 **Not built.** A prospective tenant that judges whether a business could profit in the room before taking it (today the room only waits). Shops leaving over losses directly, not through their customers. A notice to the player when a slump is about to push businesses under.
+
+## 83. Small incidents: a medical call, a small fire, a theft (milestone 5 step S5-02; 26 December 2026)
+
+Open decision OD-20, option A: small events the tower's own services answer, not disasters. **Every number here is a first value, not the owner's ruling,** and each is a cell in `Balance.csv`. Save format 35: the last incident and how shaken the tenant is, on a room. Ledger line `Incidents` (23).
+
+**Who can have one.** A room with a tenant in it and a way in: a home, a workplace or a shop. Not an empty room, a lobby, or the tower's own facilities.
+
+**The chance, once a day, after the breakdowns.** One draw per room decides whether anything happens and which kind:
+
+`medical = IncidentMedicalPerPersonDay (0.0003) × (residents + staff of the room)`
+`fire    = IncidentFirePerDay (0.001) × (1 + IncidentFireWearGain (8) × Wear)`
+`theft   = IncidentTheftPerVisit (0.0002) × yesterday's customers` (shops only)
+
+So a full office has a call about once in five months, a worn room burns several times as often as a kept one (maintenance bays lower the chance by lowering wear), and a busy shop is robbed more than a quiet one. Nothing happens before day `IncidentStartDay` (5), so a new tower's opening is as before; a negative start day switches incidents off. The draws use a stream of their own, started from the saved random state and the day, so no other draw in the tower moves because incidents exist, and the same save has the same incidents.
+
+**The answer.** A clinic answers a medical call; a security post answers a fire and a theft. `cover` is how well the best working one reaches the room, 0 to 1, by the route without queues, as for a maintenance bay (section 46). Where nothing of the tower's reaches, the city's services come.
+
+**What it costs.**
+
+`bill = full cost × Lerp(1, IncidentCoveredCostShare (0.15), cover)`, full cost 30,000 (medical), 150,000 (fire), 40,000 (theft)
+
+It is paid on the day on the `Incidents` line of the books. A fire also adds `IncidentFireWear (0.1) × (1 − cover)` to the room's wear. Cover lowers both evenly: there is no cliff.
+
+**What the tenant thinks.** `IncidentHurt = max(itself, IncidentHurtMax (0.6) × (1 − cover))`, fading by `1 / IncidentMemoryDays` (4) a day. While it lasts it is a part of satisfaction of its own, "A badly handled incident", with weight `SatWeightIncident (3) × IncidentHurt` and value `1 − IncidentHurt`: like quiet, a room with no incident is scored exactly as before. An incident answered in full leaves no mark. A tenant who moves out takes the memory along.
+
+**What the player sees.** The alert list has a row for each incident of today and yesterday, naming the room, what happened, which room answered and how well, and the bill; the room's lines keep "Last incident" for a week; the satisfaction breakdown names the part; the budget has an "Incidents" row.
+
+**Measured** (`IncidentTests.MeasureIncidents`, seeds 7 and 11, 60 days, sample towers, which have no clinic or security post in reach, so this is the worst case). Small tower (47 rooms): about 20 incidents, 26,000 a day against 3.1M of rent a day. Large tower (365 rooms): about 125 incidents, two a day, 135,000 to 165,000 a day against 19M of rent. That is under 1% of rent, and nobody moved out over an incident. With full cover the bill is 15% of that.
+
+**Earlier saves** read every room as never having had an incident.
+
+**Tests.** `IncidentTests`: an unanswered fire costs in full, shows on its own ledger line, wears the room and is forgotten in days without a warning; a security post next door answers a fire cheaply and a clinic a medical call, and neither does the other's work; cover lowers the bill evenly; nothing before the start day, and the rule can be switched off; empty rooms, lobbies and facilities have none; incidents move no other draw and come through a save; at shipped numbers they are under a twentieth of rent on the large tower and drive nobody out.
+
+**Not built.** A fire that spreads or closes a room, an injury that takes a worker off the job, a theft that takes stock: each incident is a bill and a mood, nothing more. A facility's capacity does not limit how many incidents it answers in a day. No sound or picture in the room. The player cannot force one from the debug console.

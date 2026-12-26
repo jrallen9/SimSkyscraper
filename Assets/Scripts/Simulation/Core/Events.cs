@@ -103,6 +103,8 @@ namespace Game.Simulation.Core
         Fault,
         /// <summary>The business lost money for too long and gave up the room (Formulas.md 82). Not a part of satisfaction.</summary>
         Losses,
+        /// <summary>A badly answered incident the tenant still remembers (Formulas.md 83).</summary>
+        Incident,
     }
 
     public struct CommandAccepted { public int CommandId; }
@@ -139,6 +141,8 @@ namespace Game.Simulation.Core
     public struct QueueOverflow { public int TransportId; public int Floor; public int QueueLength; }
 
     /// <summary>A room broke down, or was repaired (Formulas.md 46).</summary>
+    /// <summary>A small incident happened in a room (Formulas.md 83). Cover is how well it was answered, 0 to 1; Responder is the room that answered, -1 for the city's services.</summary>
+    public struct IncidentHappened { public int RoomId; public IncidentKind Kind; public float Cover; public int Responder; public long Cost; }
     public struct RoomFaultChanged { public int RoomId; public bool Broken; public float Work; }
     /// <summary>An elevator car broke down, or was repaired (Formulas.md 48).</summary>
     public struct CarFaultChanged { public int TransportId; public int CarIndex; public bool Broken; public float Work; }

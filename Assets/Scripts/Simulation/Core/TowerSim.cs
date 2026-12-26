@@ -125,6 +125,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new OccupancySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new MoveInSystem(), GameClock.TicksPerHour);
             Scheduler.Add(new Game.Simulation.Economy.BreakdownSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.IncidentSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);

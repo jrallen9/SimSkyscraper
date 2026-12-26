@@ -353,6 +353,10 @@ namespace Game.Simulation.Population
                 if (room.Fault > 0f && balance.SatWeightFault > 0f)
                     room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Fault, Weight = balance.SatWeightFault, Value = 0f });
 
+                // A badly answered incident (Formulas.md 83): like quiet, the weight grows with how shaken the tenant is, and it fades in days.
+                if (room.IncidentHurt > 0f && balance.SatWeightIncident > 0f)
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Incident, Weight = balance.SatWeightIncident * room.IncidentHurt, Value = 1f - room.IncidentHurt });
+
                 float sum = 0f, weights = 0f, worst = 0f;
                 FactorId top = FactorId.None;
                 for (int f = 0; f < room.LastBreakdown.Count; f++)
@@ -719,6 +723,7 @@ namespace Game.Simulation.Population
             room.MoveInProgress = 0f;
             room.Grievance = 0f;
             room.Losses = 0f;
+            room.IncidentHurt = 0f;
             room.ProfitTrend = 0f;
             room.VacatedOnDay = sim.CurrentDay;
             if (room.WarningActive)
