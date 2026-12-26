@@ -368,12 +368,15 @@ namespace Game.Presentation.UI
             }
         }
 
-        private static readonly string[] ResidentWantNames = { "quiet", "height", "a quick way out", "low rent", "work nearby", "a clinic", "a garden", "shops nearby", "a lounge nearby" };
+        private static readonly string[] ResidentWantNames = { "Quiet", "Height", "Quick exit", "Low rent", "Work nearby", "Clinic", "Garden", "Shops", "Lounge" };
+        private static readonly string[] WorkerTypeColumns = { "", "Trades", "Tech", "Prof", "Research" };
         private readonly Game.Simulation.Economy.HomeProfile _homeProfile = new Game.Simulation.Economy.HomeProfile();
 
         /// <summary>
-        /// Who lives in a home and why (Formulas.md 58): the share of its working residents with each skill, what the home's
-        /// kind and tier alone would give, and for each type the things it wants that the home has and lacks.
+        /// Who lives in a home and why (Formulas.md 58), as two tables. The first has a row for each worker type: its
+        /// share of the home's working residents, what the home's kind and tier alone would give, and how well the
+        /// home suits it. The second has a row for each thing residents want and a column for each type: whether the
+        /// home has it, lacks it, or the tower has none. The lines after the tables stay as text.
         /// </summary>
         private void AppendResidents(TowerSim sim, RoomState room)
         {
@@ -385,46 +388,52 @@ namespace Game.Presentation.UI
             _text.Append("\nWho lives here (working residents)\n");
             if (def.HousesType != WorkerType.General)
                 _text.Append("  Built for ").Append(WorkerTypeName(def.HousesType)).Append(". More of them at a higher tenant tier.\n");
+            // The tables sit between the text above and the text below. A home has no business grid, so the split is free.
+            if (_bizSplit < 0) _bizSplit = _text.Length;
+
+            StatTable t = _residentTable;
+            t.Header("Worker type", "Here", "Usual", "Fit");
             for (int k = 1; k < WorkerTypes.Count; k++)
             {
-                WorkerType type = (WorkerType)k;
-                string name = WorkerTypeName(type);
-                _text.Append("  ").Append(char.ToUpperInvariant(name[0])).Append(name, 1, name.Length - 1).Append(' ').Append(Percent(p.Share[k]))
-                     .Append("  (").Append(Percent(p.BaseShare[k])).Append(" for this home and tier, x").Append(p.Multiplier[k].ToString("0.00")).Append(" for how it suits them)\n");
-                float[] weights = balance.WantsOf(type);
-                bool any = false;
-                for (int w = 0; w < ResidentWants.Count; w++)
-                {
-                    if (weights[w] <= 0f || !p.Offered[k][w] || p.Score[k][w] < 0.6f) continue;
-                    _text.Append(any ? ", " : "    Has: ").Append(ResidentWantNames[w]);
-                    any = true;
-                }
-                if (any) _text.Append('\n');
-                any = false;
-                for (int w = 0; w < ResidentWants.Count; w++)
-                {
-                    if (weights[w] <= 0f || p.Score[k][w] >= 0.6f) continue;
-                    _text.Append(any ? ", " : "    Would like: ").Append(ResidentWantNames[w]);
-                    if (!p.Offered[k][w]) _text.Append(" (none in the tower)");
-                    any = true;
-                }
-                if (any) _text.Append('\n');
+                string name = WorkerTypeName((WorkerType)k);
+                t.Row(char.ToUpperInvariant(name[0]) + name.Substring(1));
+                t.Cell(1, Percent(p.Share[k]), UnityEngine.Color.white);
+                t.Cell(2, Percent(p.BaseShare[k]), GridNeutral);
+                t.Cell(3, "x" + p.Multiplier[k].ToString("0.00"), StatGrid.SignColour(p.Multiplier[k] - 1f));
             }
-            _text.Append("  General ").Append(Percent(p.Share[0])).Append('\n');
+            t.Row("General staff");
+            t.Cell(1, Percent(p.Share[0]), UnityEngine.Color.white);
+            t.Caption("Here: share of this home's working residents. Usual: what a home of this kind and tier draws. Fit: how it suits them; above x1.00 draws more of them, below draws fewer.");
+
+            StatTable w = _wantsTable;
+            w.Header("They want", WorkerTypeColumns[1], WorkerTypeColumns[2], WorkerTypeColumns[3], WorkerTypeColumns[4]);
+            for (int want = 0; want < ResidentWants.Count; want++)
+            {
+                w.Row(ResidentWantNames[want]);
+                for (int k = 1; k < WorkerTypes.Count; k++)
+                {
+                    if (balance.WantsOf((WorkerType)k)[want] <= 0f) continue;
+                    bool enough = p.Score[k][want] >= 0.6f;
+                    if (enough && p.Offered[k][want]) w.Cell(k, "has", Gain);
+                    else if (!enough) w.Cell(k, p.Offered[k][want] ? "lacks" : "none", Loss);
+                }
+            }
+            w.Caption("has: this home gives them enough of it. lacks: they would like more. none: the tower has nothing of the kind. Blank: it does not matter to them.");
+
             // Education (Formulas.md 63): what a school or university within reach adds, or that there is one but it does not reach here.
-            if (room.TaughtVocational > 0f) _text.Append("  Trade school in reach: trades and technical skills +").Append(Percent(room.TaughtVocational)).Append('\n');
-            if (room.TaughtHigher > 0f) _text.Append("  University in reach: professional and research skills +").Append(Percent(room.TaughtHigher)).Append('\n');
-            if (room.TaughtRentPremium > 0f) _text.Append("  Rent premium +").Append(Percent(room.TaughtRentPremium)).Append(" for the school or university close by\n");
+            if (room.TaughtVocational > 0f) _text.Append("Trade school in reach: trades and technical skills +").Append(Percent(room.TaughtVocational)).Append('\n');
+            if (room.TaughtHigher > 0f) _text.Append("University in reach: professional and research skills +").Append(Percent(room.TaughtHigher)).Append('\n');
+            if (room.TaughtRentPremium > 0f) _text.Append("Rent premium +").Append(Percent(room.TaughtRentPremium)).Append(" for the school or university close by\n");
             // A home built for one kind of worker counts in full toward a cluster; the mixed apartment counts a share (Formulas.md 59).
             bool mixedHome = def.HousesType == WorkerType.General;
             float clusterCounts = mixedHome ? balance.ClusterMixedHomeShare : 1f;
-            _text.Append("  Rent premium +").Append(Percent(balance.NearWorkRentPremium * p.NearWorkShare * clusterCounts)).Append(": ").Append(Percent(p.NearWorkShare))
+            _text.Append("Rent premium +").Append(Percent(balance.NearWorkRentPremium * p.NearWorkShare * clusterCounts)).Append(": ").Append(Percent(p.NearWorkShare))
                  .Append(" of them have matching work within reach (up to +").Append(Percent(balance.NearWorkRentPremium * clusterCounts)).Append(")");
             if (mixedHome) _text.Append(". A mixed home counts ").Append(Percent(clusterCounts)).Append(" of what a home built for one kind of worker would");
             _text.Append('\n');
             if (def.Patience > 1f)
-                _text.Append("  Its residents accept trips ").Append(Percent(def.Patience - 1f)).Append(" longer and go that much further for a shop.\n");
-            _text.Append("  Work nearby counts for every home once the tower has a workplace for that type. A clinic, garden, shop or lounge can only raise how a home suits someone, never lower it.\n");
+                _text.Append("Its residents accept trips ").Append(Percent(def.Patience - 1f)).Append(" longer and go that much further for a shop.\n");
+            _text.Append("Work nearby counts for every home once the tower has a workplace for that type. A clinic, garden, shop or lounge can only raise how a home suits someone, never lower it.\n");
         }
 
         private static string WorkerTypeRemedy(WorkerType type)
