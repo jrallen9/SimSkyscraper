@@ -57,12 +57,14 @@ namespace Game.Simulation.Core
         NotEnoughResearch,
         /// <summary>The tower has not yet reached what this tech node asks of it (Formulas.md 54).</summary>
         ConditionNotMet,
+        /// <summary>The piece is not among today's lots (Formulas.md 69).</summary>
+        NotOffered,
+        /// <summary>The tower already has as many of this room as it may (the owner's residence, Formulas.md 70).</summary>
+        NoMoreAllowed,
         /// <summary>The room must stand at an end of its floor, with no floor beyond it on one side (Formulas.md 80).</summary>
         NeedsOutsideEdge,
         /// <summary>The floor would wall in a room that must stay at the end of its floor (Formulas.md 80).</summary>
         ClosesOutsideEdge,
-        /// <summary>The tower already holds as many of this room as it may (Formulas.md 80).</summary>
-        TooMany,
         /// <summary>There is no lost scenario to play on from (Formulas.md 81).</summary>
         NothingToPlayOn,
     }
@@ -152,6 +154,9 @@ namespace Game.Simulation.Core
     public struct TechResearched { public string TechId; public int Cost; }
     /// <summary>The scenario was won or lost (Formulas.md 66).</summary>
     public struct ScenarioEnded { public string ScenarioId; public ScenarioStatus Status; public ScenarioLoss Loss; public int DaysPlayed; }
+    /// <summary>The owner bought a piece, or sold one (Formulas.md 69). Paid is what it cost when bought.</summary>
+    public struct HoldingBought { public string HoldingId; public long Price; }
+    public struct HoldingSold { public string HoldingId; public long Price; public long Paid; }
     public struct DaySettled { public int Day; public long Income; public long Expense; public long Balance; }
     public struct DemandChanged { public float Residential; public float Commercial; public float Workplace; }
     public struct LevyRateChanged { public LevyKind Kind; public float Value; }

@@ -2,7 +2,7 @@
 
 - **Kind:** Simulation system, with rooms, UI and art states
 - **Milestone:** M5 (proposed; the milestone 5 plan takes its steps from section 15)
-- **Status:** Draft 1 (26 December 2026). A design for the owner to react to. Nothing is built and no number has been run.
+- **Status:** Approved with milestone 5 on 26 December 2026; the four choices of section 14 stand on their recommendations. Step F0 (measurement) is done; nothing else is built.
 - **Depends on open decisions:** OD-12 (ruled B: tenants keep their profit, the tower earns rent and a levy). The four choices in section 14.
 - **Depends on features:** tenant businesses and the levy (Formulas 29), linked sectors (30), the outside cycle (31), worker types (50), solvency (52), research (53, 54), sector focus (56), homes and clusters (58, 59), utilities (39, 40), service coverage (21), scenarios (66), the skyline (ADR008).
 - **Source:** the owner's three ideas of 26 December 2026: (1) a banking, brokerage and private equity sector; (2) tower revenue that grows with the success of its sectors, "like a profit sharing from investments from the tower cash flow"; (3) a long-term use for money in which the owner buys luxury goods, art, precious resources and investment-grade assets or grows a compute and AI data center, to "show off greater opulence", selling for a gain or hoarding so that the art of "their personal space / room / vault / data center" changes.
@@ -29,7 +29,7 @@ The ruling of 24 December 2026 stands and nothing here changes it. As **landlord
 
 The two hats pull against each other, which is the interesting part:
 
-- A higher levy or rent slider is income for the landlord and lowers the profit the investor is paid on, and the price the fund would sell for. With 40 percent of a sector held, raising its levy by one point of revenue returns about 0.7 of a point, not 1.
+- A higher levy or rent slider is income for the landlord and lowers the profit the investor is paid on, and the price the fund would sell for. With 30 percent of a sector held, raising its levy by one point of revenue returns about 0.8 of a point, not 1.
 - Rent is steady; profit is what the cycle moves. An office's margin ran between 8 and 18 percent over one cycle (Formulas 31), so a dividend swings by more than a third either way while rent does not move. Investing is a way to take on the cycle on purpose.
 - A tenant that leaves takes the owner's share with it (section 5.2), so an investor has one more reason to care about satisfaction.
 
@@ -43,7 +43,7 @@ A ninth sector, `SectorKind.Finance`, with three rooms. All employ `WorkerType.P
 |---|---|---|---|
 | **Bank branch** | Steady, mildly cyclical | A credit line taken and repaid by choice, cheaper than debt. Businesses within reach of a branch let staff go half as fast in a slump (working capital) | Debt and the forced loan only, as today |
 | **Brokerage** | High revenue, the most cyclical room in the tower | Narrow spreads on everything the owner buys and sells, more lots offered each day, and Seawall bonds | An outside dealer: wide spreads, few lots, no bonds |
-| **Investment house** | The highest revenue per job, wants tier 2 or better | Sector funds up to 40 percent of a sector (each house manages three sectors) | Funds up to 10 percent, at a wider spread |
+| **Investment house** | The highest revenue per job, wants tier 2 or better | Sector funds up to 30 percent of a sector (each house manages three sectors) | Funds up to 10 percent, at a wider spread |
 
 Finance is the first sector whose main gift is not what it sells to other tenants but what it lets the owner do.
 
@@ -53,7 +53,7 @@ One fund per sector that has businesses in the tower, plus one for plain offices
 
 - The owner sets the share to hold. It moves toward that by at most 2 points a day, so a position is built over weeks and cannot be flipped on a forecast.
 - The price is 60 days of the sector's profit, smoothed over one long cycle so that booms and slumps mostly cancel in it.
-- The dividend is the share held times yesterday's profit, when there was profit. The Seawall Commission takes a fifth as dividend duty. A loss pays nothing and costs nothing more: the owner's risk is the price paid.
+- The dividend is the share held times yesterday's profit, when there was profit. The Seawall Commission takes a quarter as dividend duty. A loss pays nothing and costs nothing more: the owner's risk is the price paid.
 - What is held is a number of **backed jobs**, shown as a percentage. If the player builds more offices in the sector the same backed jobs are a smaller share, so new businesses are not owned for free. If businesses leave or are demolished and the backed jobs pass the cap, the excess is written off over a week, and is kept if the rooms are let again in time.
 
 ### 4.3 The owner's wealth (idea 3)
@@ -151,12 +151,12 @@ Profit_k    = sum of Profit over let businesses of sector k (Formulas 29; may be
 Smoothed_k += (Profit_k - Smoothed_k) / ValuationTauDays                          56, one long cycle
 PerJob_k    = ValuationDays * max(Smoothed_k / JobSlots_k, FundFloorPerJob)       60 days; floor 500 a job a day
 Share_k     = Backed_k / JobSlots_k
-Cap_k       = StakeCapOutside (0.10), or StakeCapManaged (0.40) for a sector an investment house manages (3 each)
+Cap_k       = StakeCapOutside (0.10), or StakeCapManaged (0.30) for a sector an investment house manages (3 each)
 Each day Backed_k moves toward Target_k * JobSlots_k by at most StakeStepPerDay * JobSlots_k      0.02
   buying  d jobs costs   d * PerJob_k * (1 + FundSpread)
   selling d jobs returns d * PerJob_k * (1 - FundSpread)                FundSpread 0.03 managed, 0.08 outside
 Dividend_k  = Share_k * max(0, Profit_k)
-Duty        = DividendDuty * sum of Dividend_k                                    0.2
+Duty        = DividendDuty * sum of Dividend_k                                    0.25
 Write-down: jobs backed above Cap_k * JobSlots_k for more than BackedGraceDays (7) decay by BackedDecayPerDay (0.1) of the excess
 ```
 
@@ -205,6 +205,8 @@ A rack used inside earns back its price in 200 days while losing half its output
 These are arithmetic on the shipped numbers, not runs. Step 0 measures them.
 
 **Dividends are capped.** With `P` the profit of all tenant businesses in a day, a full position costs `0.4 * 60 * P` and pays `0.4 * 0.8 * P` a day: its price back in 75 days in a level cycle. Formulas 29 puts an office's profit near 22,000 a day, so `P` is between about 2 and 3.5 million on a finished tower, a full position costs 50 to 85 million, and dividends top out near 0.65 to 1.1 million a day, 9 to 15 percent on today's net. They cannot grow past that without more floor space, and they do not compound: a dividend buys nothing that raises the next dividend once the cap is reached. Building a room pays back far sooner than a fund while there is space, so funds are a late-game purchase.
+
+**Measured in step F0 (26 December 2026; `FinanceMeasurement`, seeds 7 and 11, the full tower of milestone 4 from day 60 to day 120).** The hand figures above were too low. Tenant businesses make 4.8 to 5.1 million a day between them, not 2 to 3.5: 79 businesses, with margins nearer 25 percent than 14 once clusters, skills and focus are in. The tower gains 7.8 to 7.9 million of cash a day. The total swings hard with the cycle, from 1.2 million on the worst days to 8 million on the best, and construction, marketing and the vehicle office each have loss-making days. By sector, a day: laboratories 1.1M, construction 0.8M, software 0.75M, civil engineering 0.7M, plain offices 0.65M, marketing 0.4M, medical devices 0.4M, vehicles 0.1M. At the 40 percent cap and a fifth of duty first written here, a full position would cost about 120 million and pay 1.55 to 1.6 million a day, 20 percent of net, which is over this spec's own limit of 15. **So the cap is now 30 percent and the duty a quarter:** a full position costs about 90 million and pays about 1.1 million a day in a level cycle, 14 percent of net, back in about 80 days. Both are first values and are tuned again when funds are built (F7, F8).
 
 **Wealth has a ceiling.** Carrying cost grows with what is held. With net income `N` and a blended carrying rate `r`, holdings stop growing at `N / r`. At 8.5 million a day and 0.045 percent that is about 19 billion, never reached in practice; the useful figures are on the way there:
 
@@ -302,7 +304,7 @@ A market index or shares in outside companies (the forecast would make it a mone
 3. **How much trading can earn.** (A) Break even at best on timing; gains come from patience and luck (recommended, guarded by a test). (B) No price movement at all, a pure store. (C) A real market that skill can beat.
 4. **Which comes first.** (A) The owner's wealth first, then finance, then funds (recommended: the measured problem is unspent money, and funds add income, so the sink should land before the faucet). (B) Finance and funds first.
 
-Smaller picks made here that the owner may overrule: the owner's space is rooms in the tower and not a separate screen; the data hall earns and helps research and is not show only; training runs are the use for research points after the tree (the milestone 4 follow-up may choose another, and both can stand); a 40 percent cap; a fifth as dividend duty.
+Smaller picks made here that the owner may overrule: the owner's space is rooms in the tower and not a separate screen; the data hall earns and helps research and is not show only; training runs are the use for research points after the tree (the milestone 4 follow-up may choose another, and both can stand); a 30 percent cap and a quarter as dividend duty (40 percent and a fifth before step F0 measured them).
 
 ## 15. Proposed build order
 
@@ -318,7 +320,7 @@ Each step is one pull request, playable on its own, with the opening re-measured
 | F5 | The bank's doors: credit line and working capital | yes |
 | F6 | The brokerage's doors: spreads, lots, Seawall bonds | yes |
 | F7 | Sector funds at outside terms, dividends, duty, Investments window | yes |
-| F8 | The investment house's door: managed sectors, the 40 percent cap, write-downs | no |
+| F8 | The investment house's door: managed sectors, the 30 percent cap, write-downs | no |
 | F9 | Commissions from the tower's sectors | yes |
 | F10 | The data hall: racks, compute sales, ageing, power, research gain | yes |
 | F11 | Training runs; standing and dividends as scenario goals; receivership order; roof crown | yes |

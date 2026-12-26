@@ -426,6 +426,8 @@ namespace Game.Simulation.Economy
             long interest = 0;
             // Repairs were posted earlier in the day by the breakdown run (Formulas.md 46).
             long repairs = -Ledger.Today(sim).Amounts[(int)LedgerCategory.Repairs];
+            // What the owner's holdings cost to keep was posted just before, by the estate run (Formulas.md 69).
+            long carrying = -Ledger.Today(sim).Amounts[(int)LedgerCategory.Carrying];
             if (economy.Balance < 0 && economy.Solvency.Status != SolvencyStatus.Receivership)
             {
                 interest = SimMath.RoundMoney(-economy.Balance * (double)balance.DebtInterestPerDay);
@@ -436,7 +438,7 @@ namespace Game.Simulation.Economy
             {
                 Day = sim.CurrentDay,
                 Income = rent + levy + maintenanceFee + securityFee + parkingFee + faresKept,
-                Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest + repairs,
+                Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest + repairs + carrying,
                 Balance = economy.Balance,
             });
         }

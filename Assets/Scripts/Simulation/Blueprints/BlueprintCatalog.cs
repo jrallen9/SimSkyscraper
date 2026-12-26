@@ -13,5 +13,6 @@ namespace Game.Simulation.Blueprints
         public BalanceConstantsBlueprint Balance;
         public List<TechNodeBlueprint> Tech = new List<TechNodeBlueprint>();
         public List<ScenarioBlueprint> Scenarios = new List<ScenarioBlueprint>();
+        public List<HoldingBlueprint> Holdings = new List<HoldingBlueprint>();
     }
 }

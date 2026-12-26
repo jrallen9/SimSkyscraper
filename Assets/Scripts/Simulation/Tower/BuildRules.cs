@@ -35,6 +35,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetServedFloor: return ValidateServedFloor(sim, c);
                 case CommandKind.Unlock: return string.IsNullOrEmpty(c.BlueprintId) ? RejectReason.InvalidValue : RejectReason.None;
                 case CommandKind.Research: return ValidateResearch(sim, c);
+                case CommandKind.BuyLot: return ValidateBuyLot(sim, c, out cost);
+                case CommandKind.SellHolding: return Game.Simulation.Economy.EstateModel.IndexOfHeld(sim, c.BlueprintId) >= 0 ? RejectReason.None : RejectReason.UnknownTarget;
                 case CommandKind.DebugAddCash: return c.Amount != 0 && c.Amount >= -Command.DebugCashLimit && c.Amount <= Command.DebugCashLimit ? RejectReason.None : RejectReason.InvalidValue;
                 case CommandKind.CopyCarSchedule: return ValidateCopySchedule(sim, c);
                 case CommandKind.Demolish: return ValidateDemolish(sim, c, null);
@@ -53,6 +55,31 @@ namespace Game.Simulation.Tower
                     return rentable && inRange ? RejectReason.None : RejectReason.InvalidValue;
                 default: return RejectReason.InvalidValue;
             }
+        }
+
+        /// <summary>A lot (Formulas.md 69): a known piece, not held already, among today's lots, and the money for it. Nothing is bought in receivership.</summary>
+        private static RejectReason ValidateBuyLot(TowerSim sim, Command c, out long cost)
+        {
+            cost = 0;
+            HoldingDef def;
+            if (!sim.Blueprints.TryGetHolding(c.BlueprintId, out def)) return RejectReason.UnknownTarget;
+            if (Game.Simulation.Economy.EstateModel.IndexOfHeld(sim, def.Id) >= 0) return RejectReason.InvalidValue;
+            if (!Game.Simulation.Economy.EstateModel.Offered(sim, def.Id)) return RejectReason.NotOffered;
+            cost = Game.Simulation.Economy.EstateModel.BuyPrice(sim, def, sim.CurrentDay);
+            if (sim.State.Economy.Solvency.Status == SolvencyStatus.Receivership) return RejectReason.Receivership;
+            return sim.CanSpend(cost);
+        }
+
+        private static void ApplySellHolding(TowerSim sim, Command c)
+        {
+            int at = Game.Simulation.Economy.EstateModel.IndexOfHeld(sim, c.BlueprintId);
+            HoldingDef def;
+            if (at < 0 || !sim.Blueprints.TryGetHolding(c.BlueprintId, out def)) return;
+            long price = Game.Simulation.Economy.EstateModel.SellPrice(sim, def, sim.CurrentDay);
+            long paid = sim.State.Estate.Pieces[at].Paid;
+            sim.State.Estate.Pieces.RemoveAt(at);
+            sim.Post(LedgerCategory.Holdings, price);
+            sim.Events.Raise(new HoldingSold { HoldingId = def.Id, Price = price, Paid = paid });
         }
 
         /// <summary>A tech node (Formulas.md 53): known, not held already, every prerequisite held, and the points to pay for it.</summary>
@@ -99,6 +126,12 @@ namespace Game.Simulation.Tower
                 case CommandKind.SetServedFloor: ApplyServedFloor(sim, c); break;
                 case CommandKind.Unlock: if (!sim.State.Unlocked.Contains(c.BlueprintId)) sim.State.Unlocked.Add(c.BlueprintId); break;
                 case CommandKind.Research: ApplyResearch(sim, c); break;
+                case CommandKind.BuyLot:
+                    sim.State.Estate.Pieces.Add(new HeldPiece { Id = c.BlueprintId, BoughtDay = sim.CurrentDay, Paid = cost });
+                    sim.Post(LedgerCategory.Holdings, -cost);
+                    sim.Events.Raise(new HoldingBought { HoldingId = c.BlueprintId, Price = cost });
+                    break;
+                case CommandKind.SellHolding: ApplySellHolding(sim, c); break;
                 case CommandKind.DebugAddCash: sim.Post(LedgerCategory.Debug, c.Amount); break;
                 case CommandKind.CopyCarSchedule: ApplyCopySchedule(sim, c); break;
                 case CommandKind.Demolish:
@@ -152,7 +185,13 @@ namespace Game.Simulation.Tower
             if (def.IsSkyLobby && (sim.Balance.SkyLobbyEveryFloors <= 0 || c.Floor <= 0 || c.Floor % sim.Balance.SkyLobbyEveryFloors != 0)) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MinFloor) != 0 && c.Floor < def.MinFloor) return RejectReason.WrongFloor;
             if ((def.PlacementRules & PlacementRules.MaxFloor) != 0 && c.Floor > def.MaxFloor) return RejectReason.WrongFloor;
-            if (def.MaxCount > 0 && CountOf(sim, def) >= def.MaxCount) return RejectReason.TooMany;
+            if (def.MaxPerTower > 0)
+            {
+                int standing = 0;
+                List<RoomState> built = sim.State.Rooms;
+                for (int i = 0; i < built.Count; i++) if (built[i].Def == def) standing++;
+                if (standing >= def.MaxPerTower) return RejectReason.NoMoreAllowed;
+            }
             for (int r = 0; r < d; r++)
                 for (int col = 0; col < w; col++)
                     if (grid.Kind[grid.Index(c.Column + col, c.Row + r, c.Floor)] != CellKind.Empty) return RejectReason.CellsOccupied;

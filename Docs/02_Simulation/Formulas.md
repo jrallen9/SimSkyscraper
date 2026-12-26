@@ -2408,9 +2408,107 @@ Ten levels of one programme cost about 34,000 points; all three about 102,000. W
 
 **Not built.** More kinds of programme (the kinds are an enum, so a new one needs a line of code where it acts); a programme that needs a tower condition as well as a node (the columns exist and work, none is used); anything that spends points on something other than a lasting bonus.
 
+## 69. The owner's holdings: the dealer, prices and carrying cost as built (milestone 5 step S5-01 F1; 26 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md`, sections 4.3 and 5.3. This is the core only: the pieces, the outside dealer, buying, selling and what holding costs. There is no room to show a piece in and no window to buy from yet; those are step F2, and standing comes with them, since nothing can be on show without a room. **Every number is a first value.** Save format 34.
+
+**The catalogue.** A piece is a row of `Holdings.csv` (`HoldingDef`: `Id`, `Title`, `Summary`, `Class`, `BasePrice`, `Prestige`). Thirty-four pieces: eighteen of art and sixteen luxury goods, from 2 million to 300 million, 2.1 billion together. Each exists once. `Prestige` is the base price in millions.
+
+**The price of a class on a day.**
+
+```
+Noise_c(day) = 0.5 * sin(2*pi*(day / HoldingWaveDaysA + pA)) + 0.3 * sin(... B ...) + 0.2 * sin(... C ...)
+Index_c(day) = (1 + drift_c)^day * max(0.1, 1 + CycleBeta_c * Cycle(day) + Wander_c * Noise_c(day))
+Price        = BasePrice * Index_c(day)
+Buy          = Price * (1 + DealerSpread)        Sell = Price * (1 - DealerSpread)
+```
+
+`Cycle` is the outside cycle of section 31. The three phases of each class come from the estate's seed (the tower's seed, kept as `Estate.Seed`), so a price is a pure function of the seed and the day: it draws nothing from the simulation's random stream and nothing about it is saved. No forecast of it is shown. Art drifts up (`ArtDriftPerDay`); luxury goods fade (`LuxuryFadePerDay`, so `drift` is its negative).
+
+**The dealer's lots.** Each day the dealer offers `DealerLotsPerDay` lots. The catalogue, cheapest first, is cut into that many bands and one piece is drawn from each by a hash of the seed, the day and the band, walking on past anything the owner already held. So there is always something cheap and something dear. A lot is there for the day; once bought, its place stays empty until the next day. The bands are cut over the whole catalogue, so buying one lot does not change the others.
+
+**Commands.** `BuyLot(id)`: refused `UnknownTarget` (no such piece), `InvalidValue` (already held), `NotOffered` (not among today's lots), `Receivership` (nothing is bought while the lender is in), else whatever `CanSpend` says of the buy price. `SellHolding(id)`: refused `UnknownTarget` if it is not held; selling is always allowed otherwise. Events `HoldingBought {HoldingId, Price}` and `HoldingSold {HoldingId, Price, Paid}`.
+
+**Carrying.** Run daily just before the books are settled (`EstateSystem`):
+
+```
+Carry = sum over pieces held of Price(today) * CarryPerDay_class
+```
+
+posted on the ledger line `Carrying` and counted in the day's expense.
+
+**The books.** Buying and selling are posted on `Holdings`, a capital line like `Loan`: money changing form, not income or cost. `TowerSim.NetWorth = Balance - Loan + what everything held would fetch today`. On the day a piece is bought net worth falls by the two spreads and nothing else.
+
+| Constant | Value | |
+|---|---|---|
+| `ArtDriftPerDay`, `LuxuryFadePerDay` | 0.0002, 0.0003 | art +7.6% a year of 365 days, luxury goods -10% |
+| `ArtCycleBeta`, `LuxuryCycleBeta` | 0.04, 0.05 | |
+| `ArtWander`, `LuxuryWander` | 0.08, 0.05 | |
+| `ArtCarryPerDay`, `LuxuryCarryPerDay` | 0.0005, 0.0004 | |
+| `DealerSpread` | 0.10 | each way; the brokerage of step F6 narrows it |
+| `DealerLotsPerDay` | 3 | |
+| `HoldingWaveDaysA`, `B`, `C` | 23, 41, 97 | |
+
+**Why trading does not pay.** The largest swing a class can make is `2 * (CycleBeta * CycleAmplitudeMax + Wander)`: 22% for art and 18% for luxury goods, against a round trip of 20% in spreads plus the carrying cost and, for luxury goods, the fade. `EstateTests.ATraderWhoKnowsTheFutureDoesNotComeOutAheadThroughTheOutsideDealer` holds it: over 240 days and three seeds, the best single trade open to an owner who knew every future price still lost money. So through the outside dealer a holding is a cost carried for the pleasure of it, and a gain needs the brokerage's narrower spread and patience with art.
+
+**Save format 34.** `TowerState.Estate {Seed, Pieces: {Id, BoughtDay, Paid}}` and the two ledger lines. An older save holds nothing, its seed reads 0, and its ledger days gain the lines at zero. A save that holds a piece this build does not have is refused with a message, as for a room. Pieces are not part of the blueprint content hash.
+
+**Tests.** `EstateTests`: the lots (bands, the same on the same day, different by day and by tower); buying (price, ledger line, net worth, not twice, the slot stays empty); the refusals; carrying on the day's price and none for an empty estate; selling and the cost of a round trip; prices inside their wander with art up and luxury down over 400 days; the trader who knows the future; save round trip and the format 33 and 34 reference saves; the shipped table against the code.
+
+**Not built.** Rooms to show pieces in, looks, standing and the sale room window (F2); precious resources and the vault (F3); wealth as collateral (F3); the brokerage (F6); commissions (F9).
+
+## 70. The owner's rooms: places on show, standing and looks as built (milestone 5 step S5-01 F2; 26 December 2026)
+
+The second step of the owner's wealth: rooms in the tower where what the dealer sells (section 69) is shown, the standing that showing it gives, and the Estate window that makes all of it playable. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` section 4.3.
+
+**The rooms.** Both are `Structure` rooms: no tenant, no rent, a fixed upkeep whoever looks at them, power and water like any room. They are earned with the research node `tech.estate` ("The owner's rooms", 120 points, the tower holds 90 residents); a tower that starts with everything open, and every older save, has them.
+
+| Room | Cells | Cost | Upkeep a day | Places | Rules |
+|---|---|---|---|---|---|
+| `room.owners_residence` | 8 | 20,000,000 | 60,000 | 2 art, 8 luxury goods | floor 10 or above (`MinFloor`); one to a tower (`MaxPerTower`, refused `NoMoreAllowed`) |
+| `room.gallery` | 6 | 12,000,000 | 40,000 | 6 art | as many as the owner pays for |
+
+**Places.** A room has `ArtSlots` and `LuxurySlots`. For each class, the pieces held are ranked by `Prestige`, highest first (the id breaks a tie), and the rooms take them in the order the rooms were built:
+
+```
+Ranked_class   = pieces held of the class, by Prestige descending
+room r shows   Ranked_class[ before_r .. before_r + Slots_r )     before_r = places of the class in rooms built earlier
+```
+
+A piece past the last place is in storage. It is still the owner's, still costs its carrying (section 69) and can still be sold; it gives no standing. Nothing is moved by hand in this step, and demolishing a room destroys nothing: its pieces fall back into the ranking.
+
+**Standing.**
+
+```
+Standing = sum of Prestige over pieces on show          (Prestige = BasePrice in millions)
+Rank     = how many of StandingRank1..5 the standing has reached
+```
+
+Cash gives no standing, nor does a piece in storage. Rank is a name only (the owner's ruling as read by the coordinator on 26 December 2026: standing is show, it changes nothing in the simulation).
+
+| Rank | Standing from | Name |
+|---|---|---|
+| 0 | 0 | Charter holder |
+| 1 | `StandingRank1` 25 | Collector |
+| 2 | `StandingRank2` 100 | Patron |
+| 3 | `StandingRank3` 300 | Magnate |
+| 4 | `StandingRank4` 800 | Grandee |
+| 5 | `StandingRank5` 1600 | Luminary |
+
+The residence and two galleries filled with the finest pieces of the first catalogue come to about 1,700, so the last rank asks for nearly all of it.
+
+**Looks.** `Look = 0` bare with nothing shown, `4` lavish with every place filled, otherwise `1 + min(2, floor(3 * shown / places))` (sparse, furnished, rich). The picture is drawn from the pieces themselves: every place is an empty mark or plinth until a piece is in it, and a piece is drawn by its tier (`BasePrice` under 20 million, under 100 million, above: wood, silver and gold frames or bronze, silver and gold metal, each larger than the last) and one of four shapes fixed by its id.
+
+**The Estate window** (top bar). Net worth, standing with the next rank, the carrying cost a day and the places there are; the day's lots with the asking price, what the piece would sell back for today and its cost a day, and a Buy button that says why when it is refused; the pieces held with what was paid, what each fetches, the gain or loss and whether it is on show. The inspector of an owner's room lists what it shows. All the wording is `EstateText`, on the simulation side, so the headless tests read it.
+
+**No save format change.** Places, standing and looks are worked out from the rooms and the pieces; nothing new is stored.
+
+**Tests.** `EstateTests`: the residence is one to a tower and wants a high floor; standing counts only what is on show, the finest pieces take the places, a gallery gives a stored piece a wall and demolishing it takes nothing away; looks and ranks; the rooms cost their upkeep and earn nothing; the windows' wording.
+
+**Not built.** Moving a piece by hand; visitors who come to see a gallery; the vault and precious resources (F3). The pictures and the window have not been seen on screen.
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 
-Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.
+Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxPerTower` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.
 
 **The end of the floor.** A room whose `PlacementRules` hold `OutsideEdge` must stand at an end of its floor: on its west side or on its east side there is no floor between it and the edge of the plot. A bridge in the middle of a floor is refused (`NeedsOutsideEdge`). Floor is carried from below (ADR003), so in practice a bridge takes the last cells of a floor that is already there.
 
@@ -2418,7 +2516,7 @@ Two loose ends of section 65. **The limit of four is a first value, not the owne
 
 **It stays there.** Floor that would wall in a bridge is refused (`ClosesOutsideEdge`), whether it is laid by hand, by a room laying its own floor (the rule of 26 December 2026) or by a shaft. A gap does not help: any floor between the bridge and the plot's edge on that side closes it. A bridge that faces out on both sides may lose one of them. Demolish the bridge and the end of the floor is free again.
 
-**How many.** `MaxCount` on a room: the most of it a tower may hold, 0 for no limit. The skybridge has 4 (`TooMany` for a fifth). The neighbouring towers are finite, and a tower with a bridge at the end of every floor is not the picture the owner agreed to. Demolishing one frees a place.
+**How many.** `MaxPerTower` on a room: the most of it a tower may hold, 0 for no limit. The skybridge has 4 (`NoMoreAllowed` for a fifth). The neighbouring towers are finite, and a tower with a bridge at the end of every floor is not the picture the owner agreed to. Demolishing one frees a place.
 
 **Earlier saves.** A tower saved before the rule keeps every bridge it has, wherever it stands and however many there are; they work as before. A bridge that is already walled in cannot be closed again, so floor can still be laid on its level. Only new bridges meet the two rules.
 

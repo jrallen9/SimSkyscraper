@@ -349,9 +349,12 @@ namespace Game.Simulation.Blueprints
         public List<DoorDef> Doors = new List<DoorDef>();
         public PlacementRules PlacementRules;
         public int MinFloor;
+        /// <summary>How many of this room a tower may have; 0 for any number. The owner's residence is one to a tower (Formulas.md 70).</summary>
+        public int MaxPerTower;
+        /// <summary>Places in the room where the owner's pieces of art, and luxury goods, are shown (Formulas.md 70).</summary>
+        public int ArtSlots;
+        public int LuxurySlots;
         public int MaxFloor;
-        /// <summary>The most of this room a tower may hold (Formulas.md 80). 0 is no limit.</summary>
-        public int MaxCount;
         public long BuildCost;
         public long BaseUpkeep;
         public bool UpkeepIsFixed;
@@ -1075,6 +1078,33 @@ namespace Game.Simulation.Blueprints
         public float SandboxFundsGenerous;
         public float SandboxCycleCalm;
         public float SandboxCycleStormy;
+
+        // The owner's holdings (Formulas.md 69)
+        /// <summary>What a piece of art gains in price each day, and what a luxury good loses, as a share of its price.</summary>
+        public float ArtDriftPerDay;
+        public float LuxuryFadePerDay;
+        /// <summary>How far each class's price leans with the outside cycle: price x (1 + beta x cycle).</summary>
+        public float ArtCycleBeta;
+        public float LuxuryCycleBeta;
+        /// <summary>How far each class's price wanders on its own slow waves, as a share of its price.</summary>
+        public float ArtWander;
+        public float LuxuryWander;
+        /// <summary>What a holding costs to insure and keep each day, as a share of its price.</summary>
+        public float ArtCarryPerDay;
+        public float LuxuryCarryPerDay;
+        /// <summary>The outside dealer: the share added to the price when buying and taken off when selling, and how many lots are offered a day.</summary>
+        public float DealerSpread;
+        public int DealerLotsPerDay;
+        /// <summary>The lengths in days of the three slow waves a class's price wanders on.</summary>
+        public float HoldingWaveDaysA;
+        public float HoldingWaveDaysB;
+        public float HoldingWaveDaysC;
+        /// <summary>The standing (prestige on show) at which the owner reaches each rank above the first (Formulas.md 70).</summary>
+        public int StandingRank1;
+        public int StandingRank2;
+        public int StandingRank3;
+        public int StandingRank4;
+        public int StandingRank5;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)
@@ -1281,5 +1311,36 @@ namespace Game.Simulation.Blueprints
         public SectorKind[] GoalSector = new SectorKind[GoalSlots];
         public WorkerType[] GoalType = new WorkerType[GoalSlots];
         public string[] GoalTarget = new string[GoalSlots];
+    }
+
+    /// <summary>What kind of thing the owner holds (Formulas.md 69). Each kind has its own price behaviour and its own room to be shown in.</summary>
+    public enum HoldingClass
+    {
+        Art = 0,
+        Luxury = 1,
+    }
+
+    public static class HoldingClasses
+    {
+        public const int Count = 2;
+    }
+
+    /// <summary>
+    /// One named piece the owner can buy, hold and sell (Formulas.md 69): a row in Holdings.csv. Nothing in the tower's
+    /// running reads it; it is somewhere for the tower's money to go.
+    /// </summary>
+    [Serializable]
+    public sealed class HoldingDef
+    {
+        public string Id = "";
+        public string DisplayNameKey = "";
+        /// <summary>Plain words for the sale room: the piece's name and a line about it.</summary>
+        public string Title = "";
+        public string Summary = "";
+        public HoldingClass Class;
+        /// <summary>The price before the day's index and the dealer's spread.</summary>
+        public long BasePrice;
+        /// <summary>What it adds to the owner's standing while it is on show.</summary>
+        public int Prestige;
     }
 }

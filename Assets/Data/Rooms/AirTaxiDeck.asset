@@ -58,8 +58,10 @@ MonoBehaviour:
     Doors: []
     PlacementRules: 4
     MinFloor: 20
+    MaxPerTower: 0
+    ArtSlots: 0
+    LuxurySlots: 0
     MaxFloor: 0
-    MaxCount: 0
     BuildCost: 4000000
     BaseUpkeep: 60000
     UpkeepIsFixed: 1

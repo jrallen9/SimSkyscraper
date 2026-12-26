@@ -50,6 +50,8 @@ namespace Game.Tests
         public const string DockingPort = "room.docking_port";
         public const string School = "room.school";
         public const string University = "room.university";
+        /// <summary>The owner's rooms (Formulas.md 70): where what the owner buys is shown.</summary>
+        public const string OwnersResidence = "room.owners_residence", Gallery = "room.gallery";
         public const string ElevatedRail = "room.elevated_rail_station";
         public const string AirTaxiDeck = "room.air_taxi_deck";
         public const string Skybridge = "room.skybridge";
@@ -63,7 +65,7 @@ namespace Game.Tests
 
         public static BlueprintDatabase Build()
         {
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), Balance(), Tech(), Scenarios());
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), Balance(), Tech(), Scenarios(), Holdings());
         }
 
         /// <summary>The same set with enough money that tests can build freely.</summary>
@@ -72,7 +74,7 @@ namespace Game.Tests
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
             balance.SkyLobbyEveryFloors = 0; // most tests build tall towers without sky lobbies
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech(), Scenarios());
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech(), Scenarios(), Holdings());
         }
 
         /// <summary>The rich set with the height gate on, as shipped.</summary>
@@ -80,7 +82,7 @@ namespace Game.Tests
         {
             BalanceDef balance = Balance();
             balance.StartingBalance = 100000000000L;
-            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech(), Scenarios());
+            return new BlueprintDatabase(Rooms(), Transports(), Cohorts(), balance, Tech(), Scenarios(), Holdings());
         }
 
         /// <summary>
@@ -97,7 +99,7 @@ namespace Game.Tests
             List<TransportDef> transports = Transports();
             foreach (TransportDef t in transports)
                 if (t.Id == Elevator) { t.FloorsPerTick = 1f; t.StopTicks = 1f; t.CarCapacity = 16; }
-            return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance, Tech(), Scenarios());
+            return new BlueprintDatabase(Rooms(), transports, Cohorts(), balance, Tech(), Scenarios(), Holdings());
         }
 
         /// <summary>Repair technicians (Formulas.md 46): a sector office that also sells repairs to the tower, paid by the unit of work.</summary>
@@ -146,7 +148,7 @@ namespace Game.Tests
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
-            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles";
+            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate";
 
         /// <summary>
         /// What is earned through research (Formulas.md 54; the owner's ruling of 25 December 2026). Anything not named here a
@@ -173,6 +175,7 @@ namespace Game.Tests
             { Marketing, UnlockMarketing },
             { MedicalDevices, UnlockMedicalDevices }, { Fabricator, UnlockMedicalDevices },
             { Automotive, UnlockVehicles },
+            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate },
         };
 
         private static TechNodeDef Node(string id, string title, string summary, int cost, string unlock, params string[] needs)
@@ -234,6 +237,54 @@ namespace Game.Tests
             };
         }
 
+        /// <summary>The pieces the owner can buy (Formulas.md 69): art and luxury goods from two million to three hundred million.</summary>
+        public static List<HoldingDef> Holdings()
+        {
+            return new List<HoldingDef>
+            {
+                Holding("holding.tideline_study", "Tideline Study No. 4", "Charcoal on salvaged board. The first of a set of six; the others are lost.", HoldingClass.Art, 2000000),
+                Holding("holding.salt_on_glass", "Salt on Glass", "A window pane from the old harbour office with the salt left where it dried.", HoldingClass.Art, 3000000),
+                Holding("holding.ferry_queue", "The Ferry Queue", "Oil. Forty figures waiting in rain and none of them looking at the painter.", HoldingClass.Art, 4000000),
+                Holding("holding.pilings_low_water", "Pilings at Low Water", "A photograph printed on aluminium. The tide has not been that low since.", HoldingClass.Art, 5000000),
+                Holding("holding.lantern_quarter_rain", "Lantern Quarter in Rain", "Ink wash. Painted from a fourth-floor window over a single evening.", HoldingClass.Art, 7000000),
+                Holding("holding.three_cranes", "Three Cranes", "Welded steel. Each crane is cut from plate taken off the first section of the wall.", HoldingClass.Art, 9000000),
+                Holding("holding.delta_from_the_air", "Delta from the Air", "A woven map two metres across. The channels are silver thread.", HoldingClass.Art, 12000000),
+                Holding("holding.wall_builders", "The Wall Builders", "Oil on canvas. A night shift at the footings under floodlights.", HoldingClass.Art, 16000000),
+                Holding("holding.storm_gate_closed", "Storm Gate Closed", "Cast bronze relief. Commissioned for the gate and never hung there.", HoldingClass.Art, 22000000),
+                Holding("holding.brackwater_nocturne", "Brackwater Nocturne", "Oil. The city from the water with every tower lit and no moon.", HoldingClass.Art, 30000000),
+                Holding("holding.drowned_orchard", "The Drowned Orchard", "Glass and resin. Apple branches held as they stood when the water came.", HoldingClass.Art, 40000000),
+                Holding("holding.first_light_seawall", "First Light on the Seawall", "Oil on linen. Most reproductions of it are cropped and this is the whole.", HoldingClass.Art, 55000000),
+                Holding("holding.charter_clerk", "Portrait of a Charter Clerk", "Oil. Nobody has found out who the sitter was.", HoldingClass.Art, 75000000),
+                Holding("holding.old_shoreline", "The Old Shoreline", "Three panels. The coast as it ran a century ago at the scale of a wall.", HoldingClass.Art, 100000000),
+                Holding("holding.orbit_morning_side", "Orbit Morning Side", "Pigment on titanium. Painted aloft and brought down by hand.", HoldingClass.Art, 135000000),
+                Holding("holding.last_dry_street", "The Last Dry Street", "Oil. The painting the city reproduces on its anniversaries.", HoldingClass.Art, 180000000),
+                Holding("holding.shuttle_rising", "Shuttle Rising", "A light sculpture nine metres tall. It needs a room of its own.", HoldingClass.Art, 240000000),
+                Holding("holding.commission_in_session", "The Commission in Session", "Oil. Fourteen portraits in one frame and the only full sitting they ever gave.", HoldingClass.Art, 300000000),
+                Holding("holding.reed_tea_service", "Reed-handled tea service", "Porcelain for twelve with handles of delta reed.", HoldingClass.Luxury, 2000000),
+                Holding("holding.tide_clock", "Tide clock", "Brass and glass. It keeps the tide for the old harbour mouth.", HoldingClass.Luxury, 3000000),
+                Holding("holding.basalt_chess_set", "Basalt and shell chess set", "Hand cut. The board is a slab of the quarry face.", HoldingClass.Luxury, 4000000),
+                Holding("holding.racing_skiff", "Racing skiff", "Carbon hull and a mast that folds. It has won twice.", HoldingClass.Luxury, 6000000),
+                Holding("holding.concert_piano", "Concert piano", "Rebuilt from an instrument that sat out one flood.", HoldingClass.Luxury, 8000000),
+                Holding("holding.pressure_suit", "Tailored pressure suit", "Fitted in eleven sittings. Rated for the docking levels.", HoldingClass.Luxury, 11000000),
+                Holding("holding.chart_table", "Antique chart table", "Oak with brass rails. The drawers still hold the old soundings.", HoldingClass.Luxury, 15000000),
+                Holding("holding.kinetic_chandelier", "Kinetic chandelier", "Six hundred glass leaves that turn with the air in the room.", HoldingClass.Luxury, 20000000),
+                Holding("holding.pre_flood_cellar", "Cellar of pre-flood vintages", "Four hundred bottles from vineyards that are under water now.", HoldingClass.Luxury, 28000000),
+                Holding("holding.hydrofoil_runabout", "Hydrofoil runabout", "Seats four. It lifts clear of the water at walking pace.", HoldingClass.Luxury, 38000000),
+                Holding("holding.observatory_dome", "Private observatory dome", "A half-metre mirror under a dome that opens without a sound.", HoldingClass.Luxury, 52000000),
+                Holding("holding.hand_built_ground_car", "Hand-built ground car", "One of nine. The body panels were beaten over wooden forms.", HoldingClass.Luxury, 70000000),
+                Holding("holding.orbital_dinner_service", "Orbital-forged dinner service", "Metal glass for twenty-four that cannot be cast under gravity.", HoldingClass.Luxury, 95000000),
+                Holding("holding.air_yacht", "Air yacht", "Six cabins and a deck. It moors at the upper levels.", HoldingClass.Luxury, 130000000),
+                Holding("holding.zero_g_pearls", "Zero-gravity pearl collection", "Forty perfect spheres grown aloft over a decade.", HoldingClass.Luxury, 175000000),
+                Holding("holding.suborbital_racer", "Suborbital racer", "Two seats. Across the delta and back in eleven minutes.", HoldingClass.Luxury, 230000000),
+            };
+        }
+
+        private static HoldingDef Holding(string id, string title, string summary, HoldingClass kind, long price)
+        {
+            // Prestige is the base price in millions: what a piece adds to standing is what it is worth, not what the market does to it.
+            return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, Class = kind, BasePrice = price, Prestige = (int)(price / 1000000) };
+        }
+
         private static ScenarioDef Scenario(string id, string title, string brief, ScenarioStart start, long balance, int days, long loan = 0, bool researchStart = false)
         {
             var s = new ScenarioDef { Id = id, DisplayNameKey = id + ".name", Title = title, Brief = brief, Start = start, StartingBalance = balance, DeadlineDays = days, StartingLoan = loan, ResearchStart = researchStart };
@@ -267,6 +318,7 @@ namespace Game.Tests
                 Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
                 When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                When(Node("tech.estate", "The owner's rooms", "A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.", 120, UnlockEstate), TechMetric.Residents, 90),
                 When(Node("tech.school", "Trade school", "Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.", 80, UnlockSchool), TechMetric.Residents, 60),
                 When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
                 Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
@@ -376,7 +428,7 @@ namespace Game.Tests
                     // An enclosed walkway to a neighbouring tower (Formulas.md 65): a door people walk through at any moment, with no fare. It brings
                     // that tower's workers and, above all, its shoppers to this floor, and gives residents its jobs. Small, so a shopping floor can have one.
                     Id = Skybridge, DisplayNameKey = "room.skybridge.name", Category = RoomCategory.Entrance,
-                    Width = 4, Depth = 1, MinWidth = 4, MaxWidth = 8, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor | PlacementRules.OutsideEdge, MinFloor = 15, MaxFloor = 60, MaxCount = 4,
+                    Width = 4, Depth = 1, MinWidth = 4, MaxWidth = 8, PlacementRules = PlacementRules.MinFloor | PlacementRules.MaxFloor | PlacementRules.OutsideEdge, MinFloor = 15, MaxFloor = 60, MaxPerTower = 4,
                     BuildCost = 5000000, BaseUpkeep = 50000, UpkeepIsFixed = true, PowerDemand = 2f,
                     ThroughputPerTick = 6, OutsideWorkerPool = 400, OutsideJobPool = 400, VisitorDraw = 3f,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Crowd, Strength = 0.4f, Radius = 5f } },
@@ -478,6 +530,21 @@ namespace Game.Tests
                     ProvidesService = true, Service = ServiceKind.Medical, ReachTicks = 90f, ServiceCapacity = 24f,
                     // Uses devices in care (Formulas.md 43): half a unit an hour. Without them it serves fewer people.
                     StockKind = GoodsKind.Devices, StockCapacity = 40f, GoodsPerHour = 0.5f,
+                },
+                // The owner's rooms (Formulas.md 70): no tenant and no rent, a fixed upkeep, and places where the owner's pieces are shown.
+                new RoomDef
+                {
+                    Id = OwnersResidence, PowerDemand = 4f, WaterDemand = 3f, DisplayNameKey = "room.owners_residence.name", Category = RoomCategory.Structure,
+                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.MinFloor, MinFloor = 10, MaxPerTower = 1,
+                    BuildCost = 20000000, BaseUpkeep = 60000, UpkeepIsFixed = true,
+                    LuxurySlots = 8, ArtSlots = 2,
+                },
+                new RoomDef
+                {
+                    Id = Gallery, PowerDemand = 3f, WaterDemand = 1f, DisplayNameKey = "room.gallery.name", Category = RoomCategory.Structure,
+                    Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 12000000, BaseUpkeep = 40000, UpkeepIsFixed = true,
+                    ArtSlots = 6,
                 },
                 // Education (Formulas.md 63): rooms the tower runs, costly whatever their use, that raise the skills of residents who live within reach.
                 new RoomDef
@@ -798,6 +865,10 @@ namespace Game.Tests
                 DebtLimitBase = 3000000, DebtLimitPerCell = 10000, InsolvencyGraceDays = 7, SolvencyRecoverBalance = 500000,
                 ReceivershipSpendPerDay = 700000, ReceivershipTermDays = 30, LoanInterestPerDay = 0.004f, LoanInterestStep = 0.5f,
                 SandboxFundsLean = 0.6f, SandboxFundsGenerous = 1.75f, SandboxCycleCalm = 0.5f, SandboxCycleStormy = 1.5f,
+                ArtDriftPerDay = 0.0002f, LuxuryFadePerDay = 0.0003f, ArtCycleBeta = 0.04f, LuxuryCycleBeta = 0.05f, ArtWander = 0.08f, LuxuryWander = 0.05f,
+                ArtCarryPerDay = 0.0005f, LuxuryCarryPerDay = 0.0004f, DealerSpread = 0.1f, DealerLotsPerDay = 3,
+                HoldingWaveDaysA = 23f, HoldingWaveDaysB = 41f, HoldingWaveDaysC = 97f,
+                StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,
                 InitialDemand_R = 1f, InitialDemand_W = 1f, InitialDemand_C = 0.6f,
                 OutsidePullHalfRooms = 30f, DemandTauDays = 2f,

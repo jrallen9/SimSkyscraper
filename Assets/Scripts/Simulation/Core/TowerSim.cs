@@ -128,6 +128,7 @@ namespace Game.Simulation.Core
             Scheduler.Add(new Game.Simulation.Economy.IncidentSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.EstateSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new ScenarioSystem(), GameClock.TicksPerDay, daily);
         }
@@ -150,6 +151,7 @@ namespace Game.Simulation.Core
             for (int i = 0; i < state.Economy.LevyRates.Length; i++) state.Economy.LevyRates[i] = balance.LevyDefaultRate;
             state.Economy.CyclePhaseLong = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 1);
             state.Economy.CyclePhaseShort = Game.Simulation.Economy.OutsideCycleModel.PhaseFromSeed(settings.Seed, 2);
+            state.Estate.Seed = settings.Seed;
             state.Demand.Residential = balance.InitialDemand_R;
             state.Demand.Workplace = balance.InitialDemand_W;
             state.Demand.Commercial = balance.InitialDemand_C;
@@ -200,6 +202,13 @@ namespace Game.Simulation.Core
                     }
                 RoomsById[room.Id] = room;
                 if (def.Category == RoomCategory.Entrance) Entrances.Add(room);
+            }
+            if (State.Estate == null) State.Estate = new EstateState();
+            if (State.Estate.Pieces == null) State.Estate.Pieces = new List<HeldPiece>();
+            foreach (HeldPiece piece in State.Estate.Pieces)
+            {
+                HoldingDef held;
+                if (piece == null || !Blueprints.TryGetHolding(piece.Id, out held)) { error = "The save holds a piece this version does not have: '" + (piece == null ? "" : piece.Id) + "'."; return false; }
             }
             int total = Grid.FloorCount * Grid.CellsPerFloor;
             int lastFloorCell = -1;
@@ -590,6 +599,54 @@ namespace Game.Simulation.Core
                 return Math.Max(0, def.DeadlineDays - State.Scenario.DaysPlayed);
             }
         }
+
+        /// <summary>A piece's price today before the dealer's spread, and what the dealer sells it for and buys it back at (Formulas.md 69).</summary>
+        public long HoldingPrice(HoldingDef def) { return EstateModel.Price(this, def, CurrentDay); }
+        public long HoldingBuyPrice(HoldingDef def) { return EstateModel.BuyPrice(this, def, CurrentDay); }
+        public long HoldingSellPrice(HoldingDef def) { return EstateModel.SellPrice(this, def, CurrentDay); }
+        /// <summary>What a piece costs to keep for a day at today's price.</summary>
+        public long HoldingCarry(HoldingDef def) { return SimMath.RoundMoney(EstateModel.Price(this, def, CurrentDay) * EstateModel.CarryRate(Balance, def.Class)); }
+        /// <summary>Fills the list with the lots the dealer offers today. For windows; it is not called inside a tick.</summary>
+        public void LotsToday(List<HoldingDef> into) { EstateModel.Lots(this, CurrentDay, into); }
+        public bool Holds(string holdingId) { return EstateModel.IndexOfHeld(this, holdingId) >= 0; }
+        /// <summary>What everything the owner holds would fetch today, and what it costs to keep for a day.</summary>
+        public long HoldingsSaleValue { get { return EstateModel.SaleValue(this); } }
+        public long HoldingsCarryPerDay { get { return EstateModel.CarryPerDay(this); } }
+        // The windows and views that show the estate ask one at a time on the main thread, between ticks, so one scratch list serves them.
+        private readonly List<HoldingDef> _estateScratch = new List<HoldingDef>();
+        /// <summary>The owner's standing (Formulas.md 70): the prestige of every piece on show in a room. Its rank is 0 to 5.</summary>
+        public int Standing { get { return EstateModel.Standing(this, _estateScratch); } }
+        public int StandingRank { get { return EstateModel.Rank(Balance, Standing); } }
+        /// <summary>The standing the next rank needs, or 0 at the last.</summary>
+        public int NextRankAt
+        {
+            get
+            {
+                switch (StandingRank)
+                {
+                    case 0: return Balance.StandingRank1;
+                    case 1: return Balance.StandingRank2;
+                    case 2: return Balance.StandingRank3;
+                    case 3: return Balance.StandingRank4;
+                    case 4: return Balance.StandingRank5;
+                    default: return 0;
+                }
+            }
+        }
+        /// <summary>Fills the list with the pieces of a class shown in a room, best first.</summary>
+        public void ShownIn(RoomState room, HoldingClass kind, List<HoldingDef> into) { EstateModel.ShownIn(this, room, kind, into); }
+        /// <summary>The room a held piece is shown in, or null when it is in storage for want of a place.</summary>
+        public RoomState RoomShowing(HoldingDef piece) { return EstateModel.RoomShowing(this, piece, _estateScratch); }
+        /// <summary>Places for a class across every room, and how full a room looks, 0 bare to 4 lavish.</summary>
+        public int PlacesFor(HoldingClass kind) { return EstateModel.Places(this, kind); }
+        public int LookOf(RoomState room)
+        {
+            int shown = 0;
+            for (int c = 0; c < HoldingClasses.Count; c++) { EstateModel.ShownIn(this, room, (HoldingClass)c, _estateScratch); shown += _estateScratch.Count; }
+            return EstateModel.Look(shown, room.Def.ArtSlots + room.Def.LuxurySlots);
+        }
+        /// <summary>Cash, less any loan, plus what the holdings would fetch today (Formulas.md 69).</summary>
+        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan + EstateModel.SaleValue(this); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)
