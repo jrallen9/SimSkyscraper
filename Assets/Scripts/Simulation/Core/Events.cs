@@ -61,10 +61,8 @@ namespace Game.Simulation.Core
         NotOffered,
         /// <summary>Precious resources need room in a vault (Formulas.md 71).</summary>
         VaultFull,
-<<<<<<< HEAD
         /// <summary>More credit than the staffed bank branches allow (Formulas.md 73).</summary>
         CreditLimit,
-=======
         /// <summary>The room must stand at an end of its floor, with no floor beyond it on one side (Formulas.md 80).</summary>
         NeedsOutsideEdge,
         /// <summary>The floor would wall in a room that must stay at the end of its floor (Formulas.md 80).</summary>
@@ -73,7 +71,6 @@ namespace Game.Simulation.Core
         TooMany,
         /// <summary>There is no lost scenario to play on from (Formulas.md 81).</summary>
         NothingToPlayOn,
->>>>>>> claude/project-thread-ac58zb-finance-rooms
     }
 
     public enum TripFailReason
