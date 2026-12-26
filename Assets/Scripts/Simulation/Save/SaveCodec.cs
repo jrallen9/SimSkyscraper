@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 34;
+        public const int CurrentFormatVersion = 35;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -112,6 +112,23 @@ namespace Game.Simulation.Save
                         if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def) || def.GoodsPerHour <= 0f || def.StockCapacity <= room.Stock) continue;
                         if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.StockCapacity - room.Stock;
                         room.Stock = def.StockCapacity;
+                    }
+                if (state != null && state.Rooms != null && state.Economy != null && version >= 15 && version < 35)
+                    foreach (RoomState room in state.Rooms)
+                    {
+                        // From before a second input and a fleet existed (Formulas.md 84): a maker's second shelf and an entrance's fleet start full, counted as bought.
+                        RoomDef def;
+                        if (room == null || !blueprints.TryGetRoom(room.BlueprintId, out def)) continue;
+                        if (def.NeedsInput2 && room.Occupancy == OccupancyState.Occupied && room.InputStock2 < def.Input2Capacity)
+                        {
+                            if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.Input2Capacity - room.InputStock2;
+                            room.InputStock2 = def.Input2Capacity;
+                        }
+                        if (def.Category == RoomCategory.Entrance && def.UsesGoods && room.Stock < def.StockCapacity)
+                        {
+                            if (state.Economy.Goods != null) state.Economy.Goods.Bought += def.StockCapacity - room.Stock;
+                            room.Stock = def.StockCapacity;
+                        }
                     }
                 if (state != null && state.Rooms != null && state.Economy != null && version < 20)
                     foreach (RoomState room in state.Rooms)
@@ -284,6 +301,9 @@ namespace Game.Simulation.Save
                     case 32: break;
                     // 33 to 34 (Formulas.md 69): the owner's holdings and two ledger lines; an older save holds nothing and its ledger days gain the lines at zero.
                     case 33: break;
+                    // 34 to 35 (Formulas.md 82 to 84): a business's count of losses, a room's last incident and the incidents ledger line, a second
+                    // input shelf. An older save has no losses and no incidents; its second shelves and fleets are filled after loading, below.
+                    case 34: break;
                     default: return false;
                 }
             }

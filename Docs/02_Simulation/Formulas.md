@@ -1476,7 +1476,7 @@ With no parts nothing is made, and section 43's `OutputFactor` does the rest: re
 
 **Older saves.** An occupied maker in a save before format 20 is given a full input shelf, counted as bought.
 
-**Not built.** Parts made in the tower; vehicles sold or used inside the tower; more than one input per maker; separate storage for kinds other than food.
+**Not built.** Separate storage for kinds other than food. (Parts made in the tower, vehicles used inside it and a second input per maker were built later: section 84.)
 
 
 ## 45. Service fees as built (milestone 3, fee switches; 25 December 2026)
@@ -2642,7 +2642,7 @@ with section 34's `StockFactor`, so it is a smooth fall to half, never a stop. A
 
 **Conservation.** The goods ledger's held total includes the second shelf. Parts taken from the bay were counted as made there and are counted as used when made into something.
 
-**Earlier saves.** A vehicle office in a save before format 35 is given a full second shelf, counted as bought. A deck in an earlier save has an empty fleet shelf and orders within the hour; it flies at half until the carts arrive.
+**Earlier saves.** A vehicle office in a save before format 35 is given a full second shelf, counted as bought. A deck in an earlier save is given its full fleet, counted as bought.
 
 **What the player sees.** The maker's lines show each input on hand and say which is missing; the deck's lines show its fleet, what it costs and how often it flies; the build tooltips of the bay, the vehicle maker and the deck say all of this; the budget row reads "Clinic, kitchen and fleet supplies".
 

@@ -229,5 +229,36 @@ namespace Game.Tests
             Assert.IsTrue(loaded.CheckGoodsConservation(out problem), problem);
             StressTests.AssertSane(sim);
         }
+
+        /// <summary>
+        /// Writes the reference save of format 35: the format 34 tower two hours later. Run on purpose, once:
+        /// dotnet test Tools/Headless/Game.Tests --filter WriteTheFormat35ReferenceSave
+        /// </summary>
+        [Test, Explicit("Writes a file into the repository.")]
+        public void WriteTheFormat35ReferenceSave()
+        {
+            TowerSim sim; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(SaveCodec.ReadFile(System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format34SmallTower.sav")), TestBlueprints.Build(), out sim, out header, out error), error);
+            TestTower.Run(sim, 2 * GameClock.TicksPerHour);
+            SaveCodec.WriteFile(System.IO.Path.Combine(StressTests.ReferenceFolder(), "Format35SmallTower.sav"), SaveCodec.Save(sim, "0.5.0", "Format 35 small tower", "2026-12-26T00:00:00Z"));
+        }
+
+        [Test]
+        public void AVehicleOfficeAndADeckFromAnEarlierSaveStartWithAFullSecondShelfAndFleet()
+        {
+            TowerSim sim = Ground(WithGroundDeck());
+            RoomState maker = Place(sim, TestBlueprints.Automotive, 2, true);
+            RoomState deck = Place(sim, TestBlueprints.AirTaxiDeck, 8);
+            SetInput(sim, maker, 1, 0f);
+            TestTower.SetStock(sim, deck, 0f);
+            string json = System.Text.RegularExpressions.Regex.Replace(SaveCodec.Save(sim, "test", "", ""), "(\"SaveFormatVersion\"\\s*:\\s*)" + SaveCodec.CurrentFormatVersion, "${1}34");
+            TowerSim loaded; SaveHeader header; string error;
+            Assert.IsTrue(SaveCodec.TryLoad(json, WithGroundDeck(), out loaded, out header, out error), error);
+            Assert.AreEqual(34, header.SaveFormatVersion);
+            Assert.AreEqual(maker.Def.Input2Capacity, loaded.FindRoom(maker.Id).InputStock2);
+            Assert.AreEqual(deck.Def.StockCapacity, loaded.FindRoom(deck.Id).Stock);
+            string problem;
+            Assert.IsTrue(loaded.CheckGoodsConservation(out problem), problem);
+        }
     }
 }
