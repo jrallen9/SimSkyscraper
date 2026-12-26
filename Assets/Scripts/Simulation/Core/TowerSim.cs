@@ -386,6 +386,35 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>The set of transports serving these floors changed.</summary>
+/// <summary>Levels held of a standing programme (Formulas.md 68); 0 for an ordinary node or one not started.</summary>
+        public int ProgrammeLevelOf(TechNodeDef node)
+        {
+            if (node.Programme == ProgrammeKind.None) return 0;
+            List<ProgrammeLevel> held = State.Research.Programmes;
+            for (int i = 0; i < held.Count; i++) if (held[i].TechId == node.Id) return held[i].Level;
+            return 0;
+        }
+
+        internal void RaiseProgramme(TechNodeDef node)
+        {
+            List<ProgrammeLevel> held = State.Research.Programmes;
+            for (int i = 0; i < held.Count; i++) if (held[i].TechId == node.Id) { held[i].Level++; return; }
+            held.Add(new ProgrammeLevel { TechId = node.Id, Level = 1 });
+        }
+
+        /// <summary>What the programmes of one kind add up to today: levels held × each programme's step (Formulas.md 68). 0 with none.</summary>
+        public float ProgrammeGain(ProgrammeKind kind)
+        {
+            List<ProgrammeLevel> held = State.Research.Programmes;
+            float gain = 0f;
+            for (int i = 0; i < held.Count; i++)
+            {
+                TechNodeDef node;
+                if (held[i].Level > 0 && Blueprints.TryGetTech(held[i].TechId, out node) && node.Programme == kind) gain += Math.Min(held[i].Level, node.MaxLevel) * node.ProgrammeStep;
+            }
+            return gain;
+        }
+
         public bool IsUnlocked(string unlockId)
         {
             return string.IsNullOrEmpty(unlockId) || State.Unlocked.Contains(unlockId);

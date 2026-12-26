@@ -1,20 +1,23 @@
-Id,DisplayNameKey,Title,Summary,ResearchCost
-tech.leisure,tech.leisure.name,Leisure rooms,"The lounge and the garden. Somewhere to spend an evening, and green space that lifts the rooms around it.",30
-tech.repair_services,tech.repair_services.name,Repair services,"An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.",40
-tech.health,tech.health.name,Health care,"The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.",60
-tech.growing,tech.growing.name,Growing bay,"Food grown in the tower, cheaper for its shops than food brought in.",60
-tech.transit,tech.transit.name,Transit station,"A rail stop under the tower. Far more workers and outside jobs in reach, arriving a train at a time, for a high fixed upkeep.",150
-tech.parking,tech.parking.name,Parking garage,"A second way in for workers and visitors, with a fee at the gate.",60
-tech.kitchen,tech.kitchen.name,Shared kitchen,"Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.",80
-tech.freight_elevator,tech.freight_elevator.name,Freight elevator,A large goods shaft that carries far more per trip than a service elevator.,100
-tech.marketing,tech.marketing.name,Marketing offices,A sector that buys software and sells to vehicle makers.,80
-tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories.",150
-tech.school,tech.school.name,Trade school,Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.,80
-tech.university,tech.university.name,University,Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.,250
-tech.elevated_rail,tech.elevated_rail.name,Elevated rail,"A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.",250
-tech.air_taxi,tech.air_taxi.name,Air taxi deck,"A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.",300
-tech.skybridge,tech.skybridge.name,Skybridge,"An enclosed walkway to a neighbouring tower, on floors 15 to 60. Its workers and shoppers walk in on that floor, and your residents can take jobs there. No fare, a fixed upkeep.",350
-tech.docking_port,tech.docking_port.name,Docking port,"A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.",400
-tech.vehicles,tech.vehicles.name,Vehicle makers,Offices that turn parts into vehicles for export. They buy from marketing.,200
-tech.destination_control,tech.destination_control.name,Destination control,"Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.",80
-tech.express_elevator,tech.express_elevator.name,Express elevator,A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.,300
+Id,DisplayNameKey,Title,Summary,ResearchCost,Programme,ProgrammeStep,MaxLevel,CostGrowth
+tech.leisure,tech.leisure.name,Leisure rooms,"The lounge and the garden. Somewhere to spend an evening, and green space that lifts the rooms around it.",30,None,0,0,1
+tech.repair_services,tech.repair_services.name,Repair services,"An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.",40,None,0,0,1
+tech.health,tech.health.name,Health care,"The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.",60,None,0,0,1
+tech.growing,tech.growing.name,Growing bay,"Food grown in the tower, cheaper for its shops than food brought in.",60,None,0,0,1
+tech.transit,tech.transit.name,Transit station,"A rail stop under the tower. Far more workers and outside jobs in reach, arriving a train at a time, for a high fixed upkeep.",150,None,0,0,1
+tech.parking,tech.parking.name,Parking garage,"A second way in for workers and visitors, with a fee at the gate.",60,None,0,0,1
+tech.kitchen,tech.kitchen.name,Shared kitchen,"Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.",80,None,0,0,1
+tech.freight_elevator,tech.freight_elevator.name,Freight elevator,A large goods shaft that carries far more per trip than a service elevator.,100,None,0,0,1
+tech.marketing,tech.marketing.name,Marketing offices,A sector that buys software and sells to vehicle makers.,80,None,0,0,1
+tech.medical_devices,tech.medical_devices.name,Medical device makers,"Offices that make devices for clinics, residents and export. They buy from laboratories.",150,None,0,0,1
+tech.school,tech.school.name,Trade school,Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.,80,None,0,0,1
+tech.university,tech.university.name,University,Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.,250,None,0,0,1
+tech.elevated_rail,tech.elevated_rail.name,Elevated rail,"A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.",250,None,0,0,1
+tech.air_taxi,tech.air_taxi.name,Air taxi deck,"A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.",300,None,0,0,1
+tech.skybridge,tech.skybridge.name,Skybridge,"An enclosed walkway to a neighbouring tower, on floors 15 to 60. Its workers and shoppers walk in on that floor, and your residents can take jobs there. No fare, a fixed upkeep.",350,None,0,0,1
+tech.docking_port,tech.docking_port.name,Docking port,"A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.",400,None,0,0,1
+tech.vehicles,tech.vehicles.name,Vehicle makers,Offices that turn parts into vehicles for export. They buy from marketing.,200,None,0,0,1
+tech.destination_control,tech.destination_control.name,Destination control,"Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.",80,None,0,0,1
+tech.express_elevator,tech.express_elevator.name,Express elevator,A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.,300,None,0,0,1
+tech.programme_materials,tech.programme_materials.name,Materials programme,"Standing research into finishes and fittings. Each level makes every room wear 5% more slowly. It can be researched ten times, each level dearer than the last.",300,Materials,0.05,10,1.5
+tech.programme_methods,tech.programme_methods.name,Research methods programme,"Standing research into how the laboratories work. Each level adds 5% to the research points they earn. It can be researched ten times, each level dearer than the last.",300,Methods,0.05,10,1.5
+tech.programme_markets,tech.programme_markets.name,Market reach programme,"Standing research into what the tower's businesses sell and to whom. Each level adds 1% to their revenue. It can be researched ten times, each level dearer than the last.",300,Markets,0.01,10,1.5

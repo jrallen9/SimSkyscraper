@@ -1101,6 +1101,39 @@ namespace Game.Simulation.Blueprints
         public List<string> Unlocks = new List<string>();
         /// <summary>What the tower must have reached before the node can be researched (Formulas.md 54). All must hold.</summary>
         public List<TechConditionDef> Conditions = new List<TechConditionDef>();
+        /// <summary>
+        /// A standing programme (Formulas.md 68): a node that can be researched again and again, each level adding ProgrammeStep to
+        /// what its kind changes, up to MaxLevel levels. A level costs ResearchCost × CostGrowth to the power of the levels held.
+        /// None for an ordinary node, researched once.
+        /// </summary>
+        public ProgrammeKind Programme;
+        public float ProgrammeStep;
+        public int MaxLevel;
+        public float CostGrowth = 1f;
+
+        /// <summary>What the next level costs with <paramref name="held"/> levels held. An ordinary node costs ResearchCost.</summary>
+        public int CostAt(int held)
+        {
+            if (Programme == ProgrammeKind.None || held <= 0 || CostGrowth <= 0f) return ResearchCost;
+            return (int)Math.Round(ResearchCost * Math.Pow(CostGrowth, held));
+        }
+    }
+
+    /// <summary>What a standing programme changes (Formulas.md 68).</summary>
+    public enum ProgrammeKind
+    {
+        None = 0,
+        /// <summary>Rooms wear more slowly: wear gained each day × (1 − gain).</summary>
+        Materials = 1,
+        /// <summary>Laboratories earn more research points: × (1 + gain).</summary>
+        Methods = 2,
+        /// <summary>The tower's businesses earn more revenue: × (1 + gain).</summary>
+        Markets = 3,
+    }
+
+    public static class ProgrammeKinds
+    {
+        public const int Count = 4;
     }
 
     /// <summary>What a tech condition measures (Formulas.md 54).</summary>

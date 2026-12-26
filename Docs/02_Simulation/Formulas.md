@@ -2377,4 +2377,31 @@ Measured on the same evenly mixed tower over forty days: a laboratory focus +2.9
 
 **Tests.** `ResidentTests.AnApartmentBesideMatchingWorkCountsOnlyAShareSoAClusterIsPlanned`, `FocusTests.TheFocusedSectorsOfficesPayMoreRentAndNoOthersPayLess`, `MilestoneFourTests.StartingOnResearchDoesNotSlowTheFirstTenDays`; the measurement is `MilestoneFourTests.MeasureTheWeakSpots`.
 
-**Not done here.** A use for research points after the tree ends (next step, its own pull request). A late-game money sink is being designed separately.
+**Not done here.** A use for research points after the tree ends is section 68. A late-game money sink is being designed separately.
+
+## 68. Standing programmes: research after the tree ends (26 December 2026)
+
+The close-out runs found the tree finished around day 30, after which research points piled up with nothing to buy (20,000 held by day 120). The owner agreed to give them a use. **The three programmes and all their numbers are first values, not the owner's ruling.** Save format 33.
+
+**What a programme is.** A node of the research tree that can be researched again and again. It is a row of `Tech.csv` like any other, with four more columns: `Programme` (what it changes), `ProgrammeStep` (how much a level adds), `MaxLevel`, and `CostGrowth`.
+
+`cost of the next level = ResearchCost × CostGrowth ^ levels held`, rounded
+`gain of a kind = Σ over its programmes (levels held × ProgrammeStep)`
+
+| Programme | Follows | Each level | Levels | First level | Growth |
+|---|---|---|---|---|---|
+| Materials | Repair services | wear gained a day × (1 − gain): 5% slower a level (sections 23 and 46) | 10 | 300 | × 1.5 |
+| Research methods | University | research points × (1 + gain): +5% a level (section 53) | 10 | 300 | × 1.5 |
+| Market reach | Marketing offices | every business's revenue × (1 + gain): +1% a level, so the levy follows (section 29) | 10 | 300 | × 1.5 |
+
+Ten levels of one programme cost about 34,000 points; all three about 102,000. Wear is never slowed by more than nine tenths, and the validator refuses a materials programme that could.
+
+**Where it sits.** A programme needs the node it follows and nothing else, so it cannot be reached in the first ten days (the first costs 300 points and a new tower earns its first 30 around day 6). It grants no room. It is left out of the share of the tree the skyline follows (ADR008), since it has no end. The research window shows its level, what the next level costs and what it gives now; its button reads "Next level".
+
+**State.** `Research.Programmes`: one `{TechId, Level}` per programme started. A save from before format 33 has none. `TowerSim.ProgrammeLevelOf`, `ProgrammeGain`.
+
+**Measured** (`MilestoneFourTests.MeasureMilestoneFour`, seeds 7 and 11): the bot finishes the tree on day 29 and then buys programme levels as points allow. By day 120 it holds levels 7, 7 and 6 and under 1,000 points, where it held 20,000 before. Research is 318 a day against 217 without the methods programme. The three levels left of each cost about 73,000 points more, some 230 days at that rate. Days 3, 6 and 10 are unchanged (62, 72, 92 rooms).
+
+**Tests.** `ProgrammeTests`: levels, rising cost and the last level; each programme changes what it says and nothing else; levels survive a save and an older save has none.
+
+**Not built.** More kinds of programme (the kinds are an enum, so a new one needs a line of code where it acts); a programme that needs a tower condition as well as a node (the columns exist and work, none is used); anything that spends points on something other than a lasting bonus.

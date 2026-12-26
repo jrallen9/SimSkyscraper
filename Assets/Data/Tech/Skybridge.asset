@@ -23,3 +23,7 @@ MonoBehaviour:
     Unlocks:
     - unlock.skybridge
     Conditions: []
+    Programme: 0
+    ProgrammeStep: 0
+    MaxLevel: 0
+    CostGrowth: 1

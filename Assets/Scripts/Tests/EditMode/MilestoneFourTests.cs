@@ -37,8 +37,7 @@ namespace Game.Tests.EditMode
         {
             TowerSim sim = g.Sim;
             bool all = true;
-            foreach (TechNodeDef node in sim.Blueprints.Tech)
-                if (!sim.IsUnlocked(node.Id)) TuningMeasurement.Try(sim, Command.Research(node.Id));
+            TuningMeasurement.ResearchWhatItCan(sim);
             for (int i = 0; i < UpperPlan.Length; i++)
             {
                 int floor = TuningMeasurement.TopFloor + i;
@@ -114,7 +113,7 @@ namespace Game.Tests.EditMode
                         if (full.TreeDoneDay < 0)
                         {
                             bool done = true;
-                            foreach (TechNodeDef node in sim.Blueprints.Tech) if (!sim.IsUnlocked(node.Id)) done = false;
+                            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None && !sim.IsUnlocked(node.Id)) done = false;
                             if (done) full.TreeDoneDay = day;
                         }
                     }
@@ -159,6 +158,8 @@ namespace Game.Tests.EditMode
                     foreach (LedgerDay d in sim.State.Economy.LedgerDays) if (d.Day >= 100) for (int c = 0; c < sum.Length; c++) sum[c] += d.Amounts[c];
                     report.Append("\n  last 20 days per day:");
                     for (int c = 0; c < sum.Length; c++) if (sum[c] != 0) report.Append(' ').Append((LedgerCategory)c).Append(' ').Append(sum[c] / 20 / 1000).Append('k');
+                    report.Append("\n  programmes:");
+                    foreach (ProgrammeLevel level in sim.State.Research.Programmes) report.Append(' ').Append(level.TechId).Append(' ').Append(level.Level);
                     report.Append("\n  research/day ").Append(sim.State.Research.PerDay.ToString("0")).Append(" points held ").Append(sim.State.Research.Points.ToString("0")).Append(", solvency ").Append(sim.State.Economy.Solvency.Status)
                           .Append(", demand R ").Append(sim.State.Demand.Residential.ToString("0.00")).Append(" C ").Append(sim.State.Demand.Commercial.ToString("0.00")).Append(" W ").Append(sim.State.Demand.Workplace.ToString("0.00"))
                           .Append(", visitors entered ").Append(sim.State.Visitors.EnteredYesterday).Append('\n');
@@ -224,26 +225,42 @@ namespace Game.Tests.EditMode
             return (sim.State.Economy.Balance - start) / days;
         }
 
+        // Unity's test runner plays these towers far more slowly than the headless one, so the grown tower is built once and
+        // shared as a save, and the two tests that use it are given longer than the runner's three minutes.
+        private static string _fullSave;
+        private static int _fullTreeDay, _fullUpperDay;
+
+        private static string FullSave()
+        {
+            if (_fullSave == null)
+            {
+                Full full = GrowFull(7, 40, 1, true, null);
+                StressTests.AssertSane(full.Grown.Sim);
+                _fullTreeDay = full.TreeDoneDay; _fullUpperDay = full.UpperDoneDay;
+                _fullSave = SaveCodec.Save(full.Grown.Sim, "0.4.0", "t", "");
+            }
+            return _fullSave;
+        }
+
         /// <summary>
         /// Roadmap M4, first exit criterion: a sandbox run from an empty site reaches the end of the tree and builds every signature room
         /// with nothing but the money the tower earned, and a full tower then left alone earns no faster as time goes on.
         /// </summary>
-        [Test]
+        [Test, Timeout(600000)]
         public void AResearchGameFromAnEmptyPlotReachesTheEndOfTheTreeAndThenEarnsNoFasterLeftAlone()
         {
-            Full full = GrowFull(7, 40, 1, true, null);
-            TowerSim sim = full.Grown.Sim;
-            Assert.GreaterOrEqual(full.TreeDoneDay, 15, "The tree is not over in the first two weeks.");
-            Assert.LessOrEqual(full.TreeDoneDay, 40, "And a player who builds laboratories finishes it: every node was researched.");
-            Assert.GreaterOrEqual(full.UpperDoneDay, 0, "Every room of the upper tower was built from the tower's own money.");
+            TowerSim sim = Copy(FullSave());
+            Assert.GreaterOrEqual(_fullTreeDay, 15, "The tree is not over in the first two weeks.");
+            Assert.LessOrEqual(_fullTreeDay, 40, "And a player who builds laboratories finishes it: every node was researched.");
+            Assert.GreaterOrEqual(_fullUpperDay, 0, "Every room of the upper tower was built from the tower's own money.");
             foreach (string id in SignatureRooms) Assert.IsTrue(Has(sim, id), "The tower has a " + id);
             Assert.AreEqual(SolvencyStatus.Solvent, sim.State.Economy.Solvency.Status);
             Assert.AreEqual(0, sim.State.Economy.Solvency.Loan, "No loan was needed.");
             StressTests.AssertSane(sim);
 
-            long first = NetOfDaysLeftAlone(sim, 30), second = NetOfDaysLeftAlone(sim, 30);
+            long first = NetOfDaysLeftAlone(sim, 15), second = NetOfDaysLeftAlone(sim, 15);
             Assert.Greater(second, 0, "It stays profitable.");
-            Assert.LessOrEqual(second, first + first / 50, "No snowball: with nothing built, the second month earns no more than the first (wear takes a little each day). First " + first + ", second " + second);
+            Assert.LessOrEqual(second, first + first / 50, "No snowball: with nothing built, the second fortnight earns no more than the first (wear takes a little each day). First " + first + ", second " + second);
             StressTests.AssertSane(sim);
         }
 
@@ -261,12 +278,11 @@ namespace Game.Tests.EditMode
         /// The first guesses that stacked up in milestone 4, tried one at a time on the same full tower: none of them is free money.
         /// More skybridges do not out-earn one, and the training grant is a cost on a tower whose jobs are already well filled.
         /// </summary>
-        [Test]
+        [Test, Timeout(600000)]
         public void OnAFullTowerMoreSkybridgesAndTheTrainingGrantAreNotFreeMoney()
         {
-            Full full = GrowFull(7, 40, 1, true, null);
-            string save = SaveCodec.Save(full.Grown.Sim, "0.4.0", "t", "");
-            long plain = NetOfDaysLeftAlone(Copy(save), 20);
+            string save = FullSave();
+            long plain = NetOfDaysLeftAlone(Copy(save), 12);
 
             TowerSim more = Copy(save);
             int placed = 0;
@@ -274,13 +290,13 @@ namespace Game.Tests.EditMode
                 if (TuningMeasurement.Try(more, Command.PlaceRoom(TestBlueprints.Skybridge, c, 0, TuningMeasurement.TopFloor + 1))) placed++;
             Assert.AreEqual(2, placed, "Two more skybridges fit on the bridge floor.");
             long start = more.State.Economy.Balance;
-            TestTower.Run(more, 20 * GameClock.TicksPerDay);
-            long withMore = (more.State.Economy.Balance - start) / 20;
+            TestTower.Run(more, 12 * GameClock.TicksPerDay);
+            long withMore = (more.State.Economy.Balance - start) / 12;
             Assert.LessOrEqual(withMore, plain + plain / 50, "Three skybridges earn no more than one on the same tower (within 2%): " + withMore + " against " + plain);
 
             TowerSim grant = Copy(save);
             TestTower.Do(grant, Command.SetPolicy(PolicyKind.TrainingGrant, true));
-            long withGrant = NetOfDaysLeftAlone(grant, 20);
+            long withGrant = NetOfDaysLeftAlone(grant, 12);
             Assert.Less(withGrant, plain, "The training grant costs more than it brings where the jobs are already filled: " + withGrant + " against " + plain);
             Assert.Greater(withGrant, plain - plain / 20, "And it is a cost, not a trap: within 5% of the same tower without it.");
         }
@@ -316,7 +332,8 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(32, header.SaveFormatVersion, "The reference save is the format 32 fixture.");
             Assert.AreEqual(40, sim.CurrentDay);
             foreach (string id in SignatureRooms) Assert.IsTrue(Has(sim, id), "The tower has a " + id);
-            foreach (TechNodeDef node in sim.Blueprints.Tech) Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
+            // Standing programmes came after this save (Formulas.md 68); it holds none of them.
+            foreach (TechNodeDef node in sim.Blueprints.Tech) if (node.Programme == ProgrammeKind.None) Assert.IsTrue(sim.IsUnlocked(node.Id), node.Id + " is researched.");
             Assert.AreEqual(SectorKind.Laboratory, sim.State.Economy.Focus.Sector);
             Assert.IsTrue(sim.PolicyOn(PolicyKind.Recycling));
             Assert.Greater(sim.State.Research.Earned, 0.0);

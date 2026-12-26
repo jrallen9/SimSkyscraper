@@ -25,3 +25,7 @@ MonoBehaviour:
     - Metric: 0
       Sector: 0
       Value: 90
+    Programme: 0
+    ProgrammeStep: 0
+    MaxLevel: 0
+    CostGrowth: 1

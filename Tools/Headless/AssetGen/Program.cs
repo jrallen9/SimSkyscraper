@@ -156,7 +156,7 @@ internal static class Program
 
         sb.Append("\n## Research tree\n\nBought with research points (Formulas.md 53).\n\n| Id | Name | Cost (points) | Needs | The tower must have | Grants | Rooms and transport it opens |\n|---|---|---|---|---|---|---|\n");
         foreach (TechNodeDef n in tech)
-            sb.Append("| ").Append(n.Id).Append(" | ").Append(n.Title).Append(" | ").Append(n.ResearchCost)
+            sb.Append("| ").Append(n.Id).Append(" | ").Append(n.Title).Append(" | ").Append(n.Programme == ProgrammeKind.None ? n.ResearchCost.ToString() : n.ResearchCost + " at first, × " + n.CostGrowth.ToString("0.##") + " a level, " + n.MaxLevel + " levels of " + n.Programme + " +" + n.ProgrammeStep.ToString("0.###"))
               .Append(" | ").Append(n.Prerequisites.Count == 0 ? "nothing" : string.Join(", ", n.Prerequisites))
               .Append(" | ").Append(Conditions(n))
               .Append(" | ").Append(string.Join(", ", n.Unlocks))

@@ -34,6 +34,8 @@ namespace Game.Simulation.Core
             long all = 0, held = 0;
             foreach (TechNodeDef n in blueprints.Tech)
             {
+                // Standing programmes have no end, so they are not part of the tree the skyline follows.
+                if (n.Programme != ProgrammeKind.None) continue;
                 all += n.ResearchCost;
                 if (unlocked.Contains(n.Id)) held += n.ResearchCost;
             }
