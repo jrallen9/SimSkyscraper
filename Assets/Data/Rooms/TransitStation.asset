@@ -56,7 +56,7 @@ MonoBehaviour:
     QuietWeight: 0
     IsSkyLobby: 0
     Doors: []
-    PlacementRules: 1
+    PlacementRules: 8
     MinFloor: 0
     MaxFloor: 0
     BuildCost: 6000000

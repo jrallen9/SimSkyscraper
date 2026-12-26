@@ -1942,7 +1942,7 @@ The tower can lead with one sector. **How hard the focus locks in is the owner's
 
 ## 57. The transit station as built (milestone 4 step S4-06, first half; 25 December 2026)
 
-`room.transit_station` is an entrance on the ground floor: a rail stop. The docking port, the other half of S4-06, is not built.
+`room.transit_station` is an entrance on the ground floor, or on any basement level as a subway stop (owner's request, 26 December 2026; the blueprint rule is `MaxFloor` 0, and the plate rule still asks for floor on the level above from -2 down). Nothing else differs underground: same cost, pools, trains and fare. The docking port, the other half of S4-06, is not built.
 
 | | Lobby | Parking garage | Transit station |
 |---|---|---|---|

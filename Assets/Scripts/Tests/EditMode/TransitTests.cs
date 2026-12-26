@@ -50,6 +50,47 @@ namespace Game.Tests
         }
 
         [Test]
+        public void AStationGoesOnTheGroundOrBelowItAsASubwayButNotAbove()
+        {
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.Build());
+            sim.State.Economy.Balance = 500000000;
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 40, 1));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 1, 40, 1));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, -1, 40, 1));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, -2, 40, 1));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.TransitStation, 8, 0, 0)));
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.TransitStation, 8, 0, -1)), "A subway stop one level down.");
+            Assert.AreEqual(RejectReason.None, sim.Validate(Command.PlaceRoom(TestBlueprints.TransitStation, 8, 0, -2)), "And deeper, where there is floor.");
+            Assert.AreEqual(RejectReason.WrongFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.TransitStation, 8, 0, 1)), "Above ground is the elevated rail's.");
+            Assert.AreEqual(RejectReason.NoFloor, sim.Validate(Command.PlaceRoom(TestBlueprints.TransitStation, 8, 0, -3)));
+        }
+
+        [Test]
+        public void ASubwayStationUnderTheTowerIsADoorPeopleUseAndPayAFareAt()
+        {
+            // The ground floor has only a lobby with no way down, so the basement offices are reached through the subway alone.
+            TowerSim sim = TestTower.NewSim(1, TestBlueprints.Build());
+            sim.State.Economy.Balance = 500000000;
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, 0, 40, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Lobby, 0, 0, 0));
+            TestTower.Do(sim, Command.PlaceFloor(0, 0, -1, 40, 1));
+            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.TransitStation, 0, 0, -1));
+            RoomState stop = TestTower.LastRoom(sim);
+            for (int c = 16; c < 40; c += 4) TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.Office, c, 0, -1));
+            RoomState office = TestTower.LastRoom(sim);
+            TestTower.OccupyAll(sim);
+            Days(sim, 2);
+            Assert.AreEqual(-1, stop.Floor);
+            Assert.IsTrue(sim.Entrances.Contains(stop));
+            Assert.IsTrue(office.Reachable, "The subway makes its basement level reachable.");
+            long fares = 0;
+            var days = sim.State.Economy.LedgerDays;
+            for (int i = 0; i < days.Count; i++) fares += days[i].Amounts[(int)LedgerCategory.TransitFares];
+            Assert.Greater(fares, 0, "People rode in underground and paid the fare.");
+            StressTests.AssertSane(sim);
+        }
+
+        [Test]
         public void PeopleComeThroughAStationATrainAtATimeAndPayAFare()
         {
             RoomState stop;

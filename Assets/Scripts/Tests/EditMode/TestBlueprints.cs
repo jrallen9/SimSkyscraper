@@ -319,7 +319,8 @@ namespace Game.Tests
                     // A rail stop (Formulas.md 57): a much wider reach than a lobby and a fare on everyone who rides in, but people arrive a train at a time
                     // and its upkeep is high whatever its use, so it is a debt trap for a tower too small to fill it.
                     Id = TransitStation, DisplayNameKey = "room.transit_station.name", Category = RoomCategory.Entrance,
-                    Width = 16, Depth = 1, MinWidth = 12, MaxWidth = 40, PlacementRules = PlacementRules.GroundOnly,
+                    // On the ground floor, or on any basement level as a subway stop.
+                    Width = 16, Depth = 1, MinWidth = 12, MaxWidth = 40, PlacementRules = PlacementRules.MaxFloor, MaxFloor = 0,
                     BuildCost = 6000000, BaseUpkeep = 70000, UpkeepIsFixed = true, PowerDemand = 6f,
                     ThroughputPerTick = 24, ArrivalEveryTicks = 10, OutsideWorkerPool = 3000, OutsideJobPool = 1500, FarePerUse = 40,
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 8f } },
