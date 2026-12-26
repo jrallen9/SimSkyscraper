@@ -2629,6 +2629,47 @@ A business fully covered lets staff go half as fast in a slump (`WorkingCapitalR
 **Tests.** `BankTests`: drawing and repaying and the refusals; the interest and the order of the three rates; a branch that closes; nothing drawn in receivership; a failing office beside a branch has let fewer than three quarters as many staff go after six days; a branch with more clients than it can carry; save round trip, the format 36 fixture owing nothing and the format 37 fixture.
 
 **Not built.** Credit as part of the solvency rule: a tower can still fall into debt while holding unused credit, by the owner's choice.
+
+## 74. The brokerage's doors: spread, lots and Seawall bonds as built (milestone 5 step S5-01 F6; 26 December 2026)
+
+What a brokerage (section 72) opens for the owner. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.1 and 5.3. A **staffed brokerage** is a room with `BrokerSpread > 0` that is let, reachable, in working order and has staff. Everything here holds only while one is staffed and ends the moment none is.
+
+**The spread.**
+
+```
+Spread = DealerSpread (0.10) with no staffed brokerage, else the lowest BrokerSpread among them (0.07)
+Buy at Price * (1 + Spread), sell at Price * (1 - Spread)            art, luxury goods and precious resources alike
+```
+
+The spec proposed 0.04. At that a round trip costs 8% against swings of 18 to 22%, and buying low and selling high would pay, against the ruling that trading is break-even at best. At 0.07 a trader who knew every future price clears under 8% on the best single trade of a year, and one who buys 6% under and sells 6% over by rule, as a player can, does not come out ahead (`BrokerTests.ThroughABrokerageATraderByRuleStillDoesNotComeOutAhead`, four seeds, every piece and resource).
+
+**The lots.** A brokerage adds `BrokerLots` (3) to the dealer's three, never more than one more from each band. Draw `i` of a day lands on the piece `hash(seed, day, i)` picks in band `i mod 3`, passing over what the owner held before today; a brokerage's draw also passes over the piece the dealer drew from the same band. A piece bought today is still counted as drawn, so buying a lot leaves the rest of the day's sale as it was, and opening or closing a brokerage never changes the dealer's own three.
+
+**Seawall bonds.** Money lent to the Commission.
+
+```
+BuyBonds(amount):  at face value, no spread. Refused BondLimit if Bonds + amount > BondCap, Receivership while the lender is in
+BondCap = sum of BondCap over staffed brokerages                 100,000,000 each
+SellBonds(amount): at face value, always allowed for what is held
+Coupon a day = Bonds * BondCoupon                                0.0003, posted on Investments and counted as income
+```
+
+Bonds cost nothing to keep, give no standing, need no vault, count in net worth and behind the debt (section 71) at face value, and are sold with the precious resources before the lender lends. A brokerage that closes takes nothing away: the bonds are kept and still pay, and no more can be bought. The coupon is under a third of the cost of bank credit (section 73), so borrowing to buy bonds loses money. A full brokerage's worth pays 30,000 a day.
+
+| Constant | Value |
+|---|---|
+| `BrokerSpread` (brokerage) | 0.07 |
+| `BrokerLots` (brokerage) | 3 |
+| `BondCap` (brokerage) | 100,000,000 |
+| `BondCoupon` | 0.0003 |
+
+**Save format 39.** `Estate.Bonds` and the ledger line `Investments` (25). An older save holds none. Format 38 is kept for step S5-02.
+
+**On screen.** The Estate window gains "The brokerage: spread and Seawall bonds": today's spread, the lots a day, bonds held and allowed, the coupon, and buttons to buy or sell 5 or 25 million. The day's sale simply lists more lots. The budget has an income row for coupons. None of it has been seen on screen.
+
+**Tests.** `BrokerTests`: the spread, the added lots and the dealer's unchanged; bonds at par, the coupon as income, the cap, a brokerage that closes; bonds behind the debt and sold before the loan; the two traders; save round trip, the format 37 fixture holding none and the format 39 fixture.
+
+**Not built.** Bonds with terms or changing yields; a brokerage's effect on the spread of sector funds (F7).
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 
 Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.

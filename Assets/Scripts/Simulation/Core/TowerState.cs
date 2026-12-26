@@ -49,6 +49,8 @@ namespace Game.Simulation.Core
         public List<HeldPiece> Pieces = new List<HeldPiece>();
         /// <summary>Precious resources, by the unit (Formulas.md 71). One entry a resource held.</summary>
         public List<HeldStock> Stock = new List<HeldStock>();
+        /// <summary>Seawall bonds held, at face value (Formulas.md 74). They trade at par and pay a coupon a day.</summary>
+        public long Bonds;
     }
 
     public sealed class FinanceState
@@ -645,7 +647,9 @@ namespace Game.Simulation.Core
         // 23 is the incidents line of step S5-02 (the loose ends of milestones 1 to 4).
         /// <summary>Bank credit (Formulas.md 73): money drawn (positive) and repaid (negative). Capital, not income.</summary>
         Credit = 24,
-        Count = 25,
+        /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and later the dividends of sector funds.</summary>
+        Investments = 25,
+        Count = 26,
     }
 
     public sealed class LedgerDay

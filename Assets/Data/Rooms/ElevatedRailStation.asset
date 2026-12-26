@@ -63,6 +63,9 @@ MonoBehaviour:
     VaultUnits: 0
     CreditLine: 0
     BankClients: 0
+    BrokerSpread: 0
+    BrokerLots: 0
+    BondCap: 0
     MaxFloor: 30
     MaxCount: 0
     BuildCost: 9000000
