@@ -658,7 +658,11 @@ namespace Game.Presentation.Views
             /// <summary>A shape with cut corners and a dark outline: the common form of the whole room.</summary>
             public void Panel(float x0, float y0, float x1, float y1, float corner, Color32 fill)
             {
-                Chamfered(x0 - Line, Mathf.Max(0f, y0 - Line), x1 + Line, y1 + Line, corner + Line * 0.4f, Ink);
+                // A room is drawn from its own floor at zero, so the outline stops there and never spills under it.
+                // Shapes drawn in place below ground start under zero, and their outline is left alone:
+                // holding it at zero stretched it from the ground down to the shape.
+                float outlineBottom = y0 >= 0f ? Mathf.Max(0f, y0 - Line) : y0 - Line;
+                Chamfered(x0 - Line, outlineBottom, x1 + Line, y1 + Line, corner + Line * 0.4f, Ink);
                 Chamfered(x0, y0, x1, y1, corner, fill);
             }
 
