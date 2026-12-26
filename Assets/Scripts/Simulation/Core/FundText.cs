@@ -53,8 +53,44 @@ namespace Game.Simulation.Core
             sb.Append("Funds held would sell for ").Append(Money(sim.FundsSaleValue)).Append(' ').Append(Setting.Currency)
               .Append(". Dividends on the last day's profit: ").Append(Money(dividends)).Append(" after the ").Append(Setting.CharterBody).Append("'s duty of ")
               .Append(Percent(sim.Balance.DividendDuty)).Append(".\n");
+            sb.Append(HouseLine(sim)).Append('\n');
             sb.Append("A share is built or sold by at most ").Append(Percent(sim.Balance.StakeStepPerDay)).Append(" of the sector a day, and only with cash in hand. Net worth ")
               .Append(Money(sim.NetWorth)).Append('.');
+            return sb.ToString();
+        }
+
+        /// <summary>What the investment houses do for the owner today, or what one would do (Formulas.md 76).</summary>
+        public static string HouseLine(TowerSim sim)
+        {
+            BalanceDef b = sim.Balance;
+            int houses = sim.InvestmentHouses, managed = sim.FundsManaged;
+            string outside = "up to " + Percent(b.StakeCapOutside) + " of a sector at a spread of " + Percent(b.FundSpreadOutside) + " each way";
+            string inside = "up to " + Percent(b.StakeCapManaged) + " at " + Percent(b.FundSpreadManaged);
+            if (houses == 0)
+                return "With no investment house at work in the tower a fund goes " + outside + ". A staffed investment house manages three funds: " + inside
+                    + ". Research \"Investment houses\", build one and let it.";
+            return "Your " + (houses == 1 ? "investment house manages" : houses + " investment houses manage") + " the " + (managed == 1 ? "fund" : managed + " funds")
+                + " you aim highest in: " + inside + ". Any other fund goes " + outside + ".";
+        }
+
+        /// <summary>The inspector's lines for an investment house.</summary>
+        public static string HouseRoomLines(TowerSim sim, RoomState room)
+        {
+            var sb = new StringBuilder();
+            bool atWork = sim.ManagesFunds(room);
+            sb.Append(atWork ? "At work for you: it manages " : "Not at work for you (it must be let, reachable, in working order and staffed). At work it manages ")
+              .Append(room.Def.ManagedSectors).Append(" sector funds, which may then reach ").Append(Percent(sim.Balance.StakeCapManaged)).Append(" of their sector at a spread of ")
+              .Append(Percent(sim.Balance.FundSpreadManaged)).Append(".");
+            var listed = new List<SectorKind>();
+            Listed(sim, listed);
+            int named = 0;
+            for (int i = 0; i < listed.Count; i++)
+            {
+                if (!sim.FundManaged(listed[i])) continue;
+                sb.Append(named == 0 ? "\nManaged now: " : ", ").Append(SectorTitle(listed[i]));
+                named++;
+            }
+            sb.Append(named == 0 ? "\nNo fund is managed yet: set a share to hold in the Investments window." : ".");
             return sb.ToString();
         }
 
@@ -76,7 +112,11 @@ namespace Game.Simulation.Core
             sb.Append("Price ").Append(Money(perJob)).Append(" a job; one point of the sector costs ").Append(Money(SimMath.RoundMoney(0.01 * day.Jobs * perJob * (1.0 + spread))))
               .Append(" and sells for ").Append(Money(SimMath.RoundMoney(0.01 * day.Jobs * perJob * (1.0 - spread)))).Append(".\n");
             float share = sim.FundShare(sector), target = sim.FundTarget(sector), cap = sim.FundCap(sector);
-            sb.Append("Held ").Append(Percent(share)).Append(", aiming for ").Append(Percent(System.Math.Min(target, cap))).Append(" (the most allowed is ").Append(Percent(cap)).Append(").");
+            bool managed = sim.FundManaged(sector);
+            sb.Append("Held ").Append(Percent(share)).Append(", aiming for ").Append(Percent(System.Math.Min(target, cap))).Append(" (the most allowed is ").Append(Percent(cap))
+              .Append(managed ? ", managed by your investment house)." : ").");
+            if (!managed && target > cap + 1e-4f)
+                sb.Append(" You asked for ").Append(Percent(target)).Append(sim.InvestmentHouses > 0 ? ": your investment houses are full with funds you aim higher in." : ": that needs an investment house at work.");
             if (share > 0f)
                 sb.Append(" It would sell for ").Append(Money(sim.FundSaleValue(sector))).Append(" and paid ").Append(Money(sim.FundDividend(sector))).Append(" on the last day")
                   .Append(day.Profit <= 0 ? ": a sector at a loss pays nothing and costs nothing more." : ".");

@@ -375,6 +375,8 @@ namespace Game.Simulation.Blueprints
         public float BrokerSpread;
         public int BrokerLots;
         public long BondCap;
+        /// <summary>An investment house (Formulas.md 76): how many sector funds it manages for the owner while it is staffed. 0 for any other room.</summary>
+        public int ManagedSectors;
         public int MaxFloor;
         /// <summary>The most of this room a tower may hold (Formulas.md 80). 0 is no limit.</summary>
         public int MaxCount;
@@ -1134,6 +1136,9 @@ namespace Game.Simulation.Blueprints
         public float DividendDuty;
         public int BackedGraceDays;
         public float BackedDecayPerDay;
+        /// <summary>A fund an investment house manages (Formulas.md 76): the share of the sector the owner may hold, and the spread each way.</summary>
+        public float StakeCapManaged;
+        public float FundSpreadManaged;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)

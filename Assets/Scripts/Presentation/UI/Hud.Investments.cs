@@ -55,13 +55,15 @@ namespace Game.Presentation.UI
 
         private bool InvestmentsPanelOpen { get { return _fundPanel != null && _fundPanel.style.display != DisplayStyle.None; } }
 
-        /// <summary>Moves the share aimed for by a step, from where it stands inside what is allowed.</summary>
+        /// <summary>Moves the share aimed for by a step.</summary>
         private void AimFund(SectorKind sector, float step)
         {
             TowerSim sim = Runner.Sim;
             if (sim == null) return;
-            float cap = sim.FundCap(sector);
-            float aim = Mathf.Clamp(Mathf.Min(sim.FundTarget(sector), cap) + step, 0f, cap);
+            // The aim may pass what this fund is allowed today, up to what a managed fund may reach: the houses manage
+            // the funds aimed highest in, so asking for more is how a fund is handed to them.
+            float most = sim.FundCapMost;
+            float aim = Mathf.Clamp(Mathf.Min(sim.FundTarget(sector), most) + step, 0f, most);
             Runner.Enqueue(Command.SetFundTarget(sector, Mathf.Round(aim * 100f) / 100f));
         }
 
@@ -100,7 +102,7 @@ namespace Game.Presentation.UI
                 SectorKind sector = _fundListed[i];
                 _fundText[i].text = FundText.Line(sim, sector);
                 _fundText[i].style.color = sim.FundOverCapDays(sector) > 0 ? Loss : sim.FundShare(sector) > 0f ? Gain : Color.white;
-                float cap = sim.FundCap(sector), aim = Mathf.Min(sim.FundTarget(sector), cap);
+                float cap = sim.FundCapMost, aim = Mathf.Min(sim.FundTarget(sector), cap);
                 bool any = sim.FundToday(sector).Jobs > 0;
                 _fundButtons[i][0].SetEnabled(aim > 0f);
                 _fundButtons[i][1].SetEnabled(any && aim < cap);

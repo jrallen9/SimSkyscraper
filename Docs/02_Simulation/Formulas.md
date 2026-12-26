@@ -2727,7 +2727,44 @@ The price moved more than the spec expected: a construction job went from about 
 
 **Tests.** `FundTests`: nothing held or paid unasked; two points a day to the cap at the price plus the spread; the dividend less duty and a loss paying nothing; new businesses not owned for free; the excess sold down, and written off when there is no one to sell to; a round trip losing both spreads; never bought on debt and sold before the lender lends; save round trip; the window's wording; the format 39 fixture holding none and the format 40 fixture.
 
-**Not built.** The investment house's managed sectors, 30 percent cap and narrower spread (F8); shops in a fund; a chart of a fund's price.
+**Not built.** Shops in a fund; a chart of a fund's price. The investment house's terms are section 76.
+
+## 76. The investment house's door: managed funds (milestone 5 step S5-01 F8; 26 December 2026)
+
+What an investment house (section 72) opens for the owner. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.1 and 5.2. A house **at work** is a room with `ManagedSectors > 0` that is let, reachable, in working order and has staff, the same test as a staffed brokerage (section 74).
+
+```
+Slots        = sum of ManagedSectors over houses at work                3 each, never more than the ten funds
+Managed      = the Slots funds with the highest Target > 0; among equals the larger stake, then the earlier sector
+Cap_k        = StakeCapManaged (0.30) for a managed fund, else StakeCapOutside (0.10)
+Spread_k     = FundSpreadManaged (0.03) for a managed fund, else FundSpreadOutside (0.08)
+```
+
+Everything else is section 75 with these two numbers in place of the outside ones: the price, the two points a day, the dividend and the duty do not change. Which funds are managed is settled once a day, on the targets as the day began. The owner does not pick funds from a list: a house takes the funds the owner aims highest in, so asking for more than a tenth of a sector is how a fund is handed to a house, and asking for more in a fourth fund takes the place of the lowest of three. Nothing new is saved.
+
+**When a house stops.** A fund that is no longer managed falls back to the outside cap and spread, and what is held over the cap is then treated as in section 75, with one day of grace first:
+
+```
+day 1 over the cap:                  nothing is sold           (a house shut for a day costs nothing)
+from day 2:                          sold down by StakeStepPerDay of the sector a day, at the outside spread
+after BackedGraceDays (7) still over: also loses BackedDecayPerDay (0.1) of the excess a day, for nothing
+```
+
+The day of grace applies only where the cap came down. Where the owner asked for less, or businesses left the sector, selling starts the same day as before. A house that opens again within the day finds the stake untouched. From 30 percent, a fund whose house is gone for good is sold from 30 to 18 percent over the grace days and then sold and written down together until it rests at 10 four days later; about 1 point of the sector is lost for nothing.
+
+**Measured** (`FinanceMeasurement.MeasureSectorFundsManaged`, the full tower of milestone 4, seeds 7 and 11, every fund managed and asked for in full from day 60; the grown tower has eight sectors, which three houses cover). A full position is bought in fifteen days for 71 million. From day 90 to day 150 it pays 1.11 to 1.12 million a day after duty, between 0.5 million on the worst day and 1.75 million on the best. The tower then gains 8.4 to 8.6 million a day, so the funds are about 13 percent of it, inside the spec's limit of 15, and the price is back in about 64 days. The spec's own estimate from step F0 was 90 million and 1.1 million a day: the cost came in lower because the price is set on smoothed profit a job, which was below the sixty-day mean when the buying was done.
+
+| Constant | Value |
+|---|---|
+| `ManagedSectors` (investment house) | 3 |
+| `StakeCapManaged` | 0.30 |
+| `FundSpreadManaged` | 0.03 |
+
+**On screen.** The Investments window says what the houses do today, or what one would do and how to get one. A managed fund reads "managed by your investment house"; one asked past a tenth with no house to take it says why it stops. The four buttons now aim as far as 30 percent once a house is at work. The inspector of an investment house has a row "Funds managed" naming the funds it manages now. None of it has been seen on screen.
+
+**Tests.** `FundTests`: a house manages the three funds aimed highest in, at the higher cap and the narrower spread, and a fourth takes the place of the lowest; a house shut for a day costs nothing, and one gone for good sees the excess sold, then written down, to rest at the outside cap.
+
+**Not built.** Choosing managed funds by hand; a fee to the house; funds for shops.
 
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 

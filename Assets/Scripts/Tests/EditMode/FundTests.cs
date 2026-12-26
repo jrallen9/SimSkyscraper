@@ -241,6 +241,116 @@ namespace Game.Tests
             StringAssert.Contains("duty of 25%", FundText.Summary(sim));
         }
 
+        private static RoomState House(TowerSim sim, int column)
+        {
+            RoomState room = Let(sim, TestBlueprints.InvestmentHouse, column);
+            Assert.IsTrue(sim.ManagesFunds(room), "A let investment house on the ground floor is at work.");
+            return room;
+        }
+
+        [Test]
+        public void AnInvestmentHouseManagesTheThreeFundsAimedHighestInAtAHigherCapAndANarrowerSpread()
+        {
+            TowerSim sim = Tower(1);
+            BalanceDef b = sim.Balance;
+            Let(sim, TestBlueprints.Construction, 4);
+            Let(sim, TestBlueprints.Marketing, 8);
+            Let(sim, TestBlueprints.Office, 12);
+            Days(sim, 2);
+            Assert.AreEqual(0, sim.InvestmentHouses);
+            Assert.AreEqual(b.StakeCapOutside, sim.FundCapMost);
+            StringAssert.Contains("Research \"Investment houses\"", FundText.HouseLine(sim));
+            TestTower.Do(sim, Command.SetFundTarget(Sector, 0.3f));
+            StringAssert.Contains("that needs an investment house at work", FundText.Line(sim, Sector));
+
+            RoomState house = House(sim, 16);
+            Assert.AreEqual(1, sim.InvestmentHouses);
+            Assert.AreEqual(3, sim.FundsManaged);
+            Assert.AreEqual(b.StakeCapManaged, sim.FundCapMost);
+            Assert.IsTrue(sim.FundManaged(Sector));
+            Assert.AreEqual(b.StakeCapManaged, sim.FundCap(Sector));
+            Assert.AreEqual(b.FundSpreadManaged, sim.FundSpread(Sector), 1e-9);
+            Assert.IsFalse(sim.FundManaged(SectorKind.Construction), "A fund the owner aims at nothing in is not managed.");
+            Assert.AreEqual(b.StakeCapOutside, sim.FundCap(SectorKind.Construction));
+            StringAssert.Contains("managed by your investment house", FundText.Line(sim, Sector));
+            StringAssert.Contains("Managed now: Software and systems.", FundText.HouseRoomLines(sim, house));
+
+            // Three funds to a house: the three aimed highest in, and the fourth stays at outside terms.
+            TestTower.Do(sim, Command.SetFundTarget(SectorKind.Construction, 0.25f));
+            TestTower.Do(sim, Command.SetFundTarget(SectorKind.Marketing, 0.2f));
+            TestTower.Do(sim, Command.SetFundTarget(SectorKind.None, 0.15f));
+            Assert.IsTrue(sim.FundManaged(SectorKind.Construction));
+            Assert.IsTrue(sim.FundManaged(SectorKind.Marketing));
+            Assert.IsFalse(sim.FundManaged(SectorKind.None));
+            StringAssert.Contains("your investment houses are full", FundText.Line(sim, SectorKind.None));
+            // Asking for more in the fourth hands it to the house in place of the lowest of the three.
+            TestTower.Do(sim, Command.SetFundTarget(SectorKind.None, 0.22f));
+            Assert.IsTrue(sim.FundManaged(SectorKind.None));
+            Assert.IsFalse(sim.FundManaged(SectorKind.Marketing));
+
+            int jobs = sim.FundToday(Sector).Jobs;
+            long price = sim.FundPricePerJob(Sector);
+            Days(sim, 1);
+            Assert.AreEqual(b.StakeStepPerDay, sim.FundShare(Sector), 1e-5);
+            Days(sim, 20);
+            Assert.AreEqual(b.StakeCapManaged, sim.FundShare(Sector), 1e-4, "A managed fund goes on to thirty percent.");
+            Assert.AreEqual(b.StakeCapOutside, sim.FundShare(SectorKind.Marketing), 1e-4, "One that is not managed stops at ten.");
+            Assert.AreEqual(sim.FundBackedJobs(Sector) * sim.FundPricePerJob(Sector) * (1.0 - b.FundSpreadManaged), sim.FundSaleValue(Sector), 2.0);
+            Assert.Greater(price * jobs, 0);
+            StressTests.AssertSane(sim);
+        }
+
+        [Test]
+        public void AHouseShutForADayCostsNothingAndOneThatStaysShutSeesTheExcessSoldThenWrittenDown()
+        {
+            TowerSim sim = Tower();
+            BalanceDef b = sim.Balance;
+            RoomState house = House(sim, 16);
+            TestTower.Do(sim, Command.SetFundTarget(Sector, 0.3f));
+            Days(sim, 16);
+            Assert.AreEqual(b.StakeCapManaged, sim.FundShare(Sector), 1e-4);
+            float backed = sim.FundBackedJobs(Sector);
+            int jobs = sim.FundToday(Sector).Jobs;
+
+            // Shut for a day: over the cap, nothing sold, and nothing bought back when it opens again.
+            TowerSim brief = Copy(sim);
+            RoomState shut = brief.State.Rooms.Find(r => r.Id == house.Id);
+            shut.Fault = 1f;
+            Assert.AreEqual(0, brief.InvestmentHouses);
+            Assert.AreEqual(b.StakeCapOutside, brief.FundCap(Sector));
+            Days(brief, 1);
+            Assert.AreEqual(backed, brief.FundBackedJobs(Sector), 1e-3, "The first day over the cap nothing is sold.");
+            Assert.AreEqual(1, brief.FundOverCapDays(Sector));
+            brief.State.Rooms.Find(r => r.Id == house.Id).Fault = 0f;
+            if (brief.InvestmentHouses == 1)
+            {
+                Days(brief, 1);
+                Assert.AreEqual(0, brief.FundOverCapDays(Sector));
+                Assert.AreEqual(backed, brief.FundBackedJobs(Sector), 1e-3);
+            }
+
+            // Gone for good: sold down two points a day at the outside spread, and after the grace days what is still
+            // over the cap also loses a tenth of the excess a day.
+            TestTower.Do(sim, Command.Demolish(16, 0, 0));
+            Assert.AreEqual(0, sim.InvestmentHouses);
+            Days(sim, 1);
+            Assert.AreEqual(backed, sim.FundBackedJobs(Sector), 1e-3);
+            Days(sim, 1);
+            Assert.AreEqual(backed - b.StakeStepPerDay * jobs, sim.FundBackedJobs(Sector), 1e-3);
+            Assert.Greater(LedgerToday(sim, LedgerCategory.Holdings), 0);
+            Days(sim, b.BackedGraceDays - 2);
+            float atGrace = sim.FundBackedJobs(Sector);
+            Assert.AreEqual(backed - (b.BackedGraceDays - 1) * b.StakeStepPerDay * jobs, atGrace, 1e-2, "Through the grace days it is only sold, never written down.");
+            Days(sim, 1);
+            float sold = atGrace - b.StakeStepPerDay * jobs, excess = sold - b.StakeCapOutside * jobs;
+            Assert.Greater(excess, 0f);
+            Assert.AreEqual(sold - b.BackedDecayPerDay * excess, sim.FundBackedJobs(Sector), 1e-2);
+            Days(sim, 10);
+            Assert.AreEqual(b.StakeCapOutside, sim.FundShare(Sector), 1e-3, "It comes to rest at the outside cap.");
+            Assert.AreEqual(0, sim.FundOverCapDays(Sector));
+            StressTests.AssertSane(sim);
+        }
+
         /// <summary>
         /// Writes the reference save of format 40: the format 39 tower with four points of its plain offices held and ten aimed for.
         /// Run on purpose, once: dotnet test Tools/Headless/Game.Tests --filter WriteTheFormat40ReferenceSave
