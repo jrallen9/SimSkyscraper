@@ -70,6 +70,9 @@ namespace Game.Simulation.Economy
         private int[] _kitchen = new int[0];
         private float[] _meals = new float[0];
         private float[] _bank = new float[0];
+        private float[] _data = new float[0];
+        private int[] _relay = new int[0];
+        private float[] _links = new float[0];
 
         /// <summary>
         /// Sector inputs and clusters (Formulas.md 30). A business buys its input from the supplier in the tower that reaches it
@@ -86,6 +89,7 @@ namespace Game.Simulation.Economy
                 _staffed = new float[n]; _inside = new float[n]; _cluster = new float[n]; _linked = new float[n];
                 _supplier = new int[n]; _load = new float[n];
                 _catered = new float[n]; _kitchen = new int[n]; _meals = new float[n]; _bank = new float[n];
+                _data = new float[n]; _relay = new int[n]; _links = new float[n];
             }
             for (int i = 0; i < n; i++)
             {
@@ -143,6 +147,7 @@ namespace Game.Simulation.Economy
             }
             for (int j = 0; j < n; j++)
                 if (rooms[j].Def.IsKitchen) rooms[j].MealsYesterday = Math.Min(_meals[j], rooms[j].Def.MealsPerDay * rooms[j].StockFactor(balance));
+            ComputeLinks(sim, n);
             // The cluster: staff of the sectors a business buys from or sells to, within reach.
             for (int i = 0; i < n; i++)
             {
@@ -159,6 +164,60 @@ namespace Game.Simulation.Economy
                 _linked[i] = linked;
                 _cluster[i] = balance.ClusterBonus * SimMath.Smoothstep(0f, balance.ClusterFullStaff, linked);
             }
+        }
+
+        /// <summary>
+        /// Data links (Formulas.md 89): each business that uses data is carried by the relay that reaches its floor best, as far as
+        /// the relay's capacity goes round. Systems operations staff on floors the relay reaches add to what it carries.
+        /// </summary>
+        private void ComputeLinks(TowerSim sim, int n)
+        {
+            List<RoomState> rooms = sim.State.Rooms;
+            BalanceDef balance = sim.Balance;
+            for (int i = 0; i < n; i++) { _data[i] = 0f; _relay[i] = -1; _links[i] = 0f; }
+            bool any = false;
+            for (int j = 0; j < n; j++)
+            {
+                RoomState relay = rooms[j];
+                if (!relay.Def.IsRelay) continue;
+                relay.LinksYesterday = 0f; relay.LinkCapacityYesterday = 0f; relay.OpsLinksYesterday = 0f;
+                if (!relay.HasAccess || relay.Fault > 0f) continue;
+                any = true;
+                float ops = 0f;
+                for (int i = 0; i < n; i++)
+                    if (_staffed[i] > 0f && rooms[i].Def.OpsLinksPerStaff > 0f) ops += _staffed[i] * rooms[i].Def.OpsLinksPerStaff * FloorReach(relay, rooms[i]);
+                relay.OpsLinksYesterday = Math.Min(ops, relay.Def.LinkCapacity * balance.OpsLinkGainMax);
+                relay.LinkCapacityYesterday = relay.Def.LinkCapacity + relay.OpsLinksYesterday;
+            }
+            if (!any) return;
+            for (int i = 0; i < n; i++)
+            {
+                if (_staffed[i] <= 0f || rooms[i].Def.DataPerStaff <= 0f) continue;
+                float best = 0f;
+                for (int j = 0; j < n; j++)
+                {
+                    RoomState relay = rooms[j];
+                    if (relay.LinkCapacityYesterday <= 0f || !relay.Def.IsRelay) continue;
+                    float reach = FloorReach(relay, rooms[i]);
+                    if (reach > best) { best = reach; _relay[i] = j; }
+                }
+                if (_relay[i] >= 0) _links[_relay[i]] += _staffed[i] * rooms[i].Def.DataPerStaff * best;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int j = _relay[i];
+                if (j < 0) continue;
+                float served = Math.Min(1f, rooms[j].LinkCapacityYesterday / Math.Max(_links[j], 1e-6f));
+                _data[i] = FloorReach(rooms[j], rooms[i]) * served;
+            }
+            for (int j = 0; j < n; j++)
+                if (rooms[j].Def.IsRelay) rooms[j].LinksYesterday = Math.Min(_links[j], rooms[j].LinkCapacityYesterday);
+        }
+
+        /// <summary>How well a relay reaches a room, by floors alone: 1 on its own floor, falling evenly to 0 one floor past its reach (Formulas.md 89).</summary>
+        internal static float FloorReach(RoomState relay, RoomState room)
+        {
+            return SimMath.Clamp01(1f - Math.Abs(relay.Floor - room.Floor) / (relay.Def.UtilityReachFloors + 1f));
         }
 
         internal static float Reach(TowerSim sim, RoomState from, RoomState to)
@@ -252,6 +311,13 @@ namespace Game.Simulation.Economy
                     day.CateringSaved = Math.Min(day.Supplies, SimMath.RoundMoney(staffed * (double)catered * (balance.CateringOutsidePerStaff - balance.CateringInsidePerStaff)));
                     day.Supplies -= day.CateringSaved;
                     mealIncome += staffed * (double)catered * balance.CateringInsidePerStaff;
+                    // Data links over a relay in the tower cost the business less than a carrier outside, and the tower is paid for them (Formulas.md 89).
+                    double linksCarried = staffed * (double)def.DataPerStaff * _data[i];
+                    day.Linked = _data[i];
+                    day.Relay = _relay[i] >= 0 ? rooms[_relay[i]].Id : -1;
+                    day.DataSaved = Math.Min(day.Supplies, SimMath.RoundMoney(linksCarried * (balance.DataOutsidePerLink - balance.DataInsidePerLink)));
+                    day.Supplies -= day.DataSaved;
+                    mealIncome += linksCarried * balance.DataInsidePerLink;
                     if (def.InputSector != SectorKind.None)
                     {
                         inputAll += staffed * inputPerStaff;
@@ -281,7 +347,8 @@ namespace Game.Simulation.Economy
                     day.Margin = day.Revenue > 0 ? (float)((double)day.Profit / day.Revenue) : -1f;
                     double levyRate = levies[(int)def.LevyKind];
                     double fullRevenue = def.JobSlots * (double)fill * def.RevenuePerStaff * tier * clusterMult;
-                    double fullProfit = fullRevenue * (1.0 - levyRate) - def.JobSlots * (double)fill * ((def.WagePerStaff + def.SuppliesPerStaff) * tier + inputPerStaff - catered * (double)(balance.CateringOutsidePerStaff - balance.CateringInsidePerStaff)) - day.Rent;
+                    double fullProfit = fullRevenue * (1.0 - levyRate) - def.JobSlots * (double)fill * ((def.WagePerStaff + def.SuppliesPerStaff) * tier + inputPerStaff - catered * (double)(balance.CateringOutsidePerStaff - balance.CateringInsidePerStaff)
+                        - def.DataPerStaff * (double)_data[i] * (balance.DataOutsidePerLink - balance.DataInsidePerLink)) - day.Rent;
                     day.FullMargin = fullRevenue > 0.0 ? (float)(fullProfit / fullRevenue) : -1f;
                     room.Business = day;
 

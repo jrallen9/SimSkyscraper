@@ -128,6 +128,9 @@ MonoBehaviour:
     ResearchPerStaff: 0
     UnlockId: unlock.growing
     MealsPerDay: 0
+    LinkCapacity: 0
+    DataPerStaff: 0
+    OpsLinksPerStaff: 0
     InputKind: 0
     InputPerUnit: 0
     InputCapacity: 0

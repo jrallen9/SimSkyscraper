@@ -338,6 +338,10 @@ namespace Game.Simulation.Core
         }
         /// <summary>Derived, for the inspector and the levy: the business's day as worked out at the last daily run (Formulas.md 29).</summary>
         [NonSerialized] public BusinessDay Business;
+        /// <summary>Derived, for the inspector (Formulas.md 89). A relay: the links it carried at the last daily run, what it could carry, and the part of that its systems operations staff added.</summary>
+        [NonSerialized] public float LinksYesterday;
+        [NonSerialized] public float LinkCapacityYesterday;
+        [NonSerialized] public float OpsLinksYesterday;
         /// <summary>Days toward the next tier up (positive) or down (negative). The tier changes at the dwell.</summary>
         public int TierProgressDays;
         /// <summary>Kept after a move-out so the player can see why.</summary>
@@ -1017,6 +1021,10 @@ namespace Game.Simulation.Core
         public float Catered;
         public long CateringSaved;
         public int Kitchen;
+        /// <summary>Data links (Formulas.md 89): the share of the business's links carried by a relay in the tower, what that saved it, and the relay's room id (-1: none).</summary>
+        public float Linked;
+        public long DataSaved;
+        public int Relay;
         /// <summary>How far a bank branch in reach covers this business with working capital, 0 to 1 (Formulas.md 73).</summary>
         public float BankCover;
     }
