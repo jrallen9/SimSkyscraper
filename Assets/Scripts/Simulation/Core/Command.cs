@@ -45,6 +45,8 @@ namespace Game.Simulation.Core
         /// <summary>Racks of compute for the data halls, bought new and sold used (Formulas.md 78).</summary>
         BuyRacks = 41,
         SellRacks = 42,
+        /// <summary>Spends research points on a training run that makes the racks more efficient (Formulas.md 79).</summary>
+        TrainingRun = 43,
     }
 
     /// <summary>
@@ -228,6 +230,7 @@ namespace Game.Simulation.Core
         public static Command CancelCommission(string holdingId) { return new Command { Kind = CommandKind.CancelCommission, BlueprintId = holdingId }; }
         public static Command BuyRacks(int racks) { return new Command { Kind = CommandKind.BuyRacks, Amount = racks }; }
         public static Command SellRacks(int racks) { return new Command { Kind = CommandKind.SellRacks, Amount = racks }; }
+        public static Command TrainingRun() { return new Command { Kind = CommandKind.TrainingRun }; }
         public static Command SetFundTarget(SectorKind sector, float share) { return new Command { Kind = CommandKind.SetFundTarget, Sector = sector, Value = share }; }
 
         /// <summary>Sells a piece the owner holds, at today's price less the dealer's spread (Formulas.md 69).</summary>

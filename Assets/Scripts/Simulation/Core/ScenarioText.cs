@@ -68,6 +68,8 @@ namespace Game.Simulation.Core
                 case ScenarioMetric.RoomsBuilt: return value == 1 ? Article(RoomName(def.GoalTarget[i])) : Number(value) + " of the " + RoomName(def.GoalTarget[i]);
                 case ScenarioMetric.DebtCleared: return "the receivership loan repaid";
                 case ScenarioMetric.TopFloor: return "the tower built up to floor " + Number(value);
+                case ScenarioMetric.Standing: return "a standing of " + Number(value);
+                case ScenarioMetric.InvestmentIncome: return Setting.Money(value) + " a day from coupons and dividends";
                 default: return "";
             }
         }

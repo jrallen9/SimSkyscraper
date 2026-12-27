@@ -601,6 +601,9 @@ The formulas that use them are in `Formulas.md`.
 | ComputeCycleGain | 0.1 |
 | ComputeResearchGain | 0.2 |
 | RackPrestige | 2 |
+| TrainGain | 0.05 |
+| TrainBaseCost | 500 |
+| TrainCostGrowth | 1.5 |
 | FundSpreadManaged | 0.03 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |

@@ -62,6 +62,8 @@ namespace Game.Simulation.Core
         public float ComputeOutput;
         public float ComputeInside;
         public float ComputeCover;
+        /// <summary>Training runs done (Formulas.md 79): each makes every rack a little more efficient, for good.</summary>
+        public int TrainingRuns;
     }
 
     public sealed class FinanceState

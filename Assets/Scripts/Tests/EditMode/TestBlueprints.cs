@@ -943,7 +943,7 @@ namespace Game.Tests
                 PreciousCycleBeta = 0.05f, PreciousWander = 0.06f, PreciousCarryPerDay = 0.0003f, UnguardedCarry = 1f, CollateralShare = 0.5f,
                 ValuationDays = 60f, ValuationTauDays = 56f, FundFloorPerJob = 500f, StakeCapOutside = 0.1f, StakeCapManaged = 0.3f, CommissionDiscount = 0.95f, CommissionMinStaff = 36f, CommissionCostShare = 0.7f,
                 RackPrice = 6000000, RackResaleShare = 0.5f, RackAgeingPerDay = 0.004f, ComputePerStaff = 0.05f, ComputeInsidePrice = 30000, ComputeOutsidePrice = 12000,
-                ComputeCycleGain = 0.1f, ComputeResearchGain = 0.2f, RackPrestige = 2f, FundSpreadManaged = 0.03f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
+                ComputeCycleGain = 0.1f, ComputeResearchGain = 0.2f, RackPrestige = 2f, TrainGain = 0.05f, TrainBaseCost = 500f, TrainCostGrowth = 1.5f, FundSpreadManaged = 0.03f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
                 BondCoupon = 0.0003f, CreditInterestPerDay = 0.001f, WorkingCapitalRelief = 0.5f,
                 StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,

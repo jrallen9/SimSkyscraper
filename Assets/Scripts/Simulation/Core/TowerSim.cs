@@ -726,6 +726,21 @@ namespace Game.Simulation.Core
         public long ComputeIncomeNow { get { return ComputeModel.Income(this, ComputeModel.Output(this), ComputeModel.Demand(this)); } }
         public long RackSellPrice(int racks) { return ComputeModel.SellPrice(this, racks); }
         public int RackStanding { get { return ComputeModel.Standing(this); } }
+        /// <summary>Training runs (Formulas.md 79): how many are done, what they multiply the racks' output by, and what the next costs in research points.</summary>
+        public int TrainingRuns { get { return State.Estate.TrainingRuns; } }
+        public float ComputeEfficiency { get { return ComputeModel.Efficiency(this); } }
+        public float TrainingCost { get { return ComputeModel.TrainCost(this); } }
+        /// <summary>Coupons and dividends after duty on the last settled day.</summary>
+        public long InvestmentIncomeYesterday
+        {
+            get
+            {
+                List<LedgerDay> days = State.Economy.LedgerDays;
+                return days.Count == 0 ? 0 : days[days.Count - 1].Amounts[(int)LedgerCategory.Investments];
+            }
+        }
+        /// <summary>The crown the tower's roof wears for the owner's standing (Formulas.md 79): 0 for none, 1 to 3 from the third rank up.</summary>
+        public int CrownRank { get { return Math.Max(0, StandingRank - 2); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)
