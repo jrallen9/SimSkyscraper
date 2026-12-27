@@ -176,6 +176,7 @@ Formulas.md 66. Every goal must hold at a day's close on or before the last day.
 | scenario.research_campus | Research campus | SmallTower, every room open | 30,000,000 | 0 | 20 | room.university at least 1; staff in Laboratory at least 80; ResearchEarned at least 1,500 | yes |
 | scenario.trades_quarter | Trades quarter | SmallTower, every room open | 12,000,000 | 0 | 15 | Trades residents at least 72; staff in Construction at least 60; Balance at least 30,000,000 | yes |
 | scenario.sky_link | Sky link | SmallTower, every room open | 16,000,000 | 0 | 15 | room.elevated_rail_station at least 1; TopFloor at least 10; Residents at least 150 | yes |
+| scenario.collector | The collector | SmallTower, every room open | 90,000,000 | 0 | 20 | room.owners_residence at least 1; Standing at least 50; Balance at least 10,000,000 | yes |
 
 ## The owner's pieces
 

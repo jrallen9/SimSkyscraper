@@ -158,6 +158,17 @@ namespace Game.Tests
                 if (!p.FillTo(TestBlueprints.Apartment, f, f == 8 ? 4 : 9)) return;
         }
 
+        /// <summary>The collector: up to the tenth floor, the residence and a gallery there, then the day's lots, dearest first, while twenty million stays in hand.</summary>
+        internal static void CollectPieces(Player p, int day)
+        {
+            if (!p.BuildUpTo(10) || !p.FillTo(TestBlueprints.OwnersResidence, 10, 1) || !p.FillTo(TestBlueprints.Gallery, 10, 1)) return;
+            var lots = new List<HoldingDef>();
+            p.Sim.LotsToday(lots);
+            lots.Sort((a, b) => p.Sim.HoldingBuyPrice(b).CompareTo(p.Sim.HoldingBuyPrice(a)));
+            foreach (HoldingDef lot in lots)
+                if (p.Sim.State.Economy.Balance - p.Sim.HoldingBuyPrice(lot) >= 20000000) p.Try(Command.BuyLot(lot.Id));
+        }
+
         /// <summary>
         /// First charter, from an empty plot: a lobby floor with two food counters and a provisions shop, an elevator and stairs,
         /// then eight floors of nine homes each, with another elevator car every fourth floor, every step taken as soon as the money covers it.
@@ -194,11 +205,12 @@ namespace Game.Tests
                 case TestBlueprints.ResearchCampus: return BuildTheCampus;
                 case TestBlueprints.TradesQuarter: return BuildTheQuarter;
                 case TestBlueprints.SkyLink: return MeetTheLine;
+                case TestBlueprints.Collector: return CollectPieces;
             }
             return null;
         }
 
-        private static readonly string[] Shipped = { TestBlueprints.FirstCharter, TestBlueprints.OutOfTheRed, TestBlueprints.ResearchCampus, TestBlueprints.TradesQuarter, TestBlueprints.SkyLink };
+        private static readonly string[] Shipped = { TestBlueprints.FirstCharter, TestBlueprints.OutOfTheRed, TestBlueprints.ResearchCampus, TestBlueprints.TradesQuarter, TestBlueprints.SkyLink, TestBlueprints.Collector };
 
         /// <summary>The exit test of S4-08: every shipped scenario can be won and can be lost by a scripted player, on more than one world.</summary>
         [Test]

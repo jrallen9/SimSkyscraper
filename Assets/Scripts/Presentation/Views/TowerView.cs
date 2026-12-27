@@ -262,6 +262,8 @@ namespace Game.Presentation.Views
             _floors.Clear();
             foreach (PlateView plate in _plates.Values) { WorldSpace.Kill(plate.Slab); WorldSpace.Kill(plate.Walls); WorldSpace.Kill(plate.Backdrop); }
             _plates.Clear();
+            if (_crown != null) { WorldSpace.Kill(_crown); _crown = null; }
+            _crownRank = -1;
             _pedestrians.Clear();
             _queueFigures.Clear();
             _queueFiguresUsed = 0;
@@ -501,6 +503,26 @@ namespace Game.Presentation.Views
         private static bool HasPlate(TowerGrid grid, int column, int row, int floor)
         {
             return grid.InBounds(column, row, floor) && grid.Plate[grid.Index(column, row, floor)];
+        }
+
+        // ---- The crown on the roof: one mesh, redrawn when the owner's crown rank or the roof under it changes ----
+
+        private Mesh _crown;
+        private int _crownRank = -1, _crownFloor, _crownFrom, _crownTo;
+
+        private void RefreshCrown()
+        {
+            int rank = _sim.CrownRank, floor = 0, from = 0, to = 0;
+            if (rank > 0 && !CrownArt.Find(_sim.Grid, out floor, out from, out to)) rank = 0;
+            if (rank == 0 && _crown == null) return;
+            if (_crown != null && rank == _crownRank && floor == _crownFloor && from == _crownFrom && to == _crownTo) return;
+            if (_crown == null)
+            {
+                _crown = ShellLayer(_structure);
+                _crown.name = "Roof crown";
+            }
+            _crownRank = rank; _crownFloor = floor; _crownFrom = from; _crownTo = to;
+            CelRooms.FillCrown(_crown, rank, floor, from, to);
         }
 
         private readonly List<int> _runFrom = new List<int>();
@@ -753,6 +775,7 @@ namespace Game.Presentation.Views
         {
             if (_sim == null || _moving == null) return;
             RefreshCelRooms();
+            RefreshCrown();
             TowerState state = _sim.State;
 
             // Finish the last glide where it is, then time the new one by the gap between refreshes.

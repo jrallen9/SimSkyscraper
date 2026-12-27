@@ -54,5 +54,27 @@ namespace Game.Presentation.Views
             }
             b.Fill(mesh);
         }
+
+        private static readonly List<Game.Simulation.Blueprints.CrownShape> CrownScratch = new List<Game.Simulation.Blueprints.CrownShape>();
+        private static readonly Vector2[][] CrownPoints = { null, null, null, new Vector2[3], new Vector2[4] };
+
+        /// <summary>
+        /// The crown on the roof for the owner's standing (Formulas.md 79), on the back wall's plane above the highest floor. The
+        /// shapes come from <see cref="Game.Simulation.Blueprints.CrownArt"/>; a rank of 0 leaves the mesh empty.
+        /// </summary>
+        public static void FillCrown(Mesh mesh, int rank, int floor, int fromColumn, int toColumn)
+        {
+            var b = new Builder();
+            b.Offset = new Vector3(fromColumn * WorldSpace.CellSize, WorldSpace.FloorY(floor + 1), WorldSpace.BackdropZ);
+            Game.Simulation.Blueprints.CrownArt.Shapes(rank, (toColumn - fromColumn) * WorldSpace.CellSize, CrownScratch);
+            for (int i = 0; i < CrownScratch.Count; i++)
+            {
+                Game.Simulation.Blueprints.CrownShape shape = CrownScratch[i];
+                Vector2[] points = CrownPoints[shape.Points.Length / 2];
+                for (int k = 0; k < points.Length; k++) points[k] = new Vector2(shape.Points[2 * k], shape.Points[2 * k + 1]);
+                b.Polygon(new Color32((byte)(shape.Colour >> 16), (byte)(shape.Colour >> 8), (byte)shape.Colour, 255), points);
+            }
+            b.Fill(mesh);
+        }
     }
 }

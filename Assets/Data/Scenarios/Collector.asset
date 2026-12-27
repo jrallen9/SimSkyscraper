@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cb128680fb54bad8eda34643d7afc6d, type: 3}
+  m_Name: Collector
+  m_EditorClassIdentifier: 
+  Definition:
+    Id: scenario.collector
+    DisplayNameKey: scenario.collector.name
+    Title: The collector
+    Brief: Brackwater knows its towers by the people at the top of them. Build up to the tenth floor, make a home there for yourself, and fill it and a gallery with pieces worth talking about, without emptying the tower's purse.
+    Start: 1
+    ResearchStart: 0
+    StartingBalance: 90000000
+    StartingLoan: 0
+    StartingResearch: 0
+    DeadlineDays: 20
+    LoseOnFailedReceivership: 1
+    GoalMetric:
+    - 7
+    - 10
+    - 5
+    GoalValue:
+    - 1
+    - 50
+    - 10000000
+    GoalSector:
+    - 0
+    - 0
+    - 0
+    GoalType:
+    - 0
+    - 0
+    - 0
+    GoalTarget:
+    - room.owners_residence
+    - 
+    - 
