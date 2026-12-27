@@ -2669,7 +2669,66 @@ Bonds cost nothing to keep, give no standing, need no vault, count in net worth 
 
 **Tests.** `BrokerTests`: the spread, the added lots and the dealer's unchanged; bonds at par, the coupon as income, the cap, a brokerage that closes; bonds behind the debt and sold before the loan; the two traders; save round trip, the format 37 fixture holding none and the format 39 fixture.
 
-**Not built.** Bonds with terms or changing yields; a brokerage's effect on the spread of sector funds (F7).
+**Not built.** Bonds with terms or changing yields. A brokerage does not change the spread of sector funds (section 75).
+
+## 75. Sector funds at outside terms (milestone 5 step S5-01 F7; 26 December 2026)
+
+How the owner shares in what the tower's businesses make. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.2 and 5.2. As landlord the tower takes rent and the levy and a tenant's profit stays the tenant's (section 29). As investor the owner buys a share of a sector's businesses and is paid that share of their profit. Nothing is held until the owner asks, and no room is needed: these are the terms an outside house gives. The investment house's better terms are step F8.
+
+**The funds.** One for each `SectorKind`, with `None` standing for plain offices: ten in all. A fund's businesses are the let workplaces of its sector that earn by their staff (`RevenuePerStaff > 0`). Shops are left out until shops have a margin model.
+
+```
+Jobs_k       = sum of JobSlots over the fund's businesses
+Profit_k     = sum of their Profit on the last business day (section 29; may be negative)
+Smoothed_k  += (Profit_k / Jobs_k - Smoothed_k) / ValuationTauDays       56; the first day seen sets it outright
+PerJob_k     = ValuationDays * max(Smoothed_k, FundFloorPerJob)          60 days; floor 500 a job a day
+Share_k      = min(1, Backed_k / Jobs_k)
+Cap_k        = StakeCapOutside                                           0.10
+```
+
+The spec smoothed the sector's whole profit and divided by today's jobs. Here the profit **a job** is smoothed, so building more offices in a sector does not make each job look cheaper for two months.
+
+**Each day**, after the businesses have been worked out and before the books are settled, for each sector in turn:
+
+```
+Dividend_k   = Share_k * max(0, Profit_k)                    on what was held through the day, before today's dealing
+goal         = min(Target_k, Cap_k) * Jobs_k
+buying:  d = min(StakeStepPerDay * Jobs_k, goal - Backed_k)  0.02;  costs d * PerJob_k * (1 + FundSpreadOutside)   0.08
+         only if the cash is in hand (CanSpend) and the lender is not in; otherwise nothing is bought that day
+selling: d = min(StakeStepPerDay * Jobs_k, Backed_k - goal);        returns d * PerJob_k * (1 - FundSpreadOutside)
+Paid to the tower = sum of Dividend_k * (1 - DividendDuty)   0.25; posted on Investments, counted as income
+```
+
+Buying and selling are posted on `Holdings`, as art and bonds are. `SetFundTarget(sector, share)` takes any share from 0 to 1; what is over the cap is simply not bought, and stands ready if the cap rises. A sector at a loss pays nothing and asks for nothing more: the owner's risk is the price paid.
+
+**Backed jobs.** What is held is a number of jobs, not a percentage. More offices in the sector make the same backed jobs a smaller share, so new businesses are not owned for free. When businesses leave or are demolished the same backed jobs are a larger share, and what is over the cap is sold down at the daily step like any other sale. A stake that is still over the cap after `BackedGraceDays` (7) running loses `BackedDecayPerDay` (0.1) of the excess each day, for nothing. Letting the rooms again stops both. With no business left in the sector there is no one to sell to: the stake fetches nothing, is kept for the seven days and is then written off a tenth a day.
+
+**Net worth, debt and the lender.** A fund counts in net worth, and behind the debt (section 71) at half, at what it would sell for today: `min(Backed_k, Jobs_k) * PerJob_k * (1 - FundSpreadOutside)`. Before the lender lends, the funds are sold with the bonds and the precious resources and their targets are cleared.
+
+**Measured** (`FinanceMeasurement.MeasureSectorFundsAtOutsideTerms`, the full tower of milestone 4, seeds 7 and 11, every fund asked for in full from day 60). A full position at the 10 percent cap is bought in five days for 24.1 to 24.7 million. From day 90 to day 150 it pays 371,000 to 374,000 a day after duty, between 174,000 on the worst day and 584,000 on the best, against a tower that gains 7.8 to 7.9 million a day: under 5 percent of net, and the price is back in about 66 days. It would sell for 21.0 million on the day it is complete, and for 24.2 to 24.6 million sixty days on.
+
+The price moved more than the spec expected: a construction job went from about 300,000 to 400,000 over the sixty days, where the spec looked for a few percent. A buyer who knew the low and the high would clear 7 to 8 percent after both spreads on a position that cannot pass a tenth of a sector, about 200,000 once, which is less than the same position pays in dividends in a day. So holding beats trading by a wide margin, as ruled, but the smoothing is weaker than written and is looked at again with the balance runs (F12).
+
+| Constant | Value |
+|---|---|
+| `ValuationDays` | 60 |
+| `ValuationTauDays` | 56 |
+| `FundFloorPerJob` | 500 |
+| `StakeCapOutside` | 0.10 |
+| `StakeStepPerDay` | 0.02 |
+| `FundSpreadOutside` | 0.08 |
+| `DividendDuty` | 0.25 |
+| `BackedGraceDays` | 7 |
+| `BackedDecayPerDay` | 0.1 |
+
+**Save format 40.** `Economy.Finance` gains five arrays of ten: `Backed`, `Target`, `SmoothedPerJob`, `Seen`, `OverCapDays`. An older save holds nothing and its prices start from the first day played.
+
+**On screen.** "Investments" in the top bar opens a window that lists each fund with a business in the tower: its businesses and jobs, their profit and levy on the last day, the price of a job and of one point of the sector, the share held, aimed for and allowed, what it would sell for and what it paid. Four buttons move the share aimed for: Less and More by two points, Most to the cap, Sell to nothing. The window also shows the credit drawn. The budget's income row reads "coupons and dividends". None of it has been seen on screen.
+
+**Tests.** `FundTests`: nothing held or paid unasked; two points a day to the cap at the price plus the spread; the dividend less duty and a loss paying nothing; new businesses not owned for free; the excess sold down, and written off when there is no one to sell to; a round trip losing both spreads; never bought on debt and sold before the lender lends; save round trip; the window's wording; the format 39 fixture holding none and the format 40 fixture.
+
+**Not built.** The investment house's managed sectors, 30 percent cap and narrower spread (F8); shops in a fund; a chart of a fund's price.
+
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 
 Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.

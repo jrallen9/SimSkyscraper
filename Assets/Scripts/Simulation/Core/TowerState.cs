@@ -59,6 +59,16 @@ namespace Game.Simulation.Core
     {
         /// <summary>Credit drawn and not yet repaid. It stays when a branch closes; only the limit falls.</summary>
         public long Credit;
+        /// <summary>Sector funds (Formulas.md 75), by SectorKind with None for plain offices: the jobs the owner backs in each.</summary>
+        public float[] Backed = new float[SectorKinds.Count];
+        /// <summary>The share of each sector's jobs the owner wants to hold; the stake moves toward it a little each day.</summary>
+        public float[] Target = new float[SectorKinds.Count];
+        /// <summary>Each sector's profit a job a day, smoothed over one long cycle: what a fund is priced on.</summary>
+        public float[] SmoothedPerJob = new float[SectorKinds.Count];
+        /// <summary>True once the sector has had a business: its smoothing starts from that day's profit, not from nothing.</summary>
+        public bool[] Seen = new bool[SectorKinds.Count];
+        /// <summary>Days running that more jobs were backed than the cap allows.</summary>
+        public int[] OverCapDays = new int[SectorKinds.Count];
     }
 
     public sealed class HeldStock
@@ -677,7 +687,7 @@ namespace Game.Simulation.Core
         Incidents = 23,
         /// <summary>Bank credit (Formulas.md 73): money drawn (positive) and repaid (negative). Capital, not income.</summary>
         Credit = 24,
-        /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and later the dividends of sector funds.</summary>
+        /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and the dividends of sector funds after duty (Formulas.md 75).</summary>
         Investments = 25,
         Count = 26,
     }

@@ -107,6 +107,12 @@ namespace Game.Simulation.Blueprints
         Finance = 9,
     }
 
+    public static class SectorKinds
+    {
+        /// <summary>None (plain offices) and the nine sectors.</summary>
+        public const int Count = 10;
+    }
+
     [Flags]
     public enum PlacementRules
     {
@@ -1150,6 +1156,22 @@ namespace Game.Simulation.Blueprints
         public float WorkingCapitalRelief;
         /// <summary>What a Seawall bond pays a day, as a share of its face value (Formulas.md 74).</summary>
         public float BondCoupon;
+        /// <summary>
+        /// Sector funds (Formulas.md 75). A fund's price a job is ValuationDays of the sector's profit a job, smoothed over
+        /// ValuationTauDays and never under FundFloorPerJob a day. The owner may hold up to StakeCapOutside of a sector's
+        /// jobs, moved toward the target by StakeStepPerDay of them a day at FundSpreadOutside each way. DividendDuty of
+        /// every dividend goes to the Commission. Jobs backed above the cap for more than BackedGraceDays lose
+        /// BackedDecayPerDay of the excess a day.
+        /// </summary>
+        public float ValuationDays;
+        public float ValuationTauDays;
+        public float FundFloorPerJob;
+        public float StakeCapOutside;
+        public float StakeStepPerDay;
+        public float FundSpreadOutside;
+        public float DividendDuty;
+        public int BackedGraceDays;
+        public float BackedDecayPerDay;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)
