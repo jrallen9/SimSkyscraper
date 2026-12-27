@@ -216,6 +216,12 @@ Formulas.md 69. The price is before the day's index and the dealer's spread.
 | holding.hand_built_ground_car | Hand-built ground car | Luxury | 70,000,000 | 70 |
 | holding.orbital_dinner_service | Orbital-forged dinner service | Luxury | 95,000,000 | 95 |
 | holding.air_yacht | Air yacht | Luxury | 130,000,000 | 130 |
+| holding.household_system | Household system | Luxury | 10,000,000 | 10 |
+| holding.tidal_model | Working tidal model | Art | 14,000,000 | 14 |
+| holding.private_medical_suite | Private medical suite | Luxury | 18,000,000 | 18 |
+| holding.first_prototype | First working prototype | Art | 20,000,000 | 20 |
+| holding.coachbuilt_car | Coachbuilt tower car | Luxury | 24,000,000 | 24 |
+| holding.roof_pavilion | Roof garden pavilion | Luxury | 32,000,000 | 32 |
 | holding.zero_g_pearls | Zero-gravity pearl collection | Luxury | 175,000,000 | 175 |
 | holding.suborbital_racer | Suborbital racer | Luxury | 230,000,000 | 230 |
 
@@ -580,6 +586,9 @@ The formulas that use them are in `Formulas.md`.
 | BackedGraceDays | 7 |
 | BackedDecayPerDay | 0.1 |
 | StakeCapManaged | 0.3 |
+| CommissionDiscount | 0.95 |
+| CommissionMinStaff | 36 |
+| CommissionCostShare | 0.7 |
 | FundSpreadManaged | 0.03 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |

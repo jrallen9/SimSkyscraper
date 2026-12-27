@@ -238,6 +238,7 @@ namespace Game.Simulation.Economy
                     day.Valid = true;
                     day.Staffed = staffed;
                     day.Repairs = room.Repair.Earned;
+                    day.Commission = 0;
                     day.Revenue = SimMath.RoundMoney(staffed * (double)def.RevenuePerStaff * tier * clusterMult) + day.Repairs;
                     day.Wages = SimMath.RoundMoney(paid * (double)def.WagePerStaff * tier);
                     day.InputCost = SimMath.RoundMoney(staffed * inputPerStaff);
@@ -304,6 +305,8 @@ namespace Game.Simulation.Economy
                     room.Business = day;
                 }
             }
+            // The owner's commissions (Formulas.md 77) are a day's revenue for the sector that is making them.
+            CommissionModel.Work(sim);
             // What the businesses paid the tower's kitchens for their staff's meals: the tower's own goods, sold.
             // A day with the focused sector at work counts toward the bonus; a day without one does not, and takes nothing away.
             if (focusSector != SectorKind.None && focusAtWork && sim.State.Economy.Focus.Days < balance.FocusRampDays) sim.State.Economy.Focus.Days++;

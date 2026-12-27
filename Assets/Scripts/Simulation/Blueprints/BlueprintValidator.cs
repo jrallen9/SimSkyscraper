@@ -26,6 +26,8 @@ namespace Game.Simulation.Blueprints
                 if (string.IsNullOrEmpty(h.Title)) errors.Add(name + ": no Title.");
                 if (h.BasePrice <= 0) errors.Add(name + ": BasePrice must be above zero.");
                 if (h.Prestige <= 0) errors.Add(name + ": Prestige must be above zero.");
+                if (h.MakeDays < 0) errors.Add(name + ": MakeDays must not be negative.");
+                if (h.MakeDays > 0 && h.Class == HoldingClass.Precious) errors.Add(name + ": a precious resource cannot be made to order.");
                 if ((int)h.Class < 0 || (int)h.Class >= HoldingClasses.All) errors.Add(name + ": unknown Class.");
             }
             return errors;

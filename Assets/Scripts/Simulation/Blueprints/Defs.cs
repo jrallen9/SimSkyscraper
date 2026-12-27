@@ -1176,6 +1176,14 @@ namespace Game.Simulation.Blueprints
         public float BackedDecayPerDay;
         /// <summary>A fund an investment house manages (Formulas.md 76): the share of the sector the owner may hold, and the spread each way.</summary>
         public float StakeCapManaged;
+        /// <summary>
+        /// Commissions (Formulas.md 77): a piece made in the tower costs CommissionDiscount of what the outside dealer would
+        /// ask for it, and its sector must have CommissionMinStaff staff at work for the work to go on.
+        /// </summary>
+        public float CommissionDiscount;
+        public float CommissionMinStaff;
+        /// <summary>The share of a commission's price its makers spend on materials; the rest is their margin before the levy.</summary>
+        public float CommissionCostShare;
         public float FundSpreadManaged;
         public int LedgerDetailDays;
 
@@ -1428,5 +1436,11 @@ namespace Game.Simulation.Blueprints
         public long BasePrice;
         /// <summary>What it adds to the owner's standing while it is on show.</summary>
         public int Prestige;
+        /// <summary>
+        /// A piece made to order by the tower's own businesses (Formulas.md 77): the sector that makes it and the days of
+        /// work it takes. MakeDays 0 is a piece the dealer sells; one with MakeDays is never among the dealer's lots.
+        /// </summary>
+        public SectorKind MadeBy;
+        public int MakeDays;
     }
 }

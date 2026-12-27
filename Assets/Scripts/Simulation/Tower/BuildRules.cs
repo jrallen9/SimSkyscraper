@@ -38,6 +38,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.BuyLot: return ValidateBuyLot(sim, c, out cost);
                 case CommandKind.Borrow: return Game.Simulation.Economy.FinanceModel.ValidateBorrow(sim, c);
                 case CommandKind.SetFundTarget: return Game.Simulation.Economy.FundModel.ValidateTarget(sim, c);
+                case CommandKind.Commission: return Game.Simulation.Economy.CommissionModel.Validate(sim, c, out cost);
+                case CommandKind.CancelCommission: return Game.Simulation.Economy.CommissionModel.IndexOf(sim, c.BlueprintId) >= 0 ? RejectReason.None : RejectReason.UnknownTarget;
                 case CommandKind.BuyBonds: return Game.Simulation.Economy.BrokerModel.ValidateBuy(sim, c, out cost);
                 case CommandKind.SellBonds: return Game.Simulation.Economy.BrokerModel.ValidateSell(sim, c);
                 case CommandKind.Repay: return Game.Simulation.Economy.FinanceModel.ValidateRepay(sim, c);
@@ -141,6 +143,8 @@ namespace Game.Simulation.Tower
                 case CommandKind.SellHolding: ApplySellHolding(sim, c); break;
                 case CommandKind.Borrow: Game.Simulation.Economy.FinanceModel.Change(sim, c.Amount); break;
                 case CommandKind.SetFundTarget: sim.State.Economy.Finance.Target[(int)c.Sector] = c.Value; break;
+                case CommandKind.Commission: Game.Simulation.Economy.CommissionModel.Place(sim, c.BlueprintId, cost); break;
+                case CommandKind.CancelCommission: Game.Simulation.Economy.CommissionModel.Cancel(sim, c.BlueprintId); break;
                 case CommandKind.BuyBonds: Game.Simulation.Economy.BrokerModel.ChangeBonds(sim, c.Amount); break;
                 case CommandKind.SellBonds: Game.Simulation.Economy.BrokerModel.ChangeBonds(sim, -c.Amount); break;
                 case CommandKind.Repay: Game.Simulation.Economy.FinanceModel.Change(sim, -c.Amount); break;

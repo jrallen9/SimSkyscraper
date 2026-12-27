@@ -1,39 +1,45 @@
-Id,DisplayNameKey,Title,Summary,Class,BasePrice,Prestige
-holding.tideline_study,holding.tideline_study.name,Tideline Study No. 4,Charcoal on salvaged board. The first of a set of six; the others are lost.,Art,2000000,2
-holding.salt_on_glass,holding.salt_on_glass.name,Salt on Glass,A window pane from the old harbour office with the salt left where it dried.,Art,3000000,3
-holding.ferry_queue,holding.ferry_queue.name,The Ferry Queue,Oil. Forty figures waiting in rain and none of them looking at the painter.,Art,4000000,4
-holding.pilings_low_water,holding.pilings_low_water.name,Pilings at Low Water,A photograph printed on aluminium. The tide has not been that low since.,Art,5000000,5
-holding.lantern_quarter_rain,holding.lantern_quarter_rain.name,Lantern Quarter in Rain,Ink wash. Painted from a fourth-floor window over a single evening.,Art,7000000,7
-holding.three_cranes,holding.three_cranes.name,Three Cranes,Welded steel. Each crane is cut from plate taken off the first section of the wall.,Art,9000000,9
-holding.delta_from_the_air,holding.delta_from_the_air.name,Delta from the Air,A woven map two metres across. The channels are silver thread.,Art,12000000,12
-holding.wall_builders,holding.wall_builders.name,The Wall Builders,Oil on canvas. A night shift at the footings under floodlights.,Art,16000000,16
-holding.storm_gate_closed,holding.storm_gate_closed.name,Storm Gate Closed,Cast bronze relief. Commissioned for the gate and never hung there.,Art,22000000,22
-holding.brackwater_nocturne,holding.brackwater_nocturne.name,Brackwater Nocturne,Oil. The city from the water with every tower lit and no moon.,Art,30000000,30
-holding.drowned_orchard,holding.drowned_orchard.name,The Drowned Orchard,Glass and resin. Apple branches held as they stood when the water came.,Art,40000000,40
-holding.first_light_seawall,holding.first_light_seawall.name,First Light on the Seawall,Oil on linen. Most reproductions of it are cropped and this is the whole.,Art,55000000,55
-holding.charter_clerk,holding.charter_clerk.name,Portrait of a Charter Clerk,Oil. Nobody has found out who the sitter was.,Art,75000000,75
-holding.old_shoreline,holding.old_shoreline.name,The Old Shoreline,Three panels. The coast as it ran a century ago at the scale of a wall.,Art,100000000,100
-holding.orbit_morning_side,holding.orbit_morning_side.name,Orbit Morning Side,Pigment on titanium. Painted aloft and brought down by hand.,Art,135000000,135
-holding.last_dry_street,holding.last_dry_street.name,The Last Dry Street,Oil. The painting the city reproduces on its anniversaries.,Art,180000000,180
-holding.shuttle_rising,holding.shuttle_rising.name,Shuttle Rising,A light sculpture nine metres tall. It needs a room of its own.,Art,240000000,240
-holding.commission_in_session,holding.commission_in_session.name,The Commission in Session,Oil. Fourteen portraits in one frame and the only full sitting they ever gave.,Art,300000000,300
-holding.bullion,holding.bullion.name,Bullion,"Cast bars from the Commission's own refinery, stamped and numbered.",Precious,2000000,1
-holding.rare_earths,holding.rare_earths.name,Rare earths,Sealed drums of separated oxides. Every motor in the delta needs them.,Precious,4000000,2
-holding.orbital_platinum,holding.orbital_platinum.name,Orbital platinum,Ingots refined in orbit from a captured asteroid.,Precious,8000000,4
-holding.helium3,holding.helium3.name,Helium-3,"Pressure canisters of reactor fuel, brought down from the lunar works.",Precious,16000000,8
-holding.reed_tea_service,holding.reed_tea_service.name,Reed-handled tea service,Porcelain for twelve with handles of delta reed.,Luxury,2000000,2
-holding.tide_clock,holding.tide_clock.name,Tide clock,Brass and glass. It keeps the tide for the old harbour mouth.,Luxury,3000000,3
-holding.basalt_chess_set,holding.basalt_chess_set.name,Basalt and shell chess set,Hand cut. The board is a slab of the quarry face.,Luxury,4000000,4
-holding.racing_skiff,holding.racing_skiff.name,Racing skiff,Carbon hull and a mast that folds. It has won twice.,Luxury,6000000,6
-holding.concert_piano,holding.concert_piano.name,Concert piano,Rebuilt from an instrument that sat out one flood.,Luxury,8000000,8
-holding.pressure_suit,holding.pressure_suit.name,Tailored pressure suit,Fitted in eleven sittings. Rated for the docking levels.,Luxury,11000000,11
-holding.chart_table,holding.chart_table.name,Antique chart table,Oak with brass rails. The drawers still hold the old soundings.,Luxury,15000000,15
-holding.kinetic_chandelier,holding.kinetic_chandelier.name,Kinetic chandelier,Six hundred glass leaves that turn with the air in the room.,Luxury,20000000,20
-holding.pre_flood_cellar,holding.pre_flood_cellar.name,Cellar of pre-flood vintages,Four hundred bottles from vineyards that are under water now.,Luxury,28000000,28
-holding.hydrofoil_runabout,holding.hydrofoil_runabout.name,Hydrofoil runabout,Seats four. It lifts clear of the water at walking pace.,Luxury,38000000,38
-holding.observatory_dome,holding.observatory_dome.name,Private observatory dome,A half-metre mirror under a dome that opens without a sound.,Luxury,52000000,52
-holding.hand_built_ground_car,holding.hand_built_ground_car.name,Hand-built ground car,One of nine. The body panels were beaten over wooden forms.,Luxury,70000000,70
-holding.orbital_dinner_service,holding.orbital_dinner_service.name,Orbital-forged dinner service,Metal glass for twenty-four that cannot be cast under gravity.,Luxury,95000000,95
-holding.air_yacht,holding.air_yacht.name,Air yacht,Six cabins and a deck. It moors at the upper levels.,Luxury,130000000,130
-holding.zero_g_pearls,holding.zero_g_pearls.name,Zero-gravity pearl collection,Forty perfect spheres grown aloft over a decade.,Luxury,175000000,175
-holding.suborbital_racer,holding.suborbital_racer.name,Suborbital racer,Two seats. Across the delta and back in eleven minutes.,Luxury,230000000,230
+Id,DisplayNameKey,Title,Summary,Class,BasePrice,Prestige,MadeBy,MakeDays
+holding.tideline_study,holding.tideline_study.name,Tideline Study No. 4,Charcoal on salvaged board. The first of a set of six; the others are lost.,Art,2000000,2,None,0
+holding.salt_on_glass,holding.salt_on_glass.name,Salt on Glass,A window pane from the old harbour office with the salt left where it dried.,Art,3000000,3,None,0
+holding.ferry_queue,holding.ferry_queue.name,The Ferry Queue,Oil. Forty figures waiting in rain and none of them looking at the painter.,Art,4000000,4,None,0
+holding.pilings_low_water,holding.pilings_low_water.name,Pilings at Low Water,A photograph printed on aluminium. The tide has not been that low since.,Art,5000000,5,None,0
+holding.lantern_quarter_rain,holding.lantern_quarter_rain.name,Lantern Quarter in Rain,Ink wash. Painted from a fourth-floor window over a single evening.,Art,7000000,7,None,0
+holding.three_cranes,holding.three_cranes.name,Three Cranes,Welded steel. Each crane is cut from plate taken off the first section of the wall.,Art,9000000,9,None,0
+holding.delta_from_the_air,holding.delta_from_the_air.name,Delta from the Air,A woven map two metres across. The channels are silver thread.,Art,12000000,12,None,0
+holding.wall_builders,holding.wall_builders.name,The Wall Builders,Oil on canvas. A night shift at the footings under floodlights.,Art,16000000,16,None,0
+holding.storm_gate_closed,holding.storm_gate_closed.name,Storm Gate Closed,Cast bronze relief. Commissioned for the gate and never hung there.,Art,22000000,22,None,0
+holding.brackwater_nocturne,holding.brackwater_nocturne.name,Brackwater Nocturne,Oil. The city from the water with every tower lit and no moon.,Art,30000000,30,None,0
+holding.drowned_orchard,holding.drowned_orchard.name,The Drowned Orchard,Glass and resin. Apple branches held as they stood when the water came.,Art,40000000,40,None,0
+holding.first_light_seawall,holding.first_light_seawall.name,First Light on the Seawall,Oil on linen. Most reproductions of it are cropped and this is the whole.,Art,55000000,55,None,0
+holding.charter_clerk,holding.charter_clerk.name,Portrait of a Charter Clerk,Oil. Nobody has found out who the sitter was.,Art,75000000,75,None,0
+holding.old_shoreline,holding.old_shoreline.name,The Old Shoreline,Three panels. The coast as it ran a century ago at the scale of a wall.,Art,100000000,100,None,0
+holding.orbit_morning_side,holding.orbit_morning_side.name,Orbit Morning Side,Pigment on titanium. Painted aloft and brought down by hand.,Art,135000000,135,None,0
+holding.last_dry_street,holding.last_dry_street.name,The Last Dry Street,Oil. The painting the city reproduces on its anniversaries.,Art,180000000,180,None,0
+holding.shuttle_rising,holding.shuttle_rising.name,Shuttle Rising,A light sculpture nine metres tall. It needs a room of its own.,Art,240000000,240,None,0
+holding.commission_in_session,holding.commission_in_session.name,The Commission in Session,Oil. Fourteen portraits in one frame and the only full sitting they ever gave.,Art,300000000,300,None,0
+holding.bullion,holding.bullion.name,Bullion,"Cast bars from the Commission's own refinery, stamped and numbered.",Precious,2000000,1,None,0
+holding.rare_earths,holding.rare_earths.name,Rare earths,Sealed drums of separated oxides. Every motor in the delta needs them.,Precious,4000000,2,None,0
+holding.orbital_platinum,holding.orbital_platinum.name,Orbital platinum,Ingots refined in orbit from a captured asteroid.,Precious,8000000,4,None,0
+holding.helium3,holding.helium3.name,Helium-3,"Pressure canisters of reactor fuel, brought down from the lunar works.",Precious,16000000,8,None,0
+holding.reed_tea_service,holding.reed_tea_service.name,Reed-handled tea service,Porcelain for twelve with handles of delta reed.,Luxury,2000000,2,None,0
+holding.tide_clock,holding.tide_clock.name,Tide clock,Brass and glass. It keeps the tide for the old harbour mouth.,Luxury,3000000,3,None,0
+holding.basalt_chess_set,holding.basalt_chess_set.name,Basalt and shell chess set,Hand cut. The board is a slab of the quarry face.,Luxury,4000000,4,None,0
+holding.racing_skiff,holding.racing_skiff.name,Racing skiff,Carbon hull and a mast that folds. It has won twice.,Luxury,6000000,6,None,0
+holding.concert_piano,holding.concert_piano.name,Concert piano,Rebuilt from an instrument that sat out one flood.,Luxury,8000000,8,None,0
+holding.pressure_suit,holding.pressure_suit.name,Tailored pressure suit,Fitted in eleven sittings. Rated for the docking levels.,Luxury,11000000,11,None,0
+holding.chart_table,holding.chart_table.name,Antique chart table,Oak with brass rails. The drawers still hold the old soundings.,Luxury,15000000,15,None,0
+holding.kinetic_chandelier,holding.kinetic_chandelier.name,Kinetic chandelier,Six hundred glass leaves that turn with the air in the room.,Luxury,20000000,20,None,0
+holding.pre_flood_cellar,holding.pre_flood_cellar.name,Cellar of pre-flood vintages,Four hundred bottles from vineyards that are under water now.,Luxury,28000000,28,None,0
+holding.hydrofoil_runabout,holding.hydrofoil_runabout.name,Hydrofoil runabout,Seats four. It lifts clear of the water at walking pace.,Luxury,38000000,38,None,0
+holding.observatory_dome,holding.observatory_dome.name,Private observatory dome,A half-metre mirror under a dome that opens without a sound.,Luxury,52000000,52,None,0
+holding.hand_built_ground_car,holding.hand_built_ground_car.name,Hand-built ground car,One of nine. The body panels were beaten over wooden forms.,Luxury,70000000,70,None,0
+holding.orbital_dinner_service,holding.orbital_dinner_service.name,Orbital-forged dinner service,Metal glass for twenty-four that cannot be cast under gravity.,Luxury,95000000,95,None,0
+holding.air_yacht,holding.air_yacht.name,Air yacht,Six cabins and a deck. It moors at the upper levels.,Luxury,130000000,130,None,0
+holding.household_system,holding.household_system.name,Household system,Software written for one household. It learns the rooms and then says very little.,Luxury,10000000,10,Software,5
+holding.tidal_model,holding.tidal_model.name,Working tidal model,"The delta at one to five thousand, with water that rises and falls on the hour.",Art,14000000,14,CivilEngineering,8
+holding.private_medical_suite,holding.private_medical_suite.name,Private medical suite,"A scanner, a surgery and a quiet room, built to fit one family.",Luxury,18000000,18,MedicalDevices,10
+holding.first_prototype,holding.first_prototype.name,First working prototype,"The laboratory's first machine that ran, mounted as it stood on the bench.",Art,20000000,20,Laboratory,15
+holding.coachbuilt_car,holding.coachbuilt_car.name,Coachbuilt tower car,"One car, drawn and built in the tower. There will not be a second.",Luxury,24000000,24,Automotive,12
+holding.roof_pavilion,holding.roof_pavilion.name,Roof garden pavilion,"Glass, timber and forty tonnes of soil, craned up in pieces.",Luxury,32000000,32,Construction,20
+holding.zero_g_pearls,holding.zero_g_pearls.name,Zero-gravity pearl collection,Forty perfect spheres grown aloft over a decade.,Luxury,175000000,175,None,0
+holding.suborbital_racer,holding.suborbital_racer.name,Suborbital racer,Two seats. Across the delta and back in eleven minutes.,Luxury,230000000,230,None,0

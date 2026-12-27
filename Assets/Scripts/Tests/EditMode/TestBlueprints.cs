@@ -286,6 +286,13 @@ namespace Game.Tests
                 Holding("holding.hand_built_ground_car", "Hand-built ground car", "One of nine. The body panels were beaten over wooden forms.", HoldingClass.Luxury, 70000000),
                 Holding("holding.orbital_dinner_service", "Orbital-forged dinner service", "Metal glass for twenty-four that cannot be cast under gravity.", HoldingClass.Luxury, 95000000),
                 Holding("holding.air_yacht", "Air yacht", "Six cabins and a deck. It moors at the upper levels.", HoldingClass.Luxury, 130000000),
+                // Made to order by the tower's own sectors (Formulas.md 77). The dealer never has them.
+                Made(Holding("holding.household_system", "Household system", "Software written for one household. It learns the rooms and then says very little.", HoldingClass.Luxury, 10000000), SectorKind.Software, 5),
+                Made(Holding("holding.tidal_model", "Working tidal model", "The delta at one to five thousand, with water that rises and falls on the hour.", HoldingClass.Art, 14000000), SectorKind.CivilEngineering, 8),
+                Made(Holding("holding.private_medical_suite", "Private medical suite", "A scanner, a surgery and a quiet room, built to fit one family.", HoldingClass.Luxury, 18000000), SectorKind.MedicalDevices, 10),
+                Made(Holding("holding.first_prototype", "First working prototype", "The laboratory's first machine that ran, mounted as it stood on the bench.", HoldingClass.Art, 20000000), SectorKind.Laboratory, 15),
+                Made(Holding("holding.coachbuilt_car", "Coachbuilt tower car", "One car, drawn and built in the tower. There will not be a second.", HoldingClass.Luxury, 24000000), SectorKind.Automotive, 12),
+                Made(Holding("holding.roof_pavilion", "Roof garden pavilion", "Glass, timber and forty tonnes of soil, craned up in pieces.", HoldingClass.Luxury, 32000000), SectorKind.Construction, 20),
                 Holding("holding.zero_g_pearls", "Zero-gravity pearl collection", "Forty perfect spheres grown aloft over a decade.", HoldingClass.Luxury, 175000000),
                 Holding("holding.suborbital_racer", "Suborbital racer", "Two seats. Across the delta and back in eleven minutes.", HoldingClass.Luxury, 230000000),
             };
@@ -296,6 +303,9 @@ namespace Game.Tests
             // Prestige is the base price in millions: what a piece adds to standing is what it is worth, not what the market does to it.
             return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, Class = kind, BasePrice = price, Prestige = (int)(price / 1000000) };
         }
+
+        /// <summary>A piece the tower's own businesses make to order (Formulas.md 77).</summary>
+        private static HoldingDef Made(HoldingDef def, SectorKind sector, int days) { def.MadeBy = sector; def.MakeDays = days; return def; }
 
         private static HoldingDef Precious(string id, string title, string summary, long price)
         {
@@ -920,7 +930,7 @@ namespace Game.Tests
                 ArtCarryPerDay = 0.0005f, LuxuryCarryPerDay = 0.0004f, DealerSpread = 0.1f, DealerLotsPerDay = 3,
                 HoldingWaveDaysA = 23f, HoldingWaveDaysB = 41f, HoldingWaveDaysC = 97f,
                 PreciousCycleBeta = 0.05f, PreciousWander = 0.06f, PreciousCarryPerDay = 0.0003f, UnguardedCarry = 1f, CollateralShare = 0.5f,
-                ValuationDays = 60f, ValuationTauDays = 56f, FundFloorPerJob = 500f, StakeCapOutside = 0.1f, StakeCapManaged = 0.3f, FundSpreadManaged = 0.03f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
+                ValuationDays = 60f, ValuationTauDays = 56f, FundFloorPerJob = 500f, StakeCapOutside = 0.1f, StakeCapManaged = 0.3f, CommissionDiscount = 0.95f, CommissionMinStaff = 36f, CommissionCostShare = 0.7f, FundSpreadManaged = 0.03f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
                 BondCoupon = 0.0003f, CreditInterestPerDay = 0.001f, WorkingCapitalRelief = 0.5f,
                 StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,

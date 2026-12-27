@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Game.Simulation.Blueprints;
@@ -228,6 +229,43 @@ namespace Game.Simulation.Core
             sb.Append("Holds ").Append(units).Append(" of ").Append(room.Def.VaultUnits).Append(" units. Security cover ").Append(cover).Append('%');
             if (cover < 100) sb.Append(units > 0 ? ": what lies here costs more to keep. Build a security post within reach" : ". Build a security post within reach before you fill it");
             sb.Append('.');
+            return sb.ToString();
+        }
+
+        /// <summary>The line above the made-to-order pieces in the estate window (Formulas.md 77).</summary>
+        public static string CommissionSummary(TowerSim sim)
+        {
+            return "Your own tenants make these to order. The price is paid when you order and passed to the sector's businesses a day's share at a time, so part of it comes back as levy and dividend. "
+                + "A sector needs " + sim.Balance.CommissionMinStaff.ToString("0", CultureInfo.InvariantCulture) + " staff at work and makes one piece at a time. The dealer never has them.";
+        }
+
+        /// <summary>A made-to-order piece as the estate window lists it: what it costs here, or how far along it is, or that it is held.</summary>
+        public static string CommissionLine(TowerSim sim, HoldingDef piece)
+        {
+            var sb = new StringBuilder();
+            string sector = FundText.SectorTitle(piece.MadeBy);
+            sb.Append(piece.Title).Append("  (").Append(ClassName(piece.Class)).Append(", standing ").Append(piece.Prestige).Append(", made by ").Append(sector).Append(")\n");
+            sb.Append(piece.Summary).Append('\n');
+            List<OpenOrder> orders = sim.State.Estate.Orders;
+            OpenOrder order = null;
+            for (int i = 0; i < orders.Count; i++) if (orders[i].Id == piece.Id) order = orders[i];
+            float staff = sim.SectorStaffAtWork(piece.MadeBy), need = sim.Balance.CommissionMinStaff;
+            if (order != null)
+            {
+                sb.Append("On order: ").Append(order.DaysLeft).Append(order.DaysLeft == 1 ? " day" : " days").Append(" of work left of ").Append(piece.MakeDays).Append(". ");
+                if (sim.CommissionAtWork(order)) sb.Append("Being made now.");
+                else if (staff < need) sb.Append("Waiting: ").Append(sector).Append(" has ").Append(staff.ToString("0", CultureInfo.InvariantCulture)).Append(" staff at work and needs ").Append(need.ToString("0", CultureInfo.InvariantCulture)).Append('.');
+                else sb.Append("Waiting its turn behind another piece from the same sector.");
+                sb.Append(" Calling it off returns ").Append(Money(order.Paid - order.Credited)).Append(" of the ").Append(Money(order.Paid)).Append(" paid.");
+                return sb.ToString();
+            }
+            if (sim.State.Estate.Pieces.Exists(p => p.Id == piece.Id)) { sb.Append("Yours. It is listed with your holdings."); return sb.ToString(); }
+            sb.Append("Made here for ").Append(Money(sim.CommissionCost(piece))).Append(" in ").Append(piece.MakeDays).Append(" days of work. Would sell today for ")
+              .Append(Money(sim.HoldingSellPrice(piece))).Append(". Keeping it costs ").Append(Money(sim.HoldingCarry(piece))).Append(" a day.");
+            RejectReason reason = sim.Validate(Command.Commission(piece.Id));
+            if (reason == RejectReason.NotOffered)
+                sb.Append('\n').Append(sector).Append(" has ").Append(staff.ToString("0", CultureInfo.InvariantCulture)).Append(" staff at work and needs ").Append(need.ToString("0", CultureInfo.InvariantCulture)).Append(" to take the order.");
+            else if (reason != RejectReason.None) sb.Append('\n').Append(WhyNot(reason)).Append('.');
             return sb.ToString();
         }
 
