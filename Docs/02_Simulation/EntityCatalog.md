@@ -579,6 +579,8 @@ The formulas that use them are in `Formulas.md`.
 | DividendDuty | 0.25 |
 | BackedGraceDays | 7 |
 | BackedDecayPerDay | 0.1 |
+| StakeCapManaged | 0.3 |
+| FundSpreadManaged | 0.03 |
 | LedgerDetailDays | 30 |
 | BreakdownBasePerDay | 0.003 |
 | BreakdownWearGain | 6 |

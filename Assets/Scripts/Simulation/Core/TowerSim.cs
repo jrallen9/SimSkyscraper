@@ -699,6 +699,13 @@ namespace Game.Simulation.Core
         /// <summary>What the stake pays today after duty, at the profit the sector's businesses last made.</summary>
         public long FundDividend(SectorKind sector) { long d = FundModel.Dividend(this, (int)sector, FundModel.Gather(this, (int)sector)); return d - SimMath.RoundMoney(d * (double)Balance.DividendDuty); }
         public long FundsSaleValue { get { return FundModel.SaleValue(this); } }
+        /// <summary>Staffed investment houses, the funds they manage between them, and whether they manage this one (Formulas.md 76).</summary>
+        public int InvestmentHouses { get { return FundModel.Houses(this); } }
+        public bool ManagesFunds(RoomState room) { return FundModel.Manages(room); }
+        public int FundsManaged { get { return FundModel.ManagedSlots(this); } }
+        public bool FundManaged(SectorKind sector) { return FundModel.Managed(FundModel.ManagedMask(this), (int)sector); }
+        /// <summary>The largest share any fund may reach today: the managed cap with a house at work, else the outside one.</summary>
+        public float FundCapMost { get { return FundModel.ManagedSlots(this) > 0 ? Balance.StakeCapManaged : Balance.StakeCapOutside; } }
 
         /// <summary>Cash, less any loan and credit drawn, plus what the holdings would fetch today (Formulas.md 69, 73).</summary>
         public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this); } }
