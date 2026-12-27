@@ -209,11 +209,11 @@ namespace Game.Presentation.Controllers
                         }
                     }
                     Command command = Command.PlaceRoom(BlueprintId, start, row, floor, 0, stretch ? width : 0);
-                    string label = DisplayName(def.Id) + (stretch ? ", " + width + " tiles wide" + (_dragging ? "" : " (drag sideways to set the width)") : "");
+                    string label = DisplayName(def.Id) + (stretch ? Loc.T("build.tiles_wide", width, (_dragging ? "" : Loc.T("build.drag_sideways_to_set_the_width"))) : "");
                     // Where floor is missing and an elevator stops on the level, the room lays its own floor out to it.
                     int laidStart, laidWidth, laidCells;
                     bool lays = sim.RoomFloorSpan(command, out laidStart, out laidWidth, out laidCells);
-                    if (lays) label += ", with " + laidCells + (laidCells == 1 ? " tile" : " tiles") + " of new floor";
+                    if (lays) label += Loc.T("build.with_of_new_floor", laidCells, (laidCells == 1 ? Loc.T("build.tile") : Loc.T("build.tiles")));
                     bool valid = Preview(sim, command, start, floor, width, 1, WorldSpace.FloorHeight * 0.85f, label, false);
                     if (valid || !_quiet) ShowDoors(def, start, floor, sim.WouldMirrorRoom(command));
                     if (valid && lays) ShowFloorPreview(laidStart, floor, laidWidth);
@@ -257,8 +257,8 @@ namespace Game.Presentation.Controllers
                         top = Mathf.Max(_dragFloor, floor);
                     }
                     Command command = Command.PlaceTransport(BlueprintId, at, row, bottom, top, TransportCars);
-                    string label = DisplayName(def.Id) + (top > bottom ? ", floors " + bottom + " to " + top : ", floor " + bottom) +
-                                   (def.MaxCars > 0 ? ", " + TransportCars + " car(s)" : "") + (draggable && !_dragging ? " (drag up or down for more floors)" : "");
+                    string label = DisplayName(def.Id) + (top > bottom ? Loc.T("build.floors_to", bottom, top) : Loc.T("build.floor", bottom)) +
+                                   (def.MaxCars > 0 ? Loc.T("build.car_s", TransportCars) : "") + (draggable && !_dragging ? Loc.T("build.drag_up_or_down_for_more") : "");
                     int floors = top - bottom + 1;
                     bool valid = Preview(sim, command, at, bottom, def.Width, floors, WorldSpace.FloorHeight * floors, label, false);
                     if (draggable)
@@ -283,7 +283,7 @@ namespace Game.Presentation.Controllers
                         // Quick fill: Shift and one click lays floor across the open space, out to the nearest floor on this level.
                         if (!sim.FloorFillSpan(column, row, floor, out fillStart, out fillWidth)) { fillStart = column; fillWidth = 1; }
                         Command fill = Command.PlaceFloor(fillStart, row, floor, fillWidth, 1);
-                        bool fits = Preview(sim, fill, fillStart, floor, fillWidth, 1, 0.25f, "Fill floor, " + fillWidth + (fillWidth == 1 ? " tile" : " tiles") + " on level " + floor, false);
+                        bool fits = Preview(sim, fill, fillStart, floor, fillWidth, 1, 0.25f, Loc.T("build.fill_floor_on_level", fillWidth, (fillWidth == 1 ? Loc.T("build.tile") : Loc.T("build.tiles")), floor), false);
                         if (fits && pressed) Place(fill);
                         break;
                     }
@@ -293,7 +293,7 @@ namespace Game.Presentation.Controllers
                     int w = _dragging ? Mathf.Abs(column - _dragColumn) + 1 : 1;
                     Command command = demolish ? Command.Demolish(c0, row, floor, w, 1) : Command.PlaceFloor(c0, row, floor, w, 1);
                     bool valid = Preview(sim, command, c0, floor, w, 1, demolish ? WorldSpace.FloorHeight * 0.85f : 0.25f,
-                        demolish ? "Demolish" : "Floor, " + w + (w == 1 ? " tile" : " tiles") + " on level " + floor, demolish);
+                        demolish ? Loc.T("build.demolish") : Loc.T("build.floor_on_level", w, (w == 1 ? Loc.T("build.tile") : Loc.T("build.tiles")), floor), demolish);
                     if (_dragging && (released || !mouse.leftButton.isPressed))
                     {
                         _dragging = false;
@@ -354,7 +354,7 @@ namespace Game.Presentation.Controllers
             {
                 bool nearUp = canUp && NearHandle(_handleUp, pointer), nearDown = canDown && NearHandle(_handleDown, pointer);
                 bool near = nearUp || nearDown;
-                if (near) Status = "Drag the handle " + (nearUp ? "up" : "down") + " to extend " + DisplayName(t.Def.Id) + " (now floors " + t.BottomFloor + " to " + t.TopFloor + ")";
+                if (near) Status = Loc.T("build.drag_the_handle_to_extend_now", (nearUp ? Loc.T("build.up") : Loc.T("build.down")), DisplayName(t.Def.Id), t.BottomFloor, t.TopFloor);
                 else if (_handleHint) Status = "";
                 _handleHint = near;
                 if (!(near && mouse.leftButton.wasPressedThisFrame)) return false;
@@ -373,13 +373,13 @@ namespace Game.Presentation.Controllers
             {
                 int lo = _extending > 0 ? t.TopFloor + 1 : target, hi = _extending > 0 ? target : t.BottomFloor - 1;
                 valid = Preview(sim, command, t.Column, lo, t.Def.Width, hi - lo + 1, WorldSpace.FloorHeight * (hi - lo + 1),
-                    "Extend " + DisplayName(t.Def.Id) + " to floor " + target, false);
+                    Loc.T("build.extend_to_floor", DisplayName(t.Def.Id), target), false);
                 (_extending > 0 ? _handleUp : _handleDown).transform.position = HandlePosition(t, target, _extending);
             }
             else
             {
                 HidePreview();
-                Status = "Drag " + (_extending > 0 ? "up" : "down") + " to extend. Release here to leave it as it is.";
+                Status = Loc.T("build.drag_to_extend_release_here_to", (_extending > 0 ? Loc.T("build.up") : Loc.T("build.down")));
             }
 
             if (mouse.leftButton.wasReleasedThisFrame || !mouse.leftButton.isPressed)
@@ -429,7 +429,7 @@ namespace Game.Presentation.Controllers
             long cost;
             RejectReason reason = sim.Validate(command, out cost);
             bool valid = reason == RejectReason.None;
-            Status = valid ? label + (cost != 0 ? "  cost " + cost.ToString("N0") : "") : label + "  cannot be done: " + ReasonText(reason, sim, floor + (floors > 1 ? floors - 1 : 0));
+            Status = valid ? label + (cost != 0 ? Loc.T("build.cost", cost.ToString("N0")) : "") : Loc.T("build.cannot_be_done", label, ReasonText(reason, sim, floor + (floors > 1 ? floors - 1 : 0)));
 
             if (_preview == null) _preview = WorldSpace.NewBox("Placement preview", transform, Vector3.zero, Vector3.one, ValidColour);
             _preview.SetActive(true);
@@ -508,7 +508,7 @@ namespace Game.Presentation.Controllers
         {
             if (reason != RejectReason.NeedsSkyLobby) return ReasonText(reason);
             int needed = sim.SkyLobbyNeededFor(topFloor);
-            return needed > 0 ? "needs a sky lobby on floor " + needed : ReasonText(reason);
+            return needed > 0 ? Loc.T("build.needs_a_sky_lobby_on_floor", needed) : ReasonText(reason);
         }
 
         public static string ReasonText(RejectReason reason)
@@ -516,45 +516,42 @@ namespace Game.Presentation.Controllers
             switch (reason)
             {
                 case RejectReason.None: return "";
-                case RejectReason.UnknownBlueprint: return "unknown building type";
-                case RejectReason.OutOfBounds: return "outside the building plot";
-                case RejectReason.CellsOccupied: return "the space is already built on";
-                case RejectReason.Unsupported: return "the floors below do not reach far enough to carry it";
-                case RejectReason.WrongFloor: return "not allowed on this floor";
-                case RejectReason.InsufficientFunds: return "not enough money";
-                case RejectReason.NothingToDemolish: return "nothing here to demolish";
-                case RejectReason.WouldRemoveSupport: return "something above rests on this";
-                case RejectReason.CellsInUse: return "still in use";
-                case RejectReason.InvalidSpan: return "it cannot span these floors";
-                case RejectReason.InvalidCarCount: return "wrong number of cars";
-                case RejectReason.InvalidRotation: return "it cannot face that way";
-                case RejectReason.NoFloor: return "there is no floor here; build floor first, or an elevator that stops on this level";
-                case RejectReason.UnknownTarget: return "it is no longer there";
-                case RejectReason.BlocksDoor: return "a room's door would be behind it";
-                case RejectReason.InvalidValue: return "it cannot be that size";
-                case RejectReason.Locked: return "it needs research first (see the Research window)";
-                case RejectReason.NotEnoughResearch: return "not enough research points";
-                case RejectReason.ConditionNotMet: return "the tower has not reached what it asks for yet";
-                case RejectReason.TooMany: return "the tower already has as many of these as it may";
-                case RejectReason.VaultFull: return "the vaults are full";
-                case RejectReason.CreditLimit: return "over the credit limit";
-                case RejectReason.BondLimit: return "over the bond limit";
-                case RejectReason.Receivership: return "the tower is in receivership and today's building allowance is spent";
-                case RejectReason.TowerClosed: return "the tower is closed: its lender closed it, or the scenario was lost (the goals window lets you play on)";
-                case RejectReason.NeedsOutsideEdge: return "it must stand at an end of its floor, with no floor beyond it on one side";
-                case RejectReason.ClosesOutsideEdge: return "floor here would wall in a skybridge, which must stay at the end of its floor";
-                case RejectReason.NeedsSkyLobby: return "needs a sky lobby on the top floor of the block below";
+                case RejectReason.UnknownBlueprint: return Loc.T("build.unknown_building_type");
+                case RejectReason.OutOfBounds: return Loc.T("build.outside_the_building_plot");
+                case RejectReason.CellsOccupied: return Loc.T("build.the_space_is_already_built_on");
+                case RejectReason.Unsupported: return Loc.T("build.the_floors_below_do_not_reach");
+                case RejectReason.WrongFloor: return Loc.T("build.not_allowed_on_this_floor");
+                case RejectReason.InsufficientFunds: return Loc.T("build.not_enough_money");
+                case RejectReason.NothingToDemolish: return Loc.T("build.nothing_here_to_demolish");
+                case RejectReason.WouldRemoveSupport: return Loc.T("build.something_above_rests_on_this");
+                case RejectReason.CellsInUse: return Loc.T("build.still_in_use");
+                case RejectReason.InvalidSpan: return Loc.T("build.it_cannot_span_these_floors");
+                case RejectReason.InvalidCarCount: return Loc.T("build.wrong_number_of_cars");
+                case RejectReason.InvalidRotation: return Loc.T("build.it_cannot_face_that_way");
+                case RejectReason.NoFloor: return Loc.T("build.there_is_no_floor_here_build");
+                case RejectReason.UnknownTarget: return Loc.T("build.it_is_no_longer_there");
+                case RejectReason.BlocksDoor: return Loc.T("build.a_rooms_door_would_be_behind");
+                case RejectReason.InvalidValue: return Loc.T("build.it_cannot_be_that_size");
+                case RejectReason.Locked: return Loc.T("build.it_needs_research_first_see_the");
+                case RejectReason.NotEnoughResearch: return Loc.T("build.not_enough_research_points");
+                case RejectReason.ConditionNotMet: return Loc.T("build.the_tower_has_not_reached_what");
+                case RejectReason.TooMany: return Loc.T("build.the_tower_already_has_as_many");
+                case RejectReason.VaultFull: return Loc.T("build.the_vaults_are_full");
+                case RejectReason.CreditLimit: return Loc.T("build.over_the_credit_limit");
+                case RejectReason.BondLimit: return Loc.T("build.over_the_bond_limit");
+                case RejectReason.Receivership: return Loc.T("build.the_tower_is_in_receivership_and");
+                case RejectReason.TowerClosed: return Loc.T("build.the_tower_is_closed_its_lender");
+                case RejectReason.NeedsOutsideEdge: return Loc.T("build.it_must_stand_at_an_end");
+                case RejectReason.ClosesOutsideEdge: return Loc.T("build.floor_here_would_wall_in_a");
+                case RejectReason.NeedsSkyLobby: return Loc.T("build.needs_a_sky_lobby_on_the");
                 default: return reason.ToString();
             }
         }
 
-        /// <summary>Readable name from a blueprint ID until localisation exists: "room.office_small" gives "Office small".</summary>
+        /// <summary>The name of a room or transport as the player reads it, from the text table: "room.office_small" gives "Office small".</summary>
         public static string DisplayName(string id)
         {
-            if (string.IsNullOrEmpty(id)) return "";
-            int dot = id.IndexOf('.');
-            string tail = (dot >= 0 ? id.Substring(dot + 1) : id).Replace('_', ' ');
-            return tail.Length == 0 ? id : char.ToUpperInvariant(tail[0]) + tail.Substring(1);
+            return string.IsNullOrEmpty(id) ? "" : Loc.T(id + ".name");
         }
     }
 }

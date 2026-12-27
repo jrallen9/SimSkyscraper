@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.basalt_chess_set
     DisplayNameKey: holding.basalt_chess_set.name
-    Title: Basalt and shell chess set
-    Summary: Hand cut. The board is a slab of the quarry face.
     Class: 1
     BasePrice: 4000000
     Prestige: 4

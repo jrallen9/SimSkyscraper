@@ -405,7 +405,7 @@ namespace Game.Tests
             Assert.AreEqual(BlueprintCsv.Export(coded), BlueprintCsv.Export(tabled), "Holdings.csv differs from the code. Change both, or run AssetGen after deleting the table.");
             List<HoldingDef> bad = TestBlueprints.Holdings();
             bad[0].BasePrice = 0;
-            bad[1].Title = "";
+            bad[1].DisplayNameKey = "";
             bad[2].Id = bad[3].Id;
             Assert.AreEqual(3, BlueprintValidator.ValidateHoldings(bad).Count);
         }

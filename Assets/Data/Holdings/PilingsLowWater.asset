@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.pilings_low_water
     DisplayNameKey: holding.pilings_low_water.name
-    Title: Pilings at Low Water
-    Summary: A photograph printed on aluminium. The tide has not been that low since.
     Class: 0
     BasePrice: 5000000
     Prestige: 5

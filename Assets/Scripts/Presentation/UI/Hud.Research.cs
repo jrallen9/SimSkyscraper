@@ -35,9 +35,9 @@ namespace Game.Presentation.UI
             title.style.flexDirection = FlexDirection.Row;
             title.style.justifyContent = Justify.SpaceBetween;
             title.style.alignItems = Align.Center;
-            Label heading = Text(title, "Research");
+            Label heading = Text(title, Loc.T("research.research"));
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            NewButton(title, "Close", () => ToggleResearch());
+            NewButton(title, Loc.T("research.close"), () => ToggleResearch());
             _researchPanel.Add(title);
 
             _researchPoints = Text(_researchPanel, "");
@@ -80,7 +80,7 @@ namespace Game.Presentation.UI
                 text.style.whiteSpace = WhiteSpace.Normal;
                 text.style.flexGrow = 1;
                 text.style.flexShrink = 1;
-                Button button = NewButton(row, "Research", () => Runner.Enqueue(Command.Research(id)));
+                Button button = NewButton(row, Loc.T("research.research"), () => Runner.Enqueue(Command.Research(id)));
                 button.style.flexShrink = 0;
                 _researchRows.Add(row);
                 _researchText.Add(text);
@@ -93,9 +93,9 @@ namespace Game.Presentation.UI
         {
             switch (condition.Metric)
             {
-                case TechMetric.Residents: return condition.Value + " residents";
-                case TechMetric.SectorStaff: return condition.Value + " staff in " + SectorName(condition.Sector);
-                case TechMetric.Shops: return condition.Value + " let shops";
+                case TechMetric.Residents: return Loc.T("research.residents", condition.Value);
+                case TechMetric.SectorStaff: return Loc.T("research.staff_in", condition.Value, SectorName(condition.Sector));
+                case TechMetric.Shops: return Loc.T("research.let_shops", condition.Value);
                 default: return condition.Metric + " " + condition.Value;
             }
         }
@@ -106,8 +106,8 @@ namespace Game.Presentation.UI
             ResearchState research = sim.State.Research;
             IReadOnlyList<TechNodeDef> tech = sim.Blueprints.Tech;
             _text.Length = 0;
-            _text.Append("Research points: ").Append(Mathf.FloorToInt(research.Points)).Append("   Earned a day: ").Append(research.PerDay.ToString("0.#"));
-            if (research.PerDay <= 0f) _text.Append("\nLaboratories earn research points from their staff at work. Build one and let it to start.");
+            _text.Append(Loc.T("research.research_points_earned_a_day", Mathf.FloorToInt(research.Points), research.PerDay.ToString("0.#")));
+            if (research.PerDay <= 0f) _text.Append(Loc.T("research.laboratories_earn_research_points_from_their"));
             _researchPoints.text = _text.ToString();
             for (int i = 0; i < tech.Count; i++)
             {
@@ -120,14 +120,14 @@ namespace Game.Presentation.UI
                 RejectReason why = done ? RejectReason.None : sim.Validate(Command.Research(node.Id));
                 _text.Length = 0;
                 _text.Append(node.Title);
-                if (programme) _text.Append("  (level ").Append(level).Append(" of ").Append(node.MaxLevel).Append(done ? ")\n" : ", next " + cost + " points)\n");
-                else _text.Append("  (").Append(node.ResearchCost).Append(" points)\n");
+                if (programme) _text.Append(Loc.T("research.level_of", level, node.MaxLevel, done ? ")\n" : Loc.T("research.next_points", cost)));
+                else _text.Append(Loc.T("research.points", node.ResearchCost));
                 _text.Append(node.Summary);
-                if (programme && level > 0) _text.Append("\nNow ").Append(SignedPercent((node.Programme == ProgrammeKind.Materials ? -1f : 1f) * level * node.ProgrammeStep)).Append(node.Programme == ProgrammeKind.Materials ? " wear." : node.Programme == ProgrammeKind.Methods ? " research." : " revenue.");
-                if (done) _text.Append(programme ? "\nAt its last level." : "\nResearched.");
+                if (programme && level > 0) _text.Append(Loc.T("research.now", SignedPercent((node.Programme == ProgrammeKind.Materials ? -1f : 1f) * level * node.ProgrammeStep), node.Programme == ProgrammeKind.Materials ? Loc.T("research.wear") : node.Programme == ProgrammeKind.Methods ? Loc.T("research.research_2") : Loc.T("research.revenue")));
+                if (done) _text.Append(programme ? Loc.T("research.at_its_last_level") : Loc.T("research.researched"));
                 else if (why == RejectReason.Locked)
                 {
-                    _text.Append("\nNeeds first: ");
+                    _text.Append(Loc.T("research.needs_first"));
                     bool first = true;
                     for (int p = 0; p < node.Prerequisites.Count; p++)
                     {
@@ -140,7 +140,7 @@ namespace Game.Presentation.UI
                 }
                 else if (why == RejectReason.ConditionNotMet)
                 {
-                    _text.Append("\nThe tower needs: ");
+                    _text.Append(Loc.T("research.the_tower_needs"));
                     bool first = true;
                     for (int c = 0; c < node.Conditions.Count; c++)
                     {
@@ -148,20 +148,20 @@ namespace Game.Presentation.UI
                         int now = sim.TechMetricValue(condition);
                         if (now >= condition.Value) continue;
                         if (!first) _text.Append("; ");
-                        _text.Append(ConditionText(condition)).Append(" (now ").Append(now).Append(')');
+                        _text.Append(Loc.T("research.now_2", ConditionText(condition), now));
                         first = false;
                     }
                 }
                 else if (why == RejectReason.NotEnoughResearch)
                 {
                     float short_ = cost - research.Points;
-                    _text.Append("\nShort by ").Append(Mathf.CeilToInt(short_)).Append(" points");
-                    if (research.PerDay > 0f) _text.Append(", about ").Append(Mathf.CeilToInt(short_ / research.PerDay)).Append(" more days at today's rate");
+                    _text.Append(Loc.T("research.short_by_points", Mathf.CeilToInt(short_)));
+                    if (research.PerDay > 0f) _text.Append(Loc.T("research.about_more_days_at_todays_rate", Mathf.CeilToInt(short_ / research.PerDay)));
                     _text.Append('.');
                 }
                 _researchText[i].text = _text.ToString();
                 _researchText[i].style.color = done || (programme && level > 0) ? Gain : Color.white;
-                _researchButtons[i].text = programme && level > 0 ? "Next level" : "Research";
+                _researchButtons[i].text = programme && level > 0 ? Loc.T("research.next_level") : Loc.T("research.research");
                 _researchButtons[i].style.display = done ? DisplayStyle.None : DisplayStyle.Flex;
                 _researchButtons[i].SetEnabled(why == RejectReason.None);
             }

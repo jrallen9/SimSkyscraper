@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.air_taxi
     DisplayNameKey: tech.air_taxi.name
-    Title: Air taxi deck
-    Summary: A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.
     ResearchCost: 300
     Prerequisites:
     - tech.transit

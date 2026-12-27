@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.three_cranes
     DisplayNameKey: holding.three_cranes.name
-    Title: Three Cranes
-    Summary: Welded steel. Each crane is cut from plate taken off the first section of the wall.
     Class: 0
     BasePrice: 9000000
     Prestige: 9

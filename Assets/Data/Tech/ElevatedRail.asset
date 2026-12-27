@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.elevated_rail
     DisplayNameKey: tech.elevated_rail.name
-    Title: Elevated rail
-    Summary: A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.
     ResearchCost: 250
     Prerequisites:
     - tech.transit

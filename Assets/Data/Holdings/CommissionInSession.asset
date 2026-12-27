@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.commission_in_session
     DisplayNameKey: holding.commission_in_session.name
-    Title: The Commission in Session
-    Summary: Oil. Fourteen portraits in one frame and the only full sitting they ever gave.
     Class: 0
     BasePrice: 300000000
     Prestige: 300

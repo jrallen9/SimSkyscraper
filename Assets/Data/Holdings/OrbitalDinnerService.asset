@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.orbital_dinner_service
     DisplayNameKey: holding.orbital_dinner_service.name
-    Title: Orbital-forged dinner service
-    Summary: Metal glass for twenty-four that cannot be cast under gravity.
     Class: 1
     BasePrice: 95000000
     Prestige: 95

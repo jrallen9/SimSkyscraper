@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: scenario.collector
     DisplayNameKey: scenario.collector.name
-    Title: The collector
-    Brief: Brackwater knows its towers by the people at the top of them. Build up to the tenth floor, make a home there for yourself, and fill it and a gallery with pieces worth talking about, without emptying the tower's purse.
     Start: 1
     ResearchStart: 0
     StartingBalance: 90000000

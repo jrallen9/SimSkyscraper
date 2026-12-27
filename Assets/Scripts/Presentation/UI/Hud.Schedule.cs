@@ -17,26 +17,22 @@ namespace Game.Presentation.UI
     public sealed partial class Hud
     {
         private const float CellWidth = 24f, CellHeight = 14f, ChartHeight = 34f;
-        private static readonly string[] ModeNames = { "Two-way", "Up-peak", "Down-peak", "Random" };
-        private static readonly string[] ModeHints =
-        {
-            "Nearest free car takes the nearest call, either way. Good at midday.",
-            "Empty cars wait at the entry floor and leave well filled. Good for morning arrivals.",
-            "Empty cars go to the farthest call towards the entry floor. Good for evening departures.",
-            "Idle cars spread out along the shaft. Good for lunch and mixed traffic.",
-        };
+        private static readonly LocList ModeNames = new LocList("schedule.two_way", "schedule.up_peak", "schedule.down_peak", "schedule.random");
+        private static readonly LocList ModeHints = new LocList(
+            "schedule.nearest_free_car_takes_the_nearest",
+            "schedule.empty_cars_wait_at_the_entry",
+            "schedule.empty_cars_go_to_the_farthest",
+            "schedule.idle_cars_spread_out_along_the");
         private static readonly Color32[] ModeColours =
         {
             new Color32(110, 134, 178, 255), new Color32(238, 138, 64, 255), new Color32(62, 172, 160, 255), new Color32(154, 114, 194, 255),
         };
-        private static readonly string[] DispatchNames = { "Selective", "Collective", "Push-button", "Destination" };
-        private static readonly string[] DispatchHints =
-        {
-            "Stops for every call in its direction of travel, then reverses. What Automatic does.",
-            "Serves calls in the order they were made, the oldest first, however far away. Fewer detours, longer trips.",
-            "Takes one call, carries those riders, and takes the next only when empty. Passes everyone else. Direct rides, little capacity.",
-            "Riders give their floor at the landing and the group puts riders for the same or neighbouring floors in one car. Best capacity at peaks. Held for research.",
-        };
+        private static readonly LocList DispatchNames = new LocList("schedule.selective", "schedule.collective", "schedule.push_button", "schedule.destination");
+        private static readonly LocList DispatchHints = new LocList(
+            "schedule.stops_for_every_call_in_its",
+            "schedule.serves_calls_in_the_order_they",
+            "schedule.takes_one_call_carries_those_riders",
+            "schedule.riders_give_their_floor_at_the");
         private static readonly Color32[] DispatchColours =
         {
             new Color32(0, 0, 0, 0), new Color32(236, 236, 240, 255), new Color32(250, 214, 70, 255), new Color32(120, 220, 255, 255),
@@ -96,7 +92,7 @@ namespace Game.Presentation.UI
             _scheduleSummary.style.marginTop = 4;
             _scheduleSummary.style.display = DisplayStyle.None;
             inspector.Add(_scheduleSummary);
-            _scheduleButton = NewButton(inspector, "Schedule", () => ToggleSchedule());
+            _scheduleButton = NewButton(inspector, Loc.T("schedule.schedule"), () => ToggleSchedule());
             _scheduleButton.style.display = DisplayStyle.None;
 
             VisualElement root = Document.rootVisualElement;
@@ -114,9 +110,9 @@ namespace Game.Presentation.UI
             title.style.flexDirection = FlexDirection.Row;
             title.style.justifyContent = Justify.SpaceBetween;
             title.style.alignItems = Align.Center;
-            Label heading = Text(title, "Elevator schedule");
+            Label heading = Text(title, Loc.T("schedule.elevator_schedule"));
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            Compact(NewButton(title, "Close", () => CloseSchedule()));
+            Compact(NewButton(title, Loc.T("schedule.close"), () => CloseSchedule()));
             _schedule.Add(title);
 
             _scheduleSurcharge = Text(_schedule, "");
@@ -128,9 +124,9 @@ namespace Game.Presentation.UI
             var stops = new VisualElement();
             stops.style.flexDirection = FlexDirection.Row;
             stops.style.alignItems = Align.Center;
-            _stopsButton = NewButton(stops, "Choose stops", () => ToggleStopPick());
+            _stopsButton = NewButton(stops, Loc.T("schedule.choose_stops"), () => ToggleStopPick());
             Compact(_stopsButton);
-            _stopsButton.tooltip = "Click a floor on the shaft to make the elevator skip it, or stop at it again. The ends and the entry floor always stop.";
+            _stopsButton.tooltip = Loc.T("schedule.click_a_floor_on_the_shaft");
             _stopsLabel = Text(stops, "");
             _stopsLabel.style.fontSize = 12;
             _schedule.Add(stops);
@@ -140,7 +136,7 @@ namespace Game.Presentation.UI
             legend.style.flexDirection = FlexDirection.Row;
             legend.style.alignItems = Align.Center;
             legend.style.marginTop = 4;
-            Text(legend, "Paint with").style.fontSize = 12;
+            Text(legend, Loc.T("schedule.paint_with")).style.fontSize = 12;
             for (int m = 0; m < 4; m++)
             {
                 int mode = m;
@@ -151,7 +147,7 @@ namespace Game.Presentation.UI
                 b.style.borderBottomColor = (Color)ModeColours[m];
                 _modeButtons[m] = b;
             }
-            Text(legend, "  Answer calls").style.fontSize = 12;
+            Text(legend, Loc.T("schedule.answer_calls")).style.fontSize = 12;
             for (int d = 0; d < 4; d++)
             {
                 int type = d;
@@ -163,7 +159,7 @@ namespace Game.Presentation.UI
                 _dispatchButtons[d] = b;
             }
             _schedule.Add(legend);
-            _paintHint = Text(_schedule, "Click or drag across the hours of a strip. A car that is painted leaves Automatic.");
+            _paintHint = Text(_schedule, Loc.T("schedule.click_or_drag_across_the_hours"));
             _paintHint.style.fontSize = 11;
             _paintHint.style.whiteSpace = WhiteSpace.Normal;
 
@@ -194,7 +190,7 @@ namespace Game.Presentation.UI
             _chartBox = new VisualElement();
             _chartBox.style.marginTop = 8;
             parent.Add(_chartBox);
-            var head = Text(_chartBox, "Riders per hour");
+            var head = Text(_chartBox, Loc.T("schedule.riders_per_hour"));
             head.style.unityFontStyleAndWeight = FontStyle.Bold;
             _chartLegend = Text(_chartBox, ""); _chartLegend.style.marginRight = 0;
             _chartLegend.style.fontSize = 11;
@@ -205,7 +201,7 @@ namespace Game.Presentation.UI
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.marginTop = 2;
                 _chartBox.Add(row);
-                _chartTitles[d] = new Label(d == 0 ? "Today" : "Yesterday");
+                _chartTitles[d] = new Label(d == 0 ? Loc.T("schedule.today") : Loc.T("schedule.yesterday"));
                 _chartTitles[d].style.width = 74;
                 _chartTitles[d].style.fontSize = 12;
                 _chartTitles[d].style.color = Color.white;
@@ -255,7 +251,7 @@ namespace Game.Presentation.UI
             row.style.alignItems = Align.Center;
             row.style.marginTop = 1;
             parent.Add(row);
-            strip.Name = new Label(rest ? "Rest days" : "Work days");
+            strip.Name = new Label(rest ? Loc.T("schedule.rest_days") : Loc.T("schedule.work_days"));
             strip.Name.style.width = 74;
             strip.Name.style.fontSize = 11;
             strip.Name.style.color = Color.white;
@@ -351,11 +347,11 @@ namespace Game.Presentation.UI
             block.Waiting = Text(block.Options, "");
             block.Waiting.style.fontSize = 12;
             block.Waiting.style.minWidth = 130;
-            block.Pick = NewButton(block.Options, "Pick floor", () => TogglePick(index));
+            block.Pick = NewButton(block.Options, Loc.T("schedule.pick_floor"), () => TogglePick(index));
             block.Minus = NewButton(block.Options, "-1", () => StepWaitingFloor(index, -1));
             block.Plus = NewButton(block.Options, "+1", () => StepWaitingFloor(index, 1));
-            block.Stay = NewButton(block.Options, "Stay put", () => { if (_scheduleTransport != 0) Send(Command.SetCarSchedule(_scheduleTransport, index, null)); });
-            Text(block.Options, "Copy to").style.fontSize = 12;
+            block.Stay = NewButton(block.Options, Loc.T("schedule.stay_put"), () => { if (_scheduleTransport != 0) Send(Command.SetCarSchedule(_scheduleTransport, index, null)); });
+            Text(block.Options, Loc.T("schedule.copy_to")).style.fontSize = 12;
             block.Options.style.flexWrap = Wrap.NoWrap;
             // One button per other car; they are given their labels when the block is refreshed.
             block.Work = NewStrip(block.Box, car, false);
@@ -375,13 +371,13 @@ namespace Game.Presentation.UI
                     if (other == i) continue;
                     int from = i, to = other;
                     Button b = NewButton(block.Options, (other + 1).ToString(), () => { if (_scheduleTransport != 0) Send(Command.CopyCarSchedule(_scheduleTransport, from, to)); });
-                    b.tooltip = "Copy this car's schedule and waiting floor to car " + (other + 1) + ".";
+                    b.tooltip = Loc.T("schedule.copy_this_cars_schedule_and_waiting", (other + 1));
                     block.CopyTo.Add(b);
                 }
                 if (t.Cars.Count > 2)
                 {
                     int from = i;
-                    block.CopyAll = NewButton(block.Options, "All", () =>
+                    block.CopyAll = NewButton(block.Options, Loc.T("schedule.all"), () =>
                     {
                         TransportState now = Runner.Sim.FindTransport(_scheduleTransport);
                         if (now == null) return;
@@ -421,7 +417,7 @@ namespace Game.Presentation.UI
         private void Send(Command command)
         {
             RejectReason reason = Runner.Sim.Validate(command);
-            if (reason != RejectReason.None) { Flash("Cannot change the car: " + PlacementTool.ReasonText(reason)); return; }
+            if (reason != RejectReason.None) { Flash(Loc.T("schedule.cannot_change_the_car", PlacementTool.ReasonText(reason))); return; }
             Runner.Enqueue(command);
         }
 
@@ -449,16 +445,16 @@ namespace Game.Presentation.UI
                 _schedule.style.display = DisplayStyle.Flex;
                 TransportState now = Runner.Sim.FindTransport(id);
                 if (now == null) return;
-                if (floor < now.BottomFloor || floor > now.TopFloor) Flash("That floor is not served by this elevator (floors " + now.BottomFloor + " to " + now.TopFloor + ").");
-                else { Send(Command.SetCarSchedule(id, car, floor)); Flash("Car " + (car + 1) + " will wait at floor " + floor + "."); }
+                if (floor < now.BottomFloor || floor > now.TopFloor) Flash(Loc.T("schedule.that_floor_is_not_served_by", now.BottomFloor, now.TopFloor));
+                else { Send(Command.SetCarSchedule(id, car, floor)); Flash(Loc.T("schedule.car_will_wait_at_floor", (car + 1), floor)); }
                 RefreshInspector();
             }, () =>
             {
                 _pickingCar = -1; _pickEndedFrame = Time.frameCount;
                 _schedule.style.display = DisplayStyle.Flex;
-                Flash("Cancelled."); RefreshInspector();
+                Flash(Loc.T("schedule.cancelled")); RefreshInspector();
             });
-            Flash("Click the floor car " + (car + 1) + " should wait at. Esc cancels.");
+            Flash(Loc.T("schedule.click_the_floor_car_should_wait", (car + 1)));
         }
 
         private void ToggleStopPick()
@@ -475,29 +471,29 @@ namespace Game.Presentation.UI
                 _schedule.style.display = DisplayStyle.Flex;
                 TransportState now = Runner.Sim.FindTransport(id);
                 if (now == null) return;
-                if (floor < now.BottomFloor || floor > now.TopFloor) Flash("That floor is not served by this elevator (floors " + now.BottomFloor + " to " + now.TopFloor + ").");
+                if (floor < now.BottomFloor || floor > now.TopFloor) Flash(Loc.T("schedule.that_floor_is_not_served_by", now.BottomFloor, now.TopFloor));
                 else
                 {
                     bool serve = !now.Serves(floor);
                     Command command = Command.SetServedFloor(id, floor, serve);
                     RejectReason reason = Runner.Sim.Validate(command);
-                    if (reason != RejectReason.None) Flash("Floor " + floor + " always stops: it is an end of the shaft or its entry floor.");
-                    else { Runner.Enqueue(command); Flash(serve ? "The elevator stops at floor " + floor + " again." : "The elevator now skips floor " + floor + "."); }
+                    if (reason != RejectReason.None) Flash(Loc.T("schedule.floor_always_stops_it_is_an", floor));
+                    else { Runner.Enqueue(command); Flash(serve ? Loc.T("schedule.the_elevator_stops_at_floor_again", floor) : Loc.T("schedule.the_elevator_now_skips_floor", floor)); }
                 }
                 RefreshInspector();
             }, () =>
             {
                 _pickingCar = -1; _pickEndedFrame = Time.frameCount;
                 _schedule.style.display = DisplayStyle.Flex;
-                Flash("Cancelled."); RefreshInspector();
+                Flash(Loc.T("schedule.cancelled")); RefreshInspector();
             });
-            Flash("Click a floor to skip it or stop at it again. Esc cancels.");
+            Flash(Loc.T("schedule.click_a_floor_to_skip_it"));
         }
 
         private static string SkippedText(TransportState t)
         {
-            if (t.SkippedFloors.Count == 0) return "  Stops at every floor.";
-            return "  Skips floor" + (t.SkippedFloors.Count == 1 ? " " : "s ") + string.Join(", ", t.SkippedFloors);
+            if (t.SkippedFloors.Count == 0) return Loc.T("schedule.stops_at_every_floor");
+            return Loc.T(t.SkippedFloors.Count == 1 ? "schedule.skips_floor" : "schedule.skips_floors", string.Join(", ", t.SkippedFloors));
         }
 
         /// <summary>Escape closes the panel, unless it was just used to cancel a floor pick.</summary>
@@ -524,10 +520,9 @@ namespace Game.Presentation.UI
             off = 0;
             for (int i = 0; i < t.Cars.Count; i++) if (t.Cars[i].Scheduled) off++;
             long upkeep = sim.ShaftUpkeep(t);
-            if (off == 0) return "Schedule surcharge: none (every car is on Automatic). Shaft upkeep " + upkeep.ToString("N0") + " a day.";
+            if (off == 0) return Loc.T("schedule.schedule_surcharge_none_every_car_is", upkeep.ToString("N0"));
             float share = Mathf.Min(sim.Balance.ScheduledUpkeepShareMax, sim.Balance.ScheduledCarUpkeepShare * off);
-            return "Schedule surcharge: " + sim.ScheduleSurcharge(t).ToString("N0") + " a day (" + off + (off == 1 ? " car" : " cars") + " off Automatic, " +
-                   (share * 100f).ToString("0.#") + "% of upkeep " + upkeep.ToString("N0") + ")";
+            return Loc.T("schedule.schedule_surcharge_a_day_off_automatic", sim.ScheduleSurcharge(t).ToString("N0"), off, (off == 1 ? Loc.T("schedule.car") : Loc.T("schedule.cars")), (share * 100f).ToString("0.#"), upkeep.ToString("N0"));
         }
 
         private void RefreshSchedule(TowerSim sim, TransportState transport)
@@ -537,19 +532,19 @@ namespace Game.Presentation.UI
             Show(_scheduleButton, elevator);
             Show(_scheduleSummary, elevator);
             if (ScheduleOpen && (!elevator || transport.Id != _scheduleTransport)) CloseSchedule();
-            _scheduleButton.text = ScheduleOpen ? "Close schedule" : "Schedule";
+            _scheduleButton.text = ScheduleOpen ? Loc.T("schedule.close_schedule") : Loc.T("schedule.schedule");
             if (!elevator) return;
             int off;
             string surcharge = SurchargeText(sim, transport, out off);
-            _scheduleSummary.text = "Cars on Automatic " + (transport.Cars.Count - off) + " of " + transport.Cars.Count + "\n" + (off > 0 ? surcharge : "No schedule surcharge");
+            _scheduleSummary.text = Loc.T("schedule.cars_on_automatic_of", (transport.Cars.Count - off), transport.Cars.Count, (off > 0 ? surcharge : Loc.T("schedule.no_schedule_surcharge")));
             if (ScheduleOpen && _pickingCar == -1) RefreshSchedulePanel(sim, transport, surcharge);
         }
 
         private static string ModeNow(TowerSim sim, CarState car)
         {
-            if (!car.Scheduled) return "Automatic";
+            if (!car.Scheduled) return Loc.T("schedule.automatic");
             DispatchType dispatch = sim.CarDispatch(car);
-            return ModeNames[(int)sim.CarMode(car)].ToLowerInvariant() + (dispatch == DispatchType.SelectiveCollective ? "" : ", " + DispatchNames[(int)dispatch].ToLowerInvariant()) + " now";
+            return Loc.T("schedule.now", ModeNames[(int)sim.CarMode(car)].ToLowerInvariant(), (dispatch == DispatchType.SelectiveCollective ? "" : ", " + DispatchNames[(int)dispatch].ToLowerInvariant()));
         }
 
         private void RefreshSchedulePanel(TowerSim sim, TransportState t, string surcharge)
@@ -565,13 +560,13 @@ namespace Game.Presentation.UI
                 CarBlock block = _blocks[i];
                 Color carColour = (Color)CelRooms.ShaftLabelPainter.CarColours[i % CelRooms.ShaftLabelPainter.CarColours.Length];
                 block.Title.style.color = carColour;
-                block.Title.text = "Car " + (i + 1) + ": " + ModeNow(sim, car);
-                block.AutoToggle.text = car.Scheduled ? "Back to Automatic" : "Take off Automatic";
+                block.Title.text = Loc.T("schedule.car_2", (i + 1), ModeNow(sim, car));
+                block.AutoToggle.text = car.Scheduled ? Loc.T("schedule.back_to_automatic") : Loc.T("schedule.take_off_automatic");
                 Show(block.Options, car.Scheduled);
                 if (car.Scheduled)
                 {
-                    block.Waiting.text = car.HasWaitingFloor ? "Waits at floor " + car.WaitingFloor : "Stays where it stops";
-                    block.Pick.text = "Pick floor";
+                    block.Waiting.text = car.HasWaitingFloor ? Loc.T("schedule.waits_at_floor", car.WaitingFloor) : Loc.T("schedule.stays_where_it_stops");
+                    block.Pick.text = Loc.T("schedule.pick_floor");
                     block.Minus.SetEnabled(!car.HasWaitingFloor || car.WaitingFloor > t.BottomFloor);
                     block.Plus.SetEnabled(!car.HasWaitingFloor || car.WaitingFloor < t.TopFloor);
                     Show(block.Stay, car.HasWaitingFloor);
@@ -605,7 +600,7 @@ namespace Game.Presentation.UI
             signature = signature * 31 + currentHour * 7 + (isToday ? 1 : 0) + strip.DragFrom * 101 + strip.DragTo * 1009 + (int)_paintMode * 3 + (_paintingDispatch ? 11 + (int)_paintDispatch : 0);
             if (signature == strip.Signature) return;
             strip.Signature = signature;
-            strip.Name.text = (rest ? "Rest days" : "Work days") + (isToday ? "*" : "");
+            strip.Name.text = (rest ? Loc.T("schedule.rest_days") : Loc.T("schedule.work_days")) + (isToday ? "*" : "");
             strip.Name.style.unityFontStyleAndWeight = isToday ? FontStyle.Bold : FontStyle.Normal;
             int lo = strip.DragFrom < 0 ? -1 : Mathf.Min(strip.DragFrom, strip.DragTo), hi = strip.DragFrom < 0 ? -1 : Mathf.Max(strip.DragFrom, strip.DragTo);
             for (int h = 0; h < 24; h++)
@@ -650,7 +645,7 @@ namespace Game.Presentation.UI
                     _chartBars[d, h * 3 + 2].style.height = ChartHeight * fromEntry / max;
                 }
             }
-            _chartLegend.text = "Green: leaving floor " + t.EntryFloor + ".  Pink: going to floor " + t.EntryFloor + ".  Grey: between other floors.  Tallest bar " + max + " riders.";
+            _chartLegend.text = Loc.T("schedule.green_leaving_floor_pink_going_to", t.EntryFloor, t.EntryFloor, max);
         }
     }
 }

@@ -44,6 +44,8 @@ namespace Game.Presentation.Controllers
 
         private void Start()
         {
+            // Words first: every name and label below is read from the text table.
+            GameText.Ensure();
             if (Catalog == null) { Debug.LogError("WorldBootstrap has no blueprint catalog assigned."); enabled = false; return; }
             _blueprints = BlueprintBaker.Bake(Catalog);
             // A new game starts with the starting rooms and earns the rest through research (Formulas.md 54).
@@ -189,13 +191,13 @@ namespace Game.Presentation.Controllers
             {
                 string json = SaveCodec.Save(Runner.Sim, Application.version, "Tower", DateTime.UtcNow.ToString("o"));
                 SaveCodec.WriteFile(QuickSavePath, json);
-                message = "Saved.";
+                message = Loc.T("world.saved");
                 return true;
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                message = "Could not save: " + e.Message;
+                message = Loc.T("world.could_not_save", e.Message);
                 return false;
             }
         }
@@ -221,13 +223,13 @@ namespace Game.Presentation.Controllers
             {
                 string clean = SaveSlots.CleanName(name);
                 SaveSlots.Write(SaveRoot, clean, Runner.Sim, Application.version, DateTime.UtcNow.ToString("o"));
-                message = "Saved as \"" + clean + "\".";
+                message = Loc.T("world.saved_as", clean);
                 return true;
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                message = "Could not save: " + e.Message;
+                message = Loc.T("world.could_not_save", e.Message);
                 return false;
             }
         }
@@ -235,9 +237,9 @@ namespace Game.Presentation.Controllers
         /// <summary>Loads one save of the list. The tower on screen is kept if it cannot be loaded.</summary>
         public bool TryLoadSave(SaveSlot slot, out string message)
         {
-            if (slot == null) { message = "There is no such save."; return false; }
+            if (slot == null) { message = Loc.T("world.there_is_no_such_save"); return false; }
             if (!TryLoadPath(slot.Path, out message)) return false;
-            message = "Loaded \"" + slot.Name + "\".";
+            message = Loc.T("world.loaded", slot.Name);
             return true;
         }
 
@@ -253,12 +255,12 @@ namespace Game.Presentation.Controllers
                 Runner.SetSim(sim);
                 Runner.SetSpeed(speed);
                 Rig.Frame(sim);
-                return "Loaded the " + SampleTowers.DisplayName(kind).ToLowerInvariant() + ".";
+                return Loc.T("world.loaded_the", SampleTowers.DisplayName(kind).ToLowerInvariant());
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                return "Could not load the test tower: " + e.Message;
+                return Loc.T("world.could_not_load_the_test_tower", e.Message);
             }
         }
 
@@ -268,12 +270,12 @@ namespace Game.Presentation.Controllers
             try
             {
                 Swap(new TowerSim(_blueprints, SandboxOptions.Settings(options, Seed, _blueprints.Balance)));
-                return "A new sandbox. It cannot be lost.";
+                return Loc.T("world.a_new_sandbox_it_cannot_be");
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                return "Could not start the sandbox: " + e.Message;
+                return Loc.T("world.could_not_start_the_sandbox", e.Message);
             }
         }
 
@@ -284,12 +286,12 @@ namespace Game.Presentation.Controllers
             {
                 TowerSim sim = Scenarios.Start(_blueprints, scenarioId, Seed);
                 Swap(sim);
-                return "Scenario started: " + sim.Scenario.Title + ".";
+                return Loc.T("world.scenario_started", sim.Scenario.Title);
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                return "Could not start the scenario: " + e.Message;
+                return Loc.T("world.could_not_start_the_scenario", e.Message);
             }
         }
 
@@ -314,7 +316,7 @@ namespace Game.Presentation.Controllers
         /// </summary>
         public bool TryQuickLoad(out string message)
         {
-            if (!HasQuickSave) { message = "There is no quick save yet."; return false; }
+            if (!HasQuickSave) { message = Loc.T("world.there_is_no_quick_save_yet"); return false; }
             return TryLoadPath(QuickSavePath, out message);
         }
 
@@ -322,9 +324,9 @@ namespace Game.Presentation.Controllers
         {
             try
             {
-                if (!File.Exists(path)) { message = "That save is no longer there."; return false; }
+                if (!File.Exists(path)) { message = Loc.T("world.that_save_is_no_longer_there"); return false; }
                 TowerSim sim; SaveHeader header; string error;
-                if (!SaveCodec.TryLoad(SaveCodec.ReadFile(path), _blueprints, out sim, out header, out error)) { message = "Could not load: " + error; return false; }
+                if (!SaveCodec.TryLoad(SaveCodec.ReadFile(path), _blueprints, out sim, out header, out error)) { message = Loc.T("world.could_not_load", error); return false; }
                 if (Backdrop != null) Swap(sim);
                 else
                 {
@@ -332,13 +334,13 @@ namespace Game.Presentation.Controllers
                     Runner.SetSim(sim);
                     Runner.SetSpeed(speed);
                 }
-                message = "Loaded.";
+                message = Loc.T("world.loaded_2");
                 return true;
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                message = "Could not load: " + e.Message;
+                message = Loc.T("world.could_not_load", e.Message);
                 return false;
             }
         }

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.lantern_quarter_rain
     DisplayNameKey: holding.lantern_quarter_rain.name
-    Title: Lantern Quarter in Rain
-    Summary: Ink wash. Painted from a fourth-floor window over a single evening.
     Class: 0
     BasePrice: 7000000
     Prestige: 7

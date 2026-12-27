@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.growing
     DisplayNameKey: tech.growing.name
-    Title: Growing bay
-    Summary: Food grown in the tower, cheaper for its shops than food brought in.
     ResearchCost: 60
     Prerequisites: []
     Unlocks:

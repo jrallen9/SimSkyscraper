@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.orbital_platinum
     DisplayNameKey: holding.orbital_platinum.name
-    Title: Orbital platinum
-    Summary: Ingots refined in orbit from a captured asteroid.
     Class: 2
     BasePrice: 8000000
     Prestige: 4

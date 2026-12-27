@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.shuttle_rising
     DisplayNameKey: holding.shuttle_rising.name
-    Title: Shuttle Rising
-    Summary: A light sculpture nine metres tall. It needs a room of its own.
     Class: 0
     BasePrice: 240000000
     Prestige: 240

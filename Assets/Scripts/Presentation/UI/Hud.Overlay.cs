@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Presentation.Views;
+using Game.Simulation.Core;
 using Game.Simulation.Fields;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -21,7 +22,17 @@ namespace Game.Presentation.UI
         // 0 is Off; 1 to 9 are the FieldLayerId values in order.
         private int _overlayChoice;
 
-        private static readonly string[] OverlayNames = { "Off", "Noise", "Odour", "Vibration", "Crowd", "Desirability", "Satisfaction", "Power", "Water", "Stock" };
+        private static readonly LocList OverlayNames = new LocList(
+            "overlay.off",
+            "overlay.noise",
+            "overlay.odour",
+            "overlay.vibration",
+            "overlay.crowd",
+            "overlay.desirability",
+            "overlay.satisfaction",
+            "overlay.power",
+            "overlay.water",
+            "overlay.stock");
 
         // The overlay panel is collapsed into a menu icon at the lower right. MinimapSlotWidth is room kept to the
         // right of the icon for the minimap (Hud.Minimap.cs).
@@ -34,7 +45,7 @@ namespace Game.Presentation.UI
         private void BuildOverlayIcon(VisualElement root)
         {
             _overlayIcon = new Button(ToggleOverlayPanel);
-            _overlayIcon.tooltip = "Overlays";
+            _overlayIcon.tooltip = Loc.T("overlay.overlays");
             _overlayIcon.style.position = Position.Absolute;
             _overlayIcon.style.right = OverlayIconRight;
             _overlayIcon.style.bottom = OverlayIconBottom;
@@ -86,7 +97,7 @@ namespace Game.Presentation.UI
             parent.style.paddingLeft = parent.style.paddingRight = 6;
             parent.style.paddingTop = parent.style.paddingBottom = 4;
             root.Add(parent);
-            Label heading = Text(parent, "Overlay (tints the tower)");
+            Label heading = Text(parent, Loc.T("overlay.overlay_tints_the_tower"));
             heading.style.fontSize = 11;
             BuildOverlayIcon(root);
 
@@ -159,33 +170,33 @@ namespace Game.Presentation.UI
             }
             if (desirability)
             {
-                _legendTitle.text = "Desirability of each room (only cells under a room)";
-                _legendLow.text = "low";
-                _legendHigh.text = "high";
+                _legendTitle.text = Loc.T("overlay.desirability_of_each_room_only_cells");
+                _legendLow.text = Loc.T("overlay.low");
+                _legendHigh.text = Loc.T("overlay.high");
             }
             else if (satisfaction)
             {
-                _legendTitle.text = "Tenant satisfaction of each occupied room (vacant rooms untinted). Tenants start warning below 0.45";
-                _legendLow.text = "unhappy";
-                _legendHigh.text = "content";
+                _legendTitle.text = Loc.T("overlay.tenant_satisfaction_of_each_occupied_room");
+                _legendLow.text = Loc.T("overlay.unhappy");
+                _legendHigh.text = Loc.T("overlay.content");
             }
             else if (stock)
             {
-                _legendTitle.text = "How full the shelves are in each shop, storage room and growing bay. A red shop is running out: check its freight route";
-                _legendLow.text = "empty";
-                _legendHigh.text = "full";
+                _legendTitle.text = Loc.T("overlay.how_full_the_shelves_are_in");
+                _legendLow.text = Loc.T("overlay.empty");
+                _legendHigh.text = Loc.T("overlay.full");
             }
             else if (utility)
             {
-                _legendTitle.text = OverlayNames[_overlayChoice] + " reaching each floor, as a share of what a room there draws. The mains reach up from the ground and each plant room reaches a band of floors around it";
-                _legendLow.text = "short";
-                _legendHigh.text = "full";
+                _legendTitle.text = Loc.T("overlay.reaching_each_floor_as_a_share", OverlayNames[_overlayChoice]);
+                _legendLow.text = Loc.T("overlay.short");
+                _legendHigh.text = Loc.T("overlay.full");
             }
             else
             {
-                _legendTitle.text = OverlayNames[_overlayChoice] + " over built floor";
-                _legendLow.text = "none";
-                _legendHigh.text = "worst";
+                _legendTitle.text = Loc.T("overlay.over_built_floor", OverlayNames[_overlayChoice]);
+                _legendLow.text = Loc.T("overlay.none");
+                _legendHigh.text = Loc.T("overlay.worst");
             }
         }
     }

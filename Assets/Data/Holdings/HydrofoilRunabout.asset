@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.hydrofoil_runabout
     DisplayNameKey: holding.hydrofoil_runabout.name
-    Title: Hydrofoil runabout
-    Summary: Seats four. It lifts clear of the water at walking pace.
     Class: 1
     BasePrice: 38000000
     Prestige: 38

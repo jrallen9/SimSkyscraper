@@ -52,6 +52,8 @@ Blueprint rows to add, using the schemas in [DataSchemas.md](../01_Architecture/
 
 New fields on an existing schema: name, type, default, and the migration needed for existing assets and saves.
 
+Every word the player will read: its key and its English text for `Assets/Resources/Text/en.json` (ADR010). A room or transport needs `<Id>.name` and, for the build menu, `<Id>.summary`. No English goes into the code or the CSV tables.
+
 ## 5. Formulas
 
 New or changed math, written in the style of Formulas.md, with every constant named and given a starting value. These lines are copied into Formulas.md in the same change.

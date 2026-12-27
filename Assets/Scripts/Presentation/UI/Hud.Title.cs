@@ -125,7 +125,7 @@ namespace Game.Presentation.UI
             _titleMessage.style.whiteSpace = WhiteSpace.Normal;
             _titleMessage.style.marginTop = 16;
             _titleMessage.style.color = new Color(1f, 0.85f, 0.35f, 1f);
-            Label version = Text(column, "Version " + Application.version);
+            Label version = Text(column, Loc.T("title.version", Application.version));
             version.style.position = Position.Absolute;
             version.style.left = 48;
             version.style.bottom = 20;
@@ -145,7 +145,7 @@ namespace Game.Presentation.UI
             box.style.paddingBottom = 22;
             box.style.alignItems = Align.Center;
             _leave.Add(box);
-            Label heading = Text(box, "Leave this tower?");
+            Label heading = Text(box, Loc.T("title.leave_this_tower"));
             heading.style.fontSize = 20;
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
             heading.style.marginRight = 0;
@@ -160,7 +160,7 @@ namespace Game.Presentation.UI
                 LeaveChoice choice = TitleMenu.LeaveChoices[i];
                 MenuButton(box, TitleMenu.Label(choice), () => LeaveChosen(choice));
             }
-            Button back = MenuButton(box, "Back to the Tower", CloseLeave);
+            Button back = MenuButton(box, Loc.T("title.back_to_the_tower"), CloseLeave);
             back.style.marginTop = 22;
             back.style.backgroundColor = Color.clear;
             back.RegisterCallback<MouseLeaveEvent>(e => back.style.backgroundColor = Color.clear);
@@ -268,7 +268,7 @@ namespace Game.Presentation.UI
                 if (!World.TryQuickSave(out message))
                 {
                     // Not saved, so nothing is left behind: stay in the menu and say why.
-                    _leaveNote.text = message + " The tower is still here.";
+                    _leaveNote.text = Loc.T("title.the_tower_is_still_here", message);
                     _leaveNote.style.color = new Color(1f, 0.6f, 0.55f, 1f);
                     return;
                 }
@@ -277,7 +277,7 @@ namespace Game.Presentation.UI
             if (TitleMenu.Quits(choice)) { QuitNow(); return; }
             if (!World.ShowBackdrop())
             {
-                _leaveNote.text = "The title screen could not be opened. The tower is still here.";
+                _leaveNote.text = Loc.T("title.the_title_screen_could_not_be");
                 return;
             }
             _leave.style.display = DisplayStyle.None;

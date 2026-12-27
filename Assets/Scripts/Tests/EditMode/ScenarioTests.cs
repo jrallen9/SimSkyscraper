@@ -315,7 +315,7 @@ namespace Game.Tests
 
         private static ScenarioDef Simple(ScenarioMetric metric, long value, int days)
         {
-            var s = new ScenarioDef { Id = "scenario.test", Title = "Test", Start = ScenarioStart.EmptyPlot, StartingBalance = 5000000, DeadlineDays = days };
+            var s = new ScenarioDef { Id = "scenario.test", Start = ScenarioStart.EmptyPlot, StartingBalance = 5000000, DeadlineDays = days };
             for (int i = 0; i < ScenarioDef.GoalSlots; i++) s.GoalTarget[i] = "";
             s.GoalMetric[0] = metric; s.GoalValue[0] = value;
             return s;

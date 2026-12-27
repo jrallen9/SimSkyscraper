@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.household_system
     DisplayNameKey: holding.household_system.name
-    Title: Household system
-    Summary: Software written for one household. It learns the rooms and then says very little.
     Class: 1
     BasePrice: 10000000
     Prestige: 10

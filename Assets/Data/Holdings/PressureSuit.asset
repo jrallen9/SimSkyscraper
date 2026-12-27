@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.pressure_suit
     DisplayNameKey: holding.pressure_suit.name
-    Title: Tailored pressure suit
-    Summary: Fitted in eleven sittings. Rated for the docking levels.
     Class: 1
     BasePrice: 11000000
     Prestige: 11

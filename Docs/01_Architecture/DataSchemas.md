@@ -25,7 +25,7 @@ One per room type. CSV: `Rooms.csv`, one row per room.
 | Field | Type | Notes |
 |---|---|---|
 | `Id` | string | `room.*` |
-| `DisplayNameKey` | string | Localization key |
+| `DisplayNameKey` | string | Key of the room's name in the text table, always `<Id>.name` (section 5) |
 | `Category` | enum | `Residential`, `Commercial`, `Workplace`, `Civic`, `Infrastructure`, `Entrance` (OD-13) |
 | `Width`, `Depth`, `Height` | int | Footprint in cells on the floor grid, and floors tall (OD-07) |
 | `MinWidth`, `MaxWidth` | int | Above zero, the room can be built at any width in this range (the lobby); cost and upkeep scale with width |
@@ -281,3 +281,30 @@ Not in version 1: `Logistics`, `Utilities`, `Progression`, solvency state.
 **BatchState.** `Id`, `Count`, `CohortRoomId` (whose people these are), `OriginRoomId`, `DestinationRoomId`, `Purpose`, `Returning`, `Legs`, `LegIndex`, `LegProgressTicks`, `Phase`, `Column`, `Row`, `Floor`, `StartedTick`, `QueueEnterTick`, `TriedReroute`, `NeedsReplan`. A leg is `Kind` (walk or ride), `TransportId`, `FromFloor`, `ToFloor`, `ToColumn`, `ToRow`, `Ticks`.
 
 **LedgerDay.** `Day`, `StartBalance`, `Amounts` (one whole-unit total per `LedgerCategory`). The balance at the end of a day equals `StartBalance` plus the sum of `Amounts`; a test checks it. Days older than `LedgerDetailDays` are dropped; monthly roll-up is not built yet.
+
+## 5. The text table (ADR010, Sprint5.md S5-03)
+
+Every word the player reads is in `Assets/Resources/Text/<language>.json`, a flat JSON object of key and text. English (`en.json`) is the source. The code names a key with `Loc.T`; nothing in a save or in the simulation's state is a looked-up word.
+
+```json
+{
+ "budget.budget": "Budget",
+ "hud.balance_2": "Balance {0}",
+ "room.lobby.name": "Lobby",
+ "room.lobby.summary": "The entrance. People arrive and leave here, ...",
+ "tech.leisure.name": "Leisure rooms",
+ "tech.leisure.summary": "The lounge and the garden. ...",
+ "scenario.first_charter.brief": "The Seawall Commission has chartered you an empty plot ..."
+}
+```
+
+| Key | What it is |
+|---|---|
+| `<area>.<words>` | A text of a window or a wording class. The area is the window (`hud`, `budget`, `inspector`, `estate`, ...) |
+| `<Id>.name` | The name of a room, transport, research node, scenario or holding. This is its `DisplayNameKey` |
+| `<Id>.summary` | A room's or transport's line in the build menu (optional), a research node's and a holding's description |
+| `<Id>.brief` | A scenario's brief |
+| `setting.*` | The names of the setting: city, charter body, currency, companies, founders and trades |
+| `debug.*` | The debug window. Not translated |
+
+A text with values is a template: `{0}`, `{1}` are filled in order, and a brace that is not a placeholder is doubled. `Title`, `Summary` and `Brief` are no longer columns of `Tech.csv`, `Scenarios.csv` and `Holdings.csv` or fields of the assets. The asset generator stops if a blueprint has no name in the table, and `TextTableTests` fails on a key the code names that is missing, on a text nothing uses, and on English left in the scanned sources.

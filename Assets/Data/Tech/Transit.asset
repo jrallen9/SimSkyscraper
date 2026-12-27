@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.transit
     DisplayNameKey: tech.transit.name
-    Title: Transit station
-    Summary: A rail stop under the tower. Far more workers and outside jobs in reach, arriving a train at a time, for a high fixed upkeep.
     ResearchCost: 150
     Prerequisites: []
     Unlocks:

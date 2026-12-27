@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.express_elevator
     DisplayNameKey: tech.express_elevator.name
-    Title: Express elevator
-    Summary: A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.
     ResearchCost: 300
     Prerequisites:
     - tech.destination_control

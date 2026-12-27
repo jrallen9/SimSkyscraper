@@ -315,6 +315,8 @@ namespace Game.Simulation.Blueprints
     {
         public string Id = "";
         public string DisplayNameKey = "";
+        /// <summary>The name the player reads, from the text table.</summary>
+        public string Title { get { return Game.Simulation.Core.Loc.T(DisplayNameKey); } }
         public RoomCategory Category;
         public int Width = 1;
         public int Depth = 1;
@@ -536,6 +538,8 @@ namespace Game.Simulation.Blueprints
     {
         public string Id = "";
         public string DisplayNameKey = "";
+        /// <summary>The name the player reads, from the text table.</summary>
+        public string Title { get { return Game.Simulation.Core.Loc.T(DisplayNameKey); } }
         public TransportKind Kind;
         public int Width = 1;
         /// <summary>Most floors between the bottom and the top landing. Zero floors spanned is a shaft on a single floor.</summary>
@@ -1298,9 +1302,9 @@ namespace Game.Simulation.Blueprints
     {
         public string Id = "";
         public string DisplayNameKey = "";
-        /// <summary>Plain words for the research window: the name, and what the player gets.</summary>
-        public string Title = "";
-        public string Summary = "";
+        /// <summary>Plain words for the research window: the name, and what the player gets. Read from the text table by key.</summary>
+        public string Title { get { return Game.Simulation.Core.Loc.T(DisplayNameKey); } }
+        public string Summary { get { return Game.Simulation.Core.Loc.T(Id + ".summary"); } }
         public int ResearchCost;
         public List<string> Prerequisites = new List<string>();
         public List<string> Unlocks = new List<string>();
@@ -1414,8 +1418,8 @@ namespace Game.Simulation.Blueprints
         public string Id = "";
         public string DisplayNameKey = "";
         /// <summary>Plain words for the new game window: the name, and the situation and task in a sentence or two.</summary>
-        public string Title = "";
-        public string Brief = "";
+        public string Title { get { return Game.Simulation.Core.Loc.T(DisplayNameKey); } }
+        public string Brief { get { return Game.Simulation.Core.Loc.T(Id + ".brief"); } }
         public ScenarioStart Start;
         /// <summary>True starts with only the starting rooms, the rest to be researched; false starts with every room open.</summary>
         public bool ResearchStart;
@@ -1464,8 +1468,8 @@ namespace Game.Simulation.Blueprints
         public string Id = "";
         public string DisplayNameKey = "";
         /// <summary>Plain words for the sale room: the piece's name and a line about it.</summary>
-        public string Title = "";
-        public string Summary = "";
+        public string Title { get { return Game.Simulation.Core.Loc.T(DisplayNameKey); } }
+        public string Summary { get { return Game.Simulation.Core.Loc.T(Id + ".summary"); } }
         public HoldingClass Class;
         /// <summary>The price before the day's index and the dealer's spread.</summary>
         public long BasePrice;

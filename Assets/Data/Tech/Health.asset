@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.health
     DisplayNameKey: tech.health.name
-    Title: Health care
-    Summary: The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.
     ResearchCost: 60
     Prerequisites: []
     Unlocks:

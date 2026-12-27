@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.salt_on_glass
     DisplayNameKey: holding.salt_on_glass.name
-    Title: Salt on Glass
-    Summary: A window pane from the old harbour office with the salt left where it dried.
     Class: 0
     BasePrice: 3000000
     Prestige: 3

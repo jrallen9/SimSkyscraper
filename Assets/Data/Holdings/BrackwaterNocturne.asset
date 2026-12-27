@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.brackwater_nocturne
     DisplayNameKey: holding.brackwater_nocturne.name
-    Title: Brackwater Nocturne
-    Summary: Oil. The city from the water with every tower lit and no moon.
     Class: 0
     BasePrice: 30000000
     Prestige: 30

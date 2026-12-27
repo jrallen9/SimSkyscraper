@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.wall_builders
     DisplayNameKey: holding.wall_builders.name
-    Title: The Wall Builders
-    Summary: Oil on canvas. A night shift at the footings under floodlights.
     Class: 0
     BasePrice: 16000000
     Prestige: 16

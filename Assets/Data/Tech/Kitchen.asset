@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.kitchen
     DisplayNameKey: tech.kitchen.name
-    Title: Shared kitchen
-    Summary: Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.
     ResearchCost: 80
     Prerequisites:
     - tech.growing

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.estate
     DisplayNameKey: tech.estate.name
-    Title: The owner's rooms
-    Summary: A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.
     ResearchCost: 120
     Prerequisites: []
     Unlocks:

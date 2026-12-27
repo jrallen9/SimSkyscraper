@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.roof_pavilion
     DisplayNameKey: holding.roof_pavilion.name
-    Title: Roof garden pavilion
-    Summary: Glass, timber and forty tonnes of soil, craned up in pieces.
     Class: 1
     BasePrice: 32000000
     Prestige: 32

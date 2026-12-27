@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.coachbuilt_car
     DisplayNameKey: holding.coachbuilt_car.name
-    Title: Coachbuilt tower car
-    Summary: One car, drawn and built in the tower. There will not be a second.
     Class: 1
     BasePrice: 24000000
     Prestige: 24

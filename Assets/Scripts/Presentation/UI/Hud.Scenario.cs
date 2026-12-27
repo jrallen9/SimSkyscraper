@@ -44,21 +44,21 @@ namespace Game.Presentation.UI
             title.style.alignItems = Align.Center;
             Label text = Text(title, heading);
             text.style.unityFontStyleAndWeight = FontStyle.Bold;
-            NewButton(title, "Close", close);
+            NewButton(title, Loc.T("scenario.close"), close);
             panel.Add(title);
             return panel;
         }
 
         private void BuildScenarioPanels(VisualElement root)
         {
-            _newGamePanel = NewWindow(root, "New game", () => ToggleNewGame(), 520);
+            _newGamePanel = NewWindow(root, Loc.T("scenario.new_game"), () => ToggleNewGame(), 520);
             _newGameHeading = _newGamePanel.Q<Label>();
             var scroll = new ScrollView();
             scroll.style.maxHeight = 560;
             _newGamePanel.Add(scroll);
             _newGameRows = scroll;
 
-            _goalsPanel = NewWindow(root, "Scenario goals", () => ToggleGoals(), 440);
+            _goalsPanel = NewWindow(root, Loc.T("scenario.scenario_goals"), () => ToggleGoals(), 440);
             _goalsText = Text(_goalsPanel, "");
             _goalsText.style.whiteSpace = WhiteSpace.Normal;
             // Shown only while the scenario is lost: keeps the tower and plays on as a sandbox (Formulas.md 81).
@@ -95,7 +95,7 @@ namespace Game.Presentation.UI
         {
             _newGameMode = mode;
             if (SavesOpen) CloseSaves();
-            _newGameHeading.text = mode == NewGameMode.Sandbox ? TitleMenu.Label(TitleChoice.NewTower) : mode == NewGameMode.Scenarios ? TitleMenu.Label(TitleChoice.ChallengeMode) : "New game";
+            _newGameHeading.text = mode == NewGameMode.Sandbox ? TitleMenu.Label(TitleChoice.NewTower) : mode == NewGameMode.Scenarios ? TitleMenu.Label(TitleChoice.ChallengeMode) : Loc.T("scenario.new_game");
             bool onTitle = TitleOpen;
             _newGamePanel.style.left = onTitle ? TitleColumnWidth + 32f : 250f;
             _newGamePanel.style.top = onTitle ? 96f : 56f;
@@ -123,19 +123,19 @@ namespace Game.Presentation.UI
         private static string FundsText(SandboxFunds funds, BalanceDef balance)
         {
             float scale = funds == SandboxFunds.Lean ? balance.SandboxFundsLean : funds == SandboxFunds.Generous ? balance.SandboxFundsGenerous : 1f;
-            string name = funds == SandboxFunds.Lean ? "lean" : funds == SandboxFunds.Generous ? "generous" : "standard";
-            return "Starting money: " + name + " (" + ((long)(balance.StartingBalance * (double)scale)).ToString("N0") + ")";
+            string name = funds == SandboxFunds.Lean ? Loc.T("scenario.lean") : funds == SandboxFunds.Generous ? Loc.T("scenario.generous") : Loc.T("scenario.standard");
+            return Loc.T("scenario.starting_money", name, ((long)(balance.StartingBalance * (double)scale)).ToString("N0"));
         }
 
         private static string EconomyText(SandboxEconomy economy)
         {
-            return "Outside economy: " + (economy == SandboxEconomy.Calm ? "calm (half the swing)" : economy == SandboxEconomy.Stormy ? "stormy (half as much swing again)" : "standard");
+            return Loc.T("scenario.outside_economy", (economy == SandboxEconomy.Calm ? Loc.T("scenario.calm_half_the_swing") : economy == SandboxEconomy.Stormy ? Loc.T("scenario.stormy_half_as_much_swing_again") : Loc.T("scenario.standard")));
         }
 
         private void RefreshSandboxButtons(BalanceDef balance)
         {
             _fundsButton.text = FundsText(_sandbox.Funds, balance);
-            _roomsButton.text = _sandbox.EverythingOpen ? "Rooms: every room open from the start" : "Rooms: earned through research";
+            _roomsButton.text = _sandbox.EverythingOpen ? Loc.T("scenario.rooms_every_room_open_from_the") : Loc.T("scenario.rooms_earned_through_research");
             _economyButton.text = EconomyText(_sandbox.Economy);
         }
 
@@ -147,17 +147,17 @@ namespace Game.Presentation.UI
             if (sim == null) return;
             BalanceDef balance = sim.Balance;
             // From the title screen nothing is replaced: the tower behind it is not the player's.
-            string replaces = TitleOpen ? "" : " (replaces this tower)";
+            string replaces = TitleOpen ? "" : Loc.T("scenario.replaces_this_tower");
             if (_newGameMode != NewGameMode.Scenarios)
             {
-                Label sandbox = Text(_newGameRows, "Sandbox\nA plot in " + Setting.City + ", chartered to you by " + Setting.CharterBody + ". Build what you like for as long as you like. A sandbox cannot be lost: a tower that cannot pay gets a loan and a way back. Each button below changes one choice.");
+                Label sandbox = Text(_newGameRows, Loc.T("scenario.sandbox_a_plot_in_chartered_to", Setting.City, Setting.CharterBody));
                 sandbox.style.whiteSpace = WhiteSpace.Normal;
                 sandbox.style.marginBottom = 4;
                 _fundsButton = NewButton(_newGameRows, "", () => { _sandbox.Funds = (SandboxFunds)(((int)_sandbox.Funds + 1) % 3); RefreshSandboxButtons(balance); });
                 _roomsButton = NewButton(_newGameRows, "", () => { _sandbox.EverythingOpen = !_sandbox.EverythingOpen; RefreshSandboxButtons(balance); });
                 _economyButton = NewButton(_newGameRows, "", () => { _sandbox.Economy = (SandboxEconomy)(((int)_sandbox.Economy + 1) % 3); RefreshSandboxButtons(balance); });
                 RefreshSandboxButtons(balance);
-                Button start = NewButton(_newGameRows, "Start a sandbox" + replaces, () => { CloseNewGame(); AfterStart(World.NewSandbox(_sandbox)); });
+                Button start = NewButton(_newGameRows, Loc.T("scenario.start_a_sandbox", replaces), () => { CloseNewGame(); AfterStart(World.NewSandbox(_sandbox)); });
                 start.style.backgroundColor = Active;
                 start.style.marginBottom = 12;
             }
@@ -166,7 +166,7 @@ namespace Game.Presentation.UI
             IReadOnlyList<ScenarioDef> scenarios = sim.Blueprints.Scenarios;
             if (scenarios.Count > 0)
             {
-                Label heading = Text(_newGameRows, "Scenarios\nA start, goals and a last day. Only a scenario can be lost.");
+                Label heading = Text(_newGameRows, Loc.T("scenario.scenarios_a_start_goals_and_a"));
                 heading.style.whiteSpace = WhiteSpace.Normal;
                 heading.style.marginBottom = 4;
             }
@@ -176,7 +176,7 @@ namespace Game.Presentation.UI
                 Label text = Text(_newGameRows, ScenarioText.Describe(def, balance));
                 text.style.whiteSpace = WhiteSpace.Normal;
                 string id = def.Id;
-                Button play = NewButton(_newGameRows, "Play " + def.Title + replaces, () => { CloseNewGame(); AfterStart(World.NewScenario(id)); });
+                Button play = NewButton(_newGameRows, Loc.T("scenario.play", def.Title, replaces), () => { CloseNewGame(); AfterStart(World.NewScenario(id)); });
                 play.style.backgroundColor = Active;
                 play.style.marginBottom = 10;
             }
@@ -217,13 +217,13 @@ namespace Game.Presentation.UI
                 {
                     // The player's own choice: no pause, and the window shows what it now means.
                     if (GoalsOpen) _goalsText.text = ScenarioText.Full(sim, _text);
-                    Flash("Playing on as a sandbox.");
+                    Flash(Loc.T("scenario.playing_on_as_a_sandbox"));
                     return;
                 }
                 Runner.SetSpeed(0);
                 if (!GoalsOpen) ToggleGoals();
                 else _goalsText.text = ScenarioText.Full(sim, _text);
-                Flash(st.Status == ScenarioStatus.Won ? "Scenario won." : "Scenario lost.");
+                Flash(st.Status == ScenarioStatus.Won ? Loc.T("scenario.scenario_won") : Loc.T("scenario.scenario_lost"));
             }
         }
     }

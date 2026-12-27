@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.ferry_queue
     DisplayNameKey: holding.ferry_queue.name
-    Title: The Ferry Queue
-    Summary: Oil. Forty figures waiting in rain and none of them looking at the painter.
     Class: 0
     BasePrice: 4000000
     Prestige: 4

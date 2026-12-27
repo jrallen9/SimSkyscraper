@@ -17,6 +17,11 @@ internal static class Program
     private static string _root;
     private static readonly List<string> Written = new List<string>();
 
+    private static void NeedsText(string key, List<string> errors)
+    {
+        if (!Game.Simulation.Core.Loc.Has(key)) errors.Add("The text table has no '" + key + "'. Add it to Assets/Resources/Text/en.json.");
+    }
+
     private static int Main(string[] args)
     {
         _root = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
@@ -32,6 +37,10 @@ internal static class Program
         List<HoldingDef> holdingDefs = TestBlueprints.Holdings();
 
         var errors = new List<string>();
+        // Names and summaries are words, and words live in the text table (Sprint5.md S5-03): the catalog reads them from it.
+        string table = Path.Combine(_root, "Assets", "Resources", "Text", Game.Simulation.Core.Loc.SourceLanguage + ".json");
+        if (!File.Exists(table)) { Console.Error.WriteLine("The text table is missing: " + table); return 1; }
+        Game.Simulation.Core.Loc.Load(File.ReadAllText(table));
         string csv;
         if (ReadCsv("Rooms", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, roomDefs, "Rooms.csv"));
         if (ReadCsv("Transports", out csv)) errors.AddRange(BlueprintCsv.Apply(csv, transportDefs, "Transports.csv"));
@@ -44,6 +53,11 @@ internal static class Program
         errors.AddRange(BlueprintValidator.ValidateScenarios(scenarioDefs, roomDefs));
         errors.AddRange(BlueprintValidator.Validate(roomDefs, transportDefs, cohortDefs, balanceDef));
         errors.AddRange(BlueprintValidator.ValidateTech(techDefs, roomDefs, transportDefs));
+        foreach (RoomDef def in roomDefs) NeedsText(def.DisplayNameKey, errors);
+        foreach (TransportDef def in transportDefs) NeedsText(def.DisplayNameKey, errors);
+        foreach (TechNodeDef def in techDefs) { NeedsText(def.DisplayNameKey, errors); NeedsText(def.Id + ".summary", errors); }
+        foreach (ScenarioDef def in scenarioDefs) { NeedsText(def.DisplayNameKey, errors); NeedsText(def.Id + ".brief", errors); }
+        foreach (HoldingDef def in holdingDefs) { NeedsText(def.DisplayNameKey, errors); NeedsText(def.Id + ".summary", errors); }
         if (errors.Count > 0)
         {
             foreach (string error in errors) Console.Error.WriteLine(error);

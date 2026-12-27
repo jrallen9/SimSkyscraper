@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.last_dry_street
     DisplayNameKey: holding.last_dry_street.name
-    Title: The Last Dry Street
-    Summary: Oil. The painting the city reproduces on its anniversaries.
     Class: 0
     BasePrice: 180000000
     Prestige: 180

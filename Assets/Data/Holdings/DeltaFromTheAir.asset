@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.delta_from_the_air
     DisplayNameKey: holding.delta_from_the_air.name
-    Title: Delta from the Air
-    Summary: A woven map two metres across. The channels are silver thread.
     Class: 0
     BasePrice: 12000000
     Prestige: 12

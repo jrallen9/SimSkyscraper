@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.orbit_morning_side
     DisplayNameKey: holding.orbit_morning_side.name
-    Title: Orbit Morning Side
-    Summary: Pigment on titanium. Painted aloft and brought down by hand.
     Class: 0
     BasePrice: 135000000
     Prestige: 135

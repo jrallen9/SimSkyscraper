@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.vault
     DisplayNameKey: tech.vault.name
-    Title: The vault
-    Summary: A strongroom below ground for precious resources bought by the unit. They hold their worth when the outside economy falls and stand behind the tower's debt. Unguarded, they cost twice as much to keep.
     ResearchCost: 200
     Prerequisites:
     - tech.estate

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.kinetic_chandelier
     DisplayNameKey: holding.kinetic_chandelier.name
-    Title: Kinetic chandelier
-    Summary: Six hundred glass leaves that turn with the air in the room.
     Class: 1
     BasePrice: 20000000
     Prestige: 20

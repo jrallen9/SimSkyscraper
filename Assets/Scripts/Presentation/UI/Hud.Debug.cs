@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Game.Presentation.Controllers;
 using Game.Simulation.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,7 +22,7 @@ namespace Game.Presentation.UI
         private Button _debugTimerButton;
         private readonly List<Label[]> _debugRows = new List<Label[]>();
         private static readonly float[] DebugColumnWidths = { 150f, 70f, 70f, 70f, 50f };
-        private static readonly string[] DebugColumnTitles = { "System", "Total ms", "Mean ms", "Worst ms", "Share" };
+        private static readonly LocList DebugColumnTitles = new LocList("debug.system", "debug.total_ms", "debug.mean_ms", "debug.worst_ms", "debug.share");
 
         private bool DebugOpen { get { return _debugPanel != null && _debugPanel.style.display != DisplayStyle.None; } }
 
@@ -42,9 +43,9 @@ namespace Game.Presentation.UI
             title.style.flexDirection = FlexDirection.Row;
             title.style.justifyContent = Justify.SpaceBetween;
             title.style.alignItems = Align.Center;
-            Label heading = Text(title, "Debug console  (` to close)");
+            Label heading = Text(title, Loc.T("debug.debug_console_to_close"));
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            NewButton(title, "Close", () => ToggleDebug());
+            NewButton(title, Loc.T("debug.close"), () => ToggleDebug());
             _debugPanel.Add(title);
 
             _debugReadout = Text(_debugPanel, "");
@@ -55,13 +56,13 @@ namespace Game.Presentation.UI
             buttons.style.flexDirection = FlexDirection.Row;
             buttons.style.marginTop = 4;
             _debugPanel.Add(buttons);
-            Button unlockAll = NewButton(buttons, "Unlock all research", () =>
+            Button unlockAll = NewButton(buttons, Loc.T("debug.unlock_all_research"), () =>
             {
                 if (Runner.Sim == null) return;
                 foreach (string unlock in ResearchRoster.Everything(Runner.Sim.Blueprints)) Runner.Enqueue(Command.Unlock(unlock));
             });
-            unlockAll.tooltip = "Hands the tower every room and upgrade on the research tree. It takes effect on the next tick, so not while paused.";
-            _debugTimerButton = NewButton(buttons, "Time each system: off", () =>
+            unlockAll.tooltip = Loc.T("debug.hands_the_tower_every_room_and");
+            _debugTimerButton = NewButton(buttons, Loc.T("debug.time_each_system_off"), () =>
             {
                 TowerSim sim = Runner.Sim;
                 if (sim == null) return;
@@ -69,7 +70,7 @@ namespace Game.Presentation.UI
                 if (sim.Scheduler.Profiling) sim.Scheduler.ResetProfile();
                 RefreshDebug(sim);
             });
-            NewButton(buttons, "Reset timings", () =>
+            NewButton(buttons, Loc.T("debug.reset_timings"), () =>
             {
                 TowerSim sim = Runner.Sim;
                 if (sim == null) return;
@@ -81,20 +82,30 @@ namespace Game.Presentation.UI
             cash.style.flexDirection = FlexDirection.Row;
             cash.style.marginTop = 4;
             _debugPanel.Add(cash);
-            AddCashButton(cash, "Cash +1M", 1000000L);
-            AddCashButton(cash, "+10M", 10000000L);
-            AddCashButton(cash, "+100M", 100000000L);
-            AddCashButton(cash, "-10M", -10000000L);
+            AddCashButton(cash, Loc.T("debug.cash_1m"), 1000000L);
+            AddCashButton(cash, Loc.T("debug.10m"), 10000000L);
+            AddCashButton(cash, Loc.T("debug.100m"), 100000000L);
+            AddCashButton(cash, Loc.T("debug.10m_2"), -10000000L);
 
             Button skyline = null;
-            skyline = NewButton(cash, "Skyline: follows research", () =>
+            skyline = NewButton(cash, Loc.T("debug.skyline_follows_research"), () =>
             {
                 Views.SkylineView view = World != null ? World.Skyline : null;
                 if (view == null) return;
                 view.ForceEra = view.ForceEra >= SkylineProgress.MaxEra ? -1 : view.ForceEra + 1;
-                skyline.text = view.ForceEra < 0 ? "Skyline: follows research" : "Skyline: " + SkylineProgress.EraName(view.ForceEra);
+                skyline.text = view.ForceEra < 0 ? Loc.T("debug.skyline_follows_research") : Loc.T("debug.skyline", SkylineProgress.EraName(view.ForceEra));
             });
-            skyline.tooltip = "Steps the city behind the tower through its five eras, to look at each. It changes nothing in the tower and is not saved.";
+            skyline.tooltip = Loc.T("debug.steps_the_city_behind_the_tower");
+
+            // The made-up test language (Sprint5.md S5-03): every word from the text table comes back in marked letters, so
+            // plain English on screen is a word that missed the table. Windows are built once, so it starts with the next run.
+            Button language = null;
+            language = NewButton(cash, TestLanguageLabel(), () =>
+            {
+                GameText.TestLanguageWanted = !GameText.TestLanguageWanted;
+                language.text = TestLanguageLabel();
+            });
+            language.tooltip = Loc.T("debug.test_language_hint");
 
             _debugTable = new VisualElement();
             _debugTable.style.marginTop = 4;
@@ -105,6 +116,13 @@ namespace Game.Presentation.UI
             _debugNote.style.marginTop = 4;
         }
 
+        private static string TestLanguageLabel()
+        {
+            bool wanted = GameText.TestLanguageWanted;
+            if (wanted == Loc.TestLanguage) return Loc.T(wanted ? "debug.test_language_on" : "debug.test_language_off");
+            return Loc.T(wanted ? "debug.test_language_on_next_start" : "debug.test_language_off_next_start");
+        }
+
         private void AddCashButton(VisualElement parent, string label, long amount)
         {
             Button button = NewButton(parent, label, () =>
@@ -112,8 +130,7 @@ namespace Game.Presentation.UI
                 if (Runner.Sim == null) return;
                 Runner.Enqueue(Command.DebugAddCash(amount));
             });
-            button.tooltip = (amount > 0 ? "Adds " : "Takes away ") + System.Math.Abs(amount).ToString("N0") +
-                             ". It shows in the budget on its own line, Debug cash. It takes effect on the next tick, so not while paused.";
+            button.tooltip = Loc.T("debug.it_shows_in_the_budget_on", (amount > 0 ? Loc.T("debug.adds") : Loc.T("debug.takes_away")), System.Math.Abs(amount).ToString("N0"));
         }
 
         private void ToggleDebug()
@@ -158,11 +175,10 @@ namespace Game.Presentation.UI
         private void RefreshDebug(TowerSim sim)
         {
             long tick = sim.State.Clock.Tick;
-            _debugReadout.text = "Tick " + tick.ToString("N0") + "   day " + (GameClock.Day(tick) + 1) + " " + GameClock.Hour(tick).ToString("00") + ":" + GameClock.Minute(tick).ToString("00") +
-                                 "\nRooms " + sim.State.Rooms.Count + "   transports " + sim.State.Transports.Count + "   batches " + sim.State.Batches.Count + "   speed " + Runner.Speed + "x";
+            _debugReadout.text = Loc.T("debug.tick_day_rooms_transports_batches_speed", tick.ToString("N0"), (GameClock.Day(tick) + 1), GameClock.Hour(tick).ToString("00"), GameClock.Minute(tick).ToString("00"), sim.State.Rooms.Count, sim.State.Transports.Count, sim.State.Batches.Count, Runner.Speed);
             SystemScheduler scheduler = sim.Scheduler;
             bool on = scheduler.Profiling;
-            _debugTimerButton.text = on ? "Time each system: on" : "Time each system: off";
+            _debugTimerButton.text = on ? Loc.T("debug.time_each_system_on") : Loc.T("debug.time_each_system_off");
             _debugTimerButton.style.backgroundColor = on ? Active : Idle;
 
             int systems = scheduler.Count;
@@ -170,7 +186,7 @@ namespace Game.Presentation.UI
             _debugTable.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on)
             {
-                _debugNote.text = "Timing is off. Turn it on to see where each tick goes; it adds a little work to every tick.";
+                _debugNote.text = Loc.T("debug.timing_is_off_turn_it_on");
                 return;
             }
             double sum = 0;
@@ -186,7 +202,7 @@ namespace Game.Presentation.UI
                 cells[3].text = scheduler.WorstMilliseconds(i).ToString("0.00");
                 cells[4].text = sum > 0 ? (total / sum * 100.0).ToString("0") + "%" : "-";
             }
-            _debugNote.text = "Since the last reset. Mean is per run of the system, not per tick; a system with a slower cadence runs less often.";
+            _debugNote.text = Loc.T("debug.since_the_last_reset_mean_is");
         }
     }
 }

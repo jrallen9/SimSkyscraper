@@ -13,7 +13,7 @@ namespace Game.Simulation.Economy
     /// </summary>
     internal sealed class IncidentSystem : ISimSystem
     {
-        public string Name { get { return "Incident"; } }
+        public string Name { get { return "Incident"; } } // text: not shown
 
         public void Run(TowerSim sim)
         {
@@ -100,7 +100,7 @@ namespace Game.Simulation.Economy
 
         public static string Name(IncidentKind kind)
         {
-            return kind == IncidentKind.Medical ? "medical call" : kind == IncidentKind.Fire ? "small fire" : "theft";
+            return kind == IncidentKind.Medical ? Loc.T("incident.medical_call") : kind == IncidentKind.Fire ? Loc.T("incident.small_fire") : Loc.T("incident.theft");
         }
 
         /// <summary>
@@ -111,11 +111,11 @@ namespace Game.Simulation.Economy
         {
             if (room.IncidentDay < 0) return "";
             int ago = today - room.IncidentDay;
-            string when = ago <= 0 ? "today" : ago == 1 ? "yesterday" : ago + " days ago";
+            string when = ago <= 0 ? Loc.T("incident.today") : ago == 1 ? Loc.T("incident.yesterday") : Loc.T("incident.days_ago", ago);
             string who = responderName == null || room.IncidentResponder < 0 || room.IncidentCover <= 0f
-                ? "nothing of the tower's in reach, the city's services came"
-                : "answered by the " + responderName + " (" + (room.IncidentCover * 100f).ToString("0") + "% in reach)";
-            return Name(room.IncidentKind) + " " + when + ", " + who + ", cost " + Setting.Money(room.IncidentCost);
+                ? Loc.T("incident.nothing_of_the_towers_in_reach")
+                : Loc.T("incident.answered_by_the_in_reach", responderName, (room.IncidentCover * 100f).ToString("0"));
+            return Loc.T("incident.cost", Name(room.IncidentKind), when, who, Setting.Money(room.IncidentCost));
         }
 
         /// <summary>What the tower pays: the full cost with no answer, falling evenly to the covered share with a full one.</summary>

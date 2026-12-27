@@ -17,7 +17,7 @@ namespace Game.Simulation.Core
     public static class TitleMenu
     {
         /// <summary>The name on the title screen. A working title until the setting brief (Sprint4.md S4-09) names the game.</summary>
-        public const string GameTitle = "SimSkyscraper";
+        public static string GameTitle { get { return Loc.T("title.game_title"); } }
 
         public static readonly TitleChoice[] Choices = { TitleChoice.NewTower, TitleChoice.ChallengeMode, TitleChoice.LoadGame, TitleChoice.ExitGame };
         public static readonly LeaveChoice[] LeaveChoices = { LeaveChoice.ExitToMenu, LeaveChoice.SaveAndMainMenu, LeaveChoice.SaveAndExitGame };
@@ -26,10 +26,10 @@ namespace Game.Simulation.Core
         {
             switch (choice)
             {
-                case TitleChoice.NewTower: return "New Tower";
-                case TitleChoice.ChallengeMode: return "Challenge Mode";
-                case TitleChoice.LoadGame: return "Load Game";
-                default: return "Exit Game";
+                case TitleChoice.NewTower: return Loc.T("title.new_tower");
+                case TitleChoice.ChallengeMode: return Loc.T("title.challenge_mode");
+                case TitleChoice.LoadGame: return Loc.T("title.load_game");
+                default: return Loc.T("title.exit_game");
             }
         }
 
@@ -38,11 +38,11 @@ namespace Game.Simulation.Core
         {
             switch (choice)
             {
-                case TitleChoice.NewTower: return "A sandbox on an empty plot. It cannot be lost.";
+                case TitleChoice.NewTower: return Loc.T("title.a_sandbox_on_an_empty_plot");
                 case TitleChoice.ChallengeMode:
-                    return scenarios <= 0 ? "No challenges are installed." : scenarios == 1 ? "One challenge with goals and a last day." : scenarios + " challenges with goals and a last day.";
+                    return scenarios <= 0 ? Loc.T("title.no_challenges_are_installed") : scenarios == 1 ? Loc.T("title.one_challenge_with_goals_and_a") : Loc.T("title.challenges_with_goals_and_a_last", scenarios);
                 case TitleChoice.LoadGame:
-                    return !hasSave ? "No saved game yet." : string.IsNullOrEmpty(savedAt) ? "Carry on with the saved tower." : "Carry on with the tower saved " + savedAt + ".";
+                    return !hasSave ? Loc.T("title.no_saved_game_yet") : string.IsNullOrEmpty(savedAt) ? Loc.T("title.carry_on_with_the_saved_tower") : Loc.T("title.carry_on_with_the_tower_saved", savedAt);
                 default: return "";
             }
         }
@@ -58,10 +58,10 @@ namespace Game.Simulation.Core
         /// <summary>The line under Load Game when there is a list of saves: how many, and the newest by name.</summary>
         public static string LoadHint(IList<SaveSlot> slots)
         {
-            if (!AnyLoadable(slots)) return "No saved game yet.";
+            if (!AnyLoadable(slots)) return Loc.T("title.no_saved_game_yet");
             SaveSlot newest = null;
             for (int i = 0; i < slots.Count && newest == null; i++) if (slots[i].Readable) newest = slots[i];
-            return slots.Count == 1 ? "One saved tower: " + newest.Name + "." : slots.Count + " saved towers. The newest is " + newest.Name + ".";
+            return slots.Count == 1 ? Loc.T("title.one_saved_tower", newest.Name) : Loc.T("title.saved_towers_the_newest_is", slots.Count, newest.Name);
         }
 
         /// <summary>Load Game needs a save and Challenge Mode needs a scenario; the other two can always be chosen.</summary>
@@ -76,9 +76,9 @@ namespace Game.Simulation.Core
         {
             switch (choice)
             {
-                case LeaveChoice.ExitToMenu: return "Exit to Menu";
-                case LeaveChoice.SaveAndMainMenu: return "Save and Main Menu";
-                default: return "Save and Exit Game";
+                case LeaveChoice.ExitToMenu: return Loc.T("title.exit_to_menu");
+                case LeaveChoice.SaveAndMainMenu: return Loc.T("title.save_and_main_menu");
+                default: return Loc.T("title.save_and_exit_game");
             }
         }
 
@@ -92,8 +92,8 @@ namespace Game.Simulation.Core
         public static string LeaveNote(bool unsaved)
         {
             return unsaved
-                ? "This tower has changes that are not saved. Exit to Menu leaves without saving them."
-                : "Nothing has changed since the last save.";
+                ? Loc.T("title.this_tower_has_changes_that_are")
+                : Loc.T("title.nothing_has_changed_since_the_last");
         }
     }
 

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.programme_materials
     DisplayNameKey: tech.programme_materials.name
-    Title: Materials programme
-    Summary: Standing research into finishes and fittings. Each level makes every room wear 5% more slowly. It can be researched ten times, each level dearer than the last.
     ResearchCost: 300
     Prerequisites:
     - tech.repair_services

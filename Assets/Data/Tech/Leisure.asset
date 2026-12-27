@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.leisure
     DisplayNameKey: tech.leisure.name
-    Title: Leisure rooms
-    Summary: The lounge and the garden. Somewhere to spend an evening, and green space that lifts the rooms around it.
     ResearchCost: 30
     Prerequisites: []
     Unlocks:

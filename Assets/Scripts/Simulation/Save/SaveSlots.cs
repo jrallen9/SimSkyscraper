@@ -37,7 +37,7 @@ namespace Game.Simulation.Save
         public const string Extension = ".sav";
         public const string QuickSaveFile = "QuickSave.sav";
         public const string Folder = "Saves";
-        public const string QuickSaveName = "Quick save";
+        public static string QuickSaveName { get { return Loc.T("saves.quick_save"); } }
         public const int MaxNameLength = 40;
 
         private const int HeadChars = 4096;
@@ -61,7 +61,7 @@ namespace Game.Simulation.Save
                 if (sb.Length >= MaxNameLength) break;
             }
             string name = sb.ToString().Trim();
-            return name.Length == 0 ? "Tower" : name;
+            return name.Length == 0 ? Loc.T("saves.tower") : name;
         }
 
         /// <summary>
@@ -77,7 +77,7 @@ namespace Game.Simulation.Save
                 if (char.IsLetterOrDigit(c)) { if (dash && sb.Length > 0) sb.Append('-'); dash = false; sb.Append(char.ToLowerInvariant(c)); }
                 else dash = true;
             }
-            if (sb.Length == 0) sb.Append("tower");
+            if (sb.Length == 0) sb.Append("tower"); // text: not shown
             return sb + Extension;
         }
 
@@ -86,8 +86,8 @@ namespace Game.Simulation.Save
         /// <summary>A name to offer for a new save: the scenario's title or "Tower", and the day.</summary>
         public static string SuggestName(TowerSim sim)
         {
-            string what = sim.Scenario != null ? sim.Scenario.Title : "Tower";
-            return CleanName(what + ", day " + (sim.CurrentDay + 1).ToString(CultureInfo.InvariantCulture));
+            string what = sim.Scenario != null ? sim.Scenario.Title : Loc.T("saves.tower");
+            return CleanName(Loc.T("saves.day", what, (sim.CurrentDay + 1).ToString(CultureInfo.InvariantCulture)));
         }
 
         /// <summary>Writes a named save, making the folder if it is not there. Returns the file written.</summary>
@@ -169,13 +169,13 @@ namespace Game.Simulation.Save
                 slot.SavedAtUtc = header.SavedAtUtc ?? "";
                 slot.FormatVersion = header.SaveFormatVersion;
                 if (header.Summary != null) { slot.Day = header.Summary.Day; slot.Population = header.Summary.Population; slot.Balance = header.Summary.Balance; }
-                if (header.SaveFormatVersion > SaveCodec.CurrentFormatVersion) slot.Problem = "Made by a newer version of the game.";
-                else if (header.SaveFormatVersion <= 1) slot.Problem = "From an earlier tower layout this version cannot read.";
+                if (header.SaveFormatVersion > SaveCodec.CurrentFormatVersion) slot.Problem = Loc.T("saves.made_by_a_newer_version_of");
+                else if (header.SaveFormatVersion <= 1) slot.Problem = Loc.T("saves.from_an_earlier_tower_layout_this");
                 else slot.Readable = true;
             }
             catch (Exception)
             {
-                slot.Problem = "This file is damaged or is not a tower save.";
+                slot.Problem = Loc.T("saves.this_file_is_damaged_or_is");
             }
             return slot;
         }
@@ -201,9 +201,9 @@ namespace Game.Simulation.Save
         public static bool TryReadHeader(string json, out SaveHeader header, out string problem)
         {
             header = null;
-            problem = "This file is damaged or is not a tower save.";
+            problem = Loc.T("saves.this_file_is_damaged_or_is");
             if (string.IsNullOrEmpty(json)) return false;
-            int key = json.IndexOf("\"Header\"", StringComparison.Ordinal);
+            int key = json.IndexOf("\"Header\"", StringComparison.Ordinal); // text: not shown
             if (key < 0) return false;
             int open = json.IndexOf('{', key);
             if (open < 0) return false;
@@ -240,10 +240,8 @@ namespace Game.Simulation.Save
         {
             if (!slot.Readable) return slot.Problem;
             var sb = new StringBuilder();
-            sb.Append("Day ").Append((slot.Day + 1).ToString(CultureInfo.InvariantCulture))
-              .Append(", ").Append(slot.Population.ToString("N0", CultureInfo.InvariantCulture)).Append(slot.Population == 1 ? " person, " : " people, ")
-              .Append(Setting.Money(slot.Balance));
-            if (!string.IsNullOrEmpty(savedAtLocal)) sb.Append(". Saved ").Append(savedAtLocal);
+            sb.Append(Loc.T("saves.day_2", (slot.Day + 1).ToString(CultureInfo.InvariantCulture), slot.Population.ToString("N0", CultureInfo.InvariantCulture), slot.Population == 1 ? Loc.T("saves.person") : Loc.T("saves.people"), Setting.Money(slot.Balance)));
+            if (!string.IsNullOrEmpty(savedAtLocal)) sb.Append(Loc.T("saves.saved", savedAtLocal));
             return sb.ToString();
         }
 

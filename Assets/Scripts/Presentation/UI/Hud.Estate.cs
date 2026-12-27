@@ -38,7 +38,7 @@ namespace Game.Presentation.UI
 
         private void BuildEstatePanel(VisualElement root)
         {
-            _estatePanel = NewWindow(root, "Estate", () => ToggleEstate(), 520);
+            _estatePanel = NewWindow(root, Loc.T("estate.estate"), () => ToggleEstate(), 520);
             _estateSummary = Text(_estatePanel, "");
             _estateSummary.style.whiteSpace = WhiteSpace.Normal;
             _estateSummary.style.marginBottom = 8;
@@ -46,24 +46,24 @@ namespace Game.Presentation.UI
             scroll.style.maxHeight = 520;
             _estatePanel.Add(scroll);
 
-            Label lots = Text(scroll, "The sale room today");
+            Label lots = Text(scroll, Loc.T("estate.the_sale_room_today"));
             lots.style.unityFontStyleAndWeight = FontStyle.Bold;
             lots.style.marginBottom = 4;
-            _estateNoLots = Text(scroll, "Nothing is left on offer today. New lots come each morning.");
+            _estateNoLots = Text(scroll, Loc.T("estate.nothing_is_left_on_offer_today"));
             _estateNoLots.style.whiteSpace = WhiteSpace.Normal;
             _estateLots = new VisualElement();
             scroll.Add(_estateLots);
 
-            Label held = Text(scroll, "Your holdings");
+            Label held = Text(scroll, Loc.T("estate.your_holdings"));
             held.style.unityFontStyleAndWeight = FontStyle.Bold;
             held.style.marginTop = 8;
             held.style.marginBottom = 4;
-            _estateNoneHeld = Text(scroll, "You hold nothing yet.");
+            _estateNoneHeld = Text(scroll, Loc.T("estate.you_hold_nothing_yet"));
             _estateHeld = new VisualElement();
             scroll.Add(_estateHeld);
 
             // The bank (Formulas.md 73): credit drawn and repaid by choice, in steps of 5 and 25 million.
-            Label bank = Text(scroll, "The bank: credit");
+            Label bank = Text(scroll, Loc.T("estate.the_bank_credit"));
             bank.style.unityFontStyleAndWeight = FontStyle.Bold;
             bank.style.marginTop = 8;
             bank.style.marginBottom = 4;
@@ -75,16 +75,16 @@ namespace Game.Presentation.UI
             for (int s = 0; s < CreditSteps.Length; s++)
             {
                 long amount = CreditSteps[s];
-                _estateCreditButtons[s] = NewButton(credit, "Draw " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.Borrow(amount)));
+                _estateCreditButtons[s] = NewButton(credit, Loc.T("estate.draw_m", (amount / 1000000)), () => Runner.Enqueue(Command.Borrow(amount)));
             }
             for (int s = 0; s < CreditSteps.Length; s++)
             {
                 long amount = CreditSteps[s];
-                _estateCreditButtons[2 + s] = NewButton(credit, "Repay " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.Repay(amount)));
+                _estateCreditButtons[2 + s] = NewButton(credit, Loc.T("estate.repay_m", (amount / 1000000)), () => Runner.Enqueue(Command.Repay(amount)));
             }
 
             // The brokerage (Formulas.md 74): the spread, and Seawall bonds bought and sold at par in the same steps as credit.
-            Label broker = Text(scroll, "The brokerage: spread and Seawall bonds");
+            Label broker = Text(scroll, Loc.T("estate.the_brokerage_spread_and_seawall_bonds"));
             broker.style.unityFontStyleAndWeight = FontStyle.Bold;
             broker.style.marginTop = 8;
             broker.style.marginBottom = 4;
@@ -96,16 +96,16 @@ namespace Game.Presentation.UI
             for (int s = 0; s < CreditSteps.Length; s++)
             {
                 long amount = CreditSteps[s];
-                _estateBondButtons[s] = NewButton(bonds, "Buy " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.BuyBonds(amount)));
+                _estateBondButtons[s] = NewButton(bonds, Loc.T("estate.buy_m", (amount / 1000000)), () => Runner.Enqueue(Command.BuyBonds(amount)));
             }
             for (int s = 0; s < CreditSteps.Length; s++)
             {
                 long amount = CreditSteps[s];
-                _estateBondButtons[2 + s] = NewButton(bonds, "Sell " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.SellBonds(amount)));
+                _estateBondButtons[2 + s] = NewButton(bonds, Loc.T("estate.sell_m", (amount / 1000000)), () => Runner.Enqueue(Command.SellBonds(amount)));
             }
 
             // Commissions (Formulas.md 77): the pieces the tower's own sectors make to order. The list is the catalogue's and never changes.
-            Label made = Text(scroll, "Made to order in your tower");
+            Label made = Text(scroll, Loc.T("estate.made_to_order_in_your_tower"));
             made.style.unityFontStyleAndWeight = FontStyle.Bold;
             made.style.marginTop = 8;
             made.style.marginBottom = 4;
@@ -116,7 +116,7 @@ namespace Game.Presentation.UI
             scroll.Add(_estateMade);
 
             // Compute (Formulas.md 78): racks for the data halls, bought new and sold used, one or ten at a time.
-            Label compute = Text(scroll, "The data hall: compute");
+            Label compute = Text(scroll, Loc.T("estate.the_data_hall_compute"));
             compute.style.unityFontStyleAndWeight = FontStyle.Bold;
             compute.style.marginTop = 8;
             compute.style.marginBottom = 4;
@@ -128,16 +128,16 @@ namespace Game.Presentation.UI
             for (int s = 0; s < VaultSteps.Length; s++)
             {
                 int count = VaultSteps[s];
-                _estateRackButtons[s] = NewButton(racks, "Buy " + count, () => Runner.Enqueue(Command.BuyRacks(count)));
+                _estateRackButtons[s] = NewButton(racks, Loc.T("estate.buy", count), () => Runner.Enqueue(Command.BuyRacks(count)));
             }
             for (int s = 0; s < VaultSteps.Length; s++)
             {
                 int count = VaultSteps[s];
-                _estateRackButtons[2 + s] = NewButton(racks, "Sell " + count, () => Runner.Enqueue(Command.SellRacks(count)));
+                _estateRackButtons[2 + s] = NewButton(racks, Loc.T("estate.sell", count), () => Runner.Enqueue(Command.SellRacks(count)));
             }
-            _estateTrainButton = NewButton(racks, "Training run", () => Runner.Enqueue(Command.TrainingRun()));
+            _estateTrainButton = NewButton(racks, Loc.T("estate.training_run"), () => Runner.Enqueue(Command.TrainingRun()));
 
-            Label vault = Text(scroll, "The vault: precious resources");
+            Label vault = Text(scroll, Loc.T("estate.the_vault_precious_resources"));
             vault.style.unityFontStyleAndWeight = FontStyle.Bold;
             vault.style.marginTop = 8;
             vault.style.marginBottom = 4;
@@ -193,14 +193,14 @@ namespace Game.Presentation.UI
                     for (int s = 0; s < VaultSteps.Length; s++)
                     {
                         int units = VaultSteps[s];
-                        Button buy = NewButton(row, "Buy " + units, () => Runner.Enqueue(Command.BuyPrecious(id, units)));
+                        Button buy = NewButton(row, Loc.T("estate.buy", units), () => Runner.Enqueue(Command.BuyPrecious(id, units)));
                         buy.style.flexShrink = 0;
                         _estateVaultButtons.Add(buy);
                     }
                     for (int s = 0; s < VaultSteps.Length; s++)
                     {
                         int units = VaultSteps[s];
-                        Button sell = NewButton(row, "Sell " + units, () => Runner.Enqueue(Command.SellPrecious(id, units)));
+                        Button sell = NewButton(row, Loc.T("estate.sell", units), () => Runner.Enqueue(Command.SellPrecious(id, units)));
                         sell.style.flexShrink = 0;
                         _estateVaultButtons.Add(sell);
                     }
@@ -245,7 +245,7 @@ namespace Game.Presentation.UI
                     string id = _estateLotDefs[i].Id;
                     Label text;
                     VisualElement row = EstateRow(_estateLots, out text);
-                    Button buy = NewButton(row, "Buy", () => Runner.Enqueue(Command.BuyLot(id)));
+                    Button buy = NewButton(row, Loc.T("estate.buy_2"), () => Runner.Enqueue(Command.BuyLot(id)));
                     buy.style.flexShrink = 0;
                     _estateLotIds.Add(id);
                     _estateLotText.Add(text);
@@ -281,8 +281,8 @@ namespace Game.Presentation.UI
                     string id = madeToOrder[i].Id;
                     Label text;
                     VisualElement row = EstateRow(_estateMade, out text);
-                    Button order = NewButton(row, "Order", () => Runner.Enqueue(Command.Commission(id)));
-                    Button cancel = NewButton(row, "Call off", () => Runner.Enqueue(Command.CancelCommission(id)));
+                    Button order = NewButton(row, Loc.T("estate.order"), () => Runner.Enqueue(Command.Commission(id)));
+                    Button cancel = NewButton(row, Loc.T("estate.call_off"), () => Runner.Enqueue(Command.CancelCommission(id)));
                     order.style.flexShrink = 0;
                     cancel.style.flexShrink = 0;
                     _estateMadeText.Add(text);
@@ -328,7 +328,7 @@ namespace Game.Presentation.UI
                     string id = pieces[i].Id;
                     Label text;
                     VisualElement row = EstateRow(_estateHeld, out text);
-                    Button sell = NewButton(row, "Sell", () => Runner.Enqueue(Command.SellHolding(id)));
+                    Button sell = NewButton(row, Loc.T("estate.sell_2"), () => Runner.Enqueue(Command.SellHolding(id)));
                     sell.style.flexShrink = 0;
                     _estateHeldIds.Add(id);
                     _estateHeldText.Add(text);

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.private_medical_suite
     DisplayNameKey: holding.private_medical_suite.name
-    Title: Private medical suite
-    Summary: A scanner, a surgery and a quiet room, built to fit one family.
     Class: 1
     BasePrice: 18000000
     Prestige: 18

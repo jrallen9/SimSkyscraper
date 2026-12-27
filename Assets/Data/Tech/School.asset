@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.school
     DisplayNameKey: tech.school.name
-    Title: Trade school
-    Summary: Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.
     ResearchCost: 80
     Prerequisites: []
     Unlocks:

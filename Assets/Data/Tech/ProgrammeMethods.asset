@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.programme_methods
     DisplayNameKey: tech.programme_methods.name
-    Title: Research methods programme
-    Summary: Standing research into how the laboratories work. Each level adds 5% to the research points they earn. It can be researched ten times, each level dearer than the last.
     ResearchCost: 300
     Prerequisites:
     - tech.university

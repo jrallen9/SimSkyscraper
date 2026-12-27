@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.banking
     DisplayNameKey: tech.banking.name
-    Title: Bank branches
-    Summary: A finance office that rents like any other and buys software. It is steady through the cycle.
     ResearchCost: 150
     Prerequisites: []
     Unlocks:
