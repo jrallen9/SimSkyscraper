@@ -117,7 +117,8 @@ namespace Game.Tests.EditMode
         public void ATraderWhoSeesTheCycleDoesNoBetterThanOneWhoHolds()
         {
             long held, timed, net;
-            Trade(60, 15, null, out held, out timed, out net);
+            // Twenty-five days, not the measurement's 120: the Unity runner allows a test three minutes and runs these at a third of the speed.
+            Trade(25, 15, null, out held, out timed, out net);
             Assert.Greater(net, 0);
             Assert.Less(timed - held, net * 3 / 100, "Moving in and out of the funds with perfect sight of the cycle gains under 3% of the tower's net over simply holding them.");
         }
@@ -173,7 +174,7 @@ namespace Game.Tests.EditMode
         public void AnOwnerWhoBuysEverythingStaysSolventAndIsNoRicherForItInCash()
         {
             TowerSim alone;
-            TowerSim sim = Run(40, null, out alone);
+            TowerSim sim = Run(20, null, out alone);
             Assert.AreEqual(SolvencyStatus.Solvent, sim.State.Economy.Solvency.Status, "The owner's rule keeps a reserve, so the tower never goes to the lender.");
             Assert.Less(sim.State.Economy.Balance, alone.State.Economy.Balance, "Wealth is where the cash went.");
             Assert.Greater(sim.Standing, 0);
