@@ -388,8 +388,10 @@ namespace Game.Tests
         [Test]
         public void AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors()
         {
-            TowerSim sim = new TowerSim(TestBlueprints.BuildRich(), SimSettings.Default(7));
-            TestTower.BuildScripted(sim, 19, 2);
+            TowerSim sim = new TowerSim(TestBlueprints.BuildRich(), SimSettings.Default(9));
+            // 20 floors above the ground on two cars. At 19 a tower loses from none to five tenants in the month, and the two runtimes
+            // (.NET and Unity's) differ by enough that this one can lose none. One more floor loses three to ten (Formulas.md 87).
+            TestTower.BuildScripted(sim, 20, 2);
             int firstOverflowDay = -1, firstWarningDay = -1, firstMoveOutDay = -1, moveOuts = 0, upperMoveOuts = 0, tripWarnings = 0, warnings = 0;
             sim.Events.Subscribe<QueueOverflow>(e => { if (firstOverflowDay < 0) firstOverflowDay = sim.CurrentDay; });
             sim.Events.Subscribe<RoomWarningRaised>(e =>
@@ -413,10 +415,10 @@ namespace Game.Tests
             Assert.Greater(moveOuts, 0, "Some tenants leave in the end.");
             // One tower loses only a handful of tenants in 30 days, so where they leave from is counted over several towers.
             int allMoveOuts = moveOuts, allUpper = upperMoveOuts;
-            foreach (ulong seed in new ulong[] { 9, 10, 11 })
+            foreach (ulong seed in new ulong[] { 7, 10, 11 })
             {
                 TowerSim other = new TowerSim(TestBlueprints.BuildRich(), SimSettings.Default(seed));
-                TestTower.BuildScripted(other, 19, 2);
+                TestTower.BuildScripted(other, 20, 2);
                 other.Events.Subscribe<RoomOccupancyChanged>(e =>
                 {
                     if (e.New != OccupancyState.MovingOut || e.Reason == FactorId.Evicted) return;

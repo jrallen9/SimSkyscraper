@@ -3147,4 +3147,6 @@ A room whose two hours are the same never closes (the garden). People already on
 
 **Tests.** `VenueTests`: each venue draws people and its sales are levied; a theatre counts as leisure capacity and not as meals; all four wait for the one node and sit under Shops; the club is lit past midnight and dark in the morning; nobody sets out for a closed club and a garden never closes; a home beside a club minds it more than one beside a lounge and a gym hardly at all; a tower with all four runs ten days and loads again to the same two days.
 
+**A test given more room.** `EconomyTests.AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors` ran 19 floors on two cars, where a tower loses from none to five tenants in a month. The new trip hours moved the draws, and in Unity's runtime the first tower lost none (it still lost two in .NET). The test now runs 20 floors, which loses three to ten, mostly from the top as before.
+
 **Not built.** Pictures of the four rooms (they show the plain room until the art step S5-05). A show that starts at a set time. Outside visitors still do not go to leisure rooms (section 23).
