@@ -111,9 +111,8 @@ namespace Game.Tests
             float quietDesirability = home.Desirability;
             long quietRent = RentOn(sim, sim.CurrentDay - 1);
 
-            // A food counter goes in on each side.
+            // A food counter goes in next door. (One on each side is past bearing and starts a move-out: Formulas.md 86.)
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 17, 0, 0));
-            TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 11, 0, 0));
             RunDays(sim, 3);
             Assert.Less(home.Desirability, quietDesirability - 0.05f, "First the desirability falls, within days.");
             Assert.AreEqual(1, home.TierIndex, "The tier holds while it does.");
@@ -126,12 +125,11 @@ namespace Game.Tests
             }
             Assert.Greater(droppedAfter, dwell, "Then the tier falls, and no sooner than the dwell after desirability crossed the line.");
             Assert.Less(home.Desirability, sim.Balance.TierDown_2);
-            Assert.AreEqual(OccupancyState.Occupied, home.Occupancy, "Noise alone does not empty the room: it costs the better tenant, not the tenancy.");
+            Assert.AreEqual(OccupancyState.Occupied, home.Occupancy, "One bad neighbour does not empty the room: it costs the better tenant, not the tenancy.");
             Assert.Greater(home.Satisfaction, sim.Balance.MoveOutThreshold);
 
             // The counters go, and the home climbs back.
             TestTower.Do(sim, Command.Demolish(17, 0, 0, 3, 1));
-            TestTower.Do(sim, Command.Demolish(11, 0, 0, 3, 1));
             RunDays(sim, 3 * dwell);
             Assert.Greater(home.Desirability, sim.Balance.TierUp_1);
             Assert.AreEqual(1, home.TierIndex, "Recovered: the second tier is back once the neighbours are gone.");

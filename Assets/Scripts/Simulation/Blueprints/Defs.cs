@@ -1246,6 +1246,12 @@ namespace Game.Simulation.Blueprints
         public float MindDay(RoomCategory c) { return c == RoomCategory.Residential ? MindDay_Home : c == RoomCategory.Workplace ? MindDay_Work : 1f; }
         public float MindNight(RoomCategory c) { return c == RoomCategory.Residential ? MindNight_Home : c == RoomCategory.Workplace ? MindNight_Work : 1f; }
 
+        // 86. Noise that cannot be lived with (Formulas.md 86; the owner's choice of 26 December 2026)
+        /// <summary>The nuisance load (0 to 1, the same for every tenant) from which the quiet factor starts to weigh more and score less, where it weighs most and scores nothing, and how much more it weighs there: 1 + NoiseWorstGain times. A gain of 0 switches it off.</summary>
+        public float NoiseBearable;
+        public float NoiseUnbearable;
+        public float NoiseWorstGain;
+
         // 83. Small incidents (Formulas.md 83)
         /// <summary>The first day on which an incident can happen, so a new tower's opening is left alone. Negative switches incidents off.</summary>
         public int IncidentStartDay;

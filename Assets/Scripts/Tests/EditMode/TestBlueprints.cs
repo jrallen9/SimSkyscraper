@@ -898,7 +898,7 @@ namespace Game.Tests
                 WearPerDay = 0.003f, WearUsageFactor = 1f, MaintenanceRepairPerDay = 0.009f, WearUpkeepFactor = 2f, WearNuisanceStart = 0.4f, WearQuietPenalty = 0.5f,
                 BreakdownBasePerDay = 0.003f, BreakdownWearGain = 6f, BreakdownWorkMin = 0.5f, BreakdownWorkMax = 3f, BreakdownWearStart = 0.1f, BreakdownWearFull = 0.3f, BayRepairPerDay = 3f, TechRepairPerRoomDay = 2f,
                 OutsideRepairPerDay = 1f, OutsideCallDays = 1, RepairFeePerWork = 8000, OutsideFeeMult = 3f, RepairWearRelief = 0.15f, SatWeightFault = 4f,
-                MindDay_Home = 0.5f, MindNight_Home = 1f, MindDay_Work = 1f, MindNight_Work = 0.1f,
+                NoiseBearable = 0.45f, NoiseUnbearable = 0.55f, NoiseWorstGain = 2f, MindDay_Home = 0.5f, MindNight_Home = 1f, MindDay_Work = 1f, MindNight_Work = 0.1f,
                 IncidentStartDay = 5, IncidentMedicalPerPersonDay = 0.0003f, IncidentFirePerDay = 0.001f, IncidentFireWearGain = 8f, IncidentTheftPerVisit = 0.0002f,
                 IncidentCost_Medical = 30000, IncidentCost_Fire = 150000, IncidentCost_Theft = 40000, IncidentCoveredCostShare = 0.15f, IncidentFireWear = 0.1f,
                 IncidentHurtMax = 0.6f, IncidentMemoryDays = 4f, SatWeightIncident = 3f,

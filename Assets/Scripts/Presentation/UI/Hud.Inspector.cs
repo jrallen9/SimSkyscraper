@@ -268,6 +268,10 @@ namespace Game.Presentation.UI
                 if (room.NuisanceLoadDay != room.NuisanceLoadNight)
                     _text.Append("  By day ").Append(Percent(room.NuisanceLoadDay)).Append(", at night ").Append(Percent(room.NuisanceLoadNight))
                          .Append(def.Category == RoomCategory.Residential ? ". A home minds the night in full and the day by half.\n" : def.Category == RoomCategory.Workplace ? ". A workplace minds the day in full and the night hardly at all: few are in.\n" : ".\n");
+                float pastBearing = Game.Simulation.Population.QuietModel.Unbearable(sim.Balance, room.NuisanceLoad);
+                if (pastBearing > 0f && room.Occupancy == OccupancyState.Occupied)
+                    _text.Append(pastBearing >= 0.5f ? "  This is more than a tenant will live with: by itself it is enough to make them leave. Move or remove what causes it.\n"
+                                                     : "  This is close to more than a tenant will live with. A little more and it alone would make them leave.\n");
                 if (_nuisanceSources.Count > 0) _text.Append("  A floor between costs it more reach than a few rooms along the corridor. A tenant of a higher tier minds it more.\n");
             }
 

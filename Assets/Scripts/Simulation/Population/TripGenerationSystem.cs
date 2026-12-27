@@ -9,6 +9,33 @@ using Game.Simulation.Transport;
 namespace Game.Simulation.Population
 {
     /// <summary>
+    /// How the nuisance a tenant hears counts in satisfaction (Formulas.md 41 and 86). The weight grows with what is heard, so a quiet
+    /// room is scored as if the factor were not there, and a tenant of a higher tier hears the same load as more. Past NoiseBearable
+    /// the load itself, the same for every tenant, makes the factor weigh up to 1 + NoiseWorstGain times as much and takes its score
+    /// to nothing at NoiseUnbearable: there the noise alone takes satisfaction under the move-out line, and the usual warning and grace days follow.
+    /// </summary>
+    public static class QuietModel
+    {
+        public static float Weight(BalanceDef balance, float heard, float load)
+        {
+            return balance.SatWeightQuiet * heard * (1f + balance.NoiseWorstGain * Unbearable(balance, load));
+        }
+
+        /// <summary>The score of the quiet factor: what is not heard, falling to nothing where the noise cannot be lived with.</summary>
+        public static float Value(BalanceDef balance, float heard, float load)
+        {
+            return (1f - heard) * (1f - Unbearable(balance, load));
+        }
+
+        /// <summary>0 while the load can be lived with, rising smoothly to 1 where it cannot.</summary>
+        public static float Unbearable(BalanceDef balance, float load)
+        {
+            if (balance.NoiseWorstGain <= 0f || balance.NoiseUnbearable <= balance.NoiseBearable) return 0f;
+            return SimMath.Smoothstep(balance.NoiseBearable, balance.NoiseUnbearable, load);
+        }
+    }
+
+    /// <summary>
     /// Cohorts emit trip batches from their schedule curves through a fractional accumulator
     /// (Formulas.md section 1). People who come from outside enter through an entrance and are
     /// limited by its throughput. Also completes move-outs once a room's people have all left.
@@ -339,7 +366,7 @@ namespace Game.Simulation.Population
                 if (room.NuisanceLoad > 0f)
                 {
                     float heard = SimMath.Clamp01(room.NuisanceLoad * balance.TierExpectationMult(room.Tier));
-                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = balance.SatWeightQuiet * heard, Value = 1f - heard });
+                    room.LastBreakdown.Add(new FactorEntry { Factor = FactorId.Quiet, Weight = QuietModel.Weight(balance, heard, room.NuisanceLoad), Value = QuietModel.Value(balance, heard, room.NuisanceLoad) });
                 }
 
                 // Power and water (Formulas.md 39): like quiet, the weight grows with the shortfall, so a supplied room is scored exactly as before.
@@ -505,8 +532,8 @@ namespace Game.Simulation.Population
             sim.Fields.EnsureCurrent();
             if (room.NuisanceLoad > 0f)
             {
-                float w = balance.SatWeightQuiet * room.NuisanceLoad;
-                sum += w * (1f - room.NuisanceLoad); weights += w;
+                float w = QuietModel.Weight(balance, room.NuisanceLoad, room.NuisanceLoad);
+                sum += w * QuietModel.Value(balance, room.NuisanceLoad, room.NuisanceLoad); weights += w;
             }
             return weights > 0f ? SimMath.Clamp01(sum / weights) : 1f;
         }

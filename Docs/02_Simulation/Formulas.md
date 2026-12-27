@@ -3082,3 +3082,37 @@ It is the worse of the two, not their sum: a tenant bothered by day and by night
 **Tests.** `NoiseTests`: a lounge is minded in full by a home and hardly by an office; a loading dock in full by an office and by half by a home; a room loud at any hour counts exactly as before; the worse of day and night counts, not their sum.
 
 **Not built.** An overlay that follows the clock. Hours of the emitting business itself (a lounge shut for want of customers is still heard). Shops are still bothered by nothing.
+
+## 86. Noise that cannot be lived with (milestone 5 step S5-02; the owner's choice of 26 December 2026)
+
+Asked whether noise alone can make a tenant move out, the owner chose "Yes, in the worst cases" on 26 December 2026. Until then it could not (section 41). No save format change. **The three numbers are first values, not his.**
+
+**The rule.** Section 41's quiet factor keeps its form, and gains a part that depends on the nuisance load itself, the same for every tenant:
+
+```
+past    = Smoothstep(NoiseBearable 0.45, NoiseUnbearable 0.55, NuisanceLoad)
+weight  = SatWeightQuiet × heard × (1 + NoiseWorstGain (2) × past)
+value   = (1 − heard) × (1 − past)
+```
+
+`heard` is still the load times the tier's expectation. Below a load of 0.45 nothing changes: the factor is exactly section 41's. From 0.45 the factor weighs more and scores less, smoothly, and at 0.55 it scores nothing and weighs three times as much. There the noise alone takes satisfaction under the move-out line, and everything after that is the ordinary machinery of section 7: the grievance builds, the room is warned about with "Quiet" as the reason, the tenant leaves after the grace days, the empty room says why, and the next tenant is slow to take it while the noise is still there (the same factor is in a prospect's view of the room).
+
+It is judged on the load and not on what a better tenant hears, so that one loud neighbour never does it: a tenant of a higher tier minds the same noise more (section 41) and loses the tier first (section 20), and only surroundings that are bad for anyone end a tenancy.
+
+**What it means in a tower.**
+
+| Where a home stands | Load | What happens |
+|---|---|---|
+| Beside one lounge, or one food counter | 0.40, 0.42 | As before: discontented, the tier at risk, the tenancy safe |
+| Between two lounges | 0.53 | Warned on day 15, moving out on day 42, alone |
+| Remove the lounges after the warning | 0 | The warning clears and the tenant stays |
+
+Section 85 still applies first: a lounge is night noise, so an office between two lounges is hardly bothered.
+
+**Measured** (`NoiseTests.MeasureNoisePastBearing`, seeds 7 and 11, 60 days). Small sample tower: worst load 0.21, nothing past bearable. Large sample tower: 3 of 362 rooms just past bearable (0.46), none warned, none left. A tower grown by the bot from an empty plot: worst load 0.40, nothing past bearable. So towers built before the rule lose nobody; it bites only where a home is boxed in by loud rooms.
+
+**What the player sees.** The room's nuisance lines say when the noise is close to, or more than, a tenant will live with, under the named sources. The warning row and the empty room name quiet as the reason, as for any other move-out.
+
+**Tests.** `NoiseTests`: one loud neighbour leaves the tenant discontented and in the room, at any tier; a home between two lounges is warned, has days, and then leaves, with quiet as the reason on the warning and the move-out; taking the noise away in time keeps the tenant; the extra weight comes in smoothly and a gain of 0 switches it off. `InvariantTests`' bad-neighbour chain now uses one food counter, since one on each side is past bearing.
+
+**Not built.** A way to deaden noise other than distance and a floor between. A tenant who knowingly takes a loud room at a lower rent.
