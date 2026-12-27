@@ -56,6 +56,7 @@ namespace Game.Tests
         public const string OwnersResidence = "room.owners_residence", Gallery = "room.gallery";
         /// <summary>Where precious resources are kept (Formulas.md 71): below ground, and it wants a security post in reach.</summary>
         public const string Vault = "room.vault";
+        public const string DataHall = "room.data_hall";
         public const string ElevatedRail = "room.elevated_rail_station";
         public const string AirTaxiDeck = "room.air_taxi_deck";
         public const string Skybridge = "room.skybridge";
@@ -153,7 +154,7 @@ namespace Game.Tests
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
-            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault",
+            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault", UnlockDataHall = "unlock.data_hall",
             UnlockBanking = "unlock.banking", UnlockBrokerage = "unlock.brokerage", UnlockInvestmentHouse = "unlock.investment_house";
 
         /// <summary>
@@ -181,7 +182,7 @@ namespace Game.Tests
             { Marketing, UnlockMarketing },
             { MedicalDevices, UnlockMedicalDevices }, { Fabricator, UnlockMedicalDevices },
             { Automotive, UnlockVehicles },
-            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate }, { Vault, UnlockVault },
+            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate }, { Vault, UnlockVault }, { DataHall, UnlockDataHall },
             { BankBranch, UnlockBanking }, { Brokerage, UnlockBrokerage }, { InvestmentHouse, UnlockInvestmentHouse },
         };
 
@@ -347,6 +348,7 @@ namespace Game.Tests
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
                 When(Node("tech.estate", "The owner's rooms", "A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.", 120, UnlockEstate), TechMetric.Residents, 90),
                 Node("tech.vault", "The vault", "A strongroom below ground for precious resources bought by the unit. They hold their worth when the outside economy falls and stand behind the tower's debt. Unguarded, they cost twice as much to keep.", 200, UnlockVault, "tech.estate"),
+                When(Node("tech.data_hall", "The data hall", "A hall of racks the owner fills with compute. The tower's software, laboratory and finance businesses use it first and laboratories it covers research faster. It draws a great deal of power and water, and racks lose value every day.", 300, UnlockDataHall, "tech.estate"), TechMetric.SectorStaff, 24, SectorKind.Software),
                 Node("tech.banking", "Bank branches", "A finance office that rents like any other and buys software. It is steady through the cycle.", 150, UnlockBanking),
                 Node("tech.brokerage", "Brokerages", "A finance office with high revenue and the widest swings of any tenant in the tower.", 250, UnlockBrokerage, "tech.banking"),
                 When(Node("tech.investment_house", "Investment houses", "The dearest tenant there is by the job. It buys software and wants good floors.", 350, UnlockInvestmentHouse, "tech.brokerage"), TechMetric.SectorStaff, 24, SectorKind.Software),
@@ -601,6 +603,15 @@ namespace Game.Tests
                     Width = 5, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.BelowGroundOnly,
                     BuildCost = 15000000, BaseUpkeep = 50000, UpkeepIsFixed = true,
                     VaultUnits = 40, ServiceNeed = Needs(1f, 0f, 0f),
+                },
+                // The data hall (Formulas.md 78): racks of compute the owner buys. The largest single draw of power and water in the tower, and loud.
+                new RoomDef
+                {
+                    Id = DataHall, PowerDemand = 60f, WaterDemand = 24f, DisplayNameKey = "room.data_hall.name", Category = RoomCategory.Structure,
+                    Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 25000000, BaseUpkeep = 80000, UpkeepIsFixed = true,
+                    RackSlots = 40, ServiceNeed = Needs(0f, 0f, 1f),
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 8f } },
                 },
                 // Education (Formulas.md 63): rooms the tower runs, costly whatever their use, that raise the skills of residents who live within reach.
                 new RoomDef
@@ -930,7 +941,9 @@ namespace Game.Tests
                 ArtCarryPerDay = 0.0005f, LuxuryCarryPerDay = 0.0004f, DealerSpread = 0.1f, DealerLotsPerDay = 3,
                 HoldingWaveDaysA = 23f, HoldingWaveDaysB = 41f, HoldingWaveDaysC = 97f,
                 PreciousCycleBeta = 0.05f, PreciousWander = 0.06f, PreciousCarryPerDay = 0.0003f, UnguardedCarry = 1f, CollateralShare = 0.5f,
-                ValuationDays = 60f, ValuationTauDays = 56f, FundFloorPerJob = 500f, StakeCapOutside = 0.1f, StakeCapManaged = 0.3f, CommissionDiscount = 0.95f, CommissionMinStaff = 36f, CommissionCostShare = 0.7f, FundSpreadManaged = 0.03f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
+                ValuationDays = 60f, ValuationTauDays = 56f, FundFloorPerJob = 500f, StakeCapOutside = 0.1f, StakeCapManaged = 0.3f, CommissionDiscount = 0.95f, CommissionMinStaff = 36f, CommissionCostShare = 0.7f,
+                RackPrice = 6000000, RackResaleShare = 0.5f, RackAgeingPerDay = 0.004f, ComputePerStaff = 0.05f, ComputeInsidePrice = 30000, ComputeOutsidePrice = 12000,
+                ComputeCycleGain = 0.1f, ComputeResearchGain = 0.2f, RackPrestige = 2f, FundSpreadManaged = 0.03f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
                 BondCoupon = 0.0003f, CreditInterestPerDay = 0.001f, WorkingCapitalRelief = 0.5f,
                 StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,

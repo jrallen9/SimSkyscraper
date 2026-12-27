@@ -198,7 +198,7 @@ namespace Game.Simulation.Economy
                 int shown = Math.Min(scratch.Count, Places(sim, (HoldingClass)c));
                 for (int i = 0; i < shown; i++) standing += scratch[i].Prestige;
             }
-            return standing + VaultModel.Standing(sim);
+            return standing + VaultModel.Standing(sim) + ComputeModel.Standing(sim);
         }
 
         /// <summary>The rank a standing earns, 0 to 5.</summary>
@@ -230,7 +230,7 @@ namespace Game.Simulation.Economy
                 HoldingDef def;
                 if (sim.Blueprints.TryGetHolding(pieces[i].Id, out def)) value += SellPrice(sim, def, day);
             }
-            return value + VaultModel.SaleValue(sim) + sim.State.Estate.Bonds + FundModel.SaleValue(sim);
+            return value + VaultModel.SaleValue(sim) + sim.State.Estate.Bonds + FundModel.SaleValue(sim) + ComputeModel.SaleValue(sim);
         }
 
         /// <summary>What everything held costs to keep for a day.</summary>

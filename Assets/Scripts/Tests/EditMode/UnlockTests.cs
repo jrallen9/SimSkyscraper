@@ -36,7 +36,7 @@ namespace Game.Tests
         {
             TestBlueprints.Clinic, TestBlueprints.Pharmacy, TestBlueprints.Lounge, TestBlueprints.Garden, TestBlueprints.Hydroponics, TestBlueprints.Fabricator,
             TestBlueprints.Kitchen, TestBlueprints.ParkingGarage, TestBlueprints.TransitStation, TestBlueprints.DockingPort, TestBlueprints.ElevatedRail, TestBlueprints.AirTaxiDeck, TestBlueprints.Skybridge, TestBlueprints.School, TestBlueprints.University, TestBlueprints.Marketing, TestBlueprints.MedicalDevices,
-            TestBlueprints.Automotive, TestBlueprints.RepairTechnicians, TestBlueprints.OwnersResidence, TestBlueprints.Gallery, TestBlueprints.Vault, TestBlueprints.BankBranch, TestBlueprints.Brokerage, TestBlueprints.InvestmentHouse,
+            TestBlueprints.Automotive, TestBlueprints.RepairTechnicians, TestBlueprints.OwnersResidence, TestBlueprints.Gallery, TestBlueprints.Vault, TestBlueprints.DataHall, TestBlueprints.BankBranch, TestBlueprints.Brokerage, TestBlueprints.InvestmentHouse,
         };
 
         [Test]

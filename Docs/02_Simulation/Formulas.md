@@ -2814,6 +2814,55 @@ What a commission is for: a piece of standing the owner can have on any day with
 
 **Not built.** Pieces arriving as freight through the dock; a commission that several sectors work on; businesses hiring for an order.
 
+## 78. The data hall: racks of compute (milestone 5 step S5-01 F10; 26 December 2026)
+
+The fourth of the owner's rooms. Spec: `Docs/03_Workflows/Specs/FeatureSpec_FinanceInvestmentsAndOwnersWealth.md` sections 4.3 and 5.4. The data hall (`room.data_hall`) is a room the tower runs: six cells, 25,000,000 to build, 80,000 a day whatever it holds, 40 places for racks (`RackSlots`), a maintenance need, noise of 0.6 over 8 cells, and 60 units of power and 24 of water, the largest draw of any room (the next is 10). It is earned by the research node "The data hall" (300 points, after "The owner's rooms", with 24 software staff at work).
+
+```
+BuyRacks(n):  n * RackPrice (6,000,000), new, no spread. Refused NoRackSpace if Racks + n > sum of RackSlots,
+              Receivership while the lender is in, InsufficientFunds.
+SellRacks(n): n * Health * RackPrice * RackResaleShare (0.5), where Health = RackHealth / Racks, the cluster's average
+RackHealth  = sum of the racks' health: +1 for each new rack, and each day RackHealth *= (1 - RackAgeingPerDay)    0.004
+              half in about 173 days, whether or not the racks ran
+Each day, after the businesses' day:
+  Output    = sum over halls of racks standing there * Health * utility ratio of the hall      (section 40)
+              a hall that cannot be reached or is out of order makes nothing; the halls fill in the order built
+  Demand    = ComputePerStaff (0.05) * staff at work in software, laboratories and finance      tower-wide
+  Inside    = min(Output, Demand)
+  Income    = Inside * ComputeInsidePrice (30,000) + (Output - Inside) * ComputeOutsidePrice (12,000) * (1 + ComputeCycleGain (0.1) * Cycle)
+              posted on ComputeSales, counted as income
+  Cover     = Inside / Demand
+Research of every laboratory the next day *= 1 + ComputeResearchGain (0.2) * Cover                (section 53)
+Standing   += floor(racks with a place * Health * RackPrestige (2))                               (section 70)
+```
+
+A rack counts in net worth, and behind the debt (section 71) at half, at what it would sell for: half its price the moment it is bought, and less every day. Racks are not sold when the lender comes in; nothing may be bought then. Racks left without a place when a hall is demolished make nothing, give no standing, still age, and can be sold.
+
+**What it is worth.** Over its whole life a rack makes 1 / 0.004 = 250 rack-days of compute. Used by the tower's own businesses that is 7.5 million against a price of 6 million, most of it in the first year; sold outside it is 3 million and never pays (`ComputeTests.ARackUsedInsideEarnsBackItsPriceInAboutTwoHundredDaysAndOneSoldOutsideNeverDoes`). So a cluster pays in proportion to the software, laboratory and finance staff in the tower: twenty staff a rack. A full hall wants 800 of them. Past that it is a showpiece with a running cost, which is what the spec asked for. The research gain is on top.
+
+| Constant | Value |
+|---|---|
+| `RackSlots` (data hall) | 40 |
+| `RackPrice` | 6,000,000 |
+| `RackResaleShare` | 0.5 |
+| `RackAgeingPerDay` | 0.004 |
+| `ComputePerStaff` | 0.05 |
+| `ComputeInsidePrice` | 30,000 |
+| `ComputeOutsidePrice` | 12,000 |
+| `ComputeCycleGain` | 0.1 |
+| `ComputeResearchGain` | 0.2 |
+| `RackPrestige` | 2 |
+
+**Differences from the spec.** Demand is counted over the whole tower, not within reach of each hall. The businesses' books do not change: what they pay for compute is taken to be inside the supplies they already buy, so the 30,000 is new income to the tower and not a new cost to a tenant. Efficiency is 1 until the training runs of step F11.
+
+**Save format 42.** `Estate.Racks`, `Estate.RackHealth`, and the last day's `ComputeOutput`, `ComputeInside` and `ComputeCover`; the ledger line `ComputeSales` (26). An older save holds none.
+
+**On screen.** The Estate window gains "The data hall: compute": places filled, health, what all the racks would sell for, what is made and who uses it, the day's income, the research gain and the standing, with buttons to buy or sell one or ten racks. The hall is drawn as ten cabinets of four places that fill as racks are bought, with a lamp that is green while it runs. The inspector says how many racks it holds and how much of its power and water reaches it. The budget has an income row "compute sold", and the toolbar an icon. None of it has been seen on screen.
+
+**Tests.** `ComputeTests`: racks need a place and cost a fixed price; inside first, the rest outside for less, ageing; a rack's lifetime inside and outside; the research gain in full and in part; selling by health; a hall out of order or short of power; save round trip; the format 41 fixture holding none and the format 42 fixture.
+
+**Not built.** Reach from a hall to its users; an alert for a hall short of power; racks arriving as freight; training runs (F11).
+
 ## 80. Where a skybridge may stand, and how many (milestone 5 step S5-02; 26 December 2026)
 
 Two loose ends of section 65. **The limit of four is a first value, not the owner's ruling;** it is the `MaxCount` cell of the skybridge's row in `Rooms.csv`. Nothing is saved, so the save format does not change.

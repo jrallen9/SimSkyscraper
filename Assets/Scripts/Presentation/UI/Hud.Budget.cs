@@ -30,6 +30,7 @@ namespace Game.Presentation.UI
             new BudgetRow { Label = "Income: parking fee", Category = LedgerCategory.ParkingFee },
             new BudgetRow { Label = "Income: transit and landing fees", Category = LedgerCategory.TransitFares },
             new BudgetRow { Label = "Income: coupons and dividends", Category = LedgerCategory.Investments },
+            new BudgetRow { Label = "Income: compute sold", Category = LedgerCategory.ComputeSales },
             new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
             new BudgetRow { Label = "Clinic, kitchen and fleet supplies", Category = LedgerCategory.FacilitySupplies },
             new BudgetRow { Label = "Waste taken away", Category = LedgerCategory.WasteDisposal },
