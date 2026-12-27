@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.vehicles
     DisplayNameKey: tech.vehicles.name
-    Title: Vehicle makers
-    Summary: Offices that turn parts into vehicles for export. They buy from marketing.
     ResearchCost: 200
     Prerequisites:
     - tech.marketing

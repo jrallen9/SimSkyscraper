@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.marketing
     DisplayNameKey: tech.marketing.name
-    Title: Marketing offices
-    Summary: A sector that buys software and sells to vehicle makers.
     ResearchCost: 80
     Prerequisites: []
     Unlocks:

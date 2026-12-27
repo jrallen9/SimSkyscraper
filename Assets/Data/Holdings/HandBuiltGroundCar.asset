@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.hand_built_ground_car
     DisplayNameKey: holding.hand_built_ground_car.name
-    Title: Hand-built ground car
-    Summary: One of nine. The body panels were beaten over wooden forms.
     Class: 1
     BasePrice: 70000000
     Prestige: 70

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.medical_devices
     DisplayNameKey: tech.medical_devices.name
-    Title: Medical device makers
-    Summary: Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.
     ResearchCost: 150
     Prerequisites:
     - tech.health

@@ -27,7 +27,7 @@ namespace Game.Presentation.UI
 
         private void BuildSavesPanel(VisualElement root)
         {
-            _savesPanel = NewWindow(root, "Saved towers", CloseSaves, 560);
+            _savesPanel = NewWindow(root, Loc.T("saves.saved_towers"), CloseSaves, 560);
 
             // Shown in a game only: a name and a button that saves the tower under it.
             _saveAsRow = new VisualElement();
@@ -40,7 +40,7 @@ namespace Game.Presentation.UI
             _saveName.style.marginRight = 6;
             _saveName.RegisterValueChangedCallback(e => { _overwriteArmed = ""; RefreshSaveAsButton(); });
             _saveAsRow.Add(_saveName);
-            _saveAsButton = NewButton(_saveAsRow, "Save", SaveAsClicked);
+            _saveAsButton = NewButton(_saveAsRow, Loc.T("saves.save"), SaveAsClicked);
             _saveAsButton.style.backgroundColor = Active;
 
             _savesNote = Text(_savesPanel, "");
@@ -78,7 +78,7 @@ namespace Game.Presentation.UI
             _deleteArmed = "";
             _saveAsRow.style.display = onTitle ? DisplayStyle.None : DisplayStyle.Flex;
             if (!onTitle && Runner.Sim != null) _saveName.value = SaveSlots.SuggestName(Runner.Sim);
-            _savesNote.text = onTitle ? "Choose a tower to carry on with." : "Save this tower under a name, or load another. Loading replaces the tower on screen.";
+            _savesNote.text = onTitle ? Loc.T("saves.choose_a_tower_to_carry_on") : Loc.T("saves.save_this_tower_under_a_name");
             FillSaves();
         }
 
@@ -93,7 +93,7 @@ namespace Game.Presentation.UI
         {
             string name = SaveSlots.CleanName(_saveName.value);
             bool armed = _overwriteArmed.Length > 0 && _overwriteArmed == SaveSlots.FileNameFor(name);
-            _saveAsButton.text = armed ? "Click again to replace it" : World.SaveExists(name) ? "Save over it" : "Save";
+            _saveAsButton.text = armed ? Loc.T("saves.click_again_to_replace_it") : World.SaveExists(name) ? Loc.T("saves.save_over_it") : Loc.T("saves.save");
         }
 
         private void SaveAsClicked()
@@ -105,7 +105,7 @@ namespace Game.Presentation.UI
             {
                 _overwriteArmed = file;
                 RefreshSaveAsButton();
-                _savesNote.text = "A save named like \"" + name + "\" is already there. Click again to replace it.";
+                _savesNote.text = Loc.T("saves.a_save_named_like_is_already", name);
                 return;
             }
             _overwriteArmed = "";
@@ -130,7 +130,7 @@ namespace Game.Presentation.UI
             List<SaveSlot> slots = World.ListSaves();
             if (slots.Count == 0)
             {
-                Label none = Text(_savesRows, "No saved towers yet.");
+                Label none = Text(_savesRows, Loc.T("saves.no_saved_towers_yet"));
                 none.style.color = Faint;
                 return;
             }
@@ -162,11 +162,11 @@ namespace Game.Presentation.UI
                 row.Add(buttons);
                 if (slot.Readable)
                 {
-                    Button load = NewButton(buttons, "Load", () => LoadSlot(slot));
+                    Button load = NewButton(buttons, Loc.T("saves.load"), () => LoadSlot(slot));
                     load.style.backgroundColor = Active;
                 }
                 bool armed = _deleteArmed == slot.Path;
-                NewButton(buttons, armed ? "Click again to delete" : "Delete", () => DeleteSlot(slot));
+                NewButton(buttons, armed ? Loc.T("saves.click_again_to_delete") : Loc.T("saves.delete"), () => DeleteSlot(slot));
             }
         }
 
@@ -194,12 +194,12 @@ namespace Game.Presentation.UI
             if (_deleteArmed != slot.Path)
             {
                 _deleteArmed = slot.Path;
-                _savesNote.text = "Delete \"" + slot.Name + "\"? It cannot be brought back. Click again to delete it.";
+                _savesNote.text = Loc.T("saves.delete_it_cannot_be_brought_back", slot.Name);
                 FillSaves();
                 return;
             }
             _deleteArmed = "";
-            _savesNote.text = World.DeleteSave(slot) ? "Deleted \"" + slot.Name + "\"." : "Could not delete \"" + slot.Name + "\".";
+            _savesNote.text = World.DeleteSave(slot) ? Loc.T("saves.deleted", slot.Name) : Loc.T("saves.could_not_delete", slot.Name);
             FillSaves();
             if (TitleOpen) RefreshTitle();
         }

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.zero_g_pearls
     DisplayNameKey: holding.zero_g_pearls.name
-    Title: Zero-gravity pearl collection
-    Summary: Forty perfect spheres grown aloft over a decade.
     Class: 1
     BasePrice: 175000000
     Prestige: 175

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.reed_tea_service
     DisplayNameKey: holding.reed_tea_service.name
-    Title: Reed-handled tea service
-    Summary: Porcelain for twelve with handles of delta reed.
     Class: 1
     BasePrice: 2000000
     Prestige: 2

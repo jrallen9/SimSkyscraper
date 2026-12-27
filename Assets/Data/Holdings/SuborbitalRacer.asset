@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.suborbital_racer
     DisplayNameKey: holding.suborbital_racer.name
-    Title: Suborbital racer
-    Summary: Two seats. Across the delta and back in eleven minutes.
     Class: 1
     BasePrice: 230000000
     Prestige: 230

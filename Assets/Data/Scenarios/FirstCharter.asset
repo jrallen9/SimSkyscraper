@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: scenario.first_charter
     DisplayNameKey: scenario.first_charter.name
-    Title: First charter
-    Brief: 'The Seawall Commission has chartered you an empty plot in Brackwater. Raise a tower from nothing: a lobby and a way up, homes that are let, somewhere to eat and shop, and money back in hand once it is built.'
     Start: 0
     ResearchStart: 1
     StartingBalance: 0

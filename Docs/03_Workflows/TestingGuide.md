@@ -66,3 +66,7 @@ Every new `.cs` file and every new file under `Assets` needs a `.meta` file with
 - The Unity player's speed and memory.
 - A tower at the full OD-08 size.
 - Long runs with services and gardens in place (only short ones exist).
+
+## Text (ADR010)
+
+The words the player reads are in `Assets/Resources/Text/en.json`, and `TextTableSetup` loads that file once before any test, so a test that compares wording reads what the player does. `TextTableTests` reads the sources: it fails on English left in the HUD files or the simulation's wording files, on a key the table lacks, on a text nothing uses, and on any plain letter in wording built in the made-up test language. When it names a string that nobody plays (a log line, an object name), end that line with `// text: not shown`. A test that needs the test language turns `Loc.TestLanguage` on and off again in a `finally`.

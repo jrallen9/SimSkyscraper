@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using Game.Presentation.Controllers;
 using Game.Simulation.Blueprints;
+using Game.Simulation.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -55,56 +56,6 @@ namespace Game.Presentation.UI
         private Label _infoTitle, _infoBody;
         private ScrollView _infoScroll;
 
-        private static readonly Dictionary<string, string> Descriptions = new Dictionary<string, string>
-        {
-            { "room.lobby", "The entrance. People arrive and leave here, and every elevator that reaches the street opens in a lobby. Drag sideways to widen it." },
-            { "room.sky_lobby", "A second lobby high up. It opens the next block of floors above it and is where express elevators change over." },
-            { "room.apartment_small", "A home for anyone. Residents pay rent, travel to work and out to eat, and leave if the building lets them down. Its residents are a mix of every kind of worker, set by its tenant tier." },
-            { "room.crew_quarters", "A small, cheap home built for tradespeople. Most of its working residents are tradespeople, more so with low rent, a quick way out to the lobby, garage or station, and construction work within reach. They will live further from their work than anyone else." },
-            { "room.technician_studio", "A compact home built for technicians. Most of its working residents are technicians, more so close to the workshops and makers that need them, with fair rent and shops nearby." },
-            { "room.professional_suite", "A roomy home built for professionals. Most of its working residents are professionals, more so near their offices, with fast elevators to the way out, and shops and a lounge nearby." },
-            { "room.research_residence", "The finest home, built for researchers. Many of its working residents are researchers, more so somewhere quiet and high, right beside the laboratories, with a clinic and a garden close by. They will not live far from their work." },
-            { "room.office_small", "A small office. A company rents it, brings workers every work day, and pays rent while it stays." },
-            { "room.office_construction", "A construction firm. It buys engineering from a civil engineering office in the tower if one reaches it, and from outside at a higher price if not. Linked staff nearby lift its revenue. Its jobs need tradespeople, who mostly live in plain homes." },
-            { "room.office_civil_engineering", "A civil engineering firm. Supplies construction, and buys software and systems the same way: cheaper from a software office in the tower, dearer from outside. Its jobs need professionals, who mostly live in higher-tier homes." },
-            { "room.office_software", "A software and systems firm. Supplies civil engineering, marketing and laboratories within reach, up to what its staff can carry. Its income pays the levy on subscriptions. Its jobs need professionals, who mostly live in higher-tier homes." },
-            { "room.office_repair", "Repair technicians. They mend broken rooms within reach for a fee, which is their income; cheaper than an outside crew, and they hire as the work comes in. A maintenance bay mends for nothing beyond its upkeep. Its jobs need technicians, who mostly live in mid-tier homes." },
-            { "room.office_marketing", "A marketing firm. Supplies vehicle makers within reach and buys software. Its revenue swings hard with the outside economy. Its jobs need professionals, who mostly live in higher-tier homes." },
-            { "room.lab", "A laboratory. Supplies medical device makers within reach and buys software. Steady through booms and slumps. Its jobs need researchers, who are scarce outside and live in the best homes." },
-            { "room.office_medical_devices", "A medical device maker. Its staff make devices every hour. It needs parts, which come in from outside by freight: with none it makes nothing and lets staff go. Clinics and pharmacies in the tower take the devices, and the rest is exported through a dock or the lobby for a handling fee. Buys laboratory work, cheaper from a lab in the tower. It needs a freight route, or its shelf fills and it earns less. Its jobs need technicians, who mostly live in mid-tier homes." },
-            { "room.office_automotive", "A vehicle maker. Its staff turn parts and fittings into vehicles. The parts come from a fabricator bay in the tower or from outside, the fittings from outside, and without either nothing is made. An air taxi deck in the tower takes vehicles for its fleet; the rest are exported through a dock or the lobby for a handling fee four times that of a device. It moves a lot of freight, so give it a dock and a service elevator. Buys marketing, cheaper from a firm in the tower. Its sales pay the levy on goods and swing hard with the outside economy. Its jobs need technicians, who mostly live in mid-tier homes." },
-            { "room.food_counter", "A food counter. Workers and residents come to eat here, and it earns rent and sales from the lunch rush. It sells food, from a hydroponics bay or storage room in the tower or from outside." },
-            { "room.shop_provisions", "A provisions shop. Residents stop here for food and everyday goods. Without one, that spending leaves the tower." },
-            { "room.lounge", "A lounge. People come to relax and spend in the evening and on rest days. It is noisy for its neighbours." },
-            { "room.power_plant", "A power plant. It adds power beyond what the site's mains give. Build one when the demand window shows power nearly all in use, or on a high floor the mains do not reach: it serves 15 floors above and below it. It is noisy and shakes its neighbours, so keep it away from homes." },
-            { "room.water_plant", "A water plant. It adds water beyond what the site's mains give. Build one when the demand window shows water nearly all in use, or on a high floor the mains do not reach: it serves 15 floors above and below it. It smells, so keep it away from homes and shops." },
-            { "room.fabricator", "A fabricator bay. It makes parts in the tower every hour. Medical device makers and vehicle makers take its parts before any from outside, at a lower price, and they pay the tower instead of an outside supplier. That also leaves the dock and lobby free for other freight. It costs upkeep whether the parts are wanted or not, and it is noisy, so build it near the makers and away from homes. Opened by the research that opens medical device makers." },
-            { "room.hydroponics", "A hydroponics bay. It grows food in the tower every hour. Its food is cheaper than food from outside, so food counters, provisions shops and storage rooms take it first, and they pay the tower instead of an outside supplier. That also leaves the dock and lobby free for other freight. It costs upkeep whether the food sells or not, so build it once there are four or five food shops to buy it." },
-            { "room.shop_pharmacy", "A pharmacy. Residents buy medical devices here for everyday health. Its shelf fills from a medical devices office in the tower, or from outside at a higher price." },
-            { "room.kitchen", "A shared kitchen. It cooks the staff meals of every business within reach, up to 400 a day. Each business pays the tower for them, less than it pays a caterer outside, so it keeps more profit too. It uses food, which the tower pays for: a hydroponics bay's food comes first. Worth building once a few hundred people work within reach." },
-            { "room.sanitation", "A sanitation room. Its carts fetch waste from shops and storage rooms and deal with it in the tower, so you pay no fee to have it taken away (the fee is 200 a unit of waste) and shops stay clean between deliveries. It smells, so keep it away from homes." },
-            { "room.storage", "A storage room. It fills with food from the docks and hydroponics bays in quiet hours, and nearby food counters and provisions shops restock from it instead of waiting for carts from the ground floor. It starts empty." },
-            { "room.school", "A trade school. Residents who live close by, on its floor or a short walk away, gain trades and technical skills, up to 60 working residents, and their homes pay more rent. Put it among crew quarters and technician's studios. Its upkeep is high whoever attends." },
-            { "room.university", "A university. Residents who live close by gain professional and research skills, up to 80 working residents, their homes pay more rent, and laboratories beside it earn more research. Put it among suites, research residences and laboratories. Its upkeep is very high whoever attends." },
-            { "room.docking_port", "A docking port. A shuttle dock from floor 10 up: a second way into the tower at the top, so the upper floors stop depending on the long ride from the lobby. People land a shuttle at a time and pay a landing fee. Goods can come and go here, and exports through it earn double. Its upkeep is very high whether or not anyone uses it." },
-            { "room.elevated_rail_station", "An elevated rail station. A maglev stop on floors 5 to 30: a second lobby part way up, so the middle of the tower fills and empties without the ride from the ground. Many outside workers and outside jobs in reach, and a fare on everyone who rides in. People arrive a train at a time. It is noisy and its upkeep is high whether or not anyone uses it." },
-            { "room.air_taxi_deck", "An air taxi deck. A landing bay for flying cars from floor 20 up. It carries few people at a high fare, and about half of them are professionals and a third researchers, so put it beside the offices and laboratories that are short of them. Its taxis wear out, so it uses up vehicles, from a vehicle maker in the tower or dearer from outside, and with none left it flies half as often. Its upkeep is fixed whether or not anyone lands." },
-            { "room.skybridge", "A skybridge. An enclosed walkway to a neighbouring tower, on floors 15 to 60. People walk across at any moment and pay no fare. It brings that tower's shoppers to the shops near it, counting as three doors for outside visitors, and some of its workers, and your residents can take jobs across it. It is busy, so homes beside it mind the crowd. Its upkeep is fixed whether or not anyone crosses." },
-            { "room.transit_station", "A transit station. A rail stop on the ground floor, or a subway stop on any basement level: far more outside workers and outside jobs in reach than a lobby, and a fare on everyone who rides in. People arrive a train at a time, so plan elevators for the surge. Its upkeep is high whether or not anyone uses it." },
-            { "room.parking_garage", "A parking garage. A second door into the tower for people who drive: more outside workers can reach your offices and more outside visitors come to the shops. It costs a fixed upkeep and makes a little noise. With the parking fee on, everyone who comes in pays at the gate, but fewer come." },
-            { "room.loading_dock", "A loading dock. Goods for the shops come in here and porters cart them through the tower. It sends many more carts an hour than the lobby can. Ground floor only." },
-            { "room.garden", "A garden. Tenants nearby are happier, and people visit on rest days." },
-            { "room.security_post", "Security. Covers rooms within walking reach, up to a daily limit of calls." },
-            { "room.clinic", "A clinic. Treats tenants within reach, up to a daily limit of patients. It uses medical devices, paid for by the tower: cheaper from a maker in the tower than from outside. Short of them it treats fewer people." },
-            { "room.maintenance_bay", "Maintenance. Repairs wear on rooms within reach, up to a daily limit of jobs." },
-            { "transport.stairs", "One flight of stairs. Slow, free of queues and good for a floor or two. Stack flights to make a stairwell." },
-            { "transport.escalator", "An escalator. Faster than stairs for one or two floors and carries a steady stream." },
-            { "transport.elevator_standard", "An elevator. Cars carry people between any floors it spans. Add cars and set its schedule to cut waits." },
-            { "transport.elevator_freight", "A freight elevator. Goods only, two cells wide, with cars three times the size of a service elevator's. Slow and costly to run: for a tower with many shops above the ground." },
-            { "transport.elevator_service", "A service elevator. Only porters carrying goods ride it, so deliveries stop crowding the passenger cars. It opens on every floor, the ground included." },
-            { "transport.elevator_express", "An express elevator. Stops only at certain floors, such as sky lobbies. Fast over long climbs." },
-        };
-
         private void BuildPalette(VisualElement middle)
         {
             _categories.Clear();
@@ -113,20 +64,20 @@ namespace Game.Presentation.UI
             _lockedItem = null;
             BlueprintDatabase blueprints = Runner.Sim.Blueprints;
 
-            var select = new PaletteCategory { Name = "Select / inspect", IconId = BuildIcons.Select, HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = "Click rooms and elevators to see how they are doing." };
-            var structure = new PaletteCategory { Name = "Infrastructure", IconId = BuildIcons.Infrastructure, HotKey = Key.F, HotKeyText = "F", Description = "Floor, lobbies and the ways in: the space everything else stands on." };
-            var transport = new PaletteCategory { Name = "Transport", IconId = BuildIcons.Transport, HotKey = Key.T, HotKeyText = "T", Description = "Stairs, escalators and elevators that move people between floors." };
-            var homes = new PaletteCategory { Name = "Homes", IconId = BuildIcons.Homes, HotKey = Key.H, HotKeyText = "H", Description = "Places to live." };
-            var work = new PaletteCategory { Name = "Offices", IconId = BuildIcons.Offices, HotKey = Key.J, HotKeyText = "J", Description = "Places to work." };
-            var shops = new PaletteCategory { Name = "Shops", IconId = BuildIcons.Shops, HotKey = Key.C, HotKeyText = "C", Description = "Places to eat and spend." };
-            var services = new PaletteCategory { Name = "Services", IconId = BuildIcons.Services, HotKey = Key.V, HotKeyText = "V", Description = "Rooms that serve the tower: security, medical, maintenance, goods handling and amenities." };
-            var utilities = new PaletteCategory { Name = "Utilities", IconId = BuildIcons.Utilities, HotKey = Key.U, HotKeyText = "U", Description = "Power and water plants." };
-            var demolish = new PaletteCategory { Name = "Demolish", IconId = BuildIcons.Demolish, HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = "Remove rooms, transport and bare floor." };
+            var select = new PaletteCategory { Name = Loc.T("palette.select_inspect"), IconId = BuildIcons.Select, HotKey = Key.Q, HotKeyText = "Q", Direct = true, DirectTool = ToolKind.Select, Description = Loc.T("palette.click_rooms_and_elevators_to_see") };
+            var structure = new PaletteCategory { Name = Loc.T("palette.infrastructure"), IconId = BuildIcons.Infrastructure, HotKey = Key.F, HotKeyText = "F", Description = Loc.T("palette.floor_lobbies_and_the_ways_in") };
+            var transport = new PaletteCategory { Name = Loc.T("palette.transport"), IconId = BuildIcons.Transport, HotKey = Key.T, HotKeyText = "T", Description = Loc.T("palette.stairs_escalators_and_elevators_that_move") };
+            var homes = new PaletteCategory { Name = Loc.T("palette.homes"), IconId = BuildIcons.Homes, HotKey = Key.H, HotKeyText = "H", Description = Loc.T("palette.places_to_live") };
+            var work = new PaletteCategory { Name = Loc.T("palette.offices"), IconId = BuildIcons.Offices, HotKey = Key.J, HotKeyText = "J", Description = Loc.T("palette.places_to_work") };
+            var shops = new PaletteCategory { Name = Loc.T("palette.shops"), IconId = BuildIcons.Shops, HotKey = Key.C, HotKeyText = "C", Description = Loc.T("palette.places_to_eat_and_spend") };
+            var services = new PaletteCategory { Name = Loc.T("palette.services"), IconId = BuildIcons.Services, HotKey = Key.V, HotKeyText = "V", Description = Loc.T("palette.rooms_that_serve_the_tower_security") };
+            var utilities = new PaletteCategory { Name = Loc.T("palette.utilities"), IconId = BuildIcons.Utilities, HotKey = Key.U, HotKeyText = "U", Description = Loc.T("palette.power_and_water_plants") };
+            var demolish = new PaletteCategory { Name = Loc.T("palette.demolish"), IconId = BuildIcons.Demolish, HotKey = Key.X, HotKeyText = "X", Direct = true, DirectTool = ToolKind.Demolish, Description = Loc.T("palette.remove_rooms_transport_and_bare_floor") };
             select.Tint = new Color(0.55f, 0.75f, 1f); structure.Tint = new Color(0.8f, 0.8f, 0.85f); transport.Tint = new Color(0.95f, 0.8f, 0.4f);
             homes.Tint = new Color(0.6f, 0.9f, 0.6f); work.Tint = new Color(0.6f, 0.8f, 1f); shops.Tint = new Color(1f, 0.7f, 0.5f);
             services.Tint = new Color(1f, 0.6f, 0.65f); utilities.Tint = new Color(1f, 0.9f, 0.35f); demolish.Tint = new Color(1f, 0.5f, 0.5f);
 
-            structure.Items.Add(new PaletteItem { Name = "Floor", IconId = BuildIcons.Floor, Kind = ToolKind.Floor, Description = "Bare floor, laid by dragging sideways. Rooms and elevators need floor under them." });
+            structure.Items.Add(new PaletteItem { Name = Loc.T("palette.floor"), IconId = BuildIcons.Floor, Kind = ToolKind.Floor, Description = Loc.T("palette.bare_floor_laid_by_dragging_sideways") });
             for (int i = 0; i < blueprints.Rooms.Count; i++)
             {
                 RoomDef def = blueprints.Rooms[i];
@@ -367,8 +318,8 @@ namespace Game.Presentation.UI
         private string LockLine(PaletteItem item)
         {
             TechNodeDef node = BuildMenu.NodeGranting(Runner.Sim.Blueprints, UnlockIdOf(item));
-            if (node == null) return "Locked: needs research. Open the Research window.";
-            return "Locked: needs the research \"" + node.Title + "\" (" + node.ResearchCost.ToString("N0") + " points). Open the Research window.";
+            if (node == null) return Loc.T("palette.locked_needs_research_open_the_research");
+            return Loc.T("palette.locked_needs_the_research_points_open", node.Title, node.ResearchCost.ToString("N0"));
         }
 
         private static string Initials(string name)
@@ -408,7 +359,7 @@ namespace Game.Presentation.UI
                 item.Button = IconButton(_flyout, "", locked ? LockedTint : _openCategory.Tint, () => PickItem(item));
                 AttachIcon(item.Button, item.IconId, locked ? LockedTint : _openCategory.Tint, locked);
                 if (!item.OwnIcon) AttachInitials(item.Button, item.Name);
-                string hot = i < 9 ? "  (Shift+" + (i + 1) + ")" : "";
+                string hot = i < 9 ? Loc.T("palette.shift", (i + 1)) : "";
                 if (locked) item.Button.tooltip = item.Name + "\n" + LockLine(item) + "\n" + CostLine(item);
                 else item.Button.tooltip = item.Name + hot + "\n" + CostLine(item);
             }
@@ -456,7 +407,7 @@ namespace Game.Presentation.UI
             _infoPanel.style.display = DisplayStyle.Flex;
             if (_lockedItem != null)
             {
-                _infoTitle.text = _lockedItem.Name + "  (locked)";
+                _infoTitle.text = Loc.T("palette.locked", _lockedItem.Name);
                 _infoBody.text = ItemInfo(_lockedItem);
             }
             else if (_pickedItem != null)
@@ -471,7 +422,7 @@ namespace Game.Presentation.UI
             }
             else
             {
-                _infoTitle.text = _openCategory != null ? _openCategory.Name : "Build";
+                _infoTitle.text = _openCategory != null ? _openCategory.Name : Loc.T("palette.build");
                 _infoBody.text = _openCategory != null ? _openCategory.Description : "";
             }
         }
@@ -486,9 +437,9 @@ namespace Game.Presentation.UI
 
         private string CostLine(PaletteItem item)
         {
-            if (item.Room != null) return "Build " + item.Room.BuildCost.ToString("N0") + "  Upkeep " + item.Room.BaseUpkeep.ToString("N0");
-            if (item.Transport != null) return "Build from " + (item.Transport.BuildCostBase + item.Transport.BuildCostPerFloor).ToString("N0");
-            return "Build " + Runner.Sim.Balance.FloorBuildCost.ToString("N0") + " a tile";
+            if (item.Room != null) return Loc.T("palette.build_upkeep", item.Room.BuildCost.ToString("N0"), item.Room.BaseUpkeep.ToString("N0"));
+            if (item.Transport != null) return Loc.T("palette.build_from", (item.Transport.BuildCostBase + item.Transport.BuildCostPerFloor).ToString("N0"));
+            return Loc.T("palette.build_a_tile", Runner.Sim.Balance.FloorBuildCost.ToString("N0"));
         }
 
         private string ItemInfo(PaletteItem item)
@@ -496,46 +447,46 @@ namespace Game.Presentation.UI
             var sb = new StringBuilder();
             bool locked = IsLocked(item);
             if (locked) sb.Append(LockLine(item)).Append("\n\n");
-            string description;
-            if (item.BlueprintId != null && Descriptions.TryGetValue(item.BlueprintId, out description)) sb.Append(description);
+            // What a room or transport is for: its summary in the text table, under the blueprint's id.
+            if (item.BlueprintId != null && Loc.Has(item.BlueprintId + ".summary")) sb.Append(Loc.T(item.BlueprintId + ".summary"));
             else if (item.Kind == ToolKind.Floor) sb.Append(item.Description);
             sb.Append("\n\n");
             if (item.Room != null)
             {
                 RoomDef r = item.Room;
-                sb.Append("Cost to build: ").Append(r.BuildCost.ToString("N0")).Append('\n');
-                sb.Append("Operating cost: ").Append(r.BaseUpkeep.ToString("N0")).Append(r.UpkeepIsFixed ? " a day, always" : " a day, less while empty").Append('\n');
-                if (r.BaseRent > 0) sb.Append("Rent when let: ").Append(r.BaseRent.ToString("N0")).Append('\n');
-                sb.Append("Size: ").Append(r.Width).Append(" wide");
-                if (r.MaxWidth > r.Width) sb.Append(", up to ").Append(r.MaxWidth);
+                sb.Append(Loc.T("palette.cost_to_build", r.BuildCost.ToString("N0")));
+                sb.Append(Loc.T("palette.operating_cost", r.BaseUpkeep.ToString("N0"), r.UpkeepIsFixed ? Loc.T("palette.a_day_always") : Loc.T("palette.a_day_less_while_empty")));
+                if (r.BaseRent > 0) sb.Append(Loc.T("palette.rent_when_let", r.BaseRent.ToString("N0")));
+                sb.Append(Loc.T("palette.size_wide", r.Width));
+                if (r.MaxWidth > r.Width) sb.Append(Loc.T("palette.up_to", r.MaxWidth));
                 sb.Append('\n');
-                if (r.OccupantCapacity > 0) sb.Append("Holds ").Append(r.OccupantCapacity).Append(" people\n");
-                if (r.JobSlots > 0) sb.Append("Jobs: ").Append(r.JobSlots).Append('\n');
+                if (r.OccupantCapacity > 0) sb.Append(Loc.T("palette.holds_people", r.OccupantCapacity));
+                if (r.JobSlots > 0) sb.Append(Loc.T("palette.jobs", r.JobSlots));
             }
             else if (item.Transport != null)
             {
                 TransportDef t = item.Transport;
-                sb.Append("Cost to build: ").Append(t.BuildCostBase.ToString("N0")).Append(" + ").Append(t.BuildCostPerFloor.ToString("N0")).Append(" a floor");
-                if (t.BuildCostPerCar > 0) sb.Append(" + ").Append(t.BuildCostPerCar.ToString("N0")).Append(" a car");
+                sb.Append(Loc.T("palette.cost_to_build_a_floor", t.BuildCostBase.ToString("N0"), t.BuildCostPerFloor.ToString("N0")));
+                if (t.BuildCostPerCar > 0) sb.Append(Loc.T("palette.a_car", t.BuildCostPerCar.ToString("N0")));
                 sb.Append('\n');
-                sb.Append("Operating cost: ").Append(t.UpkeepBase.ToString("N0")).Append(" + ").Append(t.UpkeepPerFloor.ToString("N0")).Append(" a floor");
-                if (t.UpkeepPerCar > 0) sb.Append(" + ").Append(t.UpkeepPerCar.ToString("N0")).Append(" a car");
+                sb.Append(Loc.T("palette.operating_cost_a_floor", t.UpkeepBase.ToString("N0"), t.UpkeepPerFloor.ToString("N0")));
+                if (t.UpkeepPerCar > 0) sb.Append(Loc.T("palette.a_car", t.UpkeepPerCar.ToString("N0")));
                 sb.Append('\n');
             }
             else
             {
-                sb.Append("Cost to build: ").Append(Runner.Sim.Balance.FloorBuildCost.ToString("N0")).Append(" a tile\n");
+                sb.Append(Loc.T("palette.cost_to_build_a_tile", Runner.Sim.Balance.FloorBuildCost.ToString("N0")));
             }
-            sb.Append("\nKeys: ");
+            sb.Append(Loc.T("palette.keys"));
             if (_openCategory != null)
             {
-                sb.Append(_openCategory.HotKeyText).Append(" opens ").Append(_openCategory.Name);
+                sb.Append(Loc.T("palette.opens", _openCategory.HotKeyText, _openCategory.Name));
                 int index = _openCategory.Items.IndexOf(item);
-                if (index >= 0 && index < 9 && !locked) sb.Append(", Shift+").Append(index + 1).Append(" picks this");
+                if (index >= 0 && index < 9 && !locked) sb.Append(Loc.T("palette.shift_picks_this", index + 1));
                 sb.Append(", ");
             }
-            sb.Append("Esc back to select");
-            if (item.Transport != null && item.Transport.MaxCars > 0) sb.Append(", - and = change cars");
+            sb.Append(Loc.T("palette.esc_back_to_select"));
+            if (item.Transport != null && item.Transport.MaxCars > 0) sb.Append(Loc.T("palette.and_change_cars"));
             return sb.ToString();
         }
 

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.air_yacht
     DisplayNameKey: holding.air_yacht.name
-    Title: Air yacht
-    Summary: Six cabins and a deck. It moors at the upper levels.
     Class: 1
     BasePrice: 130000000
     Prestige: 130

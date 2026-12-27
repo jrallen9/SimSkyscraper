@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: scenario.research_campus
     DisplayNameKey: scenario.research_campus.name
-    Title: Research campus
-    Brief: Brackwater's university has outgrown the old town and wants a home for its laboratories. Build the university, staff the laboratories around it, and show the research.
     Start: 1
     ResearchStart: 0
     StartingBalance: 30000000

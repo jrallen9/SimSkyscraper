@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.old_shoreline
     DisplayNameKey: holding.old_shoreline.name
-    Title: The Old Shoreline
-    Summary: Three panels. The coast as it ran a century ago at the scale of a wall.
     Class: 0
     BasePrice: 100000000
     Prestige: 100

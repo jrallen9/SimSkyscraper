@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.first_light_seawall
     DisplayNameKey: holding.first_light_seawall.name
-    Title: First Light on the Seawall
-    Summary: Oil on linen. Most reproductions of it are cropped and this is the whole.
     Class: 0
     BasePrice: 55000000
     Prestige: 55

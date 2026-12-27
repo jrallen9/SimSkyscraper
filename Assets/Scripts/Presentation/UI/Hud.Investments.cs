@@ -21,7 +21,7 @@ namespace Game.Presentation.UI
 
         private void BuildInvestmentsPanel(VisualElement root)
         {
-            _fundPanel = NewWindow(root, "Investments", () => ToggleInvestments(), 560);
+            _fundPanel = NewWindow(root, Loc.T("investments.investments"), () => ToggleInvestments(), 560);
             _fundSummary = Text(_fundPanel, "");
             _fundSummary.style.whiteSpace = WhiteSpace.Normal;
             _fundSummary.style.marginBottom = 8;
@@ -29,15 +29,15 @@ namespace Game.Presentation.UI
             scroll.style.maxHeight = 520;
             _fundPanel.Add(scroll);
 
-            Label funds = Text(scroll, "Sector funds");
+            Label funds = Text(scroll, Loc.T("investments.sector_funds"));
             funds.style.unityFontStyleAndWeight = FontStyle.Bold;
             funds.style.marginBottom = 4;
-            _fundNone = Text(scroll, "No business is let in the tower yet. A fund opens for a sector once it has a tenant.");
+            _fundNone = Text(scroll, Loc.T("investments.no_business_is_let_in_the"));
             _fundNone.style.whiteSpace = WhiteSpace.Normal;
             _fundRows = new VisualElement();
             scroll.Add(_fundRows);
 
-            Label bank = Text(scroll, "Credit");
+            Label bank = Text(scroll, Loc.T("investments.credit"));
             bank.style.unityFontStyleAndWeight = FontStyle.Bold;
             bank.style.marginTop = 8;
             bank.style.marginBottom = 4;
@@ -70,7 +70,7 @@ namespace Game.Presentation.UI
         private void RefreshInvestments(TowerSim sim)
         {
             _fundSummary.text = FundText.Summary(sim);
-            _fundBank.text = EstateText.BankSummary(sim) + "\nCredit is drawn and repaid in the Estate window.";
+            _fundBank.text = Loc.T("investments.credit_is_drawn_and_repaid_in", EstateText.BankSummary(sim));
             FundText.Listed(sim, _fundListed);
             bool same = _fundListed.Count == _fundShown.Count;
             for (int i = 0; same && i < _fundListed.Count; i++) same = _fundListed[i] == _fundShown[i];
@@ -86,10 +86,10 @@ namespace Game.Presentation.UI
                     Label text;
                     VisualElement row = EstateRow(_fundRows, out text);
                     var buttons = new Button[4];
-                    buttons[0] = NewButton(row, "Less", () => AimFund(sector, -0.02f));
-                    buttons[1] = NewButton(row, "More", () => AimFund(sector, 0.02f));
-                    buttons[2] = NewButton(row, "Most", () => AimFund(sector, 1f));
-                    buttons[3] = NewButton(row, "Sell", () => AimFund(sector, -1f));
+                    buttons[0] = NewButton(row, Loc.T("investments.less"), () => AimFund(sector, -0.02f));
+                    buttons[1] = NewButton(row, Loc.T("investments.more"), () => AimFund(sector, 0.02f));
+                    buttons[2] = NewButton(row, Loc.T("investments.most"), () => AimFund(sector, 1f));
+                    buttons[3] = NewButton(row, Loc.T("investments.sell"), () => AimFund(sector, -1f));
                     for (int b = 0; b < buttons.Length; b++) buttons[b].style.flexShrink = 0;
                     _fundShown.Add(sector);
                     _fundText.Add(text);

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.tide_clock
     DisplayNameKey: holding.tide_clock.name
-    Title: Tide clock
-    Summary: Brass and glass. It keeps the tide for the old harbour mouth.
     Class: 1
     BasePrice: 3000000
     Prestige: 3

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.parking
     DisplayNameKey: tech.parking.name
-    Title: Parking garage
-    Summary: A second way in for workers and visitors, with a fee at the gate.
     ResearchCost: 60
     Prerequisites: []
     Unlocks:

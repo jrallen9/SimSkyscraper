@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.chart_table
     DisplayNameKey: holding.chart_table.name
-    Title: Antique chart table
-    Summary: Oak with brass rails. The drawers still hold the old soundings.
     Class: 1
     BasePrice: 15000000
     Prestige: 15

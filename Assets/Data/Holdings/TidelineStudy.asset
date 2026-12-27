@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.tideline_study
     DisplayNameKey: holding.tideline_study.name
-    Title: Tideline Study No. 4
-    Summary: Charcoal on salvaged board. The first of a set of six; the others are lost.
     Class: 0
     BasePrice: 2000000
     Prestige: 2

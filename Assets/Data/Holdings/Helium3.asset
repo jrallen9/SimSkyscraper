@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.helium3
     DisplayNameKey: holding.helium3.name
-    Title: Helium-3
-    Summary: Pressure canisters of reactor fuel, brought down from the lunar works.
     Class: 2
     BasePrice: 16000000
     Prestige: 8

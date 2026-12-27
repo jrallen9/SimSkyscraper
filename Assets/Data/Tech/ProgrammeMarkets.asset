@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.programme_markets
     DisplayNameKey: tech.programme_markets.name
-    Title: Market reach programme
-    Summary: Standing research into what the tower's businesses sell and to whom. Each level adds 1% to their revenue. It can be researched ten times, each level dearer than the last.
     ResearchCost: 300
     Prerequisites:
     - tech.marketing

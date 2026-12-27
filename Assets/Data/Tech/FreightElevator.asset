@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.freight_elevator
     DisplayNameKey: tech.freight_elevator.name
-    Title: Freight elevator
-    Summary: A large goods shaft that carries far more per trip than a service elevator.
     ResearchCost: 100
     Prerequisites: []
     Unlocks:

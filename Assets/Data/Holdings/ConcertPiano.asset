@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.concert_piano
     DisplayNameKey: holding.concert_piano.name
-    Title: Concert piano
-    Summary: Rebuilt from an instrument that sat out one flood.
     Class: 1
     BasePrice: 8000000
     Prestige: 8

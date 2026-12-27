@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.bullion
     DisplayNameKey: holding.bullion.name
-    Title: Bullion
-    Summary: Cast bars from the Commission's own refinery, stamped and numbered.
     Class: 2
     BasePrice: 2000000
     Prestige: 1

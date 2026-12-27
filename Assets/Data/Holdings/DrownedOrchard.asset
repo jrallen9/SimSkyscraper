@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.drowned_orchard
     DisplayNameKey: holding.drowned_orchard.name
-    Title: The Drowned Orchard
-    Summary: Glass and resin. Apple branches held as they stood when the water came.
     Class: 0
     BasePrice: 40000000
     Prestige: 40

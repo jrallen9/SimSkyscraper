@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.repair_services
     DisplayNameKey: tech.repair_services.name
-    Title: Repair services
-    Summary: An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.
     ResearchCost: 40
     Prerequisites: []
     Unlocks:

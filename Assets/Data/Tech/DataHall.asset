@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.data_hall
     DisplayNameKey: tech.data_hall.name
-    Title: The data hall
-    Summary: A hall of racks the owner fills with compute. The tower's software, laboratory and finance businesses use it first and laboratories it covers research faster. It draws a great deal of power and water, and racks lose value every day.
     ResearchCost: 300
     Prerequisites:
     - tech.estate

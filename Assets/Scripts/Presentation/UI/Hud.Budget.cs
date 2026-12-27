@@ -13,7 +13,7 @@ namespace Game.Presentation.UI
     public sealed partial class Hud
     {
         private const int BudgetColumns = 3;
-        private readonly string[] BudgetColumnNames = { "Today so far", "Yesterday", "All kept days" };
+        private readonly string[] BudgetColumnNames = { Loc.T("budget.today_so_far"), Loc.T("budget.yesterday"), Loc.T("budget.all_kept_days") };
         private static readonly Color Gain = new Color(0.45f, 0.85f, 0.5f, 1f);
         private static readonly Color Loss = new Color(0.95f, 0.45f, 0.4f, 1f);
         private static readonly Color Neutral = new Color(0.8f, 0.82f, 0.87f, 1f);
@@ -21,59 +21,55 @@ namespace Game.Presentation.UI
         private struct BudgetRow { public string Label; public LedgerCategory Category; public bool IsNet, IsStart, IsEnd; }
         private readonly BudgetRow[] BudgetRows =
         {
-            new BudgetRow { Label = "Income: rent", Category = LedgerCategory.Rent },
-            new BudgetRow { Label = "Income: business levy", Category = LedgerCategory.BusinessLevy },
-            new BudgetRow { Label = "Income: goods and meals sold", Category = LedgerCategory.GoodsSales },
-            new BudgetRow { Label = "Income: export handling", Category = LedgerCategory.ExportFees },
-            new BudgetRow { Label = "Income: maintenance fee", Category = LedgerCategory.MaintenanceFee },
-            new BudgetRow { Label = "Income: security fee", Category = LedgerCategory.SecurityFee },
-            new BudgetRow { Label = "Income: parking fee", Category = LedgerCategory.ParkingFee },
-            new BudgetRow { Label = "Income: transit and landing fees", Category = LedgerCategory.TransitFares },
-            new BudgetRow { Label = "Income: coupons and dividends", Category = LedgerCategory.Investments },
-            new BudgetRow { Label = "Income: compute sold", Category = LedgerCategory.ComputeSales },
-            new BudgetRow { Label = "Room upkeep", Category = LedgerCategory.Upkeep },
-            new BudgetRow { Label = "Clinic, kitchen and fleet supplies", Category = LedgerCategory.FacilitySupplies },
-            new BudgetRow { Label = "Waste taken away", Category = LedgerCategory.WasteDisposal },
-            new BudgetRow { Label = "Repairs", Category = LedgerCategory.Repairs },
-            new BudgetRow { Label = "Incidents", Category = LedgerCategory.Incidents },
-            new BudgetRow { Label = "Elevators and stairs upkeep", Category = LedgerCategory.TransportUpkeep },
-            new BudgetRow { Label = "Schedule surcharge", Category = LedgerCategory.ScheduleSurcharge },
-            new BudgetRow { Label = "Structure upkeep", Category = LedgerCategory.StructuralUpkeep },
-            new BudgetRow { Label = "Charter fee to " + Setting.CharterBody, Category = LedgerCategory.CharterFee },
-            new BudgetRow { Label = "Construction", Category = LedgerCategory.Construction },
-            new BudgetRow { Label = "Policies", Category = LedgerCategory.Policies },
-            new BudgetRow { Label = "Holdings: insurance and keeping", Category = LedgerCategory.Carrying },
-            new BudgetRow { Label = "Interest", Category = LedgerCategory.Interest },
-            new BudgetRow { Label = "Receivership loan (lent, repaid)", Category = LedgerCategory.Loan },
-            new BudgetRow { Label = "Holdings bought and sold (not income)", Category = LedgerCategory.Holdings },
-            new BudgetRow { Label = "Bank credit drawn and repaid (not income)", Category = LedgerCategory.Credit },
-            new BudgetRow { Label = "Debug cash", Category = LedgerCategory.Debug },
-            new BudgetRow { Label = "Net for the period", IsNet = true },
-            new BudgetRow { Label = "Balance at start", IsStart = true },
-            new BudgetRow { Label = "Balance at end", IsEnd = true },
+            new BudgetRow { Label = Loc.T("budget.income_rent"), Category = LedgerCategory.Rent },
+            new BudgetRow { Label = Loc.T("budget.income_business_levy"), Category = LedgerCategory.BusinessLevy },
+            new BudgetRow { Label = Loc.T("budget.income_goods_and_meals_sold"), Category = LedgerCategory.GoodsSales },
+            new BudgetRow { Label = Loc.T("budget.income_export_handling"), Category = LedgerCategory.ExportFees },
+            new BudgetRow { Label = Loc.T("budget.income_maintenance_fee"), Category = LedgerCategory.MaintenanceFee },
+            new BudgetRow { Label = Loc.T("budget.income_security_fee"), Category = LedgerCategory.SecurityFee },
+            new BudgetRow { Label = Loc.T("budget.income_parking_fee"), Category = LedgerCategory.ParkingFee },
+            new BudgetRow { Label = Loc.T("budget.income_transit_and_landing_fees"), Category = LedgerCategory.TransitFares },
+            new BudgetRow { Label = Loc.T("budget.income_coupons_and_dividends"), Category = LedgerCategory.Investments },
+            new BudgetRow { Label = Loc.T("budget.income_compute_sold"), Category = LedgerCategory.ComputeSales },
+            new BudgetRow { Label = Loc.T("budget.room_upkeep"), Category = LedgerCategory.Upkeep },
+            new BudgetRow { Label = Loc.T("budget.clinic_kitchen_and_fleet_supplies"), Category = LedgerCategory.FacilitySupplies },
+            new BudgetRow { Label = Loc.T("budget.waste_taken_away"), Category = LedgerCategory.WasteDisposal },
+            new BudgetRow { Label = Loc.T("budget.repairs"), Category = LedgerCategory.Repairs },
+            new BudgetRow { Label = Loc.T("budget.incidents"), Category = LedgerCategory.Incidents },
+            new BudgetRow { Label = Loc.T("budget.elevators_and_stairs_upkeep"), Category = LedgerCategory.TransportUpkeep },
+            new BudgetRow { Label = Loc.T("budget.schedule_surcharge"), Category = LedgerCategory.ScheduleSurcharge },
+            new BudgetRow { Label = Loc.T("budget.structure_upkeep"), Category = LedgerCategory.StructuralUpkeep },
+            new BudgetRow { Label = Loc.T("budget.charter_fee_to", Setting.CharterBody), Category = LedgerCategory.CharterFee },
+            new BudgetRow { Label = Loc.T("budget.construction"), Category = LedgerCategory.Construction },
+            new BudgetRow { Label = Loc.T("budget.policies"), Category = LedgerCategory.Policies },
+            new BudgetRow { Label = Loc.T("budget.holdings_insurance_and_keeping"), Category = LedgerCategory.Carrying },
+            new BudgetRow { Label = Loc.T("budget.interest"), Category = LedgerCategory.Interest },
+            new BudgetRow { Label = Loc.T("budget.receivership_loan_lent_repaid"), Category = LedgerCategory.Loan },
+            new BudgetRow { Label = Loc.T("budget.holdings_bought_and_sold_not_income"), Category = LedgerCategory.Holdings },
+            new BudgetRow { Label = Loc.T("budget.bank_credit_drawn_and_repaid_not"), Category = LedgerCategory.Credit },
+            new BudgetRow { Label = Loc.T("budget.debug_cash"), Category = LedgerCategory.Debug },
+            new BudgetRow { Label = Loc.T("budget.net_for_the_period"), IsNet = true },
+            new BudgetRow { Label = Loc.T("budget.balance_at_start"), IsStart = true },
+            new BudgetRow { Label = Loc.T("budget.balance_at_end"), IsEnd = true },
         };
 
         private readonly Slider[] _levySliders = new Slider[4];
         private readonly VisualElement[] _levyRows = new VisualElement[4];
-        private static readonly string[] LevyNames = { "Levy on sales", "Levy on goods", "Levy on services", "Levy on subscriptions" };
-        private static readonly string[] LevyHints =
-        {
-            "A share of what shops take. High rates put shops off.",
-            "A share of what makers of goods earn (medical devices, vehicles). High rates cut the profit they keep, so they hire less.",
-            "A share of what offices that sell services earn. High rates cut the profit offices keep, so they hire less and fewer new offices come.",
-            "A share of what subscription businesses earn (software and systems). High rates cut the profit they keep, so they hire less.",
-        };
+        private static readonly LocList LevyNames = new LocList("budget.levy_on_sales", "budget.levy_on_goods", "budget.levy_on_services", "budget.levy_on_subscriptions");
+        private static readonly LocList LevyHints = new LocList(
+            "budget.a_share_of_what_shops_take",
+            "budget.a_share_of_what_makers_of",
+            "budget.a_share_of_what_offices_that",
+            "budget.a_share_of_what_subscription_businesses");
 
         private VisualElement _budget, _levyWindow;
         private readonly Toggle[] _feeToggles = new Toggle[FeeKinds.Count];
         private readonly VisualElement[] _feeRows = new VisualElement[FeeKinds.Count];
-        private static readonly string[] FeeNames = { "Maintenance fee", "Security fee", "Parking fee" };
-        private static readonly string[] FeeHints =
-        {
-            "Tenants pay a share of their rent for the upkeep cover they get from maintenance bays. Costs a little satisfaction. Rooms no bay reaches pay nothing.",
-            "Tenants pay a share of their rent for the guard cover they get from security posts. Costs a little satisfaction. Rooms no post reaches pay nothing.",
-            "Everyone who comes in through a parking garage pays at the gate. It earns money for each person, but fewer outside workers and visitors come through a garage that charges.",
-        };
+        private static readonly LocList FeeNames = new LocList("budget.maintenance_fee", "budget.security_fee", "budget.parking_fee");
+        private static readonly LocList FeeHints = new LocList(
+            "budget.tenants_pay_a_share_of_their",
+            "budget.tenants_pay_a_share_of_their_2",
+            "budget.everyone_who_comes_in_through_a");
         private readonly Toggle[] _policyToggles = new Toggle[PolicyKinds.Count];
         private readonly Label[] _policyNotes = new Label[PolicyKinds.Count];
         /// <summary>Sector focus (Formulas.md 56): one button for each sector, in SectorKind order, with None first.</summary>
@@ -84,14 +80,12 @@ namespace Game.Presentation.UI
         };
         private readonly Button[] _focusButtons = new Button[FocusChoices.Length];
         private Label _focusNote;
-        private static readonly string[] PolicyNames = { "Free transit passes", "Recycling", "Training grant", "Rent control" };
-        private static readonly string[] PolicyHints =
-        {
-            "Nobody pays a fare at your transit station or a landing fee at your docking port. You give up those fees, and more workers, visitors and outside jobs come within their reach.",
-            "Sorting and reuse on every let floor. Goods leave less waste, so there is less to cart out and pay to have taken away.",
-            "Courses for residents. More of them have the skills your sectors need, so skilled jobs are done better by people who live here.",
-            "Homes are let below the going rent. You take less rent from homes, tenants mind the rent less, and more people want to live here.",
-        };
+        private static readonly LocList PolicyNames = new LocList("budget.free_transit_passes", "budget.recycling", "budget.training_grant", "budget.rent_control");
+        private static readonly LocList PolicyHints = new LocList(
+            "budget.nobody_pays_a_fare_at_your",
+            "budget.sorting_and_reuse_on_every_let",
+            "budget.courses_for_residents_more_of_them",
+            "budget.homes_are_let_below_the_going");
         private Label[,] _budgetCells;
         private Label _budgetNote;
 
@@ -121,9 +115,9 @@ namespace Game.Presentation.UI
             title.style.flexDirection = FlexDirection.Row;
             title.style.justifyContent = Justify.SpaceBetween;
             title.style.alignItems = Align.Center;
-            Label heading = Text(title, "Budget");
+            Label heading = Text(title, Loc.T("budget.budget"));
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            NewButton(title, "Close", () => ToggleBudget());
+            NewButton(title, Loc.T("budget.close"), () => ToggleBudget());
             _budget.Add(title);
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.style.flexShrink = 1;
@@ -145,7 +139,7 @@ namespace Game.Presentation.UI
                     if (c == 0 && r > 0 && BudgetRows[r - 1].Category == LedgerCategory.BusinessLevy && !BudgetRows[r - 1].IsNet)
                     {
                         // A stacked coin icon to the left of the label opens the levies and fees window.
-                        var coin = new Button(ToggleLevyWindow) { tooltip = "Management Levies & Fees" };
+                        var coin = new Button(ToggleLevyWindow) { tooltip = Loc.T("budget.management_levies_fees") };
                         coin.style.width = coin.style.height = 22;
                         coin.style.marginLeft = coin.style.marginRight = coin.style.marginTop = coin.style.marginBottom = 0;
                         coin.style.paddingLeft = coin.style.paddingRight = coin.style.paddingTop = coin.style.paddingBottom = 0;
@@ -218,9 +212,9 @@ namespace Game.Presentation.UI
             title.style.flexDirection = FlexDirection.Row;
             title.style.justifyContent = Justify.SpaceBetween;
             title.style.alignItems = Align.Center;
-            Label heading = Text(title, "Management Levies & Fees");
+            Label heading = Text(title, Loc.T("budget.management_levies_fees"));
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            NewButton(title, "Close", () => ToggleLevyWindow());
+            NewButton(title, Loc.T("budget.close"), () => ToggleLevyWindow());
             _levyWindow.Add(title);
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.style.flexShrink = 1;
@@ -244,7 +238,7 @@ namespace Game.Presentation.UI
                 hint.style.maxWidth = 440;
             }
 
-            Label feeHeading = Text(parent, "Fees");
+            Label feeHeading = Text(parent, Loc.T("budget.fees"));
             feeHeading.style.unityFontStyleAndWeight = FontStyle.Bold;
             feeHeading.style.marginTop = 8;
             for (int k = 0; k < FeeKinds.Count; k++)
@@ -269,10 +263,10 @@ namespace Game.Presentation.UI
 
         private void BuildFocusChoice(VisualElement parent)
         {
-            Label heading = Text(parent, "Sector focus");
+            Label heading = Text(parent, Loc.T("budget.sector_focus"));
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
             heading.style.marginTop = 8;
-            Label hint = Text(parent, "Lead with one sector. Its businesses earn more the longer you stay with it, the sector it buys from shares in that, and every other sector earns a little less. Changing focus starts again from nothing.");
+            Label hint = Text(parent, Loc.T("budget.lead_with_one_sector_its_businesses"));
             hint.style.fontSize = 11;
             hint.style.whiteSpace = WhiteSpace.Normal;
             hint.style.maxWidth = 440;
@@ -285,7 +279,7 @@ namespace Game.Presentation.UI
             {
                 SectorKind sector = FocusChoices[k];
                 var button = new Button(() => { if (Runner != null) Runner.Enqueue(Command.SetFocus(sector)); });
-                button.text = sector == SectorKind.None ? "No focus" : SectorName(sector);
+                button.text = sector == SectorKind.None ? Loc.T("budget.no_focus") : SectorName(sector);
                 button.style.fontSize = 11;
                 row.Add(button);
                 _focusButtons[k] = button;
@@ -315,23 +309,19 @@ namespace Game.Presentation.UI
             }
             if (focus.Sector == SectorKind.None)
             {
-                _focusNote.text = "No focus chosen. A focus is worth up to " + SignedPercent(b.FocusBonusMax) + " revenue and " + SignedPercent(b.FocusRentPremium) + " rent for its sector after " + b.FocusRampDays + " days.";
+                _focusNote.text = Loc.T("budget.no_focus_chosen_a_focus_is", SignedPercent(b.FocusBonusMax), SignedPercent(b.FocusRentPremium), b.FocusRampDays);
                 _focusNote.style.color = Neutral;
                 return;
             }
             SectorKind linked = sim.FocusLinkedSector;
             float bonus = sim.FocusBonus;
-            _focusNote.text = "Focus: " + SectorName(focus.Sector) + ", day " + focus.Days + " of " + b.FocusRampDays + ". Revenue " + SignedPercent(bonus)
-                + " now, " + SignedPercent(b.FocusBonusMax) + " at full. Its offices pay " + SignedPercent(sim.FocusRentPremiumOf(focus.Sector)) + " rent, and a laboratory focus earns research points to match."
-                + (linked != SectorKind.None ? " " + SectorName(linked) + " gains " + SignedPercent(bonus * b.FocusLinkedShare) + "." : "")
-                + " Other sectors " + SignedPercent(-bonus * b.FocusOtherCut) + "."
-                + (focus.Days == 0 ? " Days count while a business of this sector is at work." : " Changing focus loses this.");
+            _focusNote.text = Loc.T("budget.focus_day_of_revenue_now_at", SectorName(focus.Sector), focus.Days, b.FocusRampDays, SignedPercent(bonus), SignedPercent(b.FocusBonusMax), SignedPercent(sim.FocusRentPremiumOf(focus.Sector)), (linked != SectorKind.None ? Loc.T("budget.gains", SectorName(linked), SignedPercent(bonus * b.FocusLinkedShare)) : ""), SignedPercent(-bonus * b.FocusOtherCut), (focus.Days == 0 ? Loc.T("budget.days_count_while_a_business_of") : Loc.T("budget.changing_focus_loses_this")));
             _focusNote.style.color = bonus > 0f ? Gain : Neutral;
         }
 
         private void BuildPolicyToggles(VisualElement parent)
         {
-            Label heading = Text(parent, "Policies");
+            Label heading = Text(parent, Loc.T("budget.policies"));
             heading.style.unityFontStyleAndWeight = FontStyle.Bold;
             heading.style.marginTop = 8;
             for (int k = 0; k < PolicyKinds.Count; k++)
@@ -369,11 +359,11 @@ namespace Game.Presentation.UI
                 switch ((PolicyKind)k)
                 {
                     case PolicyKind.FreeTransit: price = StationNote(sim, b); break;
-                    case PolicyKind.Recycling: price = b.RecyclingCostPerRoom.ToString("N0") + " a day for each let room. Waste from goods: " + SignedPercent(-b.RecyclingWasteCut) + "."; break;
-                    case PolicyKind.TrainingGrant: price = b.TrainingCostPerWorker.ToString("N0") + " a day for each working resident. Residents with a skill: up to " + SignedPercent(b.TrainingSkillGain) + "."; break;
-                    default: price = "Home rent: " + SignedPercent(-b.RentControlCut) + ". Demand for homes rises."; break;
+                    case PolicyKind.Recycling: price = Loc.T("budget.a_day_for_each_let_room", b.RecyclingCostPerRoom.ToString("N0"), SignedPercent(-b.RecyclingWasteCut)); break;
+                    case PolicyKind.TrainingGrant: price = Loc.T("budget.a_day_for_each_working_resident", b.TrainingCostPerWorker.ToString("N0"), SignedPercent(b.TrainingSkillGain)); break;
+                    default: price = Loc.T("budget.home_rent_demand_for_homes_rises", SignedPercent(-b.RentControlCut)); break;
                 }
-                _policyNotes[k].text = price + (on ? (k == (int)PolicyKind.RentControl ? "  Rent not taken yesterday: " : k == (int)PolicyKind.FreeTransit ? "  Fares not taken yesterday: " : "  Cost yesterday: ") + cost.ToString("N0") : "");
+                _policyNotes[k].text = price + (on ? (k == (int)PolicyKind.RentControl ? Loc.T("budget.rent_not_taken_yesterday") : k == (int)PolicyKind.FreeTransit ? Loc.T("budget.fares_not_taken_yesterday") : Loc.T("budget.cost_yesterday")) + cost.ToString("N0") : "");
                 _policyNotes[k].style.color = on ? Loss : Neutral;
             }
         }
@@ -383,8 +373,8 @@ namespace Game.Presentation.UI
         {
             long fare = 0;
             foreach (RoomState room in sim.State.Rooms) if (room.Def.FarePerUse > fare) fare = room.Def.FarePerUse;
-            if (fare <= 0) return "Needs a station, an air taxi deck or a docking port. With none it does nothing and costs nothing.";
-            return "Gives up the fare or landing fee, up to " + fare.ToString("N0") + " a person. Workers, visitors and outside jobs in reach of stations, decks and ports: " + SignedPercent(b.FreeTransitPoolGain) + ".";
+            if (fare <= 0) return Loc.T("budget.needs_a_station_an_air_taxi");
+            return Loc.T("budget.gives_up_the_fare_or_landing", fare.ToString("N0"), SignedPercent(b.FreeTransitPoolGain));
         }
 
         private void RefreshLevySliders(TowerSim sim)
@@ -472,7 +462,7 @@ namespace Game.Presentation.UI
             RefreshFeeToggles(sim);
             RefreshPolicyToggles(sim);
             RefreshFocusChoice(sim);
-            _budgetNote.text = "Costs are shown as negative. Day " + (today + 1) + " so far; the ledger keeps " + sim.Balance.LedgerDetailDays + " days. In the charts the last day is today so far.";
+            _budgetNote.text = Loc.T("budget.costs_are_shown_as_negative_day", (today + 1), sim.Balance.LedgerDetailDays);
         }
     }
 }

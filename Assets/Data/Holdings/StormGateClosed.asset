@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.storm_gate_closed
     DisplayNameKey: holding.storm_gate_closed.name
-    Title: Storm Gate Closed
-    Summary: Cast bronze relief. Commissioned for the gate and never hung there.
     Class: 0
     BasePrice: 22000000
     Prestige: 22

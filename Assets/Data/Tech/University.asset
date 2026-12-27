@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.university
     DisplayNameKey: tech.university.name
-    Title: University
-    Summary: Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.
     ResearchCost: 250
     Prerequisites:
     - tech.school

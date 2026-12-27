@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.first_prototype
     DisplayNameKey: holding.first_prototype.name
-    Title: First working prototype
-    Summary: The laboratory's first machine that ran, mounted as it stood on the bench.
     Class: 0
     BasePrice: 20000000
     Prestige: 20

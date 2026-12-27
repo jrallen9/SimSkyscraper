@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.docking_port
     DisplayNameKey: tech.docking_port.name
-    Title: Docking port
-    Summary: A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.
     ResearchCost: 400
     Prerequisites:
     - tech.transit

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.tidal_model
     DisplayNameKey: holding.tidal_model.name
-    Title: Working tidal model
-    Summary: The delta at one to five thousand, with water that rises and falls on the hour.
     Class: 0
     BasePrice: 14000000
     Prestige: 14

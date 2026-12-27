@@ -25,17 +25,17 @@ namespace Game.Presentation.UI
         /// <summary>Adds both charts, with titles and a legend each, to the bottom of the budget window.</summary>
         private void BuildLedgerCharts(VisualElement parent)
         {
-            Label flowTitle = Text(parent, "Each day: income, costs and net");
+            Label flowTitle = Text(parent, Loc.T("charts.each_day_income_costs_and_net"));
             flowTitle.style.marginTop = 8;
             flowTitle.style.fontSize = 12;
-            Legend(parent, (IncomeColour, "income (up)"), (CostColour, "costs (down)"), (NetColour, "net for the day"));
+            Legend(parent, (IncomeColour, Loc.T("charts.income_up")), (CostColour, Loc.T("charts.costs_down")), (NetColour, Loc.T("charts.net_for_the_day")));
             _flowChart = new LedgerChart(false);
             parent.Add(_flowChart);
 
-            Label balanceTitle = Text(parent, "Balance at the end of each day");
+            Label balanceTitle = Text(parent, Loc.T("charts.balance_at_the_end_of_each"));
             balanceTitle.style.marginTop = 8;
             balanceTitle.style.fontSize = 12;
-            Legend(parent, (BalanceColour, "balance (the last point is now)"));
+            Legend(parent, (BalanceColour, Loc.T("charts.balance_the_last_point_is_now")));
             _balanceChart = new LedgerChart(true);
             parent.Add(_balanceChart);
         }
@@ -108,7 +108,7 @@ namespace Game.Presentation.UI
                 _plot.generateVisualContent += Draw;
                 column.Add(_plot);
 
-                _empty = new Label("No day on the ledger yet");
+                _empty = new Label(Loc.T("charts.no_day_on_the_ledger_yet"));
                 _empty.style.position = Position.Absolute;
                 _empty.style.left = 0;
                 _empty.style.right = 0;
@@ -158,7 +158,7 @@ namespace Game.Presentation.UI
             {
                 long a = value < 0 ? -value : value;
                 if (a >= 1000000) return (value / 1000000.0).ToString("0.##") + "M";
-                if (a >= 10000) return (value / 1000.0).ToString("0.#") + "k";
+                if (a >= 10000) return Loc.T("charts.k", (value / 1000.0).ToString("0.#"));
                 return value.ToString("N0");
             }
 
@@ -238,7 +238,7 @@ namespace Game.Presentation.UI
                     if (i >= labels) { label.style.display = DisplayStyle.None; continue; }
                     int slot = labels == 1 ? 0 : Mathf.RoundToInt(i * (_count - 1) / (float)(labels - 1));
                     label.style.display = DisplayStyle.Flex;
-                    label.text = "Day " + _dayNumber[slot];
+                    label.text = Loc.T("charts.day", _dayNumber[slot]);
                     label.style.left = SlotCentre(slot);
                 }
             }

@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.racing_skiff
     DisplayNameKey: holding.racing_skiff.name
-    Title: Racing skiff
-    Summary: Carbon hull and a mast that folds. It has won twice.
     Class: 1
     BasePrice: 6000000
     Prestige: 6

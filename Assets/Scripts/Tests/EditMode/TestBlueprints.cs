@@ -186,21 +186,21 @@ namespace Game.Tests
             { BankBranch, UnlockBanking }, { Brokerage, UnlockBrokerage }, { InvestmentHouse, UnlockInvestmentHouse },
         };
 
-        private static TechNodeDef Node(string id, string title, string summary, int cost, string unlock, params string[] needs)
+        private static TechNodeDef Node(string id, int cost, string unlock, params string[] needs)
         {
             return new TechNodeDef
             {
-                Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, ResearchCost = cost,
+                Id = id, DisplayNameKey = id + ".name", ResearchCost = cost,
                 Unlocks = new List<string> { unlock }, Prerequisites = new List<string>(needs),
             };
         }
 
         /// <summary>A standing programme (Formulas.md 68): researched again and again, each level dearer than the last.</summary>
-        private static TechNodeDef Programme(string id, string title, string summary, ProgrammeKind kind, float step, int cost, params string[] needs)
+        private static TechNodeDef Programme(string id, ProgrammeKind kind, float step, int cost, params string[] needs)
         {
             return new TechNodeDef
             {
-                Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, ResearchCost = cost,
+                Id = id, DisplayNameKey = id + ".name", ResearchCost = cost,
                 Prerequisites = new List<string>(needs), Programme = kind, ProgrammeStep = step, MaxLevel = 10, CostGrowth = 1.5f,
             };
         }
@@ -226,25 +226,25 @@ namespace Game.Tests
             {
                 // The only scenario from an empty plot (Formulas.md 81), and the base for a guided first tower. Eight floors of homes over a lobby
                 // floor with three shops take nearly all the starting money on the first day and earn the balance goal back on day 12 of 15; the goals and the days are first guesses.
-                Goal(Goal(Goal(Scenario(FirstCharter, "First charter", "The Seawall Commission has chartered you an empty plot in Brackwater. Raise a tower from nothing: a lobby and a way up, homes that are let, somewhere to eat and shop, and money back in hand once it is built.",
+                Goal(Goal(Goal(Scenario(FirstCharter,
                     ScenarioStart.EmptyPlot, 0, 15, researchStart: true),
                     ScenarioMetric.Residents, 180), ScenarioMetric.Shops, 3), ScenarioMetric.Balance, 20000000),
                 // Left alone the tower pays back about 60 million in the thirty days of the term; with rents raised by a fifth it clears the 66 million on day 27.
-                Goal(Goal(Scenario(OutOfTheRed, "Out of the red", "The Seawall Commission has passed you the charter of a let tower whose last holder borrowed too much. The lender is in, building is on a daily allowance, and the term is running. Clear the loan before the term runs out, and keep the homes let while you do it.",
+                Goal(Goal(Scenario(OutOfTheRed,
                     ScenarioStart.SmallTower, 500000, 30, loan: 66000000),
                     ScenarioMetric.DebtCleared, 1), ScenarioMetric.Residents, 60),
-                Goal(Goal(Goal(Scenario(ResearchCampus, "Research campus", "Brackwater's university has outgrown the old town and wants a home for its laboratories. Build the university, staff the laboratories around it, and show the research.",
+                Goal(Goal(Goal(Scenario(ResearchCampus,
                     ScenarioStart.SmallTower, 30000000, 20),
                     ScenarioMetric.RoomsBuilt, 1, target: University), ScenarioMetric.SectorStaff, 80, sector: SectorKind.Laboratory), ScenarioMetric.ResearchEarned, 1500),
-                Goal(Goal(Goal(Scenario(TradesQuarter, "Trades quarter", "The crews raising the seawall's next section need somewhere to live and work. Give the trades a quarter of their own, crew quarters beside the construction offices, and have money in hand at the end of it.",
+                Goal(Goal(Goal(Scenario(TradesQuarter,
                     ScenarioStart.SmallTower, 12000000, 15),
                     ScenarioMetric.ResidentsOfType, 72, type: WorkerType.Trades), ScenarioMetric.SectorStaff, 60, sector: SectorKind.Construction), ScenarioMetric.Balance, 30000000),
-                Goal(Goal(Goal(Scenario(SkyLink, "Sky link", "Northspan Rail is running its elevated line past the plot. Build up to meet it, open a station on the line, and fill the floors around it.",
+                Goal(Goal(Goal(Scenario(SkyLink,
                     ScenarioStart.SmallTower, 16000000, 15),
                     ScenarioMetric.RoomsBuilt, 1, target: ElevatedRail), ScenarioMetric.TopFloor, 10), ScenarioMetric.Residents, 150),
                 // The owner's wealth as a goal (Formulas.md 79). Five floors and the residence take about half the money; the rest buys standing from the
                 // dealer's lots a day at a time, about one point of standing for each million (the scripted owner gets there on day 16 to 18), and the last goal keeps the owner from spending the tower's working money on it.
-                Goal(Goal(Goal(Scenario(Collector, "The collector", "Brackwater knows its towers by the people at the top of them. Build up to the tenth floor, make a home there for yourself, and fill it and a gallery with pieces worth talking about, without emptying the tower's purse.",
+                Goal(Goal(Goal(Scenario(Collector,
                     ScenarioStart.SmallTower, 90000000, 20),
                     ScenarioMetric.RoomsBuilt, 1, target: OwnersResidence), ScenarioMetric.Standing, 50), ScenarioMetric.Balance, 10000000),
             };
@@ -255,72 +255,72 @@ namespace Game.Tests
         {
             return new List<HoldingDef>
             {
-                Holding("holding.tideline_study", "Tideline Study No. 4", "Charcoal on salvaged board. The first of a set of six; the others are lost.", HoldingClass.Art, 2000000),
-                Holding("holding.salt_on_glass", "Salt on Glass", "A window pane from the old harbour office with the salt left where it dried.", HoldingClass.Art, 3000000),
-                Holding("holding.ferry_queue", "The Ferry Queue", "Oil. Forty figures waiting in rain and none of them looking at the painter.", HoldingClass.Art, 4000000),
-                Holding("holding.pilings_low_water", "Pilings at Low Water", "A photograph printed on aluminium. The tide has not been that low since.", HoldingClass.Art, 5000000),
-                Holding("holding.lantern_quarter_rain", "Lantern Quarter in Rain", "Ink wash. Painted from a fourth-floor window over a single evening.", HoldingClass.Art, 7000000),
-                Holding("holding.three_cranes", "Three Cranes", "Welded steel. Each crane is cut from plate taken off the first section of the wall.", HoldingClass.Art, 9000000),
-                Holding("holding.delta_from_the_air", "Delta from the Air", "A woven map two metres across. The channels are silver thread.", HoldingClass.Art, 12000000),
-                Holding("holding.wall_builders", "The Wall Builders", "Oil on canvas. A night shift at the footings under floodlights.", HoldingClass.Art, 16000000),
-                Holding("holding.storm_gate_closed", "Storm Gate Closed", "Cast bronze relief. Commissioned for the gate and never hung there.", HoldingClass.Art, 22000000),
-                Holding("holding.brackwater_nocturne", "Brackwater Nocturne", "Oil. The city from the water with every tower lit and no moon.", HoldingClass.Art, 30000000),
-                Holding("holding.drowned_orchard", "The Drowned Orchard", "Glass and resin. Apple branches held as they stood when the water came.", HoldingClass.Art, 40000000),
-                Holding("holding.first_light_seawall", "First Light on the Seawall", "Oil on linen. Most reproductions of it are cropped and this is the whole.", HoldingClass.Art, 55000000),
-                Holding("holding.charter_clerk", "Portrait of a Charter Clerk", "Oil. Nobody has found out who the sitter was.", HoldingClass.Art, 75000000),
-                Holding("holding.old_shoreline", "The Old Shoreline", "Three panels. The coast as it ran a century ago at the scale of a wall.", HoldingClass.Art, 100000000),
-                Holding("holding.orbit_morning_side", "Orbit Morning Side", "Pigment on titanium. Painted aloft and brought down by hand.", HoldingClass.Art, 135000000),
-                Holding("holding.last_dry_street", "The Last Dry Street", "Oil. The painting the city reproduces on its anniversaries.", HoldingClass.Art, 180000000),
-                Holding("holding.shuttle_rising", "Shuttle Rising", "A light sculpture nine metres tall. It needs a room of its own.", HoldingClass.Art, 240000000),
-                Holding("holding.commission_in_session", "The Commission in Session", "Oil. Fourteen portraits in one frame and the only full sitting they ever gave.", HoldingClass.Art, 300000000),
+                Holding("holding.tideline_study", HoldingClass.Art, 2000000),
+                Holding("holding.salt_on_glass", HoldingClass.Art, 3000000),
+                Holding("holding.ferry_queue", HoldingClass.Art, 4000000),
+                Holding("holding.pilings_low_water", HoldingClass.Art, 5000000),
+                Holding("holding.lantern_quarter_rain", HoldingClass.Art, 7000000),
+                Holding("holding.three_cranes", HoldingClass.Art, 9000000),
+                Holding("holding.delta_from_the_air", HoldingClass.Art, 12000000),
+                Holding("holding.wall_builders", HoldingClass.Art, 16000000),
+                Holding("holding.storm_gate_closed", HoldingClass.Art, 22000000),
+                Holding("holding.brackwater_nocturne", HoldingClass.Art, 30000000),
+                Holding("holding.drowned_orchard", HoldingClass.Art, 40000000),
+                Holding("holding.first_light_seawall", HoldingClass.Art, 55000000),
+                Holding("holding.charter_clerk", HoldingClass.Art, 75000000),
+                Holding("holding.old_shoreline", HoldingClass.Art, 100000000),
+                Holding("holding.orbit_morning_side", HoldingClass.Art, 135000000),
+                Holding("holding.last_dry_street", HoldingClass.Art, 180000000),
+                Holding("holding.shuttle_rising", HoldingClass.Art, 240000000),
+                Holding("holding.commission_in_session", HoldingClass.Art, 300000000),
                 // Precious resources (Formulas.md 71): bought by the unit and kept in a vault. A unit's standing is half its price in millions.
-                Precious("holding.bullion", "Bullion", "Cast bars from the Commission's own refinery, stamped and numbered.", 2000000),
-                Precious("holding.rare_earths", "Rare earths", "Sealed drums of separated oxides. Every motor in the delta needs them.", 4000000),
-                Precious("holding.orbital_platinum", "Orbital platinum", "Ingots refined in orbit from a captured asteroid.", 8000000),
-                Precious("holding.helium3", "Helium-3", "Pressure canisters of reactor fuel, brought down from the lunar works.", 16000000),
-                Holding("holding.reed_tea_service", "Reed-handled tea service", "Porcelain for twelve with handles of delta reed.", HoldingClass.Luxury, 2000000),
-                Holding("holding.tide_clock", "Tide clock", "Brass and glass. It keeps the tide for the old harbour mouth.", HoldingClass.Luxury, 3000000),
-                Holding("holding.basalt_chess_set", "Basalt and shell chess set", "Hand cut. The board is a slab of the quarry face.", HoldingClass.Luxury, 4000000),
-                Holding("holding.racing_skiff", "Racing skiff", "Carbon hull and a mast that folds. It has won twice.", HoldingClass.Luxury, 6000000),
-                Holding("holding.concert_piano", "Concert piano", "Rebuilt from an instrument that sat out one flood.", HoldingClass.Luxury, 8000000),
-                Holding("holding.pressure_suit", "Tailored pressure suit", "Fitted in eleven sittings. Rated for the docking levels.", HoldingClass.Luxury, 11000000),
-                Holding("holding.chart_table", "Antique chart table", "Oak with brass rails. The drawers still hold the old soundings.", HoldingClass.Luxury, 15000000),
-                Holding("holding.kinetic_chandelier", "Kinetic chandelier", "Six hundred glass leaves that turn with the air in the room.", HoldingClass.Luxury, 20000000),
-                Holding("holding.pre_flood_cellar", "Cellar of pre-flood vintages", "Four hundred bottles from vineyards that are under water now.", HoldingClass.Luxury, 28000000),
-                Holding("holding.hydrofoil_runabout", "Hydrofoil runabout", "Seats four. It lifts clear of the water at walking pace.", HoldingClass.Luxury, 38000000),
-                Holding("holding.observatory_dome", "Private observatory dome", "A half-metre mirror under a dome that opens without a sound.", HoldingClass.Luxury, 52000000),
-                Holding("holding.hand_built_ground_car", "Hand-built ground car", "One of nine. The body panels were beaten over wooden forms.", HoldingClass.Luxury, 70000000),
-                Holding("holding.orbital_dinner_service", "Orbital-forged dinner service", "Metal glass for twenty-four that cannot be cast under gravity.", HoldingClass.Luxury, 95000000),
-                Holding("holding.air_yacht", "Air yacht", "Six cabins and a deck. It moors at the upper levels.", HoldingClass.Luxury, 130000000),
+                Precious("holding.bullion", 2000000),
+                Precious("holding.rare_earths", 4000000),
+                Precious("holding.orbital_platinum", 8000000),
+                Precious("holding.helium3", 16000000),
+                Holding("holding.reed_tea_service", HoldingClass.Luxury, 2000000),
+                Holding("holding.tide_clock", HoldingClass.Luxury, 3000000),
+                Holding("holding.basalt_chess_set", HoldingClass.Luxury, 4000000),
+                Holding("holding.racing_skiff", HoldingClass.Luxury, 6000000),
+                Holding("holding.concert_piano", HoldingClass.Luxury, 8000000),
+                Holding("holding.pressure_suit", HoldingClass.Luxury, 11000000),
+                Holding("holding.chart_table", HoldingClass.Luxury, 15000000),
+                Holding("holding.kinetic_chandelier", HoldingClass.Luxury, 20000000),
+                Holding("holding.pre_flood_cellar", HoldingClass.Luxury, 28000000),
+                Holding("holding.hydrofoil_runabout", HoldingClass.Luxury, 38000000),
+                Holding("holding.observatory_dome", HoldingClass.Luxury, 52000000),
+                Holding("holding.hand_built_ground_car", HoldingClass.Luxury, 70000000),
+                Holding("holding.orbital_dinner_service", HoldingClass.Luxury, 95000000),
+                Holding("holding.air_yacht", HoldingClass.Luxury, 130000000),
                 // Made to order by the tower's own sectors (Formulas.md 77). The dealer never has them.
-                Made(Holding("holding.household_system", "Household system", "Software written for one household. It learns the rooms and then says very little.", HoldingClass.Luxury, 10000000), SectorKind.Software, 5),
-                Made(Holding("holding.tidal_model", "Working tidal model", "The delta at one to five thousand, with water that rises and falls on the hour.", HoldingClass.Art, 14000000), SectorKind.CivilEngineering, 8),
-                Made(Holding("holding.private_medical_suite", "Private medical suite", "A scanner, a surgery and a quiet room, built to fit one family.", HoldingClass.Luxury, 18000000), SectorKind.MedicalDevices, 10),
-                Made(Holding("holding.first_prototype", "First working prototype", "The laboratory's first machine that ran, mounted as it stood on the bench.", HoldingClass.Art, 20000000), SectorKind.Laboratory, 15),
-                Made(Holding("holding.coachbuilt_car", "Coachbuilt tower car", "One car, drawn and built in the tower. There will not be a second.", HoldingClass.Luxury, 24000000), SectorKind.Automotive, 12),
-                Made(Holding("holding.roof_pavilion", "Roof garden pavilion", "Glass, timber and forty tonnes of soil, craned up in pieces.", HoldingClass.Luxury, 32000000), SectorKind.Construction, 20),
-                Holding("holding.zero_g_pearls", "Zero-gravity pearl collection", "Forty perfect spheres grown aloft over a decade.", HoldingClass.Luxury, 175000000),
-                Holding("holding.suborbital_racer", "Suborbital racer", "Two seats. Across the delta and back in eleven minutes.", HoldingClass.Luxury, 230000000),
+                Made(Holding("holding.household_system", HoldingClass.Luxury, 10000000), SectorKind.Software, 5),
+                Made(Holding("holding.tidal_model", HoldingClass.Art, 14000000), SectorKind.CivilEngineering, 8),
+                Made(Holding("holding.private_medical_suite", HoldingClass.Luxury, 18000000), SectorKind.MedicalDevices, 10),
+                Made(Holding("holding.first_prototype", HoldingClass.Art, 20000000), SectorKind.Laboratory, 15),
+                Made(Holding("holding.coachbuilt_car", HoldingClass.Luxury, 24000000), SectorKind.Automotive, 12),
+                Made(Holding("holding.roof_pavilion", HoldingClass.Luxury, 32000000), SectorKind.Construction, 20),
+                Holding("holding.zero_g_pearls", HoldingClass.Luxury, 175000000),
+                Holding("holding.suborbital_racer", HoldingClass.Luxury, 230000000),
             };
         }
 
-        private static HoldingDef Holding(string id, string title, string summary, HoldingClass kind, long price)
+        private static HoldingDef Holding(string id, HoldingClass kind, long price)
         {
             // Prestige is the base price in millions: what a piece adds to standing is what it is worth, not what the market does to it.
-            return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, Class = kind, BasePrice = price, Prestige = (int)(price / 1000000) };
+            return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Class = kind, BasePrice = price, Prestige = (int)(price / 1000000) };
         }
 
         /// <summary>A piece the tower's own businesses make to order (Formulas.md 77).</summary>
         private static HoldingDef Made(HoldingDef def, SectorKind sector, int days) { def.MadeBy = sector; def.MakeDays = days; return def; }
 
-        private static HoldingDef Precious(string id, string title, string summary, long price)
+        private static HoldingDef Precious(string id, long price)
         {
-            return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, Class = HoldingClass.Precious, BasePrice = price, Prestige = (int)(price / 2000000) };
+            return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Class = HoldingClass.Precious, BasePrice = price, Prestige = (int)(price / 2000000) };
         }
 
-        private static ScenarioDef Scenario(string id, string title, string brief, ScenarioStart start, long balance, int days, long loan = 0, bool researchStart = false)
+        private static ScenarioDef Scenario(string id, ScenarioStart start, long balance, int days, long loan = 0, bool researchStart = false)
         {
-            var s = new ScenarioDef { Id = id, DisplayNameKey = id + ".name", Title = title, Brief = brief, Start = start, StartingBalance = balance, DeadlineDays = days, StartingLoan = loan, ResearchStart = researchStart };
+            var s = new ScenarioDef { Id = id, DisplayNameKey = id + ".name", Start = start, StartingBalance = balance, DeadlineDays = days, StartingLoan = loan, ResearchStart = researchStart };
             for (int i = 0; i < ScenarioDef.GoalSlots; i++) s.GoalTarget[i] = "";
             return s;
         }
@@ -341,34 +341,34 @@ namespace Game.Tests
         {
             return new List<TechNodeDef>
             {
-                Node("tech.leisure", "Leisure rooms", "The lounge and the garden. Somewhere to spend an evening, and green space that lifts the rooms around it.", 30, UnlockLeisure),
-                Node("tech.repair_services", "Repair services", "An office of repair technicians, a business that mends what breaks beyond what the maintenance bay reaches.", 40, UnlockRepairServices),
-                When(Node("tech.health", "Health care", "The clinic and the pharmacy. Care for residents, and a shop for everyday health goods.", 60, UnlockHealth), TechMetric.Residents, 60),
-                When(Node("tech.growing", "Growing bay", "Food grown in the tower, cheaper for its shops than food brought in.", 60, UnlockGrowing), TechMetric.Shops, 4),
-                When(Node("tech.transit", "Transit station", "A rail stop under the tower. Far more workers and outside jobs in reach, arriving a train at a time, for a high fixed upkeep.", 150, UnlockTransit), TechMetric.Residents, 90),
-                When(Node("tech.parking", "Parking garage", "A second way in for workers and visitors, with a fee at the gate.", 60, UnlockParking), TechMetric.Residents, 90),
-                Node("tech.kitchen", "Shared kitchen", "Staff meals cooked in the tower from its own food, sold to its offices for less than a caterer outside.", 80, UnlockKitchen, "tech.growing"),
-                Node("tech.freight_elevator", "Freight elevator", "A large goods shaft that carries far more per trip than a service elevator.", 100, UnlockFreightElevator),
-                When(Node("tech.marketing", "Marketing offices", "A sector that buys software and sells to vehicle makers.", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
-                When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
-                When(Node("tech.estate", "The owner's rooms", "A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.", 120, UnlockEstate), TechMetric.Residents, 90),
-                Node("tech.vault", "The vault", "A strongroom below ground for precious resources bought by the unit. They hold their worth when the outside economy falls and stand behind the tower's debt. Unguarded, they cost twice as much to keep.", 200, UnlockVault, "tech.estate"),
-                When(Node("tech.data_hall", "The data hall", "A hall of racks the owner fills with compute. The tower's software, laboratory and finance businesses use it first and laboratories it covers research faster. It draws a great deal of power and water, and racks lose value every day.", 300, UnlockDataHall, "tech.estate"), TechMetric.SectorStaff, 24, SectorKind.Software),
-                Node("tech.banking", "Bank branches", "A finance office that rents like any other and buys software. It is steady through the cycle.", 150, UnlockBanking),
-                Node("tech.brokerage", "Brokerages", "A finance office with high revenue and the widest swings of any tenant in the tower.", 250, UnlockBrokerage, "tech.banking"),
-                When(Node("tech.investment_house", "Investment houses", "The dearest tenant there is by the job. It buys software and wants good floors.", 350, UnlockInvestmentHouse, "tech.brokerage"), TechMetric.SectorStaff, 24, SectorKind.Software),
-                When(Node("tech.school", "Trade school", "Teaches trades and technical skills to residents who live within its reach. Costly to run whoever attends.", 80, UnlockSchool), TechMetric.Residents, 60),
-                When(Node("tech.university", "University", "Teaches professional and research skills to residents nearby and lifts the research of laboratories beside it. Very costly to run.", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
-                Node("tech.elevated_rail", "Elevated rail", "A maglev stop part way up the tower, on floors 5 to 30. A second lobby for the middle floors, with trains of workers and outside jobs in reach, for a high fixed upkeep.", 250, UnlockElevatedRail, "tech.transit"),
-                Node("tech.air_taxi", "Air taxi deck", "A landing bay for flying cars from floor 20 up. Few people at a high fare, most of them professionals and researchers.", 300, UnlockAirTaxi, "tech.transit"),
-                Node("tech.skybridge", "Skybridge", "An enclosed walkway to a neighbouring tower, on floors 15 to 60. Its workers and shoppers walk in on that floor, and your residents can take jobs there. No fare, a fixed upkeep.", 350, UnlockSkybridge, "tech.elevated_rail"),
-                Node("tech.docking_port", "Docking port", "A shuttle dock high in the tower. A second way in at the top, and exports through it earn more. Its upkeep is very high.", 400, UnlockDockingPort, "tech.transit", "tech.freight_elevator"),
-                When(Node("tech.vehicles", "Vehicle makers", "Offices that turn parts into vehicles for export. They buy from marketing.", 200, UnlockVehicles, "tech.marketing", "tech.freight_elevator"), TechMetric.SectorStaff, 12, SectorKind.Marketing),
-                Node(Game.Simulation.Core.Unlocks.TechDestinationControl, "Destination control", "Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.", 80, Game.Simulation.Core.Unlocks.DestinationControl),
-                Node(Game.Simulation.Core.Unlocks.TechExpressElevator, "Express elevator", "A fast shaft of up to 100 floors that stops only at its ends and every thirtieth floor.", 300, Game.Simulation.Core.Unlocks.ExpressElevator, Game.Simulation.Core.Unlocks.TechDestinationControl),
-                Programme(ProgrammeMaterials, "Materials programme", "Standing research into finishes and fittings. Each level makes every room wear 5% more slowly. It can be researched ten times, each level dearer than the last.", ProgrammeKind.Materials, 0.05f, 300, "tech.repair_services"),
-                Programme(ProgrammeMethods, "Research methods programme", "Standing research into how the laboratories work. Each level adds 5% to the research points they earn. It can be researched ten times, each level dearer than the last.", ProgrammeKind.Methods, 0.05f, 300, "tech.university"),
-                Programme(ProgrammeMarkets, "Market reach programme", "Standing research into what the tower's businesses sell and to whom. Each level adds 1% to their revenue. It can be researched ten times, each level dearer than the last.", ProgrammeKind.Markets, 0.01f, 300, "tech.marketing"),
+                Node("tech.leisure", 30, UnlockLeisure),
+                Node("tech.repair_services", 40, UnlockRepairServices),
+                When(Node("tech.health", 60, UnlockHealth), TechMetric.Residents, 60),
+                When(Node("tech.growing", 60, UnlockGrowing), TechMetric.Shops, 4),
+                When(Node("tech.transit", 150, UnlockTransit), TechMetric.Residents, 90),
+                When(Node("tech.parking", 60, UnlockParking), TechMetric.Residents, 90),
+                Node("tech.kitchen", 80, UnlockKitchen, "tech.growing"),
+                Node("tech.freight_elevator", 100, UnlockFreightElevator),
+                When(Node("tech.marketing", 80, UnlockMarketing), TechMetric.SectorStaff, 12, SectorKind.Software),
+                When(Node("tech.medical_devices", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
+                When(Node("tech.estate", 120, UnlockEstate), TechMetric.Residents, 90),
+                Node("tech.vault", 200, UnlockVault, "tech.estate"),
+                When(Node("tech.data_hall", 300, UnlockDataHall, "tech.estate"), TechMetric.SectorStaff, 24, SectorKind.Software),
+                Node("tech.banking", 150, UnlockBanking),
+                Node("tech.brokerage", 250, UnlockBrokerage, "tech.banking"),
+                When(Node("tech.investment_house", 350, UnlockInvestmentHouse, "tech.brokerage"), TechMetric.SectorStaff, 24, SectorKind.Software),
+                When(Node("tech.school", 80, UnlockSchool), TechMetric.Residents, 60),
+                When(Node("tech.university", 250, UnlockUniversity, "tech.school"), TechMetric.SectorStaff, 24, SectorKind.Laboratory),
+                Node("tech.elevated_rail", 250, UnlockElevatedRail, "tech.transit"),
+                Node("tech.air_taxi", 300, UnlockAirTaxi, "tech.transit"),
+                Node("tech.skybridge", 350, UnlockSkybridge, "tech.elevated_rail"),
+                Node("tech.docking_port", 400, UnlockDockingPort, "tech.transit", "tech.freight_elevator"),
+                When(Node("tech.vehicles", 200, UnlockVehicles, "tech.marketing", "tech.freight_elevator"), TechMetric.SectorStaff, 12, SectorKind.Marketing),
+                Node(Game.Simulation.Core.Unlocks.TechDestinationControl, 80, Game.Simulation.Core.Unlocks.DestinationControl),
+                Node(Game.Simulation.Core.Unlocks.TechExpressElevator, 300, Game.Simulation.Core.Unlocks.ExpressElevator, Game.Simulation.Core.Unlocks.TechDestinationControl),
+                Programme(ProgrammeMaterials, ProgrammeKind.Materials, 0.05f, 300, "tech.repair_services"),
+                Programme(ProgrammeMethods, ProgrammeKind.Methods, 0.05f, 300, "tech.university"),
+                Programme(ProgrammeMarkets, ProgrammeKind.Markets, 0.01f, 300, "tech.marketing"),
             };
         }
 

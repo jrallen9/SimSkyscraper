@@ -40,7 +40,7 @@ namespace Game.Simulation.Tower
 
         public static string DisplayName(SampleTower kind)
         {
-            return kind == SampleTower.Small ? "Small test tower" : kind == SampleTower.Large ? "Large test tower" : "Benchmark tower";
+            return kind == SampleTower.Small ? Loc.T("sample.small_test_tower") : kind == SampleTower.Large ? Loc.T("sample.large_test_tower") : Loc.T("sample.benchmark_tower");
         }
 
         public static TowerSim Build(SampleTower kind, BlueprintDatabase blueprints, ulong seed)

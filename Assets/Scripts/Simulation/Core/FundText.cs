@@ -19,16 +19,16 @@ namespace Game.Simulation.Core
         {
             switch (sector)
             {
-                case SectorKind.None: return "Plain offices";
-                case SectorKind.Construction: return "Construction";
-                case SectorKind.CivilEngineering: return "Civil engineering";
-                case SectorKind.Software: return "Software and systems";
-                case SectorKind.Marketing: return "Marketing";
-                case SectorKind.Laboratory: return "Laboratories";
-                case SectorKind.MedicalDevices: return "Medical devices";
-                case SectorKind.Automotive: return "Vehicles";
-                case SectorKind.Repair: return "Repairs";
-                case SectorKind.Finance: return "Finance";
+                case SectorKind.None: return Loc.T("investments.plain_offices");
+                case SectorKind.Construction: return Loc.T("investments.construction");
+                case SectorKind.CivilEngineering: return Loc.T("investments.civil_engineering");
+                case SectorKind.Software: return Loc.T("investments.software_and_systems");
+                case SectorKind.Marketing: return Loc.T("investments.marketing");
+                case SectorKind.Laboratory: return Loc.T("investments.laboratories");
+                case SectorKind.MedicalDevices: return Loc.T("investments.medical_devices");
+                case SectorKind.Automotive: return Loc.T("investments.vehicles");
+                case SectorKind.Repair: return Loc.T("investments.repairs");
+                case SectorKind.Finance: return Loc.T("investments.finance");
                 default: return sector.ToString();
             }
         }
@@ -49,13 +49,10 @@ namespace Game.Simulation.Core
             var sb = new StringBuilder();
             long dividends = 0;
             for (int k = 0; k < SectorKinds.Count; k++) dividends += sim.FundDividend((SectorKind)k);
-            sb.Append("As landlord you take rent and the levy, and a tenant's profit is the tenant's. As investor you can buy a share of a sector's businesses and be paid that share of their profit.\n");
-            sb.Append("Funds held would sell for ").Append(Money(sim.FundsSaleValue)).Append(' ').Append(Setting.Currency)
-              .Append(". Dividends on the last day's profit: ").Append(Money(dividends)).Append(" after the ").Append(Setting.CharterBody).Append("'s duty of ")
-              .Append(Percent(sim.Balance.DividendDuty)).Append(".\n");
+            sb.Append(Loc.T("investments.as_landlord_you_take_rent_and"));
+            sb.Append(Loc.T("investments.funds_held_would_sell_for_dividends", Money(sim.FundsSaleValue), Setting.Currency, Money(dividends), Setting.CharterBody, Percent(sim.Balance.DividendDuty)));
             sb.Append(HouseLine(sim)).Append('\n');
-            sb.Append("A share is built or sold by at most ").Append(Percent(sim.Balance.StakeStepPerDay)).Append(" of the sector a day, and only with cash in hand. Net worth ")
-              .Append(Money(sim.NetWorth)).Append('.');
+            sb.Append(Loc.T("investments.a_share_is_built_or_sold", Percent(sim.Balance.StakeStepPerDay), Money(sim.NetWorth)));
             return sb.ToString();
         }
 
@@ -64,13 +61,11 @@ namespace Game.Simulation.Core
         {
             BalanceDef b = sim.Balance;
             int houses = sim.InvestmentHouses, managed = sim.FundsManaged;
-            string outside = "up to " + Percent(b.StakeCapOutside) + " of a sector at a spread of " + Percent(b.FundSpreadOutside) + " each way";
-            string inside = "up to " + Percent(b.StakeCapManaged) + " at " + Percent(b.FundSpreadManaged);
+            string outside = Loc.T("investments.up_to_of_a_sector_at", Percent(b.StakeCapOutside), Percent(b.FundSpreadOutside));
+            string inside = Loc.T("investments.up_to_at", Percent(b.StakeCapManaged), Percent(b.FundSpreadManaged));
             if (houses == 0)
-                return "With no investment house at work in the tower a fund goes " + outside + ". A staffed investment house manages three funds: " + inside
-                    + ". Research \"Investment houses\", build one and let it.";
-            return "Your " + (houses == 1 ? "investment house manages" : houses + " investment houses manage") + " the " + (managed == 1 ? "fund" : managed + " funds")
-                + " you aim highest in: " + inside + ". Any other fund goes " + outside + ".";
+                return Loc.T("investments.with_no_investment_house_at_work", outside, inside);
+            return Loc.T("investments.your_the_you_aim_highest_in", (houses == 1 ? Loc.T("investments.investment_house_manages") : Loc.T("investments.investment_houses_manage", houses)), (managed == 1 ? Loc.T("investments.fund") : Loc.T("investments.funds", managed)), inside, outside);
         }
 
         /// <summary>The inspector's lines for an investment house.</summary>
@@ -78,19 +73,17 @@ namespace Game.Simulation.Core
         {
             var sb = new StringBuilder();
             bool atWork = sim.ManagesFunds(room);
-            sb.Append(atWork ? "At work for you: it manages " : "Not at work for you (it must be let, reachable, in working order and staffed). At work it manages ")
-              .Append(room.Def.ManagedSectors).Append(" sector funds, which may then reach ").Append(Percent(sim.Balance.StakeCapManaged)).Append(" of their sector at a spread of ")
-              .Append(Percent(sim.Balance.FundSpreadManaged)).Append(".");
+            sb.Append(Loc.T("investments.sector_funds_which_may_then_reach", atWork ? Loc.T("investments.at_work_for_you_it_manages") : Loc.T("investments.not_at_work_for_you_it"), room.Def.ManagedSectors, Percent(sim.Balance.StakeCapManaged), Percent(sim.Balance.FundSpreadManaged)));
             var listed = new List<SectorKind>();
             Listed(sim, listed);
             int named = 0;
             for (int i = 0; i < listed.Count; i++)
             {
                 if (!sim.FundManaged(listed[i])) continue;
-                sb.Append(named == 0 ? "\nManaged now: " : ", ").Append(SectorTitle(listed[i]));
+                sb.Append(named == 0 ? Loc.T("investments.managed_now") : ", ").Append(SectorTitle(listed[i]));
                 named++;
             }
-            sb.Append(named == 0 ? "\nNo fund is managed yet: set a share to hold in the Investments window." : ".");
+            sb.Append(named == 0 ? Loc.T("investments.no_fund_is_managed_yet_set") : ".");
             return sb.ToString();
         }
 
@@ -99,27 +92,24 @@ namespace Game.Simulation.Core
         {
             FundDay day = sim.FundToday(sector);
             var sb = new StringBuilder();
-            sb.Append(SectorTitle(sector)).Append(": ").Append(day.Businesses).Append(day.Businesses == 1 ? " business, " : " businesses, ").Append(day.Jobs).Append(" jobs\n");
+            sb.Append(Loc.T("investments.jobs", SectorTitle(sector), day.Businesses, day.Businesses == 1 ? Loc.T("investments.business") : Loc.T("investments.businesses"), day.Jobs));
             if (day.Jobs == 0)
             {
-                sb.Append("No business of this sector is let. ");
+                sb.Append(Loc.T("investments.no_business_of_this_sector_is"));
                 if (sim.FundBackedJobs(sector) > 0f) sb.Append(WriteDownLine(sim, sector));
                 return sb.ToString();
             }
-            sb.Append("Profit on the last day ").Append(Money(day.Profit)).Append(", and ").Append(Money(day.Levy)).Append(" paid to you in levy.\n");
+            sb.Append(Loc.T("investments.profit_on_the_last_day_and", Money(day.Profit), Money(day.Levy)));
             long perJob = sim.FundPricePerJob(sector);
             double spread = sim.FundSpread(sector);
-            sb.Append("Price ").Append(Money(perJob)).Append(" a job; one point of the sector costs ").Append(Money(SimMath.RoundMoney(0.01 * day.Jobs * perJob * (1.0 + spread))))
-              .Append(" and sells for ").Append(Money(SimMath.RoundMoney(0.01 * day.Jobs * perJob * (1.0 - spread)))).Append(".\n");
+            sb.Append(Loc.T("investments.price_a_job_one_point_of", Money(perJob), Money(SimMath.RoundMoney(0.01 * day.Jobs * perJob * (1.0 + spread))), Money(SimMath.RoundMoney(0.01 * day.Jobs * perJob * (1.0 - spread)))));
             float share = sim.FundShare(sector), target = sim.FundTarget(sector), cap = sim.FundCap(sector);
             bool managed = sim.FundManaged(sector);
-            sb.Append("Held ").Append(Percent(share)).Append(", aiming for ").Append(Percent(System.Math.Min(target, cap))).Append(" (the most allowed is ").Append(Percent(cap))
-              .Append(managed ? ", managed by your investment house)." : ").");
+            sb.Append(Loc.T("investments.held_aiming_for_the_most_allowed", Percent(share), Percent(System.Math.Min(target, cap)), Percent(cap), managed ? Loc.T("investments.managed_by_your_investment_house") : ")."));
             if (!managed && target > cap + 1e-4f)
-                sb.Append(" You asked for ").Append(Percent(target)).Append(sim.InvestmentHouses > 0 ? ": your investment houses are full with funds you aim higher in." : ": that needs an investment house at work.");
+                sb.Append(Loc.T("investments.you_asked_for", Percent(target), sim.InvestmentHouses > 0 ? Loc.T("investments.your_investment_houses_are_full_with") : Loc.T("investments.that_needs_an_investment_house_at")));
             if (share > 0f)
-                sb.Append(" It would sell for ").Append(Money(sim.FundSaleValue(sector))).Append(" and paid ").Append(Money(sim.FundDividend(sector))).Append(" on the last day")
-                  .Append(day.Profit <= 0 ? ": a sector at a loss pays nothing and costs nothing more." : ".");
+                sb.Append(Loc.T("investments.it_would_sell_for_and_paid", Money(sim.FundSaleValue(sector)), Money(sim.FundDividend(sector)), day.Profit <= 0 ? Loc.T("investments.a_sector_at_a_loss_pays") : "."));
             if (sim.FundOverCapDays(sector) > 0) sb.Append(' ').Append(WriteDownLine(sim, sector));
             return sb.ToString();
         }
@@ -131,10 +121,9 @@ namespace Game.Simulation.Core
             if (days <= grace)
             {
                 int left = grace - days + 1;
-                return (anyLeft ? "Businesses have left, so you hold more than is allowed. The excess is being sold at the daily step; what" : "What")
-                    + " is still over in " + left + (left == 1 ? " day" : " days") + " starts to be written off, unless the rooms are let again.";
+                return Loc.T("investments.is_still_over_in_starts_to", (anyLeft ? Loc.T("investments.businesses_have_left_so_you_hold") : Loc.T("investments.what")), left, (left == 1 ? Loc.T("investments.day") : Loc.T("investments.days")));
             }
-            return "The excess is being written off, a tenth of it a day, until the rooms are let again.";
+            return Loc.T("investments.the_excess_is_being_written_off");
         }
     }
 }

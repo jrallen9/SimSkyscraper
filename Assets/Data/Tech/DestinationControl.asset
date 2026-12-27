@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.destination_control
     DisplayNameKey: tech.destination_control.name
-    Title: Destination control
-    Summary: Elevator cars can be set to group riders by where they are going, which moves more people at busy hours.
     ResearchCost: 80
     Prerequisites: []
     Unlocks:

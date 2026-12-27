@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.investment_house
     DisplayNameKey: tech.investment_house.name
-    Title: Investment houses
-    Summary: The dearest tenant there is by the job. It buys software and wants good floors.
     ResearchCost: 350
     Prerequisites:
     - tech.brokerage

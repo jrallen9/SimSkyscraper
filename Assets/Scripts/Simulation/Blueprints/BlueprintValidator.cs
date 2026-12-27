@@ -23,7 +23,7 @@ namespace Game.Simulation.Blueprints
             {
                 CheckId(errors, ids, h.Id, "holding.");
                 string name = "Holding '" + h.Id + "'";
-                if (string.IsNullOrEmpty(h.Title)) errors.Add(name + ": no Title.");
+                if (string.IsNullOrEmpty(h.DisplayNameKey)) errors.Add(name + ": DisplayNameKey is empty.");
                 if (h.BasePrice <= 0) errors.Add(name + ": BasePrice must be above zero.");
                 if (h.Prestige <= 0) errors.Add(name + ": Prestige must be above zero.");
                 if (h.MakeDays < 0) errors.Add(name + ": MakeDays must not be negative.");
@@ -43,7 +43,7 @@ namespace Game.Simulation.Blueprints
             {
                 CheckId(errors, ids, s.Id, "scenario.");
                 string name = "Scenario '" + s.Id + "'";
-                if (string.IsNullOrEmpty(s.Title)) errors.Add(name + ": no Title.");
+                if (string.IsNullOrEmpty(s.DisplayNameKey)) errors.Add(name + ": DisplayNameKey is empty.");
                 if (s.DeadlineDays < 1) errors.Add(name + ": DeadlineDays must be at least 1.");
                 if (s.StartingLoan < 0 || s.StartingResearch < 0f) errors.Add(name + ": a negative starting loan or research.");
                 if (s.GoalMetric == null || s.GoalValue == null || s.GoalSector == null || s.GoalType == null || s.GoalTarget == null ||
@@ -82,7 +82,7 @@ namespace Game.Simulation.Blueprints
                 granted.Add(n.Id);
                 foreach (string u in n.Unlocks) granted.Add(u);
                 if (n.ResearchCost < 0) errors.Add("Tech node '" + n.Id + "': ResearchCost is negative.");
-                if (string.IsNullOrEmpty(n.Title)) errors.Add("Tech node '" + n.Id + "': Title is empty.");
+                if (string.IsNullOrEmpty(n.DisplayNameKey)) errors.Add("Tech node '" + n.Id + "': DisplayNameKey is empty.");
                 if (n.Programme != ProgrammeKind.None)
                 {
                     if (n.MaxLevel < 1) errors.Add("Tech node '" + n.Id + "': a programme needs MaxLevel of 1 or more.");

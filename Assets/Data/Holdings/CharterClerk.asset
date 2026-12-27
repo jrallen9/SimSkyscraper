@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.charter_clerk
     DisplayNameKey: holding.charter_clerk.name
-    Title: Portrait of a Charter Clerk
-    Summary: Oil. Nobody has found out who the sitter was.
     Class: 0
     BasePrice: 75000000
     Prestige: 75

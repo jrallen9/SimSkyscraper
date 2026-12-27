@@ -11,12 +11,18 @@ namespace Game.Simulation.Core
     /// </summary>
     public static class EstateText
     {
-        private static readonly string[] Ranks = { "Charter holder", "Collector", "Patron", "Magnate", "Grandee", "Luminary" };
-        private static readonly string[] Looks = { "bare", "sparse", "furnished", "rich", "lavish" };
+        private static readonly LocList Ranks = new LocList(
+            "estate.charter_holder",
+            "estate.collector",
+            "estate.patron",
+            "estate.magnate",
+            "estate.grandee",
+            "estate.luminary");
+        private static readonly LocList Looks = new LocList("estate.bare", "estate.sparse", "estate.furnished", "estate.rich", "estate.lavish");
 
         public static string RankName(int rank) { return Ranks[rank < 0 ? 0 : rank >= Ranks.Length ? Ranks.Length - 1 : rank]; }
         public static string LookName(int look) { return Looks[look < 0 ? 0 : look >= Looks.Length ? Looks.Length - 1 : look]; }
-        public static string ClassName(HoldingClass kind) { return kind == HoldingClass.Art ? "Art" : kind == HoldingClass.Luxury ? "Luxury goods" : "Precious resources"; }
+        public static string ClassName(HoldingClass kind) { return kind == HoldingClass.Art ? Loc.T("estate.art") : kind == HoldingClass.Luxury ? Loc.T("estate.luxury_goods") : Loc.T("estate.precious_resources"); }
 
         public static string Money(long amount) { return amount.ToString("#,0", CultureInfo.InvariantCulture); }
 
@@ -25,8 +31,8 @@ namespace Game.Simulation.Core
         {
             int standing = sim.Standing, rank = sim.StandingRank, next = sim.NextRankAt;
             var sb = new StringBuilder();
-            sb.Append("Standing ").Append(standing).Append(": ").Append(RankName(rank));
-            if (next > 0) sb.Append(" (").Append(RankName(rank + 1)).Append(" at ").Append(next).Append(')');
+            sb.Append(Loc.T("estate.standing", standing, RankName(rank)));
+            if (next > 0) sb.Append(Loc.T("estate.at", RankName(rank + 1), next));
             return sb.ToString();
         }
 
@@ -34,26 +40,25 @@ namespace Game.Simulation.Core
         public static string Where(TowerSim sim, HoldingDef piece)
         {
             RoomState room = sim.RoomShowing(piece);
-            if (room != null) return "On show, floor " + room.Floor;
+            if (room != null) return Loc.T("estate.on_show_floor", room.Floor);
             return sim.PlacesFor(piece.Class) == 0
-                ? "In storage: no room shows " + (piece.Class == HoldingClass.Art ? "art" : "luxury goods") + " yet"
-                : "In storage: every place is taken by a finer piece";
+                ? Loc.T("estate.in_storage_no_room_shows_yet", (piece.Class == HoldingClass.Art ? Loc.T("estate.art_2") : Loc.T("estate.luxury_goods_2")))
+                : Loc.T("estate.in_storage_every_place_is_taken");
         }
 
         /// <summary>The head of the estate window: net worth, standing, and what keeping the holdings costs.</summary>
         public static string Summary(TowerSim sim)
         {
             var sb = new StringBuilder();
-            sb.Append("Net worth ").Append(Money(sim.NetWorth)).Append(' ').Append(Setting.Currency)
-              .Append(" (cash less the loan, plus what the holdings would sell for: ").Append(Money(sim.HoldingsSaleValue)).Append(")\n");
-            sb.Append(StandingLine(sim)).Append(". Only pieces on show count; cash counts for nothing.");
+            sb.Append(Loc.T("estate.net_worth_cash_less_the_loan", Money(sim.NetWorth), Setting.Currency, Money(sim.HoldingsSaleValue)));
+            sb.Append(Loc.T("estate.only_pieces_on_show_count_cash", StandingLine(sim)));
             string crown = CrownLine(sim);
             if (crown.Length > 0) sb.Append(' ').Append(crown);
             sb.Append('\n');
-            sb.Append("Insurance and keeping: ").Append(Money(sim.HoldingsCarryPerDay)).Append(" a day");
+            sb.Append(Loc.T("estate.insurance_and_keeping_a_day", Money(sim.HoldingsCarryPerDay)));
             int art = sim.PlacesFor(HoldingClass.Art), luxury = sim.PlacesFor(HoldingClass.Luxury);
-            if (art + luxury == 0) sb.Append("\nNo room shows anything yet. Research \"The owner's rooms\", then build the residence or a gallery.");
-            else sb.Append("\nPlaces on show: ").Append(art).Append(" for art, ").Append(luxury).Append(" for luxury goods");
+            if (art + luxury == 0) sb.Append(Loc.T("estate.no_room_shows_anything_yet_research"));
+            else sb.Append(Loc.T("estate.places_on_show_for_art_for", art, luxury));
             return sb.ToString();
         }
 
@@ -61,10 +66,9 @@ namespace Game.Simulation.Core
         public static string LotLine(TowerSim sim, HoldingDef lot)
         {
             var sb = new StringBuilder();
-            sb.Append(lot.Title).Append("  (").Append(ClassName(lot.Class)).Append(", standing ").Append(lot.Prestige).Append(")\n");
+            sb.Append(Loc.T("estate.standing_2", lot.Title, ClassName(lot.Class), lot.Prestige));
             sb.Append(lot.Summary).Append('\n');
-            sb.Append("Asked ").Append(Money(sim.HoldingBuyPrice(lot))).Append(". Would sell back today for ").Append(Money(sim.HoldingSellPrice(lot)))
-              .Append(". Keeping it costs ").Append(Money(sim.HoldingCarry(lot))).Append(" a day.");
+            sb.Append(Loc.T("estate.asked_would_sell_back_today_for", Money(sim.HoldingBuyPrice(lot)), Money(sim.HoldingSellPrice(lot)), Money(sim.HoldingCarry(lot))));
             string why = WhyNot(sim.Validate(Command.BuyLot(lot.Id)));
             if (why.Length > 0) sb.Append('\n').Append(why).Append('.');
             return sb.ToString();
@@ -76,10 +80,8 @@ namespace Game.Simulation.Core
             long sells = sim.HoldingSellPrice(piece), gain = sells - held.Paid;
             int days = sim.CurrentDay - held.BoughtDay;
             var sb = new StringBuilder();
-            sb.Append(piece.Title).Append("  (").Append(ClassName(piece.Class)).Append(", standing ").Append(piece.Prestige).Append(")\n");
-            sb.Append("Paid ").Append(Money(held.Paid)).Append(days <= 0 ? " today" : days == 1 ? " a day ago" : " " + days + " days ago")
-              .Append(". Sells for ").Append(Money(sells)).Append(gain >= 0 ? ", a gain of " : ", a loss of ").Append(Money(gain < 0 ? -gain : gain))
-              .Append(". Costs ").Append(Money(sim.HoldingCarry(piece))).Append(" a day.\n");
+            sb.Append(Loc.T("estate.standing_2", piece.Title, ClassName(piece.Class), piece.Prestige));
+            sb.Append(Loc.T("estate.paid_sells_for_costs_a_day", Money(held.Paid), days <= 0 ? Loc.T("estate.today") : days == 1 ? Loc.T("estate.a_day_ago") : Loc.T("estate.days_ago", days), Money(sells), gain >= 0 ? Loc.T("estate.a_gain_of") : Loc.T("estate.a_loss_of"), Money(gain < 0 ? -gain : gain), Money(sim.HoldingCarry(piece))));
             sb.Append(Where(sim, piece)).Append('.');
             return sb.ToString();
         }
@@ -88,7 +90,7 @@ namespace Game.Simulation.Core
         public static string RoomLines(TowerSim sim, RoomState room, System.Collections.Generic.List<HoldingDef> scratch)
         {
             var sb = new StringBuilder();
-            sb.Append("The owner's own room. It earns nothing; what is on show here gives standing.\n");
+            sb.Append(Loc.T("estate.the_owners_own_room_it_earns"));
             int standing = 0;
             for (int c = 0; c < HoldingClasses.Count; c++)
             {
@@ -96,7 +98,7 @@ namespace Game.Simulation.Core
                 int places = kind == HoldingClass.Art ? room.Def.ArtSlots : room.Def.LuxurySlots;
                 if (places <= 0) continue;
                 sim.ShownIn(room, kind, scratch);
-                sb.Append(ClassName(kind)).Append(": ").Append(scratch.Count).Append(" of ").Append(places).Append(" places filled");
+                sb.Append(Loc.T("estate.of_places_filled", ClassName(kind), scratch.Count, places));
                 for (int i = 0; i < scratch.Count; i++)
                 {
                     sb.Append(i == 0 ? " (" : ", ").Append(scratch[i].Title);
@@ -105,8 +107,7 @@ namespace Game.Simulation.Core
                 if (scratch.Count > 0) sb.Append(')');
                 sb.Append('\n');
             }
-            sb.Append("It looks ").Append(LookName(sim.LookOf(room))).Append(". Standing from this room: ").Append(standing)
-              .Append(". Buy and sell pieces in the Estate window.");
+            sb.Append(Loc.T("estate.it_looks_standing_from_this_room", LookName(sim.LookOf(room)), standing));
             return sb.ToString();
         }
 
@@ -115,18 +116,15 @@ namespace Game.Simulation.Core
         {
             int brokers = sim.Brokerages;
             var sb = new StringBuilder();
-            sb.Append("The dealer's spread today is ").Append((sim.DealerSpreadNow * 100.0).ToString("0.#", CultureInfo.InvariantCulture)).Append("% each way");
+            sb.Append(Loc.T("estate.the_dealers_spread_today_is_each", (sim.DealerSpreadNow * 100.0).ToString("0.#", CultureInfo.InvariantCulture)));
             if (brokers == 0)
-                sb.Append(". A staffed brokerage in the tower narrows it, adds lots to the day's sale and places Seawall bonds. Research \"Brokerages\", build one and let it.");
+                sb.Append(Loc.T("estate.a_staffed_brokerage_in_the_tower"));
             else
-                sb.Append(", through your brokerage; the outside dealer takes ").Append((sim.Balance.DealerSpread * 100f).ToString("0.#", CultureInfo.InvariantCulture)).Append("%. ")
-                  .Append(sim.LotsOnOffer).Append(" lots come up each day.");
+                sb.Append(Loc.T("estate.through_your_brokerage_the_outside_dealer", (sim.Balance.DealerSpread * 100f).ToString("0.#", CultureInfo.InvariantCulture), sim.LotsOnOffer));
             if (brokers > 0 || sim.Bonds > 0)
             {
-                sb.Append("\nSeawall bonds held ").Append(Money(sim.Bonds)).Append(" of ").Append(Money(sim.BondCap)).Append(". They trade at face value, pay ")
-                  .Append((sim.Balance.BondCoupon * 100f).ToString("0.###", CultureInfo.InvariantCulture)).Append("% a day (").Append(Money(sim.BondCouponPerDay))
-                  .Append(" a day now), cost nothing to keep and give no standing.");
-                if (sim.Bonds > sim.BondCap) sb.Append(" The limit has fallen below what is held: the bonds are kept, but no more can be bought.");
+                sb.Append(Loc.T("estate.seawall_bonds_held_of_they_trade", Money(sim.Bonds), Money(sim.BondCap), (sim.Balance.BondCoupon * 100f).ToString("0.###", CultureInfo.InvariantCulture), Money(sim.BondCouponPerDay)));
+                if (sim.Bonds > sim.BondCap) sb.Append(Loc.T("estate.the_limit_has_fallen_below_what"));
             }
             return sb.ToString();
         }
@@ -134,7 +132,7 @@ namespace Game.Simulation.Core
         /// <summary>Why bonds cannot be bought, in a few words; empty when they can.</summary>
         public static string WhyNotBonds(TowerSim sim, RejectReason reason)
         {
-            if (reason == RejectReason.BondLimit) return sim.Brokerages == 0 ? "No staffed brokerage" : "Over the bond limit";
+            if (reason == RejectReason.BondLimit) return sim.Brokerages == 0 ? Loc.T("estate.no_staffed_brokerage") : Loc.T("estate.over_the_bond_limit");
             return WhyNot(reason);
         }
 
@@ -145,12 +143,11 @@ namespace Game.Simulation.Core
             int branches = sim.BankBranches;
             var sb = new StringBuilder();
             if (branches == 0 && credit == 0)
-                return "A staffed bank branch in the tower opens a credit line of " + Money(CreditPerBranch(sim)) + ", at half the cost of running a debt. Research \"Bank branches\", build one and let it.";
-            sb.Append("Credit drawn ").Append(Money(credit)).Append(" of ").Append(Money(limit)).Append(" (").Append(branches).Append(branches == 1 ? " staffed branch" : " staffed branches").Append(").");
-            if (credit > 0) sb.Append(" Interest ").Append(Money(sim.CreditInterestPerDay)).Append(" a day.");
-            if (credit > limit) sb.Append("\nThe limit has fallen below what is drawn. Nothing is called in, but no more can be drawn until it is repaid or a branch is staffed again.");
-            sb.Append("\nCredit costs ").Append((sim.Balance.CreditInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("% a day; a debt costs ")
-              .Append((sim.Balance.DebtInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("% and the lender's loan ").Append((sim.Balance.LoanInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)).Append("%.");
+                return Loc.T("estate.a_staffed_bank_branch_in_the", Money(CreditPerBranch(sim)));
+            sb.Append(Loc.T("estate.credit_drawn_of", Money(credit), Money(limit), branches, branches == 1 ? Loc.T("estate.staffed_branch") : Loc.T("estate.staffed_branches")));
+            if (credit > 0) sb.Append(Loc.T("estate.interest_a_day", Money(sim.CreditInterestPerDay)));
+            if (credit > limit) sb.Append(Loc.T("estate.the_limit_has_fallen_below_what_2"));
+            sb.Append(Loc.T("estate.credit_costs_a_day_a_debt", (sim.Balance.CreditInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture), (sim.Balance.DebtInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture), (sim.Balance.LoanInterestPerDay * 100f).ToString("0.##", CultureInfo.InvariantCulture)));
             return sb.ToString();
         }
 
@@ -164,8 +161,8 @@ namespace Game.Simulation.Core
         public static string WhyNotCredit(TowerSim sim, RejectReason reason, bool borrowing)
         {
             if (reason == RejectReason.None) return "";
-            if (reason == RejectReason.CreditLimit) return sim.BankBranches == 0 ? "No staffed bank branch" : "Over the credit limit";
-            if (reason == RejectReason.InvalidValue) return borrowing ? "Not available" : "More than is drawn";
+            if (reason == RejectReason.CreditLimit) return sim.BankBranches == 0 ? Loc.T("estate.no_staffed_bank_branch") : Loc.T("estate.over_the_credit_limit");
+            if (reason == RejectReason.InvalidValue) return borrowing ? Loc.T("estate.not_available") : Loc.T("estate.more_than_is_drawn");
             return WhyNot(reason);
         }
 
@@ -174,7 +171,7 @@ namespace Game.Simulation.Core
         {
             if (cover <= 0f) return "";
             int slower = (int)System.Math.Round(sim.Balance.WorkingCapitalRelief * cover * 100f);
-            return "a bank branch in reach keeps it in working capital (" + (int)System.Math.Round(cover * 100f) + "% covered): in a slump it lets staff go " + slower + "% more slowly";
+            return Loc.T("estate.a_bank_branch_in_reach_keeps", (int)System.Math.Round(cover * 100f), slower);
         }
 
         /// <summary>The head of the vault part of the estate window: room, cover and what the guard costs (Formulas.md 71).</summary>
@@ -183,16 +180,15 @@ namespace Game.Simulation.Core
             int capacity = sim.VaultCapacity, held = sim.VaultUnitsHeld;
             var sb = new StringBuilder();
             if (capacity == 0 && held == 0)
-                return "Precious resources are bought by the unit and kept in a vault below ground. Research \"The vault\" and build one to buy any.";
-            sb.Append(held).Append(" of ").Append(capacity).Append(" units of room filled. Worth ").Append(Money(sim.PreciousSaleValue))
-              .Append(" if sold; half of what all your holdings would sell for stands behind the tower's debt (").Append(Money(sim.DebtLimitFromHoldings)).Append(").");
+                return Loc.T("estate.precious_resources_are_bought_by_the");
+            sb.Append(Loc.T("estate.of_units_of_room_filled_worth", held, capacity, Money(sim.PreciousSaleValue), Money(sim.DebtLimitFromHoldings)));
             if (held > 0)
             {
                 int cover = (int)System.Math.Round(sim.VaultCover * 100f);
-                sb.Append("\nSecurity cover ").Append(cover).Append("%. Keeping them costs ").Append(Money(sim.PreciousCarryPerDay)).Append(" a day");
-                if (cover < 100) sb.Append(", up to twice as much as under full cover. Put a security post within reach of every vault");
+                sb.Append(Loc.T("estate.security_cover_keeping_them_costs_a", cover, Money(sim.PreciousCarryPerDay)));
+                if (cover < 100) sb.Append(Loc.T("estate.up_to_twice_as_much_as"));
                 sb.Append('.');
-                if (held > capacity) sb.Append("\n").Append(held - capacity).Append(" units have no vault to lie in: they are unguarded and give no standing.");
+                if (held > capacity) sb.Append(Loc.T("estate.units_have_no_vault_to_lie", held - capacity));
             }
             return sb.ToString();
         }
@@ -202,15 +198,14 @@ namespace Game.Simulation.Core
         {
             int units = sim.PreciousUnits(kind.Id);
             var sb = new StringBuilder();
-            sb.Append(kind.Title).Append("  (standing ").Append(kind.Prestige).Append(" a unit)\n").Append(kind.Summary).Append('\n');
-            sb.Append("A unit costs ").Append(Money(sim.HoldingBuyPrice(kind))).Append(" and sells for ").Append(Money(sim.HoldingSellPrice(kind))).Append(" today.");
+            sb.Append(Loc.T("estate.standing_a_unit", kind.Title, kind.Prestige, kind.Summary));
+            sb.Append(Loc.T("estate.a_unit_costs_and_sells_for", Money(sim.HoldingBuyPrice(kind)), Money(sim.HoldingSellPrice(kind))));
             if (units > 0)
             {
                 long paid = 0;
                 for (int i = 0; i < sim.State.Estate.Stock.Count; i++) if (sim.State.Estate.Stock[i].Id == kind.Id) paid = sim.State.Estate.Stock[i].Paid;
                 long sells = sim.HoldingSellPrice(kind) * units, gain = sells - paid;
-                sb.Append("\nYou hold ").Append(units).Append(units == 1 ? " unit" : " units").Append(", bought for ").Append(Money(paid)).Append(". They sell for ")
-                  .Append(Money(sells)).Append(gain >= 0 ? ", a gain of " : ", a loss of ").Append(Money(gain < 0 ? -gain : gain)).Append('.');
+                sb.Append(Loc.T("estate.you_hold_bought_for_they_sell", units, units == 1 ? Loc.T("estate.unit") : Loc.T("estate.units"), Money(paid), Money(sells), gain >= 0 ? Loc.T("estate.a_gain_of") : Loc.T("estate.a_loss_of"), Money(gain < 0 ? -gain : gain)));
             }
             return sb.ToString();
         }
@@ -218,7 +213,7 @@ namespace Game.Simulation.Core
         /// <summary>Why units cannot be bought, in a few words; empty when they can.</summary>
         public static string WhyNotPrecious(TowerSim sim, RejectReason reason)
         {
-            if (reason == RejectReason.VaultFull) return sim.VaultCapacity == 0 ? "Build a vault first" : "The vaults are full";
+            if (reason == RejectReason.VaultFull) return sim.VaultCapacity == 0 ? Loc.T("estate.build_a_vault_first") : Loc.T("estate.the_vaults_are_full");
             return WhyNot(reason);
         }
 
@@ -228,9 +223,9 @@ namespace Game.Simulation.Core
             int units = sim.VaultUnitsIn(room);
             int cover = (int)System.Math.Round((room.Reachable ? System.Math.Max(0f, System.Math.Min(1f, room.Coverage[(int)ServiceKind.Security])) : 0f) * 100f);
             var sb = new StringBuilder();
-            sb.Append("The owner's vault. It earns nothing; it keeps precious resources bought in the Estate window.\n");
-            sb.Append("Holds ").Append(units).Append(" of ").Append(room.Def.VaultUnits).Append(" units. Security cover ").Append(cover).Append('%');
-            if (cover < 100) sb.Append(units > 0 ? ": what lies here costs more to keep. Build a security post within reach" : ". Build a security post within reach before you fill it");
+            sb.Append(Loc.T("estate.the_owners_vault_it_earns_nothing"));
+            sb.Append(Loc.T("estate.holds_of_units_security_cover", units, room.Def.VaultUnits, cover));
+            if (cover < 100) sb.Append(units > 0 ? Loc.T("estate.what_lies_here_costs_more_to") : Loc.T("estate.build_a_security_post_within_reach"));
             sb.Append('.');
             return sb.ToString();
         }
@@ -243,28 +238,23 @@ namespace Game.Simulation.Core
             BalanceDef b = sim.Balance;
             int capacity = sim.RackCapacity, racks = sim.Racks;
             if (capacity == 0 && racks == 0)
-                return "Racks of compute stand in a data hall. Research \"The data hall\" and build one to buy any. It draws a great deal of power and water.";
+                return Loc.T("estate.racks_of_compute_stand_in_a");
             var sb = new StringBuilder();
-            sb.Append(racks).Append(" of ").Append(capacity).Append(" places filled. A new rack costs ").Append(Money(b.RackPrice)).Append(".");
+            sb.Append(Loc.T("estate.of_places_filled_a_new_rack", racks, capacity, Money(b.RackPrice)));
             if (racks == 0)
             {
-                sb.Append(" The tower's software, laboratory and finance staff would use ").Append(Racks(sim.ComputeDemand)).Append(" racks' worth at ")
-                  .Append(Money(b.ComputeInsidePrice)).Append(" a rack a day; the rest sells outside for about ").Append(Money(b.ComputeOutsidePrice)).Append('.');
+                sb.Append(Loc.T("estate.the_towers_software_laboratory_and_finance", Racks(sim.ComputeDemand), Money(b.ComputeInsidePrice), Money(b.ComputeOutsidePrice)));
                 return sb.ToString();
             }
             float output = sim.ComputeOutputNow, demand = sim.ComputeDemand, inside = System.Math.Min(output, demand);
             int health = (int)System.Math.Round(sim.RackHealth * 100f);
-            sb.Append(" Health ").Append(health).Append("%: racks lose ").Append((b.RackAgeingPerDay * 100f).ToString("0.#", CultureInfo.InvariantCulture))
-              .Append("% of their output and resale value every day. All of them would sell for ").Append(Money(sim.RackSellPrice(racks))).Append(".\n");
-            sb.Append("Making ").Append(Racks(output)).Append(" racks' worth. Your software, laboratory and finance staff use ").Append(Racks(inside)).Append(" of the ")
-              .Append(Racks(demand)).Append(" they want, at ").Append(Money(b.ComputeInsidePrice)).Append(" a rack a day; ").Append(Racks(output - inside))
-              .Append(" sells outside for much less. Income today about ").Append(Money(sim.ComputeIncomeNow)).Append(".\n");
+            sb.Append(Loc.T("estate.health_racks_lose_of_their_output", health, (b.RackAgeingPerDay * 100f).ToString("0.#", CultureInfo.InvariantCulture), Money(sim.RackSellPrice(racks))));
+            sb.Append(Loc.T("estate.making_racks_worth_your_software_laboratory", Racks(output), Racks(inside), Racks(demand), Money(b.ComputeInsidePrice), Racks(output - inside), Money(sim.ComputeIncomeNow)));
             int gain = (int)System.Math.Round(b.ComputeResearchGain * (demand > 0f ? System.Math.Min(1f, inside / demand) : 0f) * 100f);
-            sb.Append("Laboratories research ").Append(gain).Append("% faster for it (up to ").Append((int)System.Math.Round(b.ComputeResearchGain * 100f)).Append("% when all the demand is covered). Standing from racks: ")
-              .Append(sim.RackStanding).Append('.');
+            sb.Append(Loc.T("estate.laboratories_research_faster_for_it_up", gain, (int)System.Math.Round(b.ComputeResearchGain * 100f), sim.RackStanding));
             sb.Append('\n').Append(TrainingLine(sim));
-            if (output < racks * sim.RackHealth * sim.ComputeEfficiency - 0.05f) sb.Append("\nSome racks are not running at full: a hall is short of power or water, out of order or cannot be reached.");
-            if (racks > capacity) sb.Append("\n").Append(racks - capacity).Append(" racks have no hall to stand in and make nothing.");
+            if (output < racks * sim.RackHealth * sim.ComputeEfficiency - 0.05f) sb.Append(Loc.T("estate.some_racks_are_not_running_at"));
+            if (racks > capacity) sb.Append(Loc.T("estate.racks_have_no_hall_to_stand", racks - capacity));
             return sb.ToString();
         }
 
@@ -273,9 +263,7 @@ namespace Game.Simulation.Core
         {
             int runs = sim.TrainingRuns;
             var sb = new StringBuilder();
-            sb.Append("Training runs done: ").Append(runs).Append(". Every rack makes ").Append((int)System.Math.Round((sim.ComputeEfficiency - 1f) * 100f)).Append("% more for them. The next costs ")
-              .Append(sim.TrainingCost.ToString("0", CultureInfo.InvariantCulture)).Append(" research points (you have ").Append(System.Math.Floor(sim.State.Research.Points).ToString("0", CultureInfo.InvariantCulture))
-              .Append(") and adds ").Append((int)System.Math.Round(sim.Balance.TrainGain * 100f)).Append("%, for good.");
+            sb.Append(Loc.T("estate.training_runs_done_every_rack_makes", runs, (int)System.Math.Round((sim.ComputeEfficiency - 1f) * 100f), sim.TrainingCost.ToString("0", CultureInfo.InvariantCulture), System.Math.Floor(sim.State.Research.Points).ToString("0", CultureInfo.InvariantCulture), (int)System.Math.Round(sim.Balance.TrainGain * 100f)));
             return sb.ToString();
         }
 
@@ -284,9 +272,9 @@ namespace Game.Simulation.Core
         {
             switch (sim.CrownRank)
             {
-                case 1: return "The roof wears a plain crown.";
-                case 2: return "The roof wears a lit crown.";
-                case 3: return "The roof wears the great crown.";
+                case 1: return Loc.T("estate.the_roof_wears_a_plain_crown");
+                case 2: return Loc.T("estate.the_roof_wears_a_lit_crown");
+                case 3: return Loc.T("estate.the_roof_wears_the_great_crown");
                 default: return "";
             }
         }
@@ -294,7 +282,7 @@ namespace Game.Simulation.Core
         /// <summary>Why racks cannot be bought, in a few words; empty when they can.</summary>
         public static string WhyNotRacks(TowerSim sim, RejectReason reason)
         {
-            if (reason == RejectReason.NoRackSpace) return sim.RackCapacity == 0 ? "Build a data hall first" : "The data halls are full";
+            if (reason == RejectReason.NoRackSpace) return sim.RackCapacity == 0 ? Loc.T("estate.build_a_data_hall_first") : Loc.T("estate.the_data_halls_are_full");
             return WhyNot(reason);
         }
 
@@ -304,19 +292,18 @@ namespace Game.Simulation.Core
             int racks = sim.RacksIn(room);
             int met = (int)System.Math.Round(sim.State.Economy.Utilities.RatioFor(room.Def, room.Floor, sim.Balance) * 100f);
             var sb = new StringBuilder();
-            sb.Append("The owner's data hall. It holds racks of compute bought in the Estate window.\n");
-            sb.Append("Holds ").Append(racks).Append(" of ").Append(room.Def.RackSlots).Append(" racks. Power and water reaching it: ").Append(met).Append('%');
-            if (met < 100) sb.Append(racks > 0 ? ", so its racks make that much less. Build power and water plants within reach of this floor" : ". Build power and water plants within reach of this floor before you fill it");
+            sb.Append(Loc.T("estate.the_owners_data_hall_it_holds"));
+            sb.Append(Loc.T("estate.holds_of_racks_power_and_water", racks, room.Def.RackSlots, met));
+            if (met < 100) sb.Append(racks > 0 ? Loc.T("estate.so_its_racks_make_that_much") : Loc.T("estate.build_power_and_water_plants_within"));
             sb.Append('.');
-            if (room.Fault > 0f) sb.Append(" It is out of order and makes nothing until it is repaired.");
+            if (room.Fault > 0f) sb.Append(Loc.T("estate.it_is_out_of_order_and"));
             return sb.ToString();
         }
 
         /// <summary>The line above the made-to-order pieces in the estate window (Formulas.md 77).</summary>
         public static string CommissionSummary(TowerSim sim)
         {
-            return "Your own tenants make these to order. The price is paid when you order and passed to the sector's businesses a day's share at a time, so part of it comes back as levy and dividend. "
-                + "A sector needs " + sim.Balance.CommissionMinStaff.ToString("0", CultureInfo.InvariantCulture) + " staff at work and makes one piece at a time. The dealer never has them.";
+            return Loc.T("estate.your_own_tenants_make_these_to", sim.Balance.CommissionMinStaff.ToString("0", CultureInfo.InvariantCulture));
         }
 
         /// <summary>A made-to-order piece as the estate window lists it: what it costs here, or how far along it is, or that it is held.</summary>
@@ -324,7 +311,7 @@ namespace Game.Simulation.Core
         {
             var sb = new StringBuilder();
             string sector = FundText.SectorTitle(piece.MadeBy);
-            sb.Append(piece.Title).Append("  (").Append(ClassName(piece.Class)).Append(", standing ").Append(piece.Prestige).Append(", made by ").Append(sector).Append(")\n");
+            sb.Append(Loc.T("estate.standing_made_by", piece.Title, ClassName(piece.Class), piece.Prestige, sector));
             sb.Append(piece.Summary).Append('\n');
             List<OpenOrder> orders = sim.State.Estate.Orders;
             OpenOrder order = null;
@@ -332,19 +319,18 @@ namespace Game.Simulation.Core
             float staff = sim.SectorStaffAtWork(piece.MadeBy), need = sim.Balance.CommissionMinStaff;
             if (order != null)
             {
-                sb.Append("On order: ").Append(order.DaysLeft).Append(order.DaysLeft == 1 ? " day" : " days").Append(" of work left of ").Append(piece.MakeDays).Append(". ");
-                if (sim.CommissionAtWork(order)) sb.Append("Being made now.");
-                else if (staff < need) sb.Append("Waiting: ").Append(sector).Append(" has ").Append(staff.ToString("0", CultureInfo.InvariantCulture)).Append(" staff at work and needs ").Append(need.ToString("0", CultureInfo.InvariantCulture)).Append('.');
-                else sb.Append("Waiting its turn behind another piece from the same sector.");
-                sb.Append(" Calling it off returns ").Append(Money(order.Paid - order.Credited)).Append(" of the ").Append(Money(order.Paid)).Append(" paid.");
+                sb.Append(Loc.T("estate.on_order_of_work_left_of", order.DaysLeft, order.DaysLeft == 1 ? Loc.T("estate.day") : Loc.T("estate.days"), piece.MakeDays));
+                if (sim.CommissionAtWork(order)) sb.Append(Loc.T("estate.being_made_now"));
+                else if (staff < need) sb.Append(Loc.T("estate.waiting_has_staff_at_work_and", sector, staff.ToString("0", CultureInfo.InvariantCulture), need.ToString("0", CultureInfo.InvariantCulture)));
+                else sb.Append(Loc.T("estate.waiting_its_turn_behind_another_piece"));
+                sb.Append(Loc.T("estate.calling_it_off_returns_of_the", Money(order.Paid - order.Credited), Money(order.Paid)));
                 return sb.ToString();
             }
-            if (sim.State.Estate.Pieces.Exists(p => p.Id == piece.Id)) { sb.Append("Yours. It is listed with your holdings."); return sb.ToString(); }
-            sb.Append("Made here for ").Append(Money(sim.CommissionCost(piece))).Append(" in ").Append(piece.MakeDays).Append(" days of work. Would sell today for ")
-              .Append(Money(sim.HoldingSellPrice(piece))).Append(". Keeping it costs ").Append(Money(sim.HoldingCarry(piece))).Append(" a day.");
+            if (sim.State.Estate.Pieces.Exists(p => p.Id == piece.Id)) { sb.Append(Loc.T("estate.yours_it_is_listed_with_your")); return sb.ToString(); }
+            sb.Append(Loc.T("estate.made_here_for_in_days_of", Money(sim.CommissionCost(piece)), piece.MakeDays, Money(sim.HoldingSellPrice(piece)), Money(sim.HoldingCarry(piece))));
             RejectReason reason = sim.Validate(Command.Commission(piece.Id));
             if (reason == RejectReason.NotOffered)
-                sb.Append('\n').Append(sector).Append(" has ").Append(staff.ToString("0", CultureInfo.InvariantCulture)).Append(" staff at work and needs ").Append(need.ToString("0", CultureInfo.InvariantCulture)).Append(" to take the order.");
+                sb.Append(Loc.T("estate.has_staff_at_work_and_needs", sector, staff.ToString("0", CultureInfo.InvariantCulture), need.ToString("0", CultureInfo.InvariantCulture)));
             else if (reason != RejectReason.None) sb.Append('\n').Append(WhyNot(reason)).Append('.');
             return sb.ToString();
         }
@@ -355,17 +341,17 @@ namespace Game.Simulation.Core
             switch (reason)
             {
                 case RejectReason.None: return "";
-                case RejectReason.InsufficientFunds: return "Not enough money";
-                case RejectReason.Receivership: return "Nothing is bought in receivership";
-                case RejectReason.TowerClosed: return "The tower is closed";
-                case RejectReason.NotOffered: return "No longer offered";
-                case RejectReason.InvalidValue: return "Already yours";
-                case RejectReason.VaultFull: return "No room in a vault";
-                case RejectReason.CreditLimit: return "Over the credit limit";
-                case RejectReason.BondLimit: return "Over the bond limit";
-                case RejectReason.NoRackSpace: return "No place in a data hall";
-                case RejectReason.NotEnoughResearch: return "Not enough research points";
-                default: return "Not available";
+                case RejectReason.InsufficientFunds: return Loc.T("estate.not_enough_money");
+                case RejectReason.Receivership: return Loc.T("estate.nothing_is_bought_in_receivership");
+                case RejectReason.TowerClosed: return Loc.T("estate.the_tower_is_closed");
+                case RejectReason.NotOffered: return Loc.T("estate.no_longer_offered");
+                case RejectReason.InvalidValue: return Loc.T("estate.already_yours");
+                case RejectReason.VaultFull: return Loc.T("estate.no_room_in_a_vault");
+                case RejectReason.CreditLimit: return Loc.T("estate.over_the_credit_limit");
+                case RejectReason.BondLimit: return Loc.T("estate.over_the_bond_limit");
+                case RejectReason.NoRackSpace: return Loc.T("estate.no_place_in_a_data_hall");
+                case RejectReason.NotEnoughResearch: return Loc.T("estate.not_enough_research_points");
+                default: return Loc.T("estate.not_available");
             }
         }
     }

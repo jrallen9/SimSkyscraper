@@ -17,7 +17,12 @@ namespace Game.Simulation.Core
         /// <summary>The share of the tree, by research cost, at which eras 1 to 4 begin. First guesses.</summary>
         private static readonly float[] EraShares = { 0.08f, 0.30f, 0.55f, 0.80f };
 
-        private static readonly string[] EraNames = { "Present-day city", "Glass boom", "Maglev metropolis", "Sky-lane city", "Orbital gateway" };
+        private static readonly LocList EraNames = new LocList(
+            "skyline.present_day_city",
+            "skyline.glass_boom",
+            "skyline.maglev_metropolis",
+            "skyline.sky_lane_city",
+            "skyline.orbital_gateway");
 
         /// <summary>The node that puts maglev lines through the city, and the one that sends shuttles up from it.</summary>
         public const string MaglevNode = "tech.transit";

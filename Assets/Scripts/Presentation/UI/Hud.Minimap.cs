@@ -25,7 +25,7 @@ namespace Game.Presentation.UI
         {
             _minimap = new VisualElement();
             _minimap.name = "Minimap";
-            _minimap.tooltip = "Click or drag to move the view";
+            _minimap.tooltip = Loc.T("minimap.click_or_drag_to_move_the");
             _minimap.style.position = Position.Absolute;
             _minimap.style.right = 12f;
             _minimap.style.bottom = OverlayIconBottom;

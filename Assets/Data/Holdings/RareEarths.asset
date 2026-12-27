@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.rare_earths
     DisplayNameKey: holding.rare_earths.name
-    Title: Rare earths
-    Summary: Sealed drums of separated oxides. Every motor in the delta needs them.
     Class: 2
     BasePrice: 4000000
     Prestige: 2

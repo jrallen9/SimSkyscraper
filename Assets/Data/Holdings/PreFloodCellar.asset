@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.pre_flood_cellar
     DisplayNameKey: holding.pre_flood_cellar.name
-    Title: Cellar of pre-flood vintages
-    Summary: Four hundred bottles from vineyards that are under water now.
     Class: 1
     BasePrice: 28000000
     Prestige: 28

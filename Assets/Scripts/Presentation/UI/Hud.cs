@@ -65,34 +65,34 @@ namespace Game.Presentation.UI
             top.style.flexDirection = FlexDirection.Row;
             top.style.alignItems = Align.Center;
             top.style.flexWrap = Wrap.Wrap; // the bar holds many buttons; on a narrow window they wrap instead of vanishing
-            _balance = Text(top, "Balance");
-            _clock = Text(top, "Day");
+            _balance = Text(top, Loc.T("hud.balance"));
+            _clock = Text(top, Loc.T("hud.day"));
             _demand = Text(top, "");
-            _demand.tooltip = "Click to see why demand is what it is";
+            _demand.tooltip = Loc.T("hud.click_to_see_why_demand_is");
             _demand.RegisterCallback<ClickEvent>(e => ToggleDemand());
             for (int i = 0; i < _speeds.Length; i++)
             {
                 int speed = _speeds[i];
-                _speedButtons.Add(NewButton(top, speed == 0 ? "Pause" : speed + "x", () => Runner.SetSpeed(speed)));
+                _speedButtons.Add(NewButton(top, speed == 0 ? Loc.T("hud.pause") : Loc.T("hud.x", speed), () => Runner.SetSpeed(speed)));
             }
-            NewButton(top, "Waits", () => View.WaitOverlay = !View.WaitOverlay);
-            NewButton(top, "Save", () => { string saved; if (World.TryQuickSave(out saved)) _unsaved.MarkSaved(Runner.Sim); Flash(saved); });
+            NewButton(top, Loc.T("hud.waits"), () => View.WaitOverlay = !View.WaitOverlay);
+            NewButton(top, Loc.T("hud.save"), () => { string saved; if (World.TryQuickSave(out saved)) _unsaved.MarkSaved(Runner.Sim); Flash(saved); });
             // Quick save stays one click. "Saves" lists every saved tower, to load, delete or save under a name.
-            NewButton(top, "Saves", () => ToggleSaves());
-            NewButton(top, "Budget", () => ToggleBudget());
-            NewButton(top, "Research", () => ToggleResearch());
-            NewButton(top, "Estate", () => ToggleEstate());
-            NewButton(top, "Investments", () => ToggleInvestments());
-            NewButton(top, "New game", () => ToggleNewGame());
+            NewButton(top, Loc.T("hud.saves"), () => ToggleSaves());
+            NewButton(top, Loc.T("hud.budget"), () => ToggleBudget());
+            NewButton(top, Loc.T("hud.research"), () => ToggleResearch());
+            NewButton(top, Loc.T("hud.estate"), () => ToggleEstate());
+            NewButton(top, Loc.T("hud.investments"), () => ToggleInvestments());
+            NewButton(top, Loc.T("hud.new_game"), () => ToggleNewGame());
             // Shown only while a scenario is played: goals met and days left; click for the goals window.
             _goalsButton = NewButton(top, "", () => ToggleGoals());
             _goalsButton.style.display = DisplayStyle.None;
-            NewButton(top, "Test towers", () => _sampleMenu.style.display = _sampleMenu.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
-            NewButton(top, "Rebuild view", () => View.Rebuild());
+            NewButton(top, Loc.T("hud.test_towers"), () => _sampleMenu.style.display = _sampleMenu.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
+            NewButton(top, Loc.T("hud.rebuild_view"), () => View.Rebuild());
             // Leave: light red with a cross. It opens a menu that says whether anything is unsaved and offers
             // Exit to Menu, Save and Main Menu, and Save and Exit Game, so a stray click cannot throw away a tower.
             _quitButton = NewButton(top, QuitSymbol, OpenLeave);
-            _quitButton.tooltip = "Leave this tower: the menu or the desktop";
+            _quitButton.tooltip = Loc.T("hud.leave_this_tower_the_menu_or");
             _quitButton.style.backgroundColor = QuitColour;
             _quitButton.style.color = new Color(0.25f, 0.05f, 0.05f);
             _quitButton.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -111,10 +111,10 @@ namespace Game.Presentation.UI
             _sampleMenu.style.backgroundColor = Panel;
             _sampleMenu.style.paddingLeft = _sampleMenu.style.paddingRight = _sampleMenu.style.paddingTop = _sampleMenu.style.paddingBottom = 6;
             _sampleMenu.style.display = DisplayStyle.None;
-            Text(_sampleMenu, "Replace the tower with a ready-made one:").style.fontSize = 11;
-            NewButton(_sampleMenu, "Small test tower (6 floors)", () => LoadSample(SampleTower.Small));
-            NewButton(_sampleMenu, "Large test tower (35 floors)", () => LoadSample(SampleTower.Large));
-            NewButton(_sampleMenu, "Benchmark tower (61 floors)", () => LoadSample(SampleTower.Benchmark));
+            Text(_sampleMenu, Loc.T("hud.replace_the_tower_with_a_ready")).style.fontSize = 11;
+            NewButton(_sampleMenu, Loc.T("hud.small_test_tower_6_floors"), () => LoadSample(SampleTower.Small));
+            NewButton(_sampleMenu, Loc.T("hud.large_test_tower_35_floors"), () => LoadSample(SampleTower.Large));
+            NewButton(_sampleMenu, Loc.T("hud.benchmark_tower_61_floors"), () => LoadSample(SampleTower.Benchmark));
             root.Add(_sampleMenu);
 
             BuildBudget(root);
@@ -332,11 +332,11 @@ namespace Game.Presentation.UI
         {
             switch (Tool.Tool)
             {
-                case ToolKind.Room: _toolHint.text = "Click on built floor to place. A lobby can be dragged sideways to any width. An elevator opens at ground level only where it stands in a lobby. The mark on the front is the door. People walk along the floor in front of the rooms."; break;
-                case ToolKind.Transport: _toolHint.text = "Elevator: click for one floor, or press and drag up or down for more. It lays its own floor tile on each level and can go in front of a room, but not in front of a door. Later, select it and drag the green handles to extend it, down into the basement too. Stairs are one flight; put the next flight on top to make a stairwell. Cars: " + Tool.TransportCars + " (- and =)."; break;
-                case ToolKind.Floor: _toolHint.text = "Drag sideways to lay floor on the level under the mouse. Hold Shift and click to fill the open space out to the nearest floor. A floor can reach 4 tiles past the floor below, then 3, 2 and 1 on the levels above that. Basements go down to level -10."; break;
-                case ToolKind.Demolish: _toolHint.text = "Click takes what is in front: stairs or an elevator first, then the room behind. Drag to take everything in a stretch. Bare floor goes only when nothing stands on it and no floor above leans on it."; break;
-                default: _toolHint.text = "Click an elevator, then drag the green handle above or below it to extend it. Click a room or elevator to inspect it. WASD or right-drag pans, wheel zooms, Space pauses. People waiting for an elevator stand in line beside it: going up on its left, going down on its right."; break;
+                case ToolKind.Room: _toolHint.text = Loc.T("hud.click_on_built_floor_to_place"); break;
+                case ToolKind.Transport: _toolHint.text = Loc.T("hud.elevator_click_for_one_floor_or", Tool.TransportCars); break;
+                case ToolKind.Floor: _toolHint.text = Loc.T("hud.drag_sideways_to_lay_floor_on"); break;
+                case ToolKind.Demolish: _toolHint.text = Loc.T("hud.click_takes_what_is_in_front"); break;
+                default: _toolHint.text = Loc.T("hud.click_an_elevator_then_drag_the"); break;
             }
         }
 
@@ -355,18 +355,14 @@ namespace Game.Presentation.UI
             RefreshScenario(sim);
             if (DebugOpen) RefreshDebug(sim);
             long tick = sim.State.Clock.Tick;
-            _balance.text = "Balance " + Setting.Money(sim.State.Economy.Balance);
-            _clock.text = "Day " + (GameClock.Day(tick) + 1) + "  " + GameClock.Hour(tick).ToString("00") + ":" + GameClock.Minute(tick).ToString("00") +
-                          (sim.CurrentDayType == DayType.WorkDay ? "  work day" : "  rest day");
+            _balance.text = Loc.T("hud.balance_2", Setting.Money(sim.State.Economy.Balance));
+            _clock.text = Loc.T("hud.day_2", (GameClock.Day(tick) + 1), GameClock.Hour(tick).ToString("00"), GameClock.Minute(tick).ToString("00"), (sim.CurrentDayType == DayType.WorkDay ? Loc.T("hud.work_day") : Loc.T("hud.rest_day")));
             DemandState demand = sim.State.Demand;
-            _demand.text = "Demand  homes " + demand.Residential.ToString("+0.00;-0.00") + "  shops " + demand.Commercial.ToString("+0.00;-0.00") +
-                           "  offices " + demand.Workplace.ToString("+0.00;-0.00");
+            _demand.text = Loc.T("hud.demand_homes_shops_offices", demand.Residential.ToString("+0.00;-0.00"), demand.Commercial.ToString("+0.00;-0.00"), demand.Workplace.ToString("+0.00;-0.00"));
             // Outside visitors, with the parts the day's pool is made from, so the number is never a mystery.
             VisitorState visitors = sim.State.Visitors;
-            _visitors.text = "Visitors inside " + visitors.Inside + ", today " + visitors.EnteredToday + " of about " + visitors.PoolToday.ToString("0") +
-                            (visitors.ShopKinds == 0 ? " (no open shop)" : visitors.Connections == 0 ? " (no lobby)" :
-                             " (" + visitors.Residents + " residents, " + visitors.Workers + " workers, " + visitors.ShopKinds + " kind" + (visitors.ShopKinds == 1 ? "" : "s") + " of shop)") +
-                            (visitors.TurnedBackToday > 0 ? ", " + visitors.TurnedBackToday + " turned back" : "");
+            _visitors.text = Loc.T("hud.visitors_inside_today_of_about", visitors.Inside, visitors.EnteredToday, visitors.PoolToday.ToString("0"), (visitors.ShopKinds == 0 ? Loc.T("hud.no_open_shop") : visitors.Connections == 0 ? Loc.T("hud.no_lobby") :
+                             Loc.T(visitors.ShopKinds == 1 ? "hud.residents_workers_kind_of_shop" : "hud.residents_workers_kinds_of_shop", visitors.Residents, visitors.Workers, visitors.ShopKinds)), (visitors.TurnedBackToday > 0 ? Loc.T("hud.turned_back", visitors.TurnedBackToday) : ""));
             // The alert list walks every room, so it is rebuilt a few times a game hour, not every tick.
             if (_alertsTick < 0 || tick < _alertsTick || tick - _alertsTick >= 10) { _alertsTick = tick; RefreshAlerts(sim); }
             RefreshInspector();
@@ -397,9 +393,8 @@ namespace Game.Presentation.UI
                     _alerts.Add(new Alert
                     {
                         Column = room.Column, Floor = room.Floor, RoomId = room.Id,
-                        Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + (movingOut ? ": moving out" : ": thinking of leaving") +
-                               (!movingOut && Game.Simulation.Economy.LossModel.Warned(sim.Balance, room) ? " (losing money)" :
-                                room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : ""),
+                        Text = Loc.T("hud.floor", room.Floor, PlacementTool.DisplayName(room.Def.Id), (movingOut ? Loc.T("hud.moving_out") : Loc.T("hud.thinking_of_leaving")), (!movingOut && Game.Simulation.Economy.LossModel.Warned(sim.Balance, room) ? Loc.T("hud.losing_money") :
+                                room.TopFactor != FactorId.None ? " (" + FactorName(room.TopFactor).ToLowerInvariant() + ")" : "")),
                     });
                 }
             int warnAt = Mathf.Max(1, sim.Balance.QueueOverflowPeople / 2);
@@ -427,10 +422,8 @@ namespace Game.Presentation.UI
                 _alerts.Insert(crowded - 1, new Alert
                 {
                     Column = transport.Column, Floor = worst.Floor, TransportId = transport.Id,
-                    Text = PlacementTool.DisplayName(transport.Def.Id) + ": " +
-                           (oneLanding ? worst.People + " waiting on floor " + worst.Floor
-                                       : waiting + " waiting across " + landings + " landings, most on floor " + worst.Floor) +
-                           (worst.WaitEma >= 1f ? ", about " + worst.WaitEma.ToString("0") + " min" : "") + ". Add cars or another shaft.",
+                    Text = Loc.T("hud.add_cars_or_another_shaft", PlacementTool.DisplayName(transport.Def.Id), (oneLanding ? Loc.T("hud.waiting_on_floor", worst.People, worst.Floor)
+                                       : Loc.T("hud.waiting_across_landings_most_on_floor", waiting, landings, worst.Floor)), (worst.WaitEma >= 1f ? Loc.T("hud.about_min", worst.WaitEma.ToString("0")) : "")),
                 });
             }
 
@@ -446,7 +439,7 @@ namespace Game.Presentation.UI
                     _alerts.Insert(crowded + brokenRooms + brokenCars, new Alert
                     {
                         Column = transport.Column, Floor = transport.EntryFloor, TransportId = transport.Id,
-                        Text = PlacementTool.DisplayName(transport.Def.Id) + " car " + (c + 1) + ": out of order, running slowly (" + transport.Cars[c].Fault.ToString("0.0") + " days of repair left)",
+                        Text = Loc.T("hud.car_out_of_order_running_slowly", PlacementTool.DisplayName(transport.Def.Id), (c + 1), transport.Cars[c].Fault.ToString("0.0")),
                     });
                     brokenCars++;
                 }
@@ -458,7 +451,7 @@ namespace Game.Presentation.UI
                 _alerts.Insert(crowded + brokenRooms + brokenCars, new Alert
                 {
                     Column = room.Column, Floor = room.Floor, RoomId = room.Id,
-                    Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + ": out of order (" + room.Fault.ToString("0.0") + " days of repair left)",
+                    Text = Loc.T("hud.floor_out_of_order_days_of", room.Floor, PlacementTool.DisplayName(room.Def.Id), room.Fault.ToString("0.0")),
                 });
                 brokenRooms++;
             }
@@ -472,7 +465,7 @@ namespace Game.Presentation.UI
                 _alerts.Insert(crowded + brokenRooms + brokenCars + incidents, new Alert
                 {
                     Column = room.Column, Floor = room.Floor, RoomId = room.Id,
-                    Text = "Floor " + room.Floor + "  " + PlacementTool.DisplayName(room.Def.Id) + ": " + IncidentText(sim, room),
+                    Text = Loc.T("hud.floor_2", room.Floor, PlacementTool.DisplayName(room.Def.Id), IncidentText(sim, room)),
                 });
                 incidents++;
             }
@@ -487,43 +480,38 @@ namespace Game.Presentation.UI
             _alertPanel.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
             if (!any) return;
             _text.Length = 0;
-            _text.Append("ALERTS");
+            _text.Append(Loc.T("hud.alerts"));
             if (inDebt)
             {
                 BalanceDef rules = sim.Balance;
                 if (solvency.Status == SolvencyStatus.Warning)
                 {
                     long balanceNow = sim.State.Economy.Balance;
-                    _text.Append("\nIn debt: the tower pays interest until the balance is back above ").Append(rules.SolvencyRecoverBalance.ToString("N0")).Append('.');
+                    _text.Append(Loc.T("hud.in_debt_the_tower_pays_interest", rules.SolvencyRecoverBalance.ToString("N0")));
                     if (balanceNow < -solvency.DebtLimit || solvency.DaysOverLimit > 0)
                     {
                         int daysLeft = Mathf.Max(0, rules.InsolvencyGraceDays - solvency.DaysOverLimit);
-                        _text.Append("\nPast the debt limit of ").Append(solvency.DebtLimit.ToString("N0")).Append(": receivership in ")
-                             .Append(daysLeft).Append(daysLeft == 1 ? " day" : " days").Append(" unless the debt comes back inside it.");
+                        _text.Append(Loc.T("hud.past_the_debt_limit_of_receivership", solvency.DebtLimit.ToString("N0"), daysLeft, daysLeft == 1 ? Loc.T("hud.day_3") : Loc.T("hud.days")));
                     }
-                    else _text.Append(" Debt limit: ").Append(solvency.DebtLimit.ToString("N0")).Append('.');
+                    else _text.Append(Loc.T("hud.debt_limit", solvency.DebtLimit.ToString("N0")));
                 }
                 else if (solvency.Status == SolvencyStatus.Receivership)
                 {
                     long allowance = rules.ReceivershipSpendPerDay - solvency.SpentToday;
-                    _text.Append("\nRECEIVERSHIP: the lender is owed ").Append(solvency.Loan.ToString("N0")).Append(". Earnings above ")
-                         .Append(rules.SolvencyRecoverBalance.ToString("N0")).Append(" repay it. Building is limited to ")
-                         .Append(rules.ReceivershipSpendPerDay.ToString("N0")).Append(" a day (").Append((allowance > 0 ? allowance : 0).ToString("N0")).Append(" left today).")
-                         .Append("\nDay ").Append(solvency.TermDay).Append(" of ").Append(rules.ReceivershipTermDays).Append(" of the term");
-                    if (solvency.FailedTerms > 0) _text.Append(", ").Append(solvency.FailedTerms).Append(solvency.FailedTerms == 1 ? " term" : " terms").Append(" already missed, so the loan costs more");
-                    _text.Append(solvency.FailureEnds ? ". If the loan is not repaid by the end, the tower is closed." : ". If the loan is not repaid by the end, the term starts again at a higher rate.");
+                    _text.Append(Loc.T("hud.receivership_the_lender_is_owed_earnings", solvency.Loan.ToString("N0"), rules.SolvencyRecoverBalance.ToString("N0"), rules.ReceivershipSpendPerDay.ToString("N0"), (allowance > 0 ? allowance : 0).ToString("N0"), solvency.TermDay, rules.ReceivershipTermDays));
+                    if (solvency.FailedTerms > 0) _text.Append(Loc.T("hud.already_missed_so_the_loan_costs", solvency.FailedTerms, solvency.FailedTerms == 1 ? Loc.T("hud.term") : Loc.T("hud.terms")));
+                    _text.Append(solvency.FailureEnds ? Loc.T("hud.if_the_loan_is_not_repaid") : Loc.T("hud.if_the_loan_is_not_repaid_2"));
                 }
-                else _text.Append("\nTHE TOWER IS CLOSED: the receivership loan was not repaid in time. Nothing more can be built.");
+                else _text.Append(Loc.T("hud.the_tower_is_closed_the_receivership"));
             }
-            if (crowded > 0) _text.Append("\nCrowded elevators: ").Append(crowded);
-            if (brokenRooms + brokenCars > 0) _text.Append("\nOut of order: ").Append(brokenRooms).Append(brokenRooms == 1 ? " room" : " rooms").Append(", ").Append(brokenCars).Append(brokenCars == 1 ? " elevator car" : " elevator cars");
-            if (incidents > 0) _text.Append("\nIncidents since yesterday: ").Append(incidents);
-            if (unhappy > 0) _text.Append("\nTenants thinking of leaving: ").Append(unhappy).Append(" (yellow rooms)");
-            if (leaving > 0) _text.Append("\nTenants moving out: ").Append(leaving).Append(" (orange rooms)");
+            if (crowded > 0) _text.Append(Loc.T("hud.crowded_elevators", crowded));
+            if (brokenRooms + brokenCars > 0) _text.Append(Loc.T("hud.out_of_order", brokenRooms, brokenRooms == 1 ? Loc.T("hud.room") : Loc.T("hud.rooms"), brokenCars, brokenCars == 1 ? Loc.T("hud.elevator_car") : Loc.T("hud.elevator_cars")));
+            if (incidents > 0) _text.Append(Loc.T("hud.incidents_since_yesterday", incidents));
+            if (unhappy > 0) _text.Append(Loc.T("hud.tenants_thinking_of_leaving_yellow_rooms", unhappy));
+            if (leaving > 0) _text.Append(Loc.T("hud.tenants_moving_out_orange_rooms", leaving));
             if (turning)
-                _text.Append("\nOutside economy: the forecast turns ").Append(outside.TurnIsDown ? "down into a slump" : "up into a recovery").Append(" in ")
-                     .Append(outside.TurnInDays).Append(outside.TurnInDays == 1 ? " day" : " days").Append(". See the demand window.");
-            if (left > 0) _text.Append("\nRooms a tenant has left: ").Append(left).Append(". Click one to see why.");
+                _text.Append(Loc.T("hud.outside_economy_the_forecast_turns_in", outside.TurnIsDown ? Loc.T("hud.down_into_a_slump") : Loc.T("hud.up_into_a_recovery"), outside.TurnInDays, outside.TurnInDays == 1 ? Loc.T("hud.day_3") : Loc.T("hud.days")));
+            if (left > 0) _text.Append(Loc.T("hud.rooms_a_tenant_has_left_click", left));
             _alertSummary.text = _text.ToString();
             for (int i = 0; i < _alertRows.Count; i++)
             {
@@ -589,10 +577,10 @@ namespace Game.Presentation.UI
             long cost;
             RejectReason reason = sim.Validate(Command.ExtendTransport(transport.Id, target), out cost);
             button.SetEnabled(reason == RejectReason.None);
-            button.text = reason == RejectReason.None ? "Extend " + direction + " one floor  " + cost.ToString("N0")
-                : reason == RejectReason.InvalidSpan ? "At its greatest length"
+            button.text = reason == RejectReason.None ? Loc.T("hud.extend_one_floor", direction, cost.ToString("N0"))
+                : reason == RejectReason.InvalidSpan ? Loc.T("hud.at_its_greatest_length")
                 : reason == RejectReason.OutOfBounds ? atLimit
-                : "Cannot extend " + direction + ": " + PlacementTool.ReasonText(reason);
+                : Loc.T("hud.cannot_extend", direction, PlacementTool.ReasonText(reason));
         }
 
         /// <summary>Upgrade buttons for the selected transport: one floor higher or lower, one more car. Greyed out with the reason when refused.</summary>
@@ -606,27 +594,27 @@ namespace Game.Presentation.UI
             if (!show) return;
             if (extends)
             {
-                RefreshExtendButton(_extendButton, sim, transport, transport.TopFloor + 1, "up", "At the top floor");
-                RefreshExtendButton(_extendDownButton, sim, transport, transport.BottomFloor - 1, "down", "At the lowest basement");
+                RefreshExtendButton(_extendButton, sim, transport, transport.TopFloor + 1, Loc.T("hud.up"), Loc.T("hud.at_the_top_floor"));
+                RefreshExtendButton(_extendDownButton, sim, transport, transport.BottomFloor - 1, Loc.T("hud.down"), Loc.T("hud.at_the_lowest_basement"));
             }
             long cost;
             RejectReason reason = sim.Validate(Command.AddTransportCars(transport.Id, 1), out cost);
             _addCarButton.SetEnabled(reason == RejectReason.None);
-            _addCarButton.text = reason == RejectReason.None ? "Add a car  " + cost.ToString("N0")
-                : reason == RejectReason.InvalidCarCount ? "Has all " + transport.Def.MaxCars + " cars"
-                : "Cannot add a car: " + PlacementTool.ReasonText(reason);
+            _addCarButton.text = reason == RejectReason.None ? Loc.T("hud.add_a_car", cost.ToString("N0"))
+                : reason == RejectReason.InvalidCarCount ? Loc.T("hud.has_all_cars", transport.Def.MaxCars)
+                : Loc.T("hud.cannot_add_a_car", PlacementTool.ReasonText(reason));
         }
 
         private void DescribeRoom(TowerSim sim, RoomState room)
         {
             RoomDef def = room.Def;
-            _text.Append(PlacementTool.DisplayName(def.Id)).Append("  (floor ").Append(room.Floor).Append(")\n");
-            if (def.Category == RoomCategory.Entrance) { _text.Append("Entrance. People arrive and leave here."); return; }
-            if (def.IsSkyLobby) { _text.Append("Sky lobby. It opens floors ").Append(room.Floor + 1).Append(" to ").Append(room.Floor + sim.Balance.SkyLobbyEveryFloors).Append(". Fixed upkeep ").Append(def.BaseUpkeep.ToString("N0")).Append(" a day."); return; }
+            _text.Append(Loc.T("hud.floor_3", PlacementTool.DisplayName(def.Id), room.Floor));
+            if (def.Category == RoomCategory.Entrance) { _text.Append(Loc.T("hud.entrance_people_arrive_and_leave_here")); return; }
+            if (def.IsSkyLobby) { _text.Append(Loc.T("hud.sky_lobby_it_opens_floors_to", room.Floor + 1, room.Floor + sim.Balance.SkyLobbyEveryFloors, def.BaseUpkeep.ToString("N0"))); return; }
             if (def.BaseRent <= 0)
             {
-                _text.Append("Facility: it takes no tenant, so nothing is let here");
-                if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
+                _text.Append(Loc.T("hud.facility_it_takes_no_tenant_so"));
+                if (!room.Reachable) _text.Append(Loc.T("hud.not_reachable_from_an_entrance"));
                 _text.Append('\n');
                 if (def.ArtSlots + def.LuxurySlots > 0) _text.Append(EstateText.RoomLines(sim, room, _inspectorShown)).Append('\n');
                 if (def.VaultUnits > 0) _text.Append(EstateText.VaultRoomLines(sim, room)).Append('\n');
@@ -634,88 +622,84 @@ namespace Game.Presentation.UI
                 if (def.Teaches != TeachLevel.None)
                 {
                     // Education (Formulas.md 63): who it teaches, how full it is, and what it costs whoever attends.
-                    _text.Append(def.Teaches == TeachLevel.Vocational ? "Teaches trades and technical skills" : "Teaches professional and research skills")
-                         .Append(" to residents who live close by: up to +").Append((def.TeachGain * 100f).ToString("0")).Append("% of each.\n");
-                    _text.Append("Students: ").Append(room.Students.ToString("0")).Append(" of ").Append(def.StudentCapacity.ToString("0")).Append(" places");
-                    if (room.Students > def.StudentCapacity) _text.Append(". Over full, so each learns less. Build another or house fewer nearby");
-                    else if (room.Students <= 0f) _text.Append(". No home is close enough to it");
+                    _text.Append(Loc.T("hud.to_residents_who_live_close_by", def.Teaches == TeachLevel.Vocational ? Loc.T("hud.teaches_trades_and_technical_skills") : Loc.T("hud.teaches_professional_and_research_skills"), (def.TeachGain * 100f).ToString("0")));
+                    _text.Append(Loc.T("hud.students_of_places", room.Students.ToString("0"), def.StudentCapacity.ToString("0")));
+                    if (room.Students > def.StudentCapacity) _text.Append(Loc.T("hud.over_full_so_each_learns_less"));
+                    else if (room.Students <= 0f) _text.Append(Loc.T("hud.no_home_is_close_enough_to"));
                     _text.Append(".\n");
                     if (def.ResearchGain > 0f)
-                        _text.Append("Laboratory staff working with it: ").Append(room.ResearchStaffTaught.ToString("0")).Append(" of ").Append(def.ResearchStaffServed.ToString("0"))
-                             .Append(". Research of laboratories close by: up to +").Append((def.ResearchGain * 100f).ToString("0")).Append("%.\n");
-                    _text.Append("Upkeep ").Append(def.BaseUpkeep.ToString("N0")).Append(" a day whoever attends.\n");
+                        _text.Append(Loc.T("hud.laboratory_staff_working_with_it_of", room.ResearchStaffTaught.ToString("0"), def.ResearchStaffServed.ToString("0"), (def.ResearchGain * 100f).ToString("0")));
+                    _text.Append(Loc.T("hud.upkeep_a_day_whoever_attends", def.BaseUpkeep.ToString("N0")));
                 }
             }
             else
             {
-                _text.Append(room.Occupancy == OccupancyState.Occupied ? "Occupied" : room.Occupancy == OccupancyState.MovingOut ? "Tenant is moving out" : "Vacant");
-                if (!room.Reachable) _text.Append("  NOT REACHABLE from an entrance");
+                _text.Append(room.Occupancy == OccupancyState.Occupied ? Loc.T("hud.occupied") : room.Occupancy == OccupancyState.MovingOut ? Loc.T("hud.tenant_is_moving_out") : Loc.T("hud.vacant"));
+                if (!room.Reachable) _text.Append(Loc.T("hud.not_reachable_from_an_entrance"));
                 _text.Append('\n');
                 if (room.Occupancy != OccupancyState.Vacant)
                 {
                     string company = Setting.CompanyName(room);
-                    if (company.Length > 0) _text.Append("Tenant: ").Append(company).Append('\n');
-                    _text.Append("People ").Append(room.OccupantCount).Append(": in ").Append(room.Present).Append(", outside ").Append(room.Outside)
-                         .Append(", visiting ").Append(room.AtVisit).Append('\n');
+                    if (company.Length > 0) _text.Append(Loc.T("hud.tenant", company));
+                    _text.Append(Loc.T("hud.people_in_outside_visiting", room.OccupantCount, room.Present, room.Outside, room.AtVisit));
                     long rent = SimMath.RoundMoney((double)def.BaseRent * sim.State.Economy.RentSliders[(int)def.Category]);
-                    _text.Append("Rent per day ").Append(rent.ToString("N0")).Append('\n');
-                    _text.Append("Satisfaction ").Append(Percent(room.Satisfaction)).Append('\n');
-                    if (room.WarningActive) _text.Append("WARNING: tenant is thinking of leaving\n");
-                    if (room.Losses > 0f) _text.Append("Losing money: ").Append(room.Losses.ToString("0.0")).Append(" of ").Append(sim.Balance.LossGraceDays.ToString("0.0")).Append(" days before the business gives up the room\n");
-                    if (room.IncidentDay >= 0 && sim.CurrentDay - room.IncidentDay <= 7) _text.Append("Last incident: ").Append(IncidentText(sim, room)).Append('\n');
-                    if (room.Grievance > 0f) _text.Append("Grievance ").Append(room.Grievance.ToString("0.0")).Append(" of ").Append(sim.Balance.MoveOutGraceDays.ToString("0.0")).Append(" days\n");
-                    if (room.HasTripStats) _text.Append("Average trip ").Append(room.AvgTripTicks.ToString("0")).Append(" min, failed ").Append(Percent(room.FailedTripShare)).Append('\n');
+                    _text.Append(Loc.T("hud.rent_per_day", rent.ToString("N0")));
+                    _text.Append(Loc.T("hud.satisfaction", Percent(room.Satisfaction)));
+                    if (room.WarningActive) _text.Append(Loc.T("hud.warning_tenant_is_thinking_of_leaving"));
+                    if (room.Losses > 0f) _text.Append(Loc.T("hud.losing_money_of_days_before_the", room.Losses.ToString("0.0"), sim.Balance.LossGraceDays.ToString("0.0")));
+                    if (room.IncidentDay >= 0 && sim.CurrentDay - room.IncidentDay <= 7) _text.Append(Loc.T("hud.last_incident", IncidentText(sim, room)));
+                    if (room.Grievance > 0f) _text.Append(Loc.T("hud.grievance_of_days", room.Grievance.ToString("0.0"), sim.Balance.MoveOutGraceDays.ToString("0.0")));
+                    if (room.HasTripStats) _text.Append(Loc.T("hud.average_trip_min_failed", room.AvgTripTicks.ToString("0"), Percent(room.FailedTripShare)));
                 }
                 else
                 {
-                    _text.Append(room.Reachable ? "To let: a tenant can move in at any hour, sooner when demand is high\n" : "Cannot be let until its door connects to an entrance\n");
+                    _text.Append(room.Reachable ? Loc.T("hud.to_let_a_tenant_can_move") : Loc.T("hud.cannot_be_let_until_its_door"));
                 }
             }
-            if (def.VisitorCapacity > 0) _text.Append("Visitors now ").Append(room.Visitors).Append(", visits today ").Append(room.VisitsToday).Append('\n');
+            if (def.VisitorCapacity > 0) _text.Append(Loc.T("hud.visitors_now_visits_today", room.Visitors, room.VisitsToday));
             DescribeSurroundings(sim, room);
 
             if (room.LastBreakdown.Count > 0)
             {
-                _text.Append(room.Occupancy != OccupancyState.Vacant ? "\nWhat shapes satisfaction:\n" : room.TopFactor == FactorId.Losses ? "\nHow satisfied the last tenant was (it left over money, not over these):\n" : "\nWhy the last tenant left:\n");
+                _text.Append(room.Occupancy != OccupancyState.Vacant ? Loc.T("hud.what_shapes_satisfaction") : room.TopFactor == FactorId.Losses ? Loc.T("hud.how_satisfied_the_last_tenant_was") : Loc.T("hud.why_the_last_tenant_left"));
                 float sum = 0f;
                 for (int i = 0; i < room.LastBreakdown.Count; i++) sum += room.LastBreakdown[i].Weight;
                 for (int i = 0; i < room.LastBreakdown.Count; i++)
                 {
                     FactorEntry entry = room.LastBreakdown[i];
                     float cost = sum > 0f ? entry.Weight * (entry.Value - 1f) / sum : 0f;
-                    _text.Append("  ").Append(FactorName(entry.Factor)).Append(": ").Append(Percent(entry.Value))
-                         .Append("  (").Append((cost * 100f).ToString("0")).Append(" points)");
-                    if (entry.Factor == room.TopFactor) _text.Append("  biggest problem");
+                    _text.Append(Loc.T("hud.points", FactorName(entry.Factor), Percent(entry.Value), (cost * 100f).ToString("0")));
+                    if (entry.Factor == room.TopFactor) _text.Append(Loc.T("hud.biggest_problem"));
                     _text.Append('\n');
                 }
             }
-            else if (room.TopFactor == FactorId.Evicted) _text.Append("\nThe last tenant was evicted for demolition.\n");
+            else if (room.TopFactor == FactorId.Evicted) _text.Append(Loc.T("hud.the_last_tenant_was_evicted_for"));
         }
 
         private void DescribeTransport(TransportState transport)
         {
-            _text.Append(PlacementTool.DisplayName(transport.Def.Id)).Append("  floors ").Append(transport.BottomFloor).Append(" to ").Append(transport.TopFloor).Append('\n');
-            if (transport.Closing) _text.Append("Closing: no new riders\n");
+            _text.Append(Loc.T("hud.floors_to", PlacementTool.DisplayName(transport.Def.Id), transport.BottomFloor, transport.TopFloor));
+            if (transport.Closing) _text.Append(Loc.T("hud.closing_no_new_riders"));
             if (!transport.Closing && transport.BottomFloor <= 0 && transport.TopFloor >= 0 && !Runner.Sim.TransportOpensAt(transport, 0))
-                _text.Append("Shut on the ground floor: an elevator takes people on at ground level only inside a lobby. Build a lobby around it, or drag a new lobby across it.\n");
+                _text.Append(Loc.T("hud.shut_on_the_ground_floor_an"));
             for (int c = 0; c < transport.Cars.Count; c++)
             {
                 CarState car = transport.Cars[c];
                 if (car.Fault > 0f)
                 {
-                    _text.Append("Car ").Append(c + 1).Append(" OUT OF ORDER  ").Append(car.Fault.ToString("0.0")).Append(" of ").Append(car.FaultWork.ToString("0.0")).Append(" days of repair left; it runs at ").Append(Percent(Runner.Sim.Balance.FaultSpeedShare)).Append(" speed\n");
+                    _text.Append(Loc.T("hud.car_out_of_order_of_days", c + 1, car.Fault.ToString("0.0"), car.FaultWork.ToString("0.0"), Percent(Runner.Sim.Balance.FaultSpeedShare)));
                     RepairDay rd = car.Repair;
-                    if (rd.FromBay > 0f) _text.Append("  Maintenance bay: ").Append(rd.FromBay.ToString("0.0")).Append(" yesterday\n");
-                    if (rd.FromTech > 0f) _text.Append("  Repair technicians: ").Append(rd.FromTech.ToString("0.0")).Append(" yesterday\n");
-                    if (rd.FromOutside > 0f) _text.Append("  Outside crew: ").Append(rd.FromOutside.ToString("0.0")).Append(" yesterday\n");
-                    if (rd.Fee > 0) _text.Append("  Repair bill yesterday: ").Append((-rd.Fee).ToString("+#,##0;-#,##0;0")).Append('\n');
-                    if (rd.FromBay <= 0f && rd.FromTech <= 0f && rd.FromOutside <= 0f) _text.Append("  Nobody in reach is mending it; an outside crew is called after ").Append(Runner.Sim.Balance.OutsideCallDays).Append(" days.\n");
+                    if (rd.FromBay > 0f) _text.Append(Loc.T("hud.maintenance_bay_yesterday", rd.FromBay.ToString("0.0")));
+                    if (rd.FromTech > 0f) _text.Append(Loc.T("hud.repair_technicians_yesterday", rd.FromTech.ToString("0.0")));
+                    if (rd.FromOutside > 0f) _text.Append(Loc.T("hud.outside_crew_yesterday", rd.FromOutside.ToString("0.0")));
+                    if (rd.Fee > 0) _text.Append(Loc.T("hud.repair_bill_yesterday", (-rd.Fee).ToString("+#,##0;-#,##0;0")));
+                    if (rd.FromBay <= 0f && rd.FromTech <= 0f && rd.FromOutside <= 0f) _text.Append(Loc.T("hud.nobody_in_reach_is_mending_it", Runner.Sim.Balance.OutsideCallDays));
                 }
-                else if (car.Wear > 0.4f) _text.Append("Car ").Append(c + 1).Append(" wear ").Append(Percent(car.Wear)).Append(": breakdowns are likelier. A maintenance bay near the shaft repairs it.\n");
+                else if (car.Wear > 0.4f) _text.Append(Loc.T("hud.car_wear_breakdowns_are_likelier_a", c + 1, Percent(car.Wear)));
             }
-            if (transport.Cars.Count > 0) _text.Append("Cars ").Append(transport.Cars.Count).Append(" of ").Append(transport.Def.MaxCars).Append('\n');
+            if (transport.Cars.Count > 0) _text.Append(Loc.T("hud.cars_of", transport.Cars.Count, transport.Def.MaxCars));
             if (!transport.Closing && transport.Def.MaxFloorsSpanned > transport.Def.MinFloorsSpanned)
-                _text.Append("To extend it, drag either green handle: up from its top or down from its bottom, or use the buttons.\n");
+                _text.Append(Loc.T("hud.to_extend_it_drag_either_green"));
             int waiting = 0; float worst = 0f; int worstFloor = transport.BottomFloor;
             for (int i = 0; i < transport.Queues.Count; i++)
             {
@@ -723,8 +707,8 @@ namespace Game.Presentation.UI
                 waiting += queue.People;
                 if (queue.WaitEma > worst) { worst = queue.WaitEma; worstFloor = queue.Floor; }
             }
-            _text.Append("People waiting ").Append(waiting).Append('\n');
-            _text.Append("Longest measured wait ").Append(worst.ToString("0")).Append(" min (floor ").Append(worstFloor).Append(")\n");
+            _text.Append(Loc.T("hud.people_waiting", waiting));
+            _text.Append(Loc.T("hud.longest_measured_wait_min_floor", worst.ToString("0"), worstFloor));
         }
 
         private static string Percent(float value) { return (value * 100f).ToString("0") + "%"; }
@@ -740,18 +724,18 @@ namespace Game.Presentation.UI
         {
             switch (factor)
             {
-                case FactorId.Trip: return "Getting around";
-                case FactorId.Rent: return "Rent";
-                case FactorId.Staff: return "Staff turning up";
-                case FactorId.Customer: return "Customers";
-                case FactorId.Evicted: return "Evicted";
-                case FactorId.Quiet: return "Quiet";
-                case FactorId.Variety: return "Variety of shops";
-                case FactorId.Utility: return "Power and water";
-                case FactorId.Fee: return "Service fees";
-                case FactorId.Fault: return "Out of order";
-                case FactorId.Losses: return "Losing money";
-                case FactorId.Incident: return "A badly handled incident";
+                case FactorId.Trip: return Loc.T("hud.getting_around");
+                case FactorId.Rent: return Loc.T("hud.rent");
+                case FactorId.Staff: return Loc.T("hud.staff_turning_up");
+                case FactorId.Customer: return Loc.T("hud.customers");
+                case FactorId.Evicted: return Loc.T("hud.evicted");
+                case FactorId.Quiet: return Loc.T("hud.quiet");
+                case FactorId.Variety: return Loc.T("hud.variety_of_shops");
+                case FactorId.Utility: return Loc.T("hud.power_and_water");
+                case FactorId.Fee: return Loc.T("hud.service_fees");
+                case FactorId.Fault: return Loc.T("hud.out_of_order_2");
+                case FactorId.Losses: return Loc.T("hud.losing_money_2");
+                case FactorId.Incident: return Loc.T("hud.a_badly_handled_incident");
                 default: return factor.ToString();
             }
         }

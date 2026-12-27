@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.brokerage
     DisplayNameKey: tech.brokerage.name
-    Title: Brokerages
-    Summary: A finance office with high revenue and the widest swings of any tenant in the tower.
     ResearchCost: 250
     Prerequisites:
     - tech.banking

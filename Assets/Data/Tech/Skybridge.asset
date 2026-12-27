@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: tech.skybridge
     DisplayNameKey: tech.skybridge.name
-    Title: Skybridge
-    Summary: An enclosed walkway to a neighbouring tower, on floors 15 to 60. Its workers and shoppers walk in on that floor, and your residents can take jobs there. No fare, a fixed upkeep.
     ResearchCost: 350
     Prerequisites:
     - tech.elevated_rail

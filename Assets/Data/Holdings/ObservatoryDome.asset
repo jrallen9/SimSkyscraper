@@ -15,8 +15,6 @@ MonoBehaviour:
   Definition:
     Id: holding.observatory_dome
     DisplayNameKey: holding.observatory_dome.name
-    Title: Private observatory dome
-    Summary: A half-metre mirror under a dome that opens without a sound.
     Class: 1
     BasePrice: 52000000
     Prestige: 52
