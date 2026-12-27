@@ -176,6 +176,8 @@ namespace Game.Simulation.Population
             {
                 RoomState r = rooms[i];
                 if (!r.TakesVisitors || (!anyPurpose && r.Def.VisitPurpose != purpose) || (anyPurpose && r.Def.VisitPurpose == TripPurpose.ToLeisure) || !r.Reachable) continue;
+                // Nobody sets out for a room that is closed (Formulas.md 87). People already on their way are still served.
+                if (!sim.IsOpen(r)) continue;
                 // Thin shelves draw fewer people and empty ones nobody (Formulas.md 34).
                 float free = SimMath.Clamp01(1f - (float)r.Visitors / r.Def.VisitorCapacity) * r.StockFactor(sim.Balance) * r.CleanFactor(sim.Balance);
                 if (free <= 0f) continue; // a full room attracts nobody

@@ -1,6 +1,7 @@
 Id,DisplayNameKey,ResearchCost,Programme,ProgrammeStep,MaxLevel,CostGrowth
 tech.leisure,tech.leisure.name,30,None,0,0,1
 tech.repair_services,tech.repair_services.name,40,None,0,0,1
+tech.venues,tech.venues.name,90,None,0,0,1
 tech.health,tech.health.name,60,None,0,0,1
 tech.growing,tech.growing.name,60,None,0,0,1
 tech.transit,tech.transit.name,150,None,0,0,1

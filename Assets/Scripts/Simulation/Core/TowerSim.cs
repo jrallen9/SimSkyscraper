@@ -824,6 +824,16 @@ namespace Game.Simulation.Core
         }
 
         /// <summary>
+        /// Whether a room that takes visitors is open at this hour (Formulas.md 87). A room whose opening and closing hour are
+        /// the same never closes: the garden. The hour is the tenant's own (Formulas.md 17), so doors open over two hours.
+        /// </summary>
+        public bool IsOpen(RoomState room)
+        {
+            RoomDef def = room.Def;
+            return def.OpenHour == def.CloseHour || HourWithin(RoomHour(room), def.OpenHour, def.CloseHour);
+        }
+
+        /// <summary>
         /// Whether a room's lights are on. An office is lit while anyone is in it. A home is lit while
         /// someone is in and awake. A shop is lit during its opening hours and whenever it has customers.
         /// A room with no tenant is dark.

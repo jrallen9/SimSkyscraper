@@ -638,7 +638,7 @@ Lights (`TowerSim.IsLit`, colour shading only for now):
 | `SleepStartHour`, `SleepEndHour` | 23, 6 | hour |
 | Food counter `OpenHour`, `CloseHour` | 10, 22 | hour |
 
-Opening hours only set the lights so far. A shop still serves anyone who arrives outside them; turning customers away at a closed shop is a later change. Spreading the rush over 2 hours also lowers the peak load on elevators a little; the elevator lesson test still passes.
+Opening hours only set the lights at this step. Since section 87 nobody sets out for a room that is closed. Spreading the rush over 2 hours also lowers the peak load on elevators a little; the elevator lesson test still passes.
 
 ## 18. Elevator schedules (OD-18; steps 1 to 3 of FeatureSpec_ElevatorScheduling)
 
@@ -3116,3 +3116,37 @@ Section 85 still applies first: a lounge is night noise, so an office between tw
 **Tests.** `NoiseTests`: one loud neighbour leaves the tenant discontented and in the room, at any tier; a home between two lounges is warned, has days, and then leaves, with quiet as the reason on the warning and the move-out; taking the noise away in time keeps the tenant; the extra weight comes in smoothly and a gain of 0 switches it off. `InvariantTests`' bad-neighbour chain now uses one food counter, since one on each side is past bearing.
 
 **Not built.** A way to deaden noise other than distance and a floor between. A tenant who knowingly takes a loud room at a lower rent.
+
+## 87. Evening venues, and opening hours that count (milestone 5 step S5-04, first group; 27 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_EveningVenues.md`. The owner's word of 27 December 2026 on the planned list: "Continue with the new rooms planned." Nothing new is saved.
+
+**Four rooms a tenant rents**, all of an existing shop kind (section 32), so they need no new system: they add capacity to their kind, pay rent and the sales levy, and their tenant stays or leaves by the customer score like any shop.
+
+| Room | Cells | Build | Upkeep | Rent | Jobs | Seats | Spend a visit | Expected visits | Kind | Hours | Goods | Neighbours |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Restaurant `room.restaurant` | 6 | 900,000 | 22,000 | 90,000 | 8 | 28 | 2,400 | 45 | meals | 11 to 23 | food, 1.5 a visit, shelf 200 | noise 0.5 over 6, odour 0.4 over 5 |
+| Club `room.club` | 8 | 1,400,000 | 30,000 | 110,000 | 8 | 48 | 2,000 | 65 | leisure | 18 to 2 | general, 0.5 a visit, shelf 120 | noise 1.0 over 10 and vibration 0.5 over 5, at night |
+| Gym `room.gym` | 5 | 700,000 | 15,000 | 62,000 | 3 | 20 | 1,100 | 45 | leisure | 6 to 22 | none | vibration 0.4 over 4, by day |
+| Theatre `room.theatre` | 10 | 2,400,000 | 35,000 | 130,000 | 6 | 60 | 2,200 | 75 | leisure | 13 to 24 | none | crowd 0.6 over 6 |
+
+All four are earned by one research node, "Evening venues" (`tech.venues`, 90 points, after "Leisure rooms", with 60 residents). Rent per cell is in the band of the small shops (12,400 to 15,000 a cell). All numbers are first values and untuned.
+
+**Opening hours count.**
+
+```
+IsOpen(room) = OpenHour == CloseHour, or roomHour within OpenHour..CloseHour      roomHour as section 17; hours may run through midnight
+ChooseVisitRoom skips a room that is not open
+```
+
+A room whose two hours are the same never closes (the garden). People already on their way when the doors close are still served, and people inside finish their visit, so nothing is cut off at the hour. With nowhere open for a purpose no trip is emitted, as before (section 23). This holds for the rooms that were there already: food counter 10 to 22, provisions shop 7 to 23, pharmacy 8 to 22, lounge 12 to 24.
+
+**Leisure trips in the evening.** So that the evening rooms have an evening, the residents' `ToLeisure` curve gains hours: on work days 0.02 at 7:00 and 0.04 at 20:00 and 21:00 (with the 18:00 and 19:00 it had); on rest days 0.08 at 20:00 and 21:00 and 0.06 at 22:00 (with the daytime hours it had). A lounge loses its rest-day visitors of 10:00 and 11:00, who now find only a garden or a gym open, and gains the evening.
+
+**Measured on a tower grown from nothing** (`MeasureATowerGrownFromNothing`, seeds 7 and 11, which has no venue): income a day on days 3, 6 and 10 is 2,148k, 2,579k and 3,442k against 2,152k, 2,575k and 3,445k before, and 2,193k, 2,534k on days 3 and 6 against 2,193k, 2,514k. The opening is not slower.
+
+**Tests.** `VenueTests`: each venue draws people and its sales are levied; a theatre counts as leisure capacity and not as meals; all four wait for the one node and sit under Shops; the club is lit past midnight and dark in the morning; nobody sets out for a closed club and a garden never closes; a home beside a club minds it more than one beside a lounge and a gym hardly at all; a tower with all four runs ten days and loads again to the same two days.
+
+**A test given more room.** `EconomyTests.AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors` ran 19 floors on two cars, where a tower loses from none to five tenants in a month. The new trip hours moved the draws, and in Unity's runtime the first tower lost none (it still lost two in .NET). The test now runs 20 floors, which loses three to ten, mostly from the top as before.
+
+**Not built.** Pictures of the four rooms (they show the plain room until the art step S5-05). A show that starts at a set time. Outside visitors still do not go to leisure rooms (section 23).

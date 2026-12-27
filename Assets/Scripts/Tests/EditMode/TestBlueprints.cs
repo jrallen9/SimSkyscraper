@@ -46,6 +46,8 @@ namespace Game.Tests
         public const string WaterPlant = "room.water_plant";
         public const string Provisions = "room.shop_provisions";
         public const string Lounge = "room.lounge";
+        /// <summary>Evening venues (Formulas.md 87): a place to dine, to dance, to train and to see a show.</summary>
+        public const string Restaurant = "room.restaurant", Club = "room.club", Gym = "room.gym", Theatre = "room.theatre";
         public const string SkyLobby = "room.sky_lobby";
         public const string ParkingGarage = "room.parking_garage";
         public const string TransitStation = "room.transit_station";
@@ -152,7 +154,7 @@ namespace Game.Tests
         /// <summary>A room whose staff also earn research points (Formulas.md 53).</summary>
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
-        public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
+        public const string UnlockLeisure = "unlock.leisure", UnlockVenues = "unlock.venues", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault", UnlockDataHall = "unlock.data_hall",
             UnlockBanking = "unlock.banking", UnlockBrokerage = "unlock.brokerage", UnlockInvestmentHouse = "unlock.investment_house";
@@ -166,6 +168,7 @@ namespace Game.Tests
         private static readonly Dictionary<string, string> GatedBy = new Dictionary<string, string>
         {
             { Lounge, UnlockLeisure }, { Garden, UnlockLeisure },
+            { Restaurant, UnlockVenues }, { Club, UnlockVenues }, { Gym, UnlockVenues }, { Theatre, UnlockVenues },
             { Clinic, UnlockHealth }, { Pharmacy, UnlockHealth },
             { Hydroponics, UnlockGrowing },
             { Kitchen, UnlockKitchen },
@@ -343,6 +346,7 @@ namespace Game.Tests
             {
                 Node("tech.leisure", 30, UnlockLeisure),
                 Node("tech.repair_services", 40, UnlockRepairServices),
+                When(Node("tech.venues", 90, UnlockVenues, "tech.leisure"), TechMetric.Residents, 60),
                 When(Node("tech.health", 60, UnlockHealth), TechMetric.Residents, 60),
                 When(Node("tech.growing", 60, UnlockGrowing), TechMetric.Shops, 4),
                 When(Node("tech.transit", 150, UnlockTransit), TechMetric.Residents, 90),
@@ -686,6 +690,65 @@ namespace Game.Tests
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.3f,
                 },
+                // Evening venues (Formulas.md 87): larger rooms of the kinds the food counter and the lounge already are. They take the
+                // spending a growing tower's small shops cannot, and each has its own hours and its own trouble for the neighbours.
+                new RoomDef
+                {
+                    Id = Restaurant, PowerDemand = 5f, WaterDemand = 5f, DisplayNameKey = "room.restaurant.name", Category = RoomCategory.Commercial,
+                    Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 900000, BaseUpkeep = 22000, BaseRent = 90000,
+                    JobSlots = 8, VisitorCapacity = 28, SpendPerVisit = 2400, ExpectedVisitsPerDay = 45,
+                    VisitPurpose = TripPurpose.ToFood, ShopKind = ShopKind.Meals, OpenHour = 11, CloseHour = 23,
+                    GoodsPerVisit = 1.5f, StockCapacity = 200f, SpoilPerDay = 0.1f, WasteCapacity = 100f, StockKind = GoodsKind.Food,
+                    Emitters = new List<EmitterDef>
+                    {
+                        new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.5f, Radius = 6f },
+                        new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.4f, Radius = 5f },
+                    },
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.5f,
+                },
+                new RoomDef
+                {
+                    // Open from the evening until two in the morning, and the loudest tenant there is at night.
+                    Id = Club, PowerDemand = 8f, WaterDemand = 3f, DisplayNameKey = "room.club.name", Category = RoomCategory.Commercial,
+                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1400000, BaseUpkeep = 30000, BaseRent = 110000,
+                    JobSlots = 8, VisitorCapacity = 48, SpendPerVisit = 2000, ExpectedVisitsPerDay = 65,
+                    VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, OpenHour = 18, CloseHour = 2,
+                    GoodsPerVisit = 0.5f, StockCapacity = 120f, SpoilPerDay = 0.02f, WasteCapacity = 60f,
+                    Emitters = new List<EmitterDef>
+                    {
+                        new EmitterDef { Kind = NuisanceKind.Noise, Strength = 1f, Radius = 10f, Hours = NuisanceHours.Night },
+                        new EmitterDef { Kind = NuisanceKind.Vibration, Strength = 0.5f, Radius = 5f, Hours = NuisanceHours.Night },
+                    },
+                    ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.2f,
+                },
+                new RoomDef
+                {
+                    // Open early and all day, sells nothing off a shelf, and the floor shakes a little under the weights.
+                    Id = Gym, PowerDemand = 4f, WaterDemand = 4f, DisplayNameKey = "room.gym.name", Category = RoomCategory.Commercial,
+                    Width = 5, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 700000, BaseUpkeep = 15000, BaseRent = 62000,
+                    JobSlots = 3, VisitorCapacity = 20, SpendPerVisit = 1100, ExpectedVisitsPerDay = 45,
+                    VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, OpenHour = 6, CloseHour = 22,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Vibration, Strength = 0.4f, Radius = 4f, Hours = NuisanceHours.Day } },
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.5f,
+                },
+                new RoomDef
+                {
+                    // The largest tenant room: a hall that fills for a show and empties all at once, so it wants an elevator close by.
+                    Id = Theatre, PowerDemand = 8f, WaterDemand = 2f, DisplayNameKey = "room.theatre.name", Category = RoomCategory.Commercial,
+                    Width = 10, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 2400000, BaseUpkeep = 35000, BaseRent = 130000,
+                    JobSlots = 6, VisitorCapacity = 60, SpendPerVisit = 2200, ExpectedVisitsPerDay = 75,
+                    VisitPurpose = TripPurpose.ToLeisure, ShopKind = ShopKind.Leisure, OpenHour = 13, CloseHour = 24,
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Crowd, Strength = 0.6f, Radius = 6f } },
+                    ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 3f, QuietWeight = 0.3f,
+                },
                 SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f, 0.4f),
                 SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f, 0.15f),
                 SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
@@ -845,8 +908,8 @@ namespace Game.Tests
                         Curve(TripPurpose.ToWork, DayType.RestDay, 10, 0.1f, 11, 0.1f),
                         Curve(TripPurpose.ToHome, DayType.RestDay, 14, 0.3f, 15, 0.4f, 16, 0.5f, 17, 0.5f, 18, 0.5f, 19, 0.5f, 20, 0.5f, 21, 0.5f, 22, 0.5f, 23, 0.5f),
                         Curve(TripPurpose.ToFood, DayType.RestDay, 12, 0.15f, 13, 0.1f, 18, 0.15f, 19, 0.1f),
-                        Curve(TripPurpose.ToLeisure, DayType.WorkDay, 18, 0.04f, 19, 0.04f),
-                        Curve(TripPurpose.ToLeisure, DayType.RestDay, 10, 0.08f, 11, 0.08f, 14, 0.1f, 15, 0.1f, 16, 0.08f),
+                        Curve(TripPurpose.ToLeisure, DayType.WorkDay, 7, 0.02f, 18, 0.04f, 19, 0.04f, 20, 0.04f, 21, 0.04f),
+                        Curve(TripPurpose.ToLeisure, DayType.RestDay, 10, 0.08f, 11, 0.08f, 14, 0.1f, 15, 0.1f, 16, 0.08f, 20, 0.08f, 21, 0.08f, 22, 0.06f),
                         Curve(TripPurpose.ToShop, DayType.WorkDay, 17, 0.05f, 18, 0.08f, 20, 0.05f),
                         Curve(TripPurpose.ToShop, DayType.RestDay, 9, 0.08f, 10, 0.1f, 11, 0.08f, 15, 0.06f, 16, 0.06f),
                     },

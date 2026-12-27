@@ -361,6 +361,8 @@ namespace Game.Tests
             TowerSim sim = Tower(None, new[] { TestBlueprints.CrewQuarters, TestBlueprints.Apartment }, 6);
             TestTower.Do(sim, Command.PlaceRoom(TestBlueprints.FoodCounter, 0, 0, 0));
             TestTower.OccupyAll(sim);
+            // Midday: nobody sets out for a counter that is closed (Formulas.md 87).
+            TestTower.Run(sim, 13 * GameClock.TicksPerHour);
             RoomState crew = First(sim, TestBlueprints.CrewQuarters), flat = First(sim, TestBlueprints.Apartment);
             Assert.AreEqual(1f, flat.Def.Patience); Assert.Greater(crew.Def.Patience, 1.2f);
             foreach (RoomDef def in sim.Blueprints.Rooms) Assert.GreaterOrEqual(def.Patience, 1f, def.Id + ": patience only ever helps.");
