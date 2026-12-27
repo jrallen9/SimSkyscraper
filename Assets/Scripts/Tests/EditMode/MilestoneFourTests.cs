@@ -17,7 +17,7 @@ namespace Game.Tests.EditMode
     {
         /// <summary>The upper tower a player adds once the research tree is open: one list of rooms per floor from floor 14 up.</summary>
         /// <summary>Nodes added after milestone 4's reference save was made (milestone 5): it does not hold them.</summary>
-        private static bool Later(string id) { return id == "tech.estate" || id == "tech.vault" || id == "tech.data_hall" || id == "tech.banking" || id == "tech.brokerage" || id == "tech.investment_house"; }
+        private static bool Later(string id) { return id == "tech.estate" || id == "tech.vault" || id == "tech.data_hall" || id == "tech.banking" || id == "tech.brokerage" || id == "tech.investment_house" || id == "tech.venues"; }
 
         private static readonly string[][] UpperPlan =
         {

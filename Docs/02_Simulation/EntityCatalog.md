@@ -38,6 +38,10 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.shop_provisions | Commercial | 3 | 380,000 | 9,000 | 40,000 | 0 | 3 | 10 | 900 | 0 |
 | room.shop_pharmacy | Commercial | 3 | 420,000 | 10,000 | 45,000 | 0 | 3 | 8 | 1,400 | 0 |
 | room.lounge | Commercial | 4 | 630,000 | 14,000 | 50,000 | 0 | 4 | 16 | 1,500 | 0 |
+| room.restaurant | Commercial | 6 | 900,000 | 22,000 | 90,000 | 0 | 8 | 28 | 2,400 | 0 |
+| room.club | Commercial | 8 | 1,400,000 | 30,000 | 110,000 | 0 | 8 | 48 | 2,000 | 0 |
+| room.gym | Commercial | 5 | 700,000 | 15,000 | 62,000 | 0 | 3 | 20 | 1,100 | 0 |
+| room.theatre | Commercial | 10 | 2,400,000 | 35,000 | 130,000 | 0 | 6 | 60 | 2,200 | 0 |
 | room.office_construction | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_civil_engineering | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_software | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
@@ -92,6 +96,10 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.shop_provisions | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
 | room.shop_pharmacy | none | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
 | room.lounge | Noise 0.9 / 8 at night | 0, 0, 0, 0 | 0, 2, 0.3, 0.5, 0 | 1, 0, 1 |
+| room.restaurant | Noise 0.5 / 6, Odour 0.4 / 5 | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
+| room.club | Noise 1 / 10 at night, Vibration 0.5 / 5 at night | 0, 0, 0, 0 | 0, 2, 0.2, 0.5, 0 | 1, 0, 1 |
+| room.gym | Vibration 0.4 / 4 by day | 0, 0, 0, 0 | 0, 2, 0.5, 0.5, 0 | 0.5, 0, 1 |
+| room.theatre | Crowd 0.6 / 6 | 0, 0, 0, 0 | 0, 3, 0.3, 0.5, 0 | 1, 0, 1 |
 | room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -138,6 +146,7 @@ Bought with research points (Formulas.md 53).
 |---|---|---|---|---|---|---|
 | tech.leisure | Leisure rooms | 30 | nothing | nothing | unlock.leisure | room.garden, room.lounge |
 | tech.repair_services | Repair services | 40 | nothing | nothing | unlock.repair_services | room.office_repair |
+| tech.venues | Evening venues | 90 | tech.leisure | 60 residents | unlock.venues | room.restaurant, room.club, room.gym, room.theatre |
 | tech.health | Health care | 60 | nothing | 60 residents | unlock.health | room.clinic, room.shop_pharmacy |
 | tech.growing | Growing bay | 60 | nothing | 4 shops | unlock.growing | room.hydroponics |
 | tech.transit | Transit station | 150 | nothing | 90 residents | unlock.transit | room.transit_station |
