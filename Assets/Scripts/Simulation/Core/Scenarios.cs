@@ -112,6 +112,8 @@ namespace Game.Simulation.Core
                 case ScenarioMetric.Balance: return sim.State.Economy.Balance;
                 case ScenarioMetric.ResearchEarned: return (long)Math.Floor(sim.State.Research.Earned - sim.State.Scenario.ResearchAtStart);
                 case ScenarioMetric.TopFloor: return sim.Grid.TopBuiltFloor;
+                case ScenarioMetric.Standing: return sim.Standing;
+                case ScenarioMetric.InvestmentIncome: return sim.InvestmentIncomeYesterday;
                 case ScenarioMetric.DebtCleared:
                 {
                     SolvencyState s = sim.State.Economy.Solvency;

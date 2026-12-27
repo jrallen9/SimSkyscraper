@@ -82,6 +82,7 @@ namespace Game.Presentation.UI
             NewButton(top, "Budget", () => ToggleBudget());
             NewButton(top, "Research", () => ToggleResearch());
             NewButton(top, "Estate", () => ToggleEstate());
+            NewButton(top, "Investments", () => ToggleInvestments());
             NewButton(top, "New game", () => ToggleNewGame());
             // Shown only while a scenario is played: goals met and days left; click for the goals window.
             _goalsButton = NewButton(top, "", () => ToggleGoals());
@@ -120,6 +121,7 @@ namespace Game.Presentation.UI
             BuildDemandPanel(root);
             BuildResearchPanel(root);
             BuildEstatePanel(root);
+            BuildInvestmentsPanel(root);
             BuildScenarioPanels(root);
             BuildSavesPanel(root);
             BuildDebugPanel(root);
@@ -277,6 +279,7 @@ namespace Game.Presentation.UI
                 if (keys.escapeKey.wasPressedThisFrame && DemandPanelOpen) ToggleDemand();
                 if (keys.escapeKey.wasPressedThisFrame && ResearchPanelOpen) ToggleResearch();
                 if (keys.escapeKey.wasPressedThisFrame && EstatePanelOpen) ToggleEstate();
+                if (keys.escapeKey.wasPressedThisFrame && InvestmentsPanelOpen) ToggleInvestments();
                 if (keys.escapeKey.wasPressedThisFrame && NewGameOpen) ToggleNewGame();
                 if (keys.escapeKey.wasPressedThisFrame && GoalsOpen) ToggleGoals();
                 UpdateDebugKeys(keys);
@@ -348,6 +351,7 @@ namespace Game.Presentation.UI
             if (DemandPanelOpen) RefreshDemand(sim);
             if (ResearchPanelOpen) RefreshResearch(sim);
             if (EstatePanelOpen) RefreshEstate(sim);
+            if (InvestmentsPanelOpen) RefreshInvestments(sim);
             RefreshScenario(sim);
             if (DebugOpen) RefreshDebug(sim);
             long tick = sim.State.Clock.Tick;
@@ -626,6 +630,7 @@ namespace Game.Presentation.UI
                 _text.Append('\n');
                 if (def.ArtSlots + def.LuxurySlots > 0) _text.Append(EstateText.RoomLines(sim, room, _inspectorShown)).Append('\n');
                 if (def.VaultUnits > 0) _text.Append(EstateText.VaultRoomLines(sim, room)).Append('\n');
+                if (def.RackSlots > 0) _text.Append(EstateText.HallRoomLines(sim, room)).Append('\n');
                 if (def.Teaches != TeachLevel.None)
                 {
                     // Education (Formulas.md 63): who it teaches, how full it is, and what it costs whoever attends.

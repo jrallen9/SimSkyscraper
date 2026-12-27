@@ -445,7 +445,7 @@ namespace Game.Simulation.Economy
             {
                 Day = sim.CurrentDay,
                 // Bond coupons were posted just before, by the estate run (Formulas.md 74).
-                Income = rent + levy + maintenanceFee + securityFee + parkingFee + faresKept + Ledger.Today(sim).Amounts[(int)LedgerCategory.Investments],
+                Income = rent + levy + maintenanceFee + securityFee + parkingFee + faresKept + Ledger.Today(sim).Amounts[(int)LedgerCategory.Investments] + Ledger.Today(sim).Amounts[(int)LedgerCategory.ComputeSales],
                 Expense = upkeep + transportUpkeep + surcharge + structural + charter + interest + repairs + carrying,
                 Balance = economy.Balance,
             });

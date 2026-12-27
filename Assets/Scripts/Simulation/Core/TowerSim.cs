@@ -129,6 +129,8 @@ namespace Game.Simulation.Core
             Scheduler.Add(new BusinessSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new DemandSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new Game.Simulation.Economy.EstateSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.ComputeSystem(), GameClock.TicksPerDay, daily);
+            Scheduler.Add(new Game.Simulation.Economy.FundSystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new EconomySystem(), GameClock.TicksPerDay, daily);
             Scheduler.Add(new ScenarioSystem(), GameClock.TicksPerDay, daily);
         }
@@ -206,6 +208,13 @@ namespace Game.Simulation.Core
             }
             if (State.Estate == null) State.Estate = new EstateState();
             if (State.Economy.Finance == null) State.Economy.Finance = new FinanceState();
+            FinanceState funds = State.Economy.Finance;
+            // A save from before the funds, or from before a sector was added, has shorter lists: the missing sectors hold nothing.
+            if (funds.Backed == null || funds.Backed.Length != SectorKinds.Count) Array.Resize(ref funds.Backed, SectorKinds.Count);
+            if (funds.Target == null || funds.Target.Length != SectorKinds.Count) Array.Resize(ref funds.Target, SectorKinds.Count);
+            if (funds.SmoothedPerJob == null || funds.SmoothedPerJob.Length != SectorKinds.Count) Array.Resize(ref funds.SmoothedPerJob, SectorKinds.Count);
+            if (funds.Seen == null || funds.Seen.Length != SectorKinds.Count) Array.Resize(ref funds.Seen, SectorKinds.Count);
+            if (funds.OverCapDays == null || funds.OverCapDays.Length != SectorKinds.Count) Array.Resize(ref funds.OverCapDays, SectorKinds.Count);
             if (State.Estate.Pieces == null) State.Estate.Pieces = new List<HeldPiece>();
             if (State.Estate.Stock == null) State.Estate.Stock = new List<HeldStock>();
             foreach (HeldStock stock in State.Estate.Stock)
@@ -678,8 +687,60 @@ namespace Game.Simulation.Core
         public long BondCap { get { return BrokerModel.BondCap(this); } }
         public long BondCouponPerDay { get { return BrokerModel.CouponPerDay(this); } }
 
+        /// <summary>Sector funds (Formulas.md 75): a sector's businesses today, the price of a backed job, the stake and what it pays.</summary>
+        public FundDay FundToday(SectorKind sector) { return FundModel.Gather(this, (int)sector); }
+        public long FundPricePerJob(SectorKind sector) { return SimMath.RoundMoney(FundModel.PerJob(this, (int)sector)); }
+        public float FundShare(SectorKind sector) { return FundModel.Share(this, (int)sector, FundModel.Gather(this, (int)sector).Jobs); }
+        public float FundTarget(SectorKind sector) { return State.Economy.Finance.Target[(int)sector]; }
+        public float FundCap(SectorKind sector) { return FundModel.Cap(this, (int)sector); }
+        public double FundSpread(SectorKind sector) { return FundModel.Spread(this, (int)sector); }
+        public float FundBackedJobs(SectorKind sector) { return State.Economy.Finance.Backed[(int)sector]; }
+        public int FundOverCapDays(SectorKind sector) { return State.Economy.Finance.OverCapDays[(int)sector]; }
+        public long FundSaleValue(SectorKind sector) { return FundModel.SaleValue(this, (int)sector, FundModel.Gather(this, (int)sector).Jobs); }
+        /// <summary>What the stake pays today after duty, at the profit the sector's businesses last made.</summary>
+        public long FundDividend(SectorKind sector) { long d = FundModel.Dividend(this, (int)sector, FundModel.Gather(this, (int)sector)); return d - SimMath.RoundMoney(d * (double)Balance.DividendDuty); }
+        public long FundsSaleValue { get { return FundModel.SaleValue(this); } }
+        /// <summary>Staffed investment houses, the funds they manage between them, and whether they manage this one (Formulas.md 76).</summary>
+        public int InvestmentHouses { get { return FundModel.Houses(this); } }
+        public bool ManagesFunds(RoomState room) { return FundModel.Manages(room); }
+        public int FundsManaged { get { return FundModel.ManagedSlots(this); } }
+        public bool FundManaged(SectorKind sector) { return FundModel.Managed(FundModel.ManagedMask(this), (int)sector); }
+        /// <summary>The largest share any fund may reach today: the managed cap with a house at work, else the outside one.</summary>
+        public float FundCapMost { get { return FundModel.ManagedSlots(this) > 0 ? Balance.StakeCapManaged : Balance.StakeCapOutside; } }
+
         /// <summary>Cash, less any loan and credit drawn, plus what the holdings would fetch today (Formulas.md 69, 73).</summary>
-        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this); } }
+        public long NetWorth { get { return State.Economy.Balance - State.Economy.Solvency.Loan - State.Economy.Finance.Credit + EstateModel.SaleValue(this) + CommissionModel.Refundable(this); } }
+        /// <summary>Commissions (Formulas.md 77): what a piece costs made here, the staff its sector has at work, and whether work on an order goes on today.</summary>
+        public long CommissionCost(HoldingDef def) { return CommissionModel.Cost(this, def); }
+        public float SectorStaffAtWork(SectorKind sector) { return CommissionModel.StaffAtWork(this, sector); }
+        public bool CommissionAtWork(OpenOrder order) { return CommissionModel.AtWork(this, order); }
+        public long CommissionsRefundable { get { return CommissionModel.Refundable(this); } }
+        /// <summary>Compute (Formulas.md 78): the racks held and the places for them, what they make and who uses it.</summary>
+        public int Racks { get { return State.Estate.Racks; } }
+        public float RackHealth { get { return State.Estate.Racks > 0 ? State.Estate.RackHealth / State.Estate.Racks : 0f; } }
+        public int RackCapacity { get { return ComputeModel.Capacity(this); } }
+        public int RacksIn(RoomState room) { return ComputeModel.RacksIn(this, room); }
+        public float ComputeOutputNow { get { return ComputeModel.Output(this); } }
+        public float ComputeDemand { get { return ComputeModel.Demand(this); } }
+        public float ComputeCover { get { return State.Estate.ComputeCover; } }
+        public long ComputeIncomeNow { get { return ComputeModel.Income(this, ComputeModel.Output(this), ComputeModel.Demand(this)); } }
+        public long RackSellPrice(int racks) { return ComputeModel.SellPrice(this, racks); }
+        public int RackStanding { get { return ComputeModel.Standing(this); } }
+        /// <summary>Training runs (Formulas.md 79): how many are done, what they multiply the racks' output by, and what the next costs in research points.</summary>
+        public int TrainingRuns { get { return State.Estate.TrainingRuns; } }
+        public float ComputeEfficiency { get { return ComputeModel.Efficiency(this); } }
+        public float TrainingCost { get { return ComputeModel.TrainCost(this); } }
+        /// <summary>Coupons and dividends after duty on the last settled day.</summary>
+        public long InvestmentIncomeYesterday
+        {
+            get
+            {
+                List<LedgerDay> days = State.Economy.LedgerDays;
+                return days.Count == 0 ? 0 : days[days.Count - 1].Amounts[(int)LedgerCategory.Investments];
+            }
+        }
+        /// <summary>The crown the tower's roof wears for the owner's standing (Formulas.md 79): 0 for none, 1 to 3 from the third rank up.</summary>
+        public int CrownRank { get { return Math.Max(0, StandingRank - 2); } }
 
         /// <summary>Whether the tower may spend this much on building now (Formulas.md 52): it has the money, and in receivership the day's allowance covers it.</summary>
         public RejectReason CanSpend(long cost)

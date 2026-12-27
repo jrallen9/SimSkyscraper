@@ -358,6 +358,8 @@ namespace Game.Presentation.UI
                     : "less revenue because the tower leads with " + SectorName(sim.State.Economy.Focus.Sector) + ", not this sector");
             if (biz.BankCover > 0f)
                 g.Fact(Percent(biz.BankCover), "Working capital", EstateText.WorkingCapitalLine(sim, biz.BankCover));
+            if (def.ManagedSectors > 0)
+                g.Fact(def.ManagedSectors.ToString(), "Funds managed", FundText.HouseRoomLines(sim, room));
             if (biz.Kitchen >= 0 && biz.Catered > 0f)
                 g.Stat(SignedMoney(biz.CateringSaved), biz.CateringSaved, "Staff meals", Percent(biz.Catered) + " cooked by the tower's kitchen (room " + biz.Kitchen + "), cheaper than the caterer outside; already taken off its supplies");
             g.Fact(Percent(biz.FullMargin), "Margin if fully hired", "it hires above " + Percent(bb.MarginHireLow) + " and lets staff go below " + Percent(bb.MarginFireHigh));

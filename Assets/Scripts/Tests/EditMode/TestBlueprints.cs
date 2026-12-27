@@ -56,6 +56,7 @@ namespace Game.Tests
         public const string OwnersResidence = "room.owners_residence", Gallery = "room.gallery";
         /// <summary>Where precious resources are kept (Formulas.md 71): below ground, and it wants a security post in reach.</summary>
         public const string Vault = "room.vault";
+        public const string DataHall = "room.data_hall";
         public const string ElevatedRail = "room.elevated_rail_station";
         public const string AirTaxiDeck = "room.air_taxi_deck";
         public const string Skybridge = "room.skybridge";
@@ -153,7 +154,7 @@ namespace Game.Tests
 
         public const string UnlockLeisure = "unlock.leisure", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
-            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault",
+            UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault", UnlockDataHall = "unlock.data_hall",
             UnlockBanking = "unlock.banking", UnlockBrokerage = "unlock.brokerage", UnlockInvestmentHouse = "unlock.investment_house";
 
         /// <summary>
@@ -181,7 +182,7 @@ namespace Game.Tests
             { Marketing, UnlockMarketing },
             { MedicalDevices, UnlockMedicalDevices }, { Fabricator, UnlockMedicalDevices },
             { Automotive, UnlockVehicles },
-            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate }, { Vault, UnlockVault },
+            { OwnersResidence, UnlockEstate }, { Gallery, UnlockEstate }, { Vault, UnlockVault }, { DataHall, UnlockDataHall },
             { BankBranch, UnlockBanking }, { Brokerage, UnlockBrokerage }, { InvestmentHouse, UnlockInvestmentHouse },
         };
 
@@ -286,6 +287,13 @@ namespace Game.Tests
                 Holding("holding.hand_built_ground_car", "Hand-built ground car", "One of nine. The body panels were beaten over wooden forms.", HoldingClass.Luxury, 70000000),
                 Holding("holding.orbital_dinner_service", "Orbital-forged dinner service", "Metal glass for twenty-four that cannot be cast under gravity.", HoldingClass.Luxury, 95000000),
                 Holding("holding.air_yacht", "Air yacht", "Six cabins and a deck. It moors at the upper levels.", HoldingClass.Luxury, 130000000),
+                // Made to order by the tower's own sectors (Formulas.md 77). The dealer never has them.
+                Made(Holding("holding.household_system", "Household system", "Software written for one household. It learns the rooms and then says very little.", HoldingClass.Luxury, 10000000), SectorKind.Software, 5),
+                Made(Holding("holding.tidal_model", "Working tidal model", "The delta at one to five thousand, with water that rises and falls on the hour.", HoldingClass.Art, 14000000), SectorKind.CivilEngineering, 8),
+                Made(Holding("holding.private_medical_suite", "Private medical suite", "A scanner, a surgery and a quiet room, built to fit one family.", HoldingClass.Luxury, 18000000), SectorKind.MedicalDevices, 10),
+                Made(Holding("holding.first_prototype", "First working prototype", "The laboratory's first machine that ran, mounted as it stood on the bench.", HoldingClass.Art, 20000000), SectorKind.Laboratory, 15),
+                Made(Holding("holding.coachbuilt_car", "Coachbuilt tower car", "One car, drawn and built in the tower. There will not be a second.", HoldingClass.Luxury, 24000000), SectorKind.Automotive, 12),
+                Made(Holding("holding.roof_pavilion", "Roof garden pavilion", "Glass, timber and forty tonnes of soil, craned up in pieces.", HoldingClass.Luxury, 32000000), SectorKind.Construction, 20),
                 Holding("holding.zero_g_pearls", "Zero-gravity pearl collection", "Forty perfect spheres grown aloft over a decade.", HoldingClass.Luxury, 175000000),
                 Holding("holding.suborbital_racer", "Suborbital racer", "Two seats. Across the delta and back in eleven minutes.", HoldingClass.Luxury, 230000000),
             };
@@ -296,6 +304,9 @@ namespace Game.Tests
             // Prestige is the base price in millions: what a piece adds to standing is what it is worth, not what the market does to it.
             return new HoldingDef { Id = id, DisplayNameKey = id + ".name", Title = title, Summary = summary, Class = kind, BasePrice = price, Prestige = (int)(price / 1000000) };
         }
+
+        /// <summary>A piece the tower's own businesses make to order (Formulas.md 77).</summary>
+        private static HoldingDef Made(HoldingDef def, SectorKind sector, int days) { def.MadeBy = sector; def.MakeDays = days; return def; }
 
         private static HoldingDef Precious(string id, string title, string summary, long price)
         {
@@ -337,6 +348,7 @@ namespace Game.Tests
                 When(Node("tech.medical_devices", "Medical device makers", "Offices that make devices for clinics, residents and export. They buy from laboratories. Also opens the fabricator bay, which makes parts in the tower.", 150, UnlockMedicalDevices, "tech.health"), TechMetric.SectorStaff, 12, SectorKind.Laboratory),
                 When(Node("tech.estate", "The owner's rooms", "A residence for the charter holder and galleries to hang what the dealer sells. They earn nothing and cost money every day. What is shown in them is the owner's standing.", 120, UnlockEstate), TechMetric.Residents, 90),
                 Node("tech.vault", "The vault", "A strongroom below ground for precious resources bought by the unit. They hold their worth when the outside economy falls and stand behind the tower's debt. Unguarded, they cost twice as much to keep.", 200, UnlockVault, "tech.estate"),
+                When(Node("tech.data_hall", "The data hall", "A hall of racks the owner fills with compute. The tower's software, laboratory and finance businesses use it first and laboratories it covers research faster. It draws a great deal of power and water, and racks lose value every day.", 300, UnlockDataHall, "tech.estate"), TechMetric.SectorStaff, 24, SectorKind.Software),
                 Node("tech.banking", "Bank branches", "A finance office that rents like any other and buys software. It is steady through the cycle.", 150, UnlockBanking),
                 Node("tech.brokerage", "Brokerages", "A finance office with high revenue and the widest swings of any tenant in the tower.", 250, UnlockBrokerage, "tech.banking"),
                 When(Node("tech.investment_house", "Investment houses", "The dearest tenant there is by the job. It buys software and wants good floors.", 350, UnlockInvestmentHouse, "tech.brokerage"), TechMetric.SectorStaff, 24, SectorKind.Software),
@@ -385,6 +397,9 @@ namespace Game.Tests
 
         /// <summary>A brokerage narrows the owner's spread, adds lots to the day's sale and places Seawall bonds (Formulas.md 74).</summary>
         private static RoomDef Broker(RoomDef def, float spread, int lots, long bondCap) { def.BrokerSpread = spread; def.BrokerLots = lots; def.BondCap = bondCap; return def; }
+
+        /// <summary>An investment house manages sector funds for the owner (Formulas.md 76).</summary>
+        private static RoomDef Manager(RoomDef def, int sectors) { def.ManagedSectors = sectors; return def; }
 
         private static float[] Needs(float security, float medical, float maintenance) { return new[] { security, medical, maintenance }; }
 
@@ -589,6 +604,15 @@ namespace Game.Tests
                     BuildCost = 15000000, BaseUpkeep = 50000, UpkeepIsFixed = true,
                     VaultUnits = 40, ServiceNeed = Needs(1f, 0f, 0f),
                 },
+                // The data hall (Formulas.md 78): racks of compute the owner buys. The largest single draw of power and water in the tower, and loud.
+                new RoomDef
+                {
+                    Id = DataHall, PowerDemand = 60f, WaterDemand = 24f, DisplayNameKey = "room.data_hall.name", Category = RoomCategory.Structure,
+                    Width = 6, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 25000000, BaseUpkeep = 80000, UpkeepIsFixed = true,
+                    RackSlots = 40, ServiceNeed = Needs(0f, 0f, 1f),
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 8f } },
+                },
                 // Education (Formulas.md 63): rooms the tower runs, costly whatever their use, that raise the skills of residents who live within reach.
                 new RoomDef
                 {
@@ -664,7 +688,7 @@ namespace Game.Tests
                 // Finance (Formulas.md 72): three tenants that buy software and sell nothing to other tenants. Fewer jobs than an office, each worth more.
                 Bank(Finance(BankBranch, "room.bank_branch", 10, 60000, 900000, 18000, 6500, 2000, 0.2f), 30000000, 20f),
                 Broker(Finance(Brokerage, "room.brokerage", 8, 70000, 1000000, 26000, 9000, 3000, 0.4f), 0.07f, 3, 100000000),
-                Finance(InvestmentHouse, "room.investment_house", 6, 80000, 1200000, 40000, 14000, 4000, 0.35f),
+                Manager(Finance(InvestmentHouse, "room.investment_house", 6, 80000, 1200000, 40000, 14000, 4000, 0.35f), 3),
                 SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
                 Researching(SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f), 1f),
                 Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6, 1f, 80f),
@@ -917,6 +941,9 @@ namespace Game.Tests
                 ArtCarryPerDay = 0.0005f, LuxuryCarryPerDay = 0.0004f, DealerSpread = 0.1f, DealerLotsPerDay = 3,
                 HoldingWaveDaysA = 23f, HoldingWaveDaysB = 41f, HoldingWaveDaysC = 97f,
                 PreciousCycleBeta = 0.05f, PreciousWander = 0.06f, PreciousCarryPerDay = 0.0003f, UnguardedCarry = 1f, CollateralShare = 0.5f,
+                ValuationDays = 60f, ValuationTauDays = 56f, FundFloorPerJob = 500f, StakeCapOutside = 0.1f, StakeCapManaged = 0.3f, CommissionDiscount = 0.95f, CommissionMinStaff = 36f, CommissionCostShare = 0.7f,
+                RackPrice = 6000000, RackResaleShare = 0.5f, RackAgeingPerDay = 0.004f, ComputePerStaff = 0.05f, ComputeInsidePrice = 30000, ComputeOutsidePrice = 12000,
+                ComputeCycleGain = 0.1f, ComputeResearchGain = 0.2f, RackPrestige = 2f, TrainGain = 0.05f, TrainBaseCost = 500f, TrainCostGrowth = 1.5f, FundSpreadManaged = 0.03f, StakeStepPerDay = 0.02f, FundSpreadOutside = 0.08f, DividendDuty = 0.25f, BackedGraceDays = 7, BackedDecayPerDay = 0.1f,
                 BondCoupon = 0.0003f, CreditInterestPerDay = 0.001f, WorkingCapitalRelief = 0.5f,
                 StandingRank1 = 25, StandingRank2 = 100, StandingRank3 = 300, StandingRank4 = 800, StandingRank5 = 1600,
                 OutsidePullBase_R = 0.3f, OutsidePullBase_W = 0.3f, OutsidePullBase_C = 0.1f,

@@ -38,7 +38,7 @@ namespace Game.Simulation.Save
     public static class SaveCodec
     {
         /// <summary>Raise by one on any change to save structure or meaning, and add a migration step in Migrate.</summary>
-        public const int CurrentFormatVersion = 39;
+        public const int CurrentFormatVersion = 43;
 
         /// <summary>savedAtUtc is supplied by the caller: the simulation never reads the wall clock.</summary>
         public static string Save(TowerSim sim, string gameVersion, string towerName, string savedAtUtc)
@@ -314,6 +314,14 @@ namespace Game.Simulation.Save
                     case 37: break;
                     // 38 to 39 (Formulas.md 74): Seawall bonds held, and one more ledger line; an older save holds none.
                     case 38: break;
+                    // 39 to 40 (Formulas.md 75): the sector funds' lists; an older save backs nothing and its sectors start their smoothing afresh.
+                    case 39: break;
+                    // 40 to 41: commissions (Formulas.md 77). An older save has no open orders.
+                    case 40: break;
+                    // 41 to 42: racks of compute (Formulas.md 78). An older save has none.
+                    case 41: break;
+                    // 42 to 43: training runs (Formulas.md 79). An older save has done none.
+                    case 42: break;
                     default: return false;
                 }
             }

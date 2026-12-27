@@ -20,6 +20,13 @@ namespace Game.Presentation.UI
         private readonly List<Button> _estateVaultButtons = new List<Button>();
         private static readonly int[] VaultSteps = { 1, 10 };
         private Label _estateBank, _estateBroker;
+        private VisualElement _estateMade;
+        private Label _estateCompute;
+        private readonly Button[] _estateRackButtons = new Button[4];
+        private Button _estateTrainButton;
+        private Label _estateMadeSummary;
+        private readonly List<Label> _estateMadeText = new List<Label>();
+        private readonly List<Button> _estateMadeOrder = new List<Button>(), _estateMadeCancel = new List<Button>();
         private readonly Button[] _estateBondButtons = new Button[4];
         private static readonly long[] CreditSteps = { 5000000, 25000000 };
         private readonly Button[] _estateCreditButtons = new Button[4];
@@ -96,6 +103,39 @@ namespace Game.Presentation.UI
                 long amount = CreditSteps[s];
                 _estateBondButtons[2 + s] = NewButton(bonds, "Sell " + (amount / 1000000) + "M", () => Runner.Enqueue(Command.SellBonds(amount)));
             }
+
+            // Commissions (Formulas.md 77): the pieces the tower's own sectors make to order. The list is the catalogue's and never changes.
+            Label made = Text(scroll, "Made to order in your tower");
+            made.style.unityFontStyleAndWeight = FontStyle.Bold;
+            made.style.marginTop = 8;
+            made.style.marginBottom = 4;
+            _estateMadeSummary = Text(scroll, "");
+            _estateMadeSummary.style.whiteSpace = WhiteSpace.Normal;
+            _estateMadeSummary.style.marginBottom = 4;
+            _estateMade = new VisualElement();
+            scroll.Add(_estateMade);
+
+            // Compute (Formulas.md 78): racks for the data halls, bought new and sold used, one or ten at a time.
+            Label compute = Text(scroll, "The data hall: compute");
+            compute.style.unityFontStyleAndWeight = FontStyle.Bold;
+            compute.style.marginTop = 8;
+            compute.style.marginBottom = 4;
+            _estateCompute = Text(scroll, "");
+            _estateCompute.style.whiteSpace = WhiteSpace.Normal;
+            var racks = new VisualElement();
+            racks.style.flexDirection = FlexDirection.Row;
+            scroll.Add(racks);
+            for (int s = 0; s < VaultSteps.Length; s++)
+            {
+                int count = VaultSteps[s];
+                _estateRackButtons[s] = NewButton(racks, "Buy " + count, () => Runner.Enqueue(Command.BuyRacks(count)));
+            }
+            for (int s = 0; s < VaultSteps.Length; s++)
+            {
+                int count = VaultSteps[s];
+                _estateRackButtons[2 + s] = NewButton(racks, "Sell " + count, () => Runner.Enqueue(Command.SellRacks(count)));
+            }
+            _estateTrainButton = NewButton(racks, "Training run", () => Runner.Enqueue(Command.TrainingRun()));
 
             Label vault = Text(scroll, "The vault: precious resources");
             vault.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -220,6 +260,44 @@ namespace Game.Presentation.UI
             }
 
             RefreshEstateVault(sim);
+            string whyNoRacks = EstateText.WhyNotRacks(sim, sim.Validate(Command.BuyRacks(1)));
+            _estateCompute.text = EstateText.ComputeSummary(sim) + (whyNoRacks.Length > 0 && sim.RackCapacity > 0 ? "\n" + whyNoRacks + "." : "");
+            for (int s = 0; s < VaultSteps.Length; s++)
+            {
+                _estateRackButtons[s].SetEnabled(sim.Validate(Command.BuyRacks(VaultSteps[s])) == RejectReason.None);
+                _estateRackButtons[2 + s].SetEnabled(sim.Validate(Command.SellRacks(VaultSteps[s])) == RejectReason.None);
+            }
+            _estateTrainButton.SetEnabled(sim.Validate(Command.TrainingRun()) == RejectReason.None);
+            IReadOnlyList<HoldingDef> madeToOrder = sim.Blueprints.MadeToOrder;
+            _estateMadeSummary.text = EstateText.CommissionSummary(sim);
+            if (_estateMadeText.Count != madeToOrder.Count)
+            {
+                _estateMade.Clear();
+                _estateMadeText.Clear();
+                _estateMadeOrder.Clear();
+                _estateMadeCancel.Clear();
+                for (int i = 0; i < madeToOrder.Count; i++)
+                {
+                    string id = madeToOrder[i].Id;
+                    Label text;
+                    VisualElement row = EstateRow(_estateMade, out text);
+                    Button order = NewButton(row, "Order", () => Runner.Enqueue(Command.Commission(id)));
+                    Button cancel = NewButton(row, "Call off", () => Runner.Enqueue(Command.CancelCommission(id)));
+                    order.style.flexShrink = 0;
+                    cancel.style.flexShrink = 0;
+                    _estateMadeText.Add(text);
+                    _estateMadeOrder.Add(order);
+                    _estateMadeCancel.Add(cancel);
+                }
+            }
+            for (int i = 0; i < madeToOrder.Count; i++)
+            {
+                _estateMadeText[i].text = EstateText.CommissionLine(sim, madeToOrder[i]);
+                bool onOrder = sim.Validate(Command.CancelCommission(madeToOrder[i].Id)) == RejectReason.None;
+                _estateMadeOrder[i].SetEnabled(sim.Validate(Command.Commission(madeToOrder[i].Id)) == RejectReason.None);
+                _estateMadeCancel[i].style.display = onOrder ? DisplayStyle.Flex : DisplayStyle.None;
+                _estateMadeOrder[i].style.display = onOrder ? DisplayStyle.None : DisplayStyle.Flex;
+            }
             string whyNoBonds = EstateText.WhyNotBonds(sim, sim.Validate(Command.BuyBonds(CreditSteps[0])));
             _estateBroker.text = EstateText.BrokerSummary(sim) + (whyNoBonds.Length > 0 && sim.Brokerages > 0 ? "\n" + whyNoBonds + "." : "");
             for (int s = 0; s < CreditSteps.Length; s++)

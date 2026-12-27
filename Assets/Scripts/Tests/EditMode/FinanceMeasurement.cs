@@ -65,5 +65,54 @@ namespace Game.Tests.EditMode
             }
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
         }
+
+        /// <summary>Step F7: what a full position in every sector fund costs and pays at outside terms, on the same tower.</summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureSectorFundsAtOutsideTerms() { MeasureFunds(false); }
+
+        /// <summary>
+        /// Step F8: the same with every fund managed. The grown tower has no investment house, so the outside terms are
+        /// set to the managed ones for the run, which is what three staffed houses give its eight sectors.
+        /// </summary>
+        [Test, Explicit("A measurement, not a check.")]
+        public void MeasureSectorFundsManaged() { MeasureFunds(true); }
+
+        private static void MeasureFunds(bool managed)
+        {
+            var report = new StringBuilder();
+            foreach (ulong seed in new ulong[] { 7, 11 })
+            {
+                MilestoneFourTests.Full full = MilestoneFourTests.GrowFull(seed, 60, 1, true, null);
+                TowerSim sim = full.Grown.Sim;
+                if (managed) { sim.Balance.StakeCapOutside = sim.Balance.StakeCapManaged; sim.Balance.FundSpreadOutside = sim.Balance.FundSpreadManaged; }
+                for (int k = 0; k < SectorKinds.Count; k++) sim.Enqueue(Command.SetFundTarget((SectorKind)k, 1f));
+                const int Days = 90;
+                long spent = 0, dividends = 0, lowest = long.MaxValue, highest = 0, cashStart = sim.State.Economy.Balance;
+                double priceLow = double.MaxValue, priceHigh = 0;
+                for (int day = 0; day < Days; day++)
+                {
+                    for (int tick = 0; tick < GameClock.TicksPerDay; tick++)
+                    {
+                        if (tick % GameClock.TicksPerHour == 0) TuningMeasurement.BuildHour(full.Grown, true);
+                        sim.Tick();
+                    }
+                    var days = sim.State.Economy.LedgerDays;
+                    LedgerDay last = days[days.Count - 1];
+                    spent -= last.Amounts[(int)LedgerCategory.Holdings];
+                    long paid = last.Amounts[(int)LedgerCategory.Investments];
+                    if (day >= 30) { dividends += paid; if (paid < lowest) lowest = paid; if (paid > highest) highest = paid; }
+                    double price = sim.FundPricePerJob(SectorKind.Construction);
+                    if (day >= 30) { if (price < priceLow) priceLow = price; if (price > priceHigh) priceHigh = price; }
+                    if (day == 5 || day == 14 || day == 29 || day == Days - 1)
+                        report.Append("  seed ").Append(seed).Append(" day ").Append(day + 1).Append(": spent ").Append((spent / 1000000.0).ToString("0.0")).Append("M, would sell for ")
+                              .Append((sim.FundsSaleValue / 1000000.0).ToString("0.0")).Append("M, paid today ").Append((paid / 1000).ToString("0")).Append("k\n");
+                }
+                report.Append("  seed ").Append(seed).Append(": full position cost ").Append((spent / 1000000.0).ToString("0.0")).Append("M; dividends after duty, days 31 to 90: ")
+                      .Append((dividends / 60 / 1000).ToString("0")).Append("k a day (lowest ").Append((lowest / 1000).ToString("0")).Append("k, highest ").Append((highest / 1000).ToString("0"))
+                      .Append("k); back in ").Append((spent / System.Math.Max(1.0, dividends / 60.0)).ToString("0")).Append(" days; cash gained a day ").Append(((sim.State.Economy.Balance - cashStart + spent) / Days / 1000).ToString("0"))
+                      .Append("k; construction price a job ").Append(priceLow.ToString("0")).Append(" to ").Append(priceHigh.ToString("0")).Append("\n");
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tuning-" + TestContext.CurrentContext.Test.Name + ".txt"), report.ToString());
+        }
     }
 }

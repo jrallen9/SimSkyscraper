@@ -65,6 +65,8 @@ namespace Game.Simulation.Core
         CreditLimit,
         /// <summary>More bonds than the staffed brokerages can place (Formulas.md 74).</summary>
         BondLimit,
+        /// <summary>Racks need a place in a data hall (Formulas.md 78).</summary>
+        NoRackSpace,
         /// <summary>The room must stand at an end of its floor, with no floor beyond it on one side (Formulas.md 80).</summary>
         NeedsOutsideEdge,
         /// <summary>The floor would wall in a room that must stay at the end of its floor (Formulas.md 80).</summary>
@@ -161,6 +163,8 @@ namespace Game.Simulation.Core
     /// <summary>The scenario was won or lost (Formulas.md 66).</summary>
     public struct ScenarioEnded { public string ScenarioId; public ScenarioStatus Status; public ScenarioLoss Loss; public int DaysPlayed; }
     /// <summary>The owner bought a piece, or sold one (Formulas.md 69). Paid is what it cost when bought.</summary>
+    /// <summary>A commissioned piece is finished and joins the holdings (Formulas.md 77).</summary>
+    public struct CommissionDelivered { public string HoldingId; public long Paid; }
     public struct HoldingBought { public string HoldingId; public long Price; public int Units; }
     public struct HoldingSold { public string HoldingId; public long Price; public long Paid; public int Units; }
     /// <summary>The owner drew on the bank's credit line (positive) or repaid it (negative) (Formulas.md 73).</summary>

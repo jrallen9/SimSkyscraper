@@ -107,6 +107,12 @@ namespace Game.Simulation.Blueprints
         Finance = 9,
     }
 
+    public static class SectorKinds
+    {
+        /// <summary>None (plain offices) and the nine sectors.</summary>
+        public const int Count = 10;
+    }
+
     [Flags]
     public enum PlacementRules
     {
@@ -379,6 +385,10 @@ namespace Game.Simulation.Blueprints
         public float BrokerSpread;
         public int BrokerLots;
         public long BondCap;
+        /// <summary>An investment house (Formulas.md 76): how many sector funds it manages for the owner while it is staffed. 0 for any other room.</summary>
+        public int ManagedSectors;
+        /// <summary>A data hall (Formulas.md 78): how many racks of compute it holds. 0 for any other room.</summary>
+        public int RackSlots;
         public int MaxFloor;
         /// <summary>The most of this room a tower may hold (Formulas.md 80). 0 is no limit.</summary>
         public int MaxCount;
@@ -1150,6 +1160,56 @@ namespace Game.Simulation.Blueprints
         public float WorkingCapitalRelief;
         /// <summary>What a Seawall bond pays a day, as a share of its face value (Formulas.md 74).</summary>
         public float BondCoupon;
+        /// <summary>
+        /// Sector funds (Formulas.md 75). A fund's price a job is ValuationDays of the sector's profit a job, smoothed over
+        /// ValuationTauDays and never under FundFloorPerJob a day. The owner may hold up to StakeCapOutside of a sector's
+        /// jobs, moved toward the target by StakeStepPerDay of them a day at FundSpreadOutside each way. DividendDuty of
+        /// every dividend goes to the Commission. Jobs backed above the cap for more than BackedGraceDays lose
+        /// BackedDecayPerDay of the excess a day.
+        /// </summary>
+        public float ValuationDays;
+        public float ValuationTauDays;
+        public float FundFloorPerJob;
+        public float StakeCapOutside;
+        public float StakeStepPerDay;
+        public float FundSpreadOutside;
+        public float DividendDuty;
+        public int BackedGraceDays;
+        public float BackedDecayPerDay;
+        /// <summary>A fund an investment house manages (Formulas.md 76): the share of the sector the owner may hold, and the spread each way.</summary>
+        public float StakeCapManaged;
+        /// <summary>
+        /// Commissions (Formulas.md 77): a piece made in the tower costs CommissionDiscount of what the outside dealer would
+        /// ask for it, and its sector must have CommissionMinStaff staff at work for the work to go on.
+        /// </summary>
+        public float CommissionDiscount;
+        public float CommissionMinStaff;
+        /// <summary>The share of a commission's price its makers spend on materials; the rest is their margin before the levy.</summary>
+        public float CommissionCostShare;
+        /// <summary>
+        /// Compute (Formulas.md 78). A rack costs RackPrice new and sells for RackResaleShare of that times its health, which
+        /// falls by RackAgeingPerDay every day. The tower's software, laboratory and finance staff use ComputePerStaff of a
+        /// rack each at ComputeInsidePrice a rack a day; the rest is sold outside at ComputeOutsidePrice, moved by the cycle
+        /// by ComputeCycleGain. Laboratories whose demand is covered research up to ComputeResearchGain faster. A healthy
+        /// rack in a hall adds RackPrestige to the owner's standing.
+        /// </summary>
+        public long RackPrice;
+        public float RackResaleShare;
+        public float RackAgeingPerDay;
+        public float ComputePerStaff;
+        public long ComputeInsidePrice;
+        public long ComputeOutsidePrice;
+        public float ComputeCycleGain;
+        public float ComputeResearchGain;
+        public float RackPrestige;
+        /// <summary>
+        /// Training runs (Formulas.md 79): each makes every rack TrainGain more efficient, and run n (from 0) costs
+        /// TrainBaseCost * TrainCostGrowth^n research points.
+        /// </summary>
+        public float TrainGain;
+        public float TrainBaseCost;
+        public float TrainCostGrowth;
+        public float FundSpreadManaged;
         public int LedgerDetailDays;
 
         // 42. Breakdowns and repairs (Formulas.md 46)
@@ -1335,6 +1395,10 @@ namespace Game.Simulation.Blueprints
         DebtCleared = 8,
         /// <summary>The highest floor with anything built on it.</summary>
         TopFloor = 9,
+        /// <summary>The owner's standing: the prestige of everything on show (Formulas.md 70).</summary>
+        Standing = 10,
+        /// <summary>What the owner's investments paid on the last settled day: coupons and dividends after duty (Formulas.md 74, 75).</summary>
+        InvestmentIncome = 11,
     }
 
     /// <summary>
@@ -1407,5 +1471,11 @@ namespace Game.Simulation.Blueprints
         public long BasePrice;
         /// <summary>What it adds to the owner's standing while it is on show.</summary>
         public int Prestige;
+        /// <summary>
+        /// A piece made to order by the tower's own businesses (Formulas.md 77): the sector that makes it and the days of
+        /// work it takes. MakeDays 0 is a piece the dealer sells; one with MakeDays is never among the dealer's lots.
+        /// </summary>
+        public SectorKind MadeBy;
+        public int MakeDays;
     }
 }

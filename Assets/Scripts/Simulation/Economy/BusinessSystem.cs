@@ -203,6 +203,7 @@ namespace Game.Simulation.Economy
             bool focusAtWork = false;
             // Standing programmes (Formulas.md 68): markets lift every business's revenue, methods every laboratory's research.
             float marketsGain = sim.ProgrammeGain(ProgrammeKind.Markets), methodsGain = sim.ProgrammeGain(ProgrammeKind.Methods);
+            float computeGain = balance.ComputeResearchGain * sim.State.Estate.ComputeCover;
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -238,6 +239,7 @@ namespace Game.Simulation.Economy
                     day.Valid = true;
                     day.Staffed = staffed;
                     day.Repairs = room.Repair.Earned;
+                    day.Commission = 0;
                     day.Revenue = SimMath.RoundMoney(staffed * (double)def.RevenuePerStaff * tier * clusterMult) + day.Repairs;
                     day.Wages = SimMath.RoundMoney(paid * (double)def.WagePerStaff * tier);
                     day.InputCost = SimMath.RoundMoney(staffed * inputPerStaff);
@@ -267,7 +269,8 @@ namespace Game.Simulation.Economy
                     // Research (Formulas.md 53): points from the staff at work, fewer when the jobs are done by people without the skill.
                     day.Study = def.ResearchPerStaff > 0f ? room.StudyGain : 0f;
                     // A tower that leads with the research sector earns more points, and one that leads with another a little fewer (Formulas.md 56).
-                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain) * (1f + methodsGain);
+                    // Laboratories whose compute the owner's racks cover research faster (Formulas.md 78).
+                    day.Research = staffed * def.ResearchPerStaff * skillOutput * (1f + localGain) * (1f + day.Study) * (1f + focusGain) * (1f + methodsGain) * (1f + computeGain);
                     researchToday += day.Research;
                     day.LinkedStaff = _linked[i];
                     day.BankCover = _bank[i];
@@ -304,6 +307,8 @@ namespace Game.Simulation.Economy
                     room.Business = day;
                 }
             }
+            // The owner's commissions (Formulas.md 77) are a day's revenue for the sector that is making them.
+            CommissionModel.Work(sim);
             // What the businesses paid the tower's kitchens for their staff's meals: the tower's own goods, sold.
             // A day with the focused sector at work counts toward the bonus; a day without one does not, and takes nothing away.
             if (focusSector != SectorKind.None && focusAtWork && sim.State.Economy.Focus.Days < balance.FocusRampDays) sim.State.Economy.Focus.Days++;

@@ -20,7 +20,7 @@ namespace Game.Presentation.Views
         public static bool ShowsHoldings(string blueprintId)
         {
             Kind kind;
-            return TryKind(blueprintId, out kind) && (kind == Kind.OwnersResidence || kind == Kind.Gallery || kind == Kind.Vault);
+            return TryKind(blueprintId, out kind) && (kind == Kind.OwnersResidence || kind == Kind.Gallery || kind == Kind.Vault || kind == Kind.DataHall);
         }
 
         /// <summary>
@@ -43,7 +43,7 @@ namespace Game.Presentation.Views
             if (state != CelState.Unreachable && state != CelState.Broken) state = CelState.Occupied;
             bool bare = state == CelState.Unreachable;
             lit = lit && !bare && state != CelState.Broken;
-            long key = (((contents * 4 + (kind == Kind.Gallery ? 1 : kind == Kind.Vault ? 2 : 0)) * 16 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
+            long key = (((contents * 4 + (kind == Kind.Gallery ? 1 : kind == Kind.Vault ? 2 : kind == Kind.DataHall ? 3 : 0)) * 16 + (int)state) * 2 + (lit ? 1 : 0)) * 2 + (mirrored ? 1 : 0);
             Mesh mesh;
             if (EstateMeshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
             Builder built = Build(kind, bare ? 0 : 1, state, lit, width, height, false, contents);
@@ -93,6 +93,35 @@ namespace Game.Presentation.Views
         /// The vault (Formulas.md 71): racks that fill with bars and canisters as units are bought, the round strongroom door
         /// at the far end, and by the room's own door a lamp that is green under a security post's cover and red without.
         /// </summary>
+        /// <summary>What a data hall shows (Formulas.md 78): the racks standing in it, and whether it is running.</summary>
+        public static long RackCode(int racks, bool running) { return (racks < 0 ? 0 : racks > 255 ? 255 : racks) | (running ? 256L : 0L); }
+
+        private static void DataHall(Builder b, Palette p, int cells, long contents)
+        {
+            float width = cells * WorldSpace.CellSize;
+            int racks = (int)(contents & 255L);
+            bool running = (contents & 256L) != 0;
+            // The status lamp and its plate: green while the hall runs, red when it cannot.
+            b.Panel(0.38f, 0.62f, 0.82f, 0.98f, 0.05f, p.Glass);
+            Octagon(b, 0.6f, 0.8f, 0.09f, On(p, running ? new Color32(96, 226, 132, 255) : new Color32(240, 84, 76, 255)));
+            // Ten cabinets of four places under a cooling duct. An empty place is a dark slot; a rack is a pale face with a lit strip.
+            float x0 = 1.25f, x1 = width - 0.45f, cabinet = (x1 - x0) / 10f;
+            b.Rect(x0 - 0.05f, 1.03f, x1 + 0.05f, 1.075f, p.Desk);
+            for (int c = 0; c < 10; c++)
+            {
+                float cx0 = x0 + c * cabinet + cabinet * 0.08f, cx1 = x0 + (c + 1) * cabinet - cabinet * 0.08f;
+                b.Rect(cx0 - Line, 0.11f, cx1 + Line, 1.0f + Line, Ink);
+                b.Rect(cx0, 0.11f + Line, cx1, 1.0f, p.Wainscot);
+                for (int r = 0; r < 4; r++)
+                {
+                    float y0 = 0.15f + r * 0.21f, y1 = y0 + 0.17f;
+                    bool here = c * 4 + r < racks;
+                    b.Rect(cx0 + 0.02f, y0, cx1 - 0.02f, y1, here ? p.Desk : p.Floor);
+                    if (here) b.Rect(cx0 + 0.04f, y0 + 0.06f, cx1 - 0.04f, y0 + 0.11f, running ? On(p, p.Screen) : p.Wainscot);
+                }
+            }
+        }
+
         private static void Vault(Builder b, Palette p, int cells, long contents)
         {
             float width = cells * WorldSpace.CellSize;

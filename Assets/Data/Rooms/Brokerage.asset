@@ -66,6 +66,8 @@ MonoBehaviour:
     BrokerSpread: 0.07
     BrokerLots: 3
     BondCap: 100000000
+    ManagedSectors: 0
+    RackSlots: 0
     MaxFloor: 0
     MaxCount: 0
     BuildCost: 1000000

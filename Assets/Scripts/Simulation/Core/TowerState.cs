@@ -53,12 +53,33 @@ namespace Game.Simulation.Core
         public List<HeldStock> Stock = new List<HeldStock>();
         /// <summary>Seawall bonds held, at face value (Formulas.md 74). They trade at par and pay a coupon a day.</summary>
         public long Bonds;
+        /// <summary>Pieces being made in the tower (Formulas.md 77), in the order they were asked for. A sector works on its first.</summary>
+        public List<OpenOrder> Orders = new List<OpenOrder>();
+        /// <summary>Racks of compute (Formulas.md 78): how many, and the sum of their health (1 each when new, less every day).</summary>
+        public int Racks;
+        public float RackHealth;
+        /// <summary>As of the last daily run: racks' worth of compute made, the part the tower's own businesses used, and the share of their demand that covered.</summary>
+        public float ComputeOutput;
+        public float ComputeInside;
+        public float ComputeCover;
+        /// <summary>Training runs done (Formulas.md 79): each makes every rack a little more efficient, for good.</summary>
+        public int TrainingRuns;
     }
 
     public sealed class FinanceState
     {
         /// <summary>Credit drawn and not yet repaid. It stays when a branch closes; only the limit falls.</summary>
         public long Credit;
+        /// <summary>Sector funds (Formulas.md 75), by SectorKind with None for plain offices: the jobs the owner backs in each.</summary>
+        public float[] Backed = new float[SectorKinds.Count];
+        /// <summary>The share of each sector's jobs the owner wants to hold; the stake moves toward it a little each day.</summary>
+        public float[] Target = new float[SectorKinds.Count];
+        /// <summary>Each sector's profit a job a day, smoothed over one long cycle: what a fund is priced on.</summary>
+        public float[] SmoothedPerJob = new float[SectorKinds.Count];
+        /// <summary>True once the sector has had a business: its smoothing starts from that day's profit, not from nothing.</summary>
+        public bool[] Seen = new bool[SectorKinds.Count];
+        /// <summary>Days running that more jobs were backed than the cap allows.</summary>
+        public int[] OverCapDays = new int[SectorKinds.Count];
     }
 
     public sealed class HeldStock
@@ -67,6 +88,17 @@ namespace Game.Simulation.Core
         public int Units;
         /// <summary>What the units still held cost, spread included. Selling some takes their share of it away.</summary>
         public long Paid;
+    }
+
+    /// <summary>A commission (Formulas.md 77): paid for in full when placed, and passed to the sector's businesses a day's share at a time.</summary>
+    public sealed class OpenOrder
+    {
+        public string Id = "";
+        public int OrderedDay;
+        public int DaysLeft;
+        public long Paid;
+        /// <summary>What has reached the businesses so far. The rest comes back if the order is called off.</summary>
+        public long Credited;
     }
 
     public sealed class HeldPiece
@@ -677,9 +709,11 @@ namespace Game.Simulation.Core
         Incidents = 23,
         /// <summary>Bank credit (Formulas.md 73): money drawn (positive) and repaid (negative). Capital, not income.</summary>
         Credit = 24,
-        /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and later the dividends of sector funds.</summary>
+        /// <summary>What the owner's investments pay (Formulas.md 74): bond coupons, and the dividends of sector funds after duty (Formulas.md 75).</summary>
         Investments = 25,
-        Count = 26,
+        /// <summary>Compute from the owner's racks, sold to the tower's businesses and outside (Formulas.md 78).</summary>
+        ComputeSales = 26,
+        Count = 27,
     }
 
     public sealed class LedgerDay
@@ -948,6 +982,8 @@ namespace Game.Simulation.Core
         public long Revenue;
         /// <summary>The part of Revenue that was repair fees paid by the tower (Formulas.md 46).</summary>
         public long Repairs;
+        /// <summary>Its share of the day's work on a piece the owner commissioned (Formulas.md 77); part of Revenue.</summary>
+        public long Commission;
         public long Wages;
         public long Supplies;
         public long Rent;
