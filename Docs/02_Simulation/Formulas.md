@@ -2878,9 +2878,9 @@ TrainingRun: costs round(TrainBaseCost (500) * TrainCostGrowth (1.5) ^ TrainingR
 
 The runs are the owner's for good: they stay when racks are sold and bought again. Run 1 costs 500 points, run 5 about 2,500, run 10 about 19,000, so the gain is steep to buy and has no cap of its own. Efficiency multiplies what is sold inside and outside alike and the research gain only through the cover.
 
-**Scenario goals.** Two metrics join section 66: `Standing` (10), the owner's standing as shown in the Estate window, and `InvestmentIncome` (11), what coupons and dividends paid after duty on the last settled day. No shipped scenario uses them yet; one that does is for the balance runs of step F12, when its numbers can be played.
+**Scenario goals.** Two metrics join section 66: `Standing` (10), the owner's standing as shown in the Estate window, and `InvestmentIncome` (11), what coupons and dividends paid after duty on the last settled day. One shipped scenario uses the first: **The collector** (`scenario.collector`), on the small let tower with 90M and 20 days: build the owner's residence (which needs the tenth floor), reach a standing of 50, and still have 10M in hand. Five floors and the residence take about half the money, and the dealer's lots give about one point of standing for each million, so the scripted owner in `ScenarioTests` wins on day 16 to 18 while keeping 20M back. No shipped scenario uses investment income yet.
 
-**The crown.** `CrownRank = max(0, standing rank - 2)`: nothing below the third rank, then a plain crown, a lit crown and the great crown at ranks three, four and five (standing 300, 800 and 1,600). The Estate window says which the roof wears. **The crown is not drawn yet**: the tower view has no roof piece to hang it on, and the three crowns are with the art.
+**The crown.** `CrownRank = max(0, standing rank - 2)`: nothing below the third rank, then a plain crown, a lit crown and the great crown at ranks three, four and five (standing 300, 800 and 1,600). The Estate window says which the roof wears. The crown is drawn on the roof: `CrownArt` (simulation side, plain shapes like the toolbar icons) puts it on the widest unbroken run of floor on the highest floor, sized down on a roof under twelve cells and left off one under two, and `TowerView` redraws it when the crown rank or the roof under it changes. The plain crown is a parapet with a gilt cap, a finial at each end and a mast; the lit crown adds stepped tiers with lit windows and a beacon; the great crown adds a spire, fins and a sunburst. Preview: `LookTests/m5-art/RoofCrownPreview.png`, drawn from the same shapes. Tests: `CrownArtTests`.
 
 **The lender's order.** Nothing new is built here; the rule of sections 71, 74 and 75 is now tested as a whole. Before the lender lends, the bonds, the precious resources and the sector funds are sold, in that order of certainty, and the fund targets are cleared. Art, luxury goods, racks and pieces on order are kept. While the lender is in, nothing may be bought, ordered or commissioned; everything may be sold.
 
@@ -2908,7 +2908,7 @@ The owner turned about 850M of cash into things and ended 36M (4%) poorer in net
 
 A trader with perfect sight of the outside cycle (all funds in while the cycle will be higher 5, 15 or 30 days on, all out while it will be lower) ended 55M, 42M and 53M *behind* an owner who simply held every fund, on a tower netting 1,014M over the 120 days: minus 4 to 5 percent, against the specification's bound of plus 3. The spread and the daily step on a stake cost more than the timing gains. The same for single pieces is `BrokerTests` (section 74).
 
-**What the run found and left.** The vault found no room on this tower (it has no basement floor to spare), so the reference save holds no vault units; `VaultTests` covers them. Fund prices swing by 300k to 400k a job across a cycle, wider than the specification expected; since timing them still loses, they are left. Standing and investment income are goal kinds no shipped scenario uses yet. The crown is counted but not drawn.
+**What the run found and left.** The vault found no room on this tower (it has no basement floor to spare), so the reference save holds no vault units; `VaultTests` covers them. Fund prices swing by 300k to 400k a job across a cycle, wider than the specification expected; since timing them still loses, they are left. Investment income is a goal kind no shipped scenario uses yet.
 
 **Tests.** `WealthBalanceTests.AnOwnerWhoBuysEverythingStaysSolventAndIsNoRicherForItInCash`, `ATraderWhoSeesTheCycleDoesNoBetterThanOneWhoHolds`, `TheWealthReferenceSaveHoldsFundsHoldingsAndRacksAndKeepsRunning` (`M5WealthTower.sav`, save format 43, day 80 of the tower's life), and two measurements run by hand.
 
@@ -2953,7 +2953,7 @@ The window says all of this before the button is pressed, and the top bar reads 
 
 Homes fill as soon as they are built, so the first two goals can be met on the first day by spending nearly all the starting money. The third is what takes time: the tower has to earn the money back. The scripted player builds a lobby floor with three shops and eight floors of nine homes on the first morning, is left with 2.3M, and wins on day 12 (seed 7). A player who does nothing loses on day 15 with all the money and no tower.
 
-**Tests.** `ScenarioTests.ALostScenarioCanBePlayedOnAsASandbox`, `TheEmptyPlotScenarioStartsWithNothingBuiltOnTheStandardMoney`, and `EveryShippedScenarioCanBeWonAndLostByAScriptedPlayer`, which now plays five scenarios.
+**Tests.** `ScenarioTests.ALostScenarioCanBePlayedOnAsASandbox`, `TheEmptyPlotScenarioStartsWithNothingBuiltOnTheStandardMoney`, and `EveryShippedScenarioCanBeWonAndLostByAScriptedPlayer`, which now plays six scenarios (the sixth is section 79's collector).
 
 **Not built.** Steps and hints for the first charter (that is the guided tower, S5-08). A record of scenarios won and lost across games.
 

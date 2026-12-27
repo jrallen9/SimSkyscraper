@@ -213,7 +213,7 @@ namespace Game.Tests
             return node;
         }
 
-        public const string FirstCharter = "scenario.first_charter", OutOfTheRed = "scenario.out_of_the_red", ResearchCampus = "scenario.research_campus", TradesQuarter = "scenario.trades_quarter", SkyLink = "scenario.sky_link";
+        public const string FirstCharter = "scenario.first_charter", OutOfTheRed = "scenario.out_of_the_red", ResearchCampus = "scenario.research_campus", TradesQuarter = "scenario.trades_quarter", SkyLink = "scenario.sky_link", Collector = "scenario.collector";
 
         /// <summary>
         /// The first scenarios (Formulas.md 66). Which scenarios the game has is not the owner's ruling: these four are the
@@ -242,6 +242,11 @@ namespace Game.Tests
                 Goal(Goal(Goal(Scenario(SkyLink, "Sky link", "Northspan Rail is running its elevated line past the plot. Build up to meet it, open a station on the line, and fill the floors around it.",
                     ScenarioStart.SmallTower, 16000000, 15),
                     ScenarioMetric.RoomsBuilt, 1, target: ElevatedRail), ScenarioMetric.TopFloor, 10), ScenarioMetric.Residents, 150),
+                // The owner's wealth as a goal (Formulas.md 79). Five floors and the residence take about half the money; the rest buys standing from the
+                // dealer's lots a day at a time, about one point of standing for each million (the scripted owner gets there on day 16 to 18), and the last goal keeps the owner from spending the tower's working money on it.
+                Goal(Goal(Goal(Scenario(Collector, "The collector", "Brackwater knows its towers by the people at the top of them. Build up to the tenth floor, make a home there for yourself, and fill it and a gallery with pieces worth talking about, without emptying the tower's purse.",
+                    ScenarioStart.SmallTower, 90000000, 20),
+                    ScenarioMetric.RoomsBuilt, 1, target: OwnersResidence), ScenarioMetric.Standing, 50), ScenarioMetric.Balance, 10000000),
             };
         }
 
