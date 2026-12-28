@@ -3168,3 +3168,45 @@ All three are earned by one research node, "Shopping floor" (`tech.retail`, 70 p
 **Tests.** `MoreShopsTests`: each shop draws people and is levied; the capacity each adds to its kind; only the market hall holds food; an outside visitor is sent to a bookshop and not to a lounge; all three wait for the one node and sit under Shops; a home beside a bookshop or an outfitter hears nothing and one beside a market hall does; a tower with all three runs ten days and loads again to the same two days.
 
 **Not built.** A shop kind of its own for clothes or books, with its own share of spending: that changes the split every existing tower runs on (and the saved demand table), so it belongs to the balance pass (S5-10) if the owner wants it. Pictures of the three rooms (S5-05).
+
+## 89. Data links: the data relay and systems operations (milestone 5 step S5-04, third group; 27 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_DataLinks.md`. From the outside economy spec, which names data links as a common service beside the kitchen and fabrication (its section 4.3a). Built in the shape of the shared kitchen (section 51). The owner approved the two rooms by name on 27 December 2026 ("Continue with the new rooms planned"); how they work is this step's reading, and every number is a first value. Nothing new is saved.
+
+**Who uses data.** A business with `DataPerStaff` above zero uses that many links a staffed job a day: software, systems operations and the three finance tenants 1; marketing and the laboratory 0.5. It already buys them outside, inside its supplies of section 29, at `DataOutsidePerLink` (400) a link. Nothing changes for a business with no relay in reach.
+
+**The relay** (`room.data_relay`, a tower room with no tenant: 4 wide, from floor 10 up, 4,000,000, 45,000 a day fixed upkeep, 30 power, `LinkCapacity` 400, reach 12 floors, a maintenance need, noise 0.3 over 4). Each day, in `BusinessSystem`:
+
+```
+FloorReach(relay, room) = clamp01(1 - |floor difference| / (UtilityReachFloors + 1))        1 on its floor, 0 at 13 floors
+ops_j       = min(LinkCapacity * OpsLinkGainMax, sum over systems operations offices of Staffed * OpsLinksPerStaff * FloorReach)
+capacity_j  = LinkCapacity + ops_j                     a relay that is broken down or cut off carries nothing
+relay of a business = the working relay with the best FloorReach to it
+asked_j     = sum over its businesses of Staffed * DataPerStaff * FloorReach
+Linked_i    = FloorReach * min(1, capacity_j / asked_j)                the relay's links are shared in proportion
+Links_j     = min(asked_j, capacity_j)
+
+business:  Supplies -= Staffed * DataPerStaff * Linked * (DataOutsidePerLink - DataInsidePerLink)
+tower:     + Staffed * DataPerStaff * Linked * DataInsidePerLink        on the ledger line GoodsSales
+```
+
+`DataInsidePerLink` is 300. The saving is also in the business's full-staff margin. Reach is by floors and not by walking route, because data does not ride the elevator: it is the one service whose placement is about height alone. The budget row reads "Income: goods, meals and data links sold".
+
+**Systems operations** (`room.office_systems_ops`): a tenant of the software sector, so it counts as software staff for research conditions, focus and funds. Against a software firm: technicians in place of professionals, revenue 13,000 a job against 15,000, wages 4,500, supplies 1,200, and it supplies twice the clients (`SupplyPerStaff` 3). Its staff add `OpsLinksPerStaff` (15) links each to a relay, by the relay's reach to their floor, up to `OpsLinkGainMax` (0.5) of the relay's own capacity: one full office beside a relay adds 180 of the 200 it can gain.
+
+Both are earned by the research node "Data links" (`tech.data_links`, 200 points, with 24 software staff at work).
+
+**The sums.** A full relay earns 120,000 a day against 45,000 upkeep and its power, so it pays back its 4,000,000 in about 53 days when 400 links are in reach: 34 software offices, or fewer with finance among them. With a full gain from systems operations it carries 600 and earns 180,000. A relay with ten software offices in reach earns 36,000 and loses money. Each linked job saves its business 100 a day (software: 1,200 a day an office, under 1 percent of revenue), so the relay is the tower's income more than the tenant's.
+
+| Constant | Value |
+|---|---|
+| `DataOutsidePerLink`, `DataInsidePerLink` | 400, 300 |
+| `LinkCapacity`, `UtilityReachFloors` (relay) | 400, 12 |
+| `OpsLinksPerStaff` (systems operations), `OpsLinkGainMax` | 15, 0.5 |
+| `DataPerStaff` | 1 (software, systems operations, finance), 0.5 (marketing, laboratory) |
+
+**On screen.** The relay's inspector: links carried of what it can carry, the two prices, and the links its systems operations staff add. A business's inspector: "Data links", the share carried and what it saved. Not seen on screen.
+
+**Tests.** `DataLinkTests`: nothing changes without a relay; a relay on the floor carries every link, the business saves and the tower is paid; a plain office is not carried; reach fades evenly and ends at 13 floors; an overloaded relay shares in proportion; systems operations staff add links up to half again; a broken relay carries nothing; the relay is refused below floor 10; save and load.
+
+**Not built.** The delay to orbit and secure channels the spec mentions; the data hall's racks using links; data for homes; a price that moves with the cycle; a ledger line of its own (it would change the save).

@@ -124,6 +124,9 @@ MonoBehaviour:
     ResearchPerStaff: 0
     UnlockId: unlock.investment_house
     MealsPerDay: 0
+    LinkCapacity: 0
+    DataPerStaff: 1
+    OpsLinksPerStaff: 0
     InputKind: 0
     InputPerUnit: 0
     InputCapacity: 0

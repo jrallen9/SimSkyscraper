@@ -500,6 +500,13 @@ namespace Game.Simulation.Blueprints
         /// <summary>A shared kitchen (Formulas.md 51): the meals a day it can cook for the staff of businesses within reach. Zero: not a kitchen.</summary>
         public int MealsPerDay;
         public bool IsKitchen { get { return MealsPerDay > 0; } }
+        /// <summary>A data relay (Formulas.md 89): the data links a day it carries for businesses on floors within UtilityReachFloors of it. Zero: not a relay.</summary>
+        public int LinkCapacity;
+        public bool IsRelay { get { return LinkCapacity > 0; } }
+        /// <summary>The data links each staffed job of this business uses a day (Formulas.md 89). Zero: it buys none.</summary>
+        public float DataPerStaff;
+        /// <summary>A systems operations office (Formulas.md 89): the links each of its staff adds to a relay within the relay's reach. Zero: it runs no relay.</summary>
+        public float OpsLinksPerStaff;
         /// <summary>A maker's input (Formulas.md 44): the kind it uses up, how many units go into one unit made, and how many its input shelf holds. Zero capacity: it needs none.</summary>
         public GoodsKind InputKind;
         public float InputPerUnit;
@@ -1009,6 +1016,14 @@ namespace Game.Simulation.Blueprints
         /// </summary>
         public int CateringOutsidePerStaff;
         public int CateringInsidePerStaff;
+        /// <summary>
+        /// Data links (Formulas.md 89). A business that uses data already buys its links outside, as part of its supplies, at
+        /// DataOutsidePerLink a link a day. Over a relay in the tower it pays DataInsidePerLink, to the tower.
+        /// </summary>
+        public int DataOutsidePerLink;
+        public int DataInsidePerLink;
+        /// <summary>The most a relay's capacity can grow through systems operations staff, as a share of its own (Formulas.md 89).</summary>
+        public float OpsLinkGainMax;
 
         /// <summary>The price per unit of a kind of goods brought in from outside, and of the part made in the tower.</summary>
         public long OutsidePrice(GoodsKind kind)
