@@ -36,6 +36,7 @@ namespace Game.Presentation.Views
             OwnersResidence, Gallery, Vault, DataHall,
             OfficeBank, OfficeBrokerage, OfficeInvestment,
             Restaurant, Club, Gym, Theatre, MarketHall, Outfitter, Bookshop,
+            DataRelay, OfficeSystemsOps,
         }
 
         /// <summary>The cell the drawn door stands in.</summary>
@@ -139,6 +140,8 @@ namespace Game.Presentation.Views
                 case "room.market_hall": kind = Kind.MarketHall; return true;
                 case "room.shop_outfitter": kind = Kind.Outfitter; return true;
                 case "room.shop_books": kind = Kind.Bookshop; return true;
+                case "room.data_relay": kind = Kind.DataRelay; return true;
+                case "room.office_systems_ops": kind = Kind.OfficeSystemsOps; return true;
                 case "room.kitchen": kind = Kind.Kitchen; return true;
                 case "room.office_construction": kind = Kind.OfficeConstruction; return true;
                 case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
@@ -169,7 +172,7 @@ namespace Game.Presentation.Views
         private static bool IsHome(Kind kind) { return kind == Kind.Apartment || (kind >= Kind.HomeCrew && kind <= Kind.HomeResidence); }
 
         /// <summary>The small office and the seven sector offices: rooms a firm rents, with workers at desks.</summary>
-        private static bool IsOffice(Kind kind) { return kind == Kind.Office || (kind >= Kind.OfficeConstruction && kind <= Kind.OfficeRepair) || IsFinance(kind); }
+        private static bool IsOffice(Kind kind) { return kind == Kind.Office || (kind >= Kind.OfficeConstruction && kind <= Kind.OfficeRepair) || kind == Kind.OfficeSystemsOps || IsFinance(kind); }
 
         /// <summary>The bank branch, the brokerage and the investment house (Formulas.md 72).</summary>
         private static bool IsFinance(Kind kind) { return kind >= Kind.OfficeBank && kind <= Kind.OfficeInvestment; }
@@ -192,7 +195,7 @@ namespace Game.Presentation.Views
         }
 
         /// <summary>
-        /// Whether a room with no tenant has its lights on. The security post, the clinic and the hydroponics bay (its grow lights) never close. So do the power and water plants.
+        /// Whether a room with no tenant has its lights on. The security post, the clinic and the hydroponics bay (its grow lights) never close. So do the power and water plants and the data relay.
         /// The lobbies and the maintenance bay are lit from 05:00 to 23:00, and the garden by its daylight
         /// lamps from 06:00 to 21:00 or whenever somebody is in it.
         /// </summary>
@@ -206,7 +209,8 @@ namespace Game.Presentation.Views
                 case Kind.Clinic:
                 case Kind.Hydroponics:
                 case Kind.PowerPlant:
-                case Kind.WaterPlant: return true;
+                case Kind.WaterPlant:
+                case Kind.DataRelay: return true;
                 case Kind.Garden: return visitors > 0 || (hour >= 6 && hour < 21);
                 default: return hour >= 5 && hour < 23;
             }
@@ -424,6 +428,12 @@ namespace Game.Presentation.Views
                 p.Ceiling = new Color32(196, 208, 222, 255); p.Wall = new Color32(74, 92, 118, 255); p.Wainscot = new Color32(44, 56, 76, 255);
                 p.Floor = new Color32(26, 32, 44, 255); p.Desk = new Color32(128, 144, 166, 255); p.Door = new Color32(110, 124, 146, 255); p.Screen = new Color32(120, 232, 240, 255);
             }
+            else if (kind == Kind.DataRelay)
+            {
+                // Deep teal, so it is not taken for the owner's data hall.
+                p.Ceiling = new Color32(198, 224, 228, 255); p.Wall = new Color32(54, 108, 120, 255); p.Wainscot = new Color32(36, 74, 88, 255);
+                p.Floor = new Color32(20, 40, 52, 255); p.Desk = new Color32(152, 178, 188, 255); p.Screen = new Color32(120, 236, 240, 255); p.Glow = new Color32(255, 214, 90, 255);
+            }
             else if (kind == Kind.Vault)
             {
                 p.Ceiling = new Color32(206, 212, 220, 255); p.Wall = new Color32(104, 114, 130, 255); p.Wainscot = new Color32(70, 78, 92, 255);
@@ -584,6 +594,8 @@ namespace Game.Presentation.Views
                 case Kind.Skybridge: Skybridge(b, p, lit, width, style); break;
                 case Kind.AirTaxiDeck: AirTaxiDeck(b, p, lit, width, style); break;
                 case Kind.Kitchen: Kitchen(b, p, width, style); break;
+                case Kind.DataRelay: DataRelay(b, p, width, style); break;
+                case Kind.OfficeSystemsOps: if (style == 0) Bare(b, p, right); else if (style % 2 == 0) OpsMap(b, p); else OpsWall(b, p); break;
                 case Kind.Restaurant: Restaurant(b, p, style, right); break;
                 case Kind.Club: Club(b, p, style, right); break;
                 case Kind.Gym: Gym(b, p, style, right); break;

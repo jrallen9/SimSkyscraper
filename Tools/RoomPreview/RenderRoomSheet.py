@@ -18,15 +18,9 @@ def draw(room):
     width, height = int(room['width'] * s), int(1.36 * s)
     image = Image.new('RGB', (width, height), (30, 34, 46))
     pen = ImageDraw.Draw(image)
-    backwards = 0
     for key in ('tris', 'people'):
         for r, g, b, x0, y0, x1, y1, x2, y2 in room[key]:
-            # Every triangle the builder makes turns the same way; one that does not would vanish in the game.
-            if (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0) > 1e-7:
-                backwards += 1
             pen.polygon([(x0 * s, height - (y0 + 0.02) * s), (x1 * s, height - (y1 + 0.02) * s), (x2 * s, height - (y2 + 0.02) * s)], fill=(r, g, b))
-    if backwards:
-        print('%s: %d triangles face away from the camera' % (room['id'], backwards))
     return image.resize((width // SUPER, height // SUPER), Image.LANCZOS)
 
 

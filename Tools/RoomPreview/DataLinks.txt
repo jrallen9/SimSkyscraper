@@ -1,0 +1,7 @@
+# The data relay's two looks, then the systems operations office's two, staffed and after hours.
+room.data_relay:4:1:Occupied:1:0:0
+room.data_relay:4:2:Occupied:1:0:0
+room.office_systems_ops:4:1:Occupied:1:0:6
+room.office_systems_ops:4:2:Occupied:1:0:6
+room.office_systems_ops:4:1:Occupied:0:0:0
+room.office_systems_ops:4:2:Occupied:0:0:0
