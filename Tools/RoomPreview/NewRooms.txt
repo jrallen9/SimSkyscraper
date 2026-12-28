@@ -1,0 +1,15 @@
+# The rooms of S5-04 as S5-05 first drew them: open with customers, then closed for the night.
+room.restaurant:6:0:Occupied:1:0:9
+room.club:8:0:Occupied:1:0:12
+room.gym:5:0:Occupied:1:0:6
+room.theatre:10:0:Occupied:1:0:12
+room.market_hall:8:0:Occupied:1:0:12
+room.shop_outfitter:4:0:Occupied:1:0:6
+room.shop_books:3:0:Occupied:1:0:3
+room.restaurant:6:0:Occupied:0:0:0
+room.club:8:0:Occupied:0:0:0
+room.gym:5:0:Occupied:0:0:0
+room.theatre:10:0:Occupied:0:0:0
+room.market_hall:8:0:Occupied:0:0:0
+room.shop_outfitter:4:0:Occupied:0:0:0
+room.shop_books:3:0:Occupied:0:0:0

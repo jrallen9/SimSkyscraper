@@ -35,6 +35,7 @@ namespace Game.Presentation.Views
             HomeCrew, HomeStudio, HomeSuite, HomeResidence,
             OwnersResidence, Gallery, Vault, DataHall,
             OfficeBank, OfficeBrokerage, OfficeInvestment,
+            Restaurant, Club, Gym, Theatre, MarketHall, Outfitter, Bookshop,
         }
 
         /// <summary>The cell the drawn door stands in.</summary>
@@ -131,6 +132,13 @@ namespace Game.Presentation.Views
                 case "room.bank_branch": kind = Kind.OfficeBank; return true;
                 case "room.brokerage": kind = Kind.OfficeBrokerage; return true;
                 case "room.investment_house": kind = Kind.OfficeInvestment; return true;
+                case "room.restaurant": kind = Kind.Restaurant; return true;
+                case "room.club": kind = Kind.Club; return true;
+                case "room.gym": kind = Kind.Gym; return true;
+                case "room.theatre": kind = Kind.Theatre; return true;
+                case "room.market_hall": kind = Kind.MarketHall; return true;
+                case "room.shop_outfitter": kind = Kind.Outfitter; return true;
+                case "room.shop_books": kind = Kind.Bookshop; return true;
                 case "room.kitchen": kind = Kind.Kitchen; return true;
                 case "room.office_construction": kind = Kind.OfficeConstruction; return true;
                 case "room.office_civil_engineering": kind = Kind.OfficeCivil; return true;
@@ -166,8 +174,8 @@ namespace Game.Presentation.Views
         /// <summary>The bank branch, the brokerage and the investment house (Formulas.md 72).</summary>
         private static bool IsFinance(Kind kind) { return kind >= Kind.OfficeBank && kind <= Kind.OfficeInvestment; }
 
-        /// <summary>The food counter, provisions shop and lounge: rooms a tenant runs, with patrons in front of a counter.</summary>
-        private static bool IsShop(Kind kind) { return kind == Kind.FoodCounter || kind == Kind.ProvisionsShop || kind == Kind.Lounge || kind == Kind.Pharmacy; }
+        /// <summary>The food counter, the shops, the lounge and the evening venues: rooms a tenant runs, with patrons in front of a counter.</summary>
+        private static bool IsShop(Kind kind) { return kind == Kind.FoodCounter || kind == Kind.ProvisionsShop || kind == Kind.Lounge || kind == Kind.Pharmacy || (kind >= Kind.Restaurant && kind <= Kind.Bookshop); }
 
         /// <summary>How many looks each room the tower runs itself has (the ground lobby has one).</summary>
         public const int CommonLooks = 2;
@@ -305,6 +313,49 @@ namespace Game.Presentation.Views
             {
                 p.Ceiling = new Color32(232, 214, 250, 255); p.Wall = new Color32(160, 112, 204, 255); p.Wainscot = new Color32(114, 76, 160, 255);
                 p.Floor = new Color32(70, 46, 104, 255);
+            }
+            else if (kind == Kind.Restaurant)
+            {
+                // Mulberry walls over dark wood, lit warm: somewhere to sit down to eat.
+                p.Ceiling = new Color32(250, 234, 212, 255); p.Wall = new Color32(132, 62, 100, 255); p.Wainscot = new Color32(128, 86, 62, 255);
+                p.Floor = new Color32(62, 36, 42, 255); p.Wood = new Color32(160, 110, 72, 255); p.Desk = new Color32(206, 212, 218, 255);
+            }
+            else if (kind == Kind.Club)
+            {
+                // Near dark, so the neon is what shows.
+                p.Ceiling = new Color32(104, 84, 160, 255); p.Wall = new Color32(54, 42, 104, 255); p.Wainscot = new Color32(38, 30, 78, 255);
+                p.Floor = new Color32(22, 18, 48, 255); p.Trim = new Color32(196, 150, 255, 255); p.Lamp = new Color32(214, 180, 255, 255);
+                p.Desk = new Color32(84, 70, 140, 255); p.Wood = new Color32(70, 56, 110, 255); p.Door = new Color32(120, 104, 170, 255);
+            }
+            else if (kind == Kind.Gym)
+            {
+                // Charcoal with a lime rail and rubber floor.
+                p.Ceiling = new Color32(226, 234, 216, 255); p.Wall = new Color32(108, 120, 132, 255); p.Wainscot = new Color32(72, 82, 96, 255);
+                p.Floor = new Color32(38, 44, 54, 255); p.Trim = new Color32(200, 240, 96, 255); p.Screen = new Color32(200, 240, 96, 255);
+                p.Desk = new Color32(204, 212, 218, 255);
+            }
+            else if (kind == Kind.Theatre)
+            {
+                // Midnight blue and gilt; the red is kept for the curtains and the seats.
+                p.Ceiling = new Color32(238, 226, 192, 255); p.Wall = new Color32(46, 62, 124, 255); p.Wainscot = new Color32(32, 42, 90, 255);
+                p.Floor = new Color32(22, 28, 60, 255); p.Trim = new Color32(250, 214, 120, 255); p.Wood = new Color32(136, 96, 66, 255);
+                p.Glass = new Color32(20, 26, 62, 255);
+            }
+            else if (kind == Kind.MarketHall)
+            {
+                // The provisions shop's coral, paler and warmer, with a stone floor.
+                p.Ceiling = new Color32(252, 236, 214, 255); p.Wall = new Color32(234, 156, 124, 255); p.Wainscot = new Color32(184, 108, 90, 255);
+                p.Floor = new Color32(104, 72, 66, 255); p.Wood = new Color32(176, 132, 90, 255);
+            }
+            else if (kind == Kind.Outfitter)
+            {
+                p.Ceiling = new Color32(232, 236, 248, 255); p.Wall = new Color32(122, 142, 184, 255); p.Wainscot = new Color32(84, 98, 142, 255);
+                p.Floor = new Color32(46, 54, 88, 255); p.Wood = new Color32(150, 110, 78, 255);
+            }
+            else if (kind == Kind.Bookshop)
+            {
+                p.Ceiling = new Color32(244, 236, 212, 255); p.Wall = new Color32(92, 134, 104, 255); p.Wainscot = new Color32(126, 90, 62, 255);
+                p.Floor = new Color32(60, 42, 34, 255); p.Wood = new Color32(156, 110, 74, 255);
             }
             else if (kind == Kind.LoadingDock)
             {
@@ -533,6 +584,13 @@ namespace Game.Presentation.Views
                 case Kind.Skybridge: Skybridge(b, p, lit, width, style); break;
                 case Kind.AirTaxiDeck: AirTaxiDeck(b, p, lit, width, style); break;
                 case Kind.Kitchen: Kitchen(b, p, width, style); break;
+                case Kind.Restaurant: Restaurant(b, p, style, right); break;
+                case Kind.Club: Club(b, p, style, right); break;
+                case Kind.Gym: Gym(b, p, style, right); break;
+                case Kind.Theatre: Theatre(b, p, style, right); break;
+                case Kind.MarketHall: MarketHall(b, p, style, right); break;
+                case Kind.Outfitter: Outfitter(b, p, style, right); break;
+                case Kind.Bookshop: Bookshop(b, p, style); break;
                 case Kind.OfficeConstruction:
                 case Kind.OfficeCivil:
                 case Kind.OfficeSoftware:

@@ -17,3 +17,7 @@ dotnet run --project Tools/Headless/AssetGen -- .
 ```
 
 The headless run does not replace the Unity EditMode run. It cannot see asmdef references, asset import, serialization by the editor or anything in `Game.Presentation`.
+
+## Room previews
+
+`Tools/RoomPreview` is separate from the projects above. It compiles the room drawings (`Assets/Scripts/Presentation/Views/CelRooms.*`) against its own small stand-ins for Unity, writes their shapes out, and `RenderRoomSheet.py` (needs Pillow) draws them as a picture. The command is at the top of that script. It shows shapes and colours only, and it is a quick check that the drawing code compiles; it does not replace seeing a room in the game.
