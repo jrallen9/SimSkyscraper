@@ -67,7 +67,7 @@ groups = [
  ('Transport', 'transport', ['transport.stairs','transport.escalator','transport.elevator_standard','transport.elevator_express','transport.elevator_service','transport.elevator_freight']),
  ('Homes', 'homes', ['room.apartment_small','room.crew_quarters','room.technician_studio','room.professional_suite','room.research_residence']),
  ('Offices', 'offices', ['room.office_small','room.office_construction','room.office_civil_engineering','room.office_software','room.office_repair','room.office_marketing','room.lab','room.office_medical_devices','room.office_automotive','room.bank_branch','room.brokerage','room.investment_house']),
- ('Shops', 'shops', ['room.food_counter','room.shop_provisions','room.lounge','room.shop_pharmacy','room.restaurant','room.club','room.gym','room.theatre']),
+ ('Shops', 'shops', ['room.food_counter','room.shop_provisions','room.lounge','room.shop_pharmacy','room.market_hall','room.shop_outfitter','room.shop_books','room.restaurant','room.club','room.gym','room.theatre']),
  ('Services', 'services', ['room.garden','room.security_post','room.clinic','room.maintenance_bay','room.hydroponics','room.kitchen','room.sanitation','room.storage','room.loading_dock','room.docking_port','room.skybridge','room.owners_residence','room.gallery','room.vault','room.data_hall']),
  ('Utilities', 'utilities', ['room.power_plant','room.water_plant']),
  ('Ready for rooms still being built', 'services', ['room.school','room.university','room.elevated_rail_station','room.air_taxi_deck']),

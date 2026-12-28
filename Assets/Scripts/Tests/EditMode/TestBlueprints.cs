@@ -47,6 +47,8 @@ namespace Game.Tests
         public const string Provisions = "room.shop_provisions";
         public const string Lounge = "room.lounge";
         /// <summary>Evening venues (Formulas.md 87): a place to dine, to dance, to train and to see a show.</summary>
+        /// <summary>More shops (Formulas.md 88): a large food market, a shop for clothes and gear, and a bookshop.</summary>
+        public const string MarketHall = "room.market_hall", Outfitter = "room.shop_outfitter", Bookshop = "room.shop_books";
         public const string Restaurant = "room.restaurant", Club = "room.club", Gym = "room.gym", Theatre = "room.theatre";
         public const string SkyLobby = "room.sky_lobby";
         public const string ParkingGarage = "room.parking_garage";
@@ -154,7 +156,7 @@ namespace Game.Tests
         /// <summary>A room whose staff also earn research points (Formulas.md 53).</summary>
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
-        public const string UnlockLeisure = "unlock.leisure", UnlockVenues = "unlock.venues", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
+        public const string UnlockLeisure = "unlock.leisure", UnlockVenues = "unlock.venues", UnlockRetail = "unlock.retail", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault", UnlockDataHall = "unlock.data_hall",
             UnlockBanking = "unlock.banking", UnlockBrokerage = "unlock.brokerage", UnlockInvestmentHouse = "unlock.investment_house";
@@ -168,6 +170,7 @@ namespace Game.Tests
         private static readonly Dictionary<string, string> GatedBy = new Dictionary<string, string>
         {
             { Lounge, UnlockLeisure }, { Garden, UnlockLeisure },
+            { MarketHall, UnlockRetail }, { Outfitter, UnlockRetail }, { Bookshop, UnlockRetail },
             { Restaurant, UnlockVenues }, { Club, UnlockVenues }, { Gym, UnlockVenues }, { Theatre, UnlockVenues },
             { Clinic, UnlockHealth }, { Pharmacy, UnlockHealth },
             { Hydroponics, UnlockGrowing },
@@ -346,6 +349,7 @@ namespace Game.Tests
             {
                 Node("tech.leisure", 30, UnlockLeisure),
                 Node("tech.repair_services", 40, UnlockRepairServices),
+                When(Node("tech.retail", 70, UnlockRetail), TechMetric.Shops, 4),
                 When(Node("tech.venues", 90, UnlockVenues, "tech.leisure"), TechMetric.Residents, 60),
                 When(Node("tech.health", 60, UnlockHealth), TechMetric.Residents, 60),
                 When(Node("tech.growing", 60, UnlockGrowing), TechMetric.Shops, 4),
@@ -689,6 +693,48 @@ namespace Game.Tests
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.9f, Radius = 8f, Hours = NuisanceHours.Night } },
                     ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
                     AccessWeight = 2f, QuietWeight = 0.3f,
+                },
+                // More shops (Formulas.md 88). The market hall is the provisions shop grown large. The outfitter and the bookshop sell
+                // general goods, which do not spoil and which no room in the tower grows, so their shelves always fill through the docks.
+                new RoomDef
+                {
+                    Id = MarketHall, PowerDemand = 6f, WaterDemand = 3f, DisplayNameKey = "room.market_hall.name", Category = RoomCategory.Commercial,
+                    Width = 8, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 1100000, BaseUpkeep = 24000, BaseRent = 100000,
+                    JobSlots = 8, VisitorCapacity = 30, SpendPerVisit = 1000, ExpectedVisitsPerDay = 110,
+                    VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Provisions, OpenHour = 7, CloseHour = 21,
+                    GoodsPerVisit = 2f, StockCapacity = 600f, SpoilPerDay = 0.04f, WasteCapacity = 300f, StockKind = GoodsKind.Food,
+                    Emitters = new List<EmitterDef>
+                    {
+                        new EmitterDef { Kind = NuisanceKind.Crowd, Strength = 0.5f, Radius = 6f, Hours = NuisanceHours.Day },
+                        new EmitterDef { Kind = NuisanceKind.Odour, Strength = 0.3f, Radius = 4f },
+                    },
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 3f, QuietWeight = 0.3f,
+                },
+                new RoomDef
+                {
+                    // Everyday goods that are not food: few customers, each spending much more than at the provisions shop.
+                    Id = Outfitter, PowerDemand = 3f, WaterDemand = 1f, DisplayNameKey = "room.shop_outfitter.name", Category = RoomCategory.Commercial,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 520000, BaseUpkeep = 12000, BaseRent = 54000,
+                    JobSlots = 3, VisitorCapacity = 10, SpendPerVisit = 2400, ExpectedVisitsPerDay = 22,
+                    VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Provisions, OpenHour = 9, CloseHour = 21,
+                    GoodsPerVisit = 1f, StockCapacity = 80f, WasteCapacity = 40f, StockKind = GoodsKind.General,
+                    ServiceNeed = Needs(1f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 2f, QuietWeight = 0.5f,
+                },
+                new RoomDef
+                {
+                    // Leisure spending in a room people shop at: quiet enough to sit among homes, and outside visitors come to it too.
+                    Id = Bookshop, PowerDemand = 2f, WaterDemand = 1f, DisplayNameKey = "room.shop_books.name", Category = RoomCategory.Commercial,
+                    Width = 3, Depth = 1, Doors = new List<DoorDef>(south),
+                    BuildCost = 400000, BaseUpkeep = 9000, BaseRent = 40000,
+                    JobSlots = 2, VisitorCapacity = 8, SpendPerVisit = 1300, ExpectedVisitsPerDay = 30,
+                    VisitPurpose = TripPurpose.ToShop, ShopKind = ShopKind.Leisure, OpenHour = 9, CloseHour = 21,
+                    GoodsPerVisit = 0.5f, StockCapacity = 60f, WasteCapacity = 30f, StockKind = GoodsKind.General,
+                    ServiceNeed = Needs(0.5f, 0f, 1f), ServiceWeight = 0.5f,
+                    AccessWeight = 1.5f, QuietWeight = 1f,
                 },
                 // Evening venues (Formulas.md 87): larger rooms of the kinds the food counter and the lounge already are. They take the
                 // spending a growing tower's small shops cannot, and each has its own hours and its own trouble for the neighbours.

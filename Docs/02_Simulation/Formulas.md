@@ -3150,3 +3150,21 @@ A room whose two hours are the same never closes (the garden). People already on
 **A test given more room.** `EconomyTests.AnUndersizedElevatorCrowdsThenWarnsThenEmptiesTheUpperFloors` ran 19 floors on two cars, where a tower loses from none to five tenants in a month. The new trip hours moved the draws, and in Unity's runtime the first tower lost none (it still lost two in .NET). The test now runs 20 floors, which loses three to ten, mostly from the top as before.
 
 **Not built.** Pictures of the four rooms (they show the plain room until the art step S5-05). A show that starts at a set time. Outside visitors still do not go to leisure rooms (section 23).
+
+## 88. More shops: the market hall, the outfitter and the bookshop (milestone 5 step S5-04, second group; 27 December 2026)
+
+Spec: `Docs/03_Workflows/Specs/FeatureSpec_MoreShops.md`. Nothing new is saved and no rule changes: the three reuse the shop kinds of section 32 and the goods kinds of section 43.
+
+| Room | Cells | Build | Upkeep | Rent | Jobs | Room for | Spend a visit | Expected visits | Kind | Hours | Goods | Neighbours |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Market hall `room.market_hall` | 8 | 1,100,000 | 24,000 | 100,000 | 8 | 30 | 1,000 | 110 | everyday goods | 7 to 21 | food, 2 a visit, shelf 600, spoils 4% a day | crowd 0.5 over 6 by day, odour 0.3 over 4 |
+| Outfitter `room.shop_outfitter` | 4 | 520,000 | 12,000 | 54,000 | 3 | 10 | 2,400 | 22 | everyday goods | 9 to 21 | general, 1 a visit, shelf 80 | none |
+| Bookshop `room.shop_books` | 3 | 400,000 | 9,000 | 40,000 | 2 | 8 | 1,300 | 30 | leisure | 9 to 21 | general, 0.5 a visit, shelf 60 | none |
+
+All three are earned by one research node, "Shopping floor" (`tech.retail`, 70 points, once the tower has four shops). Rent per cell is in the band of the small shops. All numbers are first values and untuned.
+
+**What sets each apart.** The market hall is the provisions shop at nearly three times the trade (110,000 a day of capacity against 36,000), and takes food from a growing bay or storage room first, like any food shop. The outfitter and the bookshop sell general goods: they do not spoil, and nothing in the tower makes them, so they always come in by freight. The bookshop is of the leisure kind but is reached by a shopping trip, so it is the one leisure room outside visitors come to (section 23 keeps them out of rooms reached by a leisure trip), and the one that is silent.
+
+**Tests.** `MoreShopsTests`: each shop draws people and is levied; the capacity each adds to its kind; only the market hall holds food; an outside visitor is sent to a bookshop and not to a lounge; all three wait for the one node and sit under Shops; a home beside a bookshop or an outfitter hears nothing and one beside a market hall does; a tower with all three runs ten days and loads again to the same two days.
+
+**Not built.** A shop kind of its own for clothes or books, with its own share of spending: that changes the split every existing tower runs on (and the saved demand table), so it belongs to the balance pass (S5-10) if the owner wants it. Pictures of the three rooms (S5-05).
