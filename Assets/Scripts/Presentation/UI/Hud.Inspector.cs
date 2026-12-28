@@ -137,6 +137,15 @@ namespace Game.Presentation.UI
                 if (room.StockFactor(b) < 1f) _text.Append(Loc.T("inspector.it_is_running_short_so_it"));
                 _text.Append('\n');
             }
+            // The data relay (Formulas.md 89): the links it carried, what it can carry and what it earns.
+            if (def.IsRelay)
+            {
+                BalanceDef b = sim.Balance;
+                float canCarry = room.LinkCapacityYesterday > 0f ? room.LinkCapacityYesterday : def.LinkCapacity;
+                _text.Append(Loc.T("inspector.carried_of_up_to_data_links", room.LinksYesterday.ToString("0"), canCarry.ToString("0"), b.DataInsidePerLink, b.DataOutsidePerLink));
+                if (room.OpsLinksYesterday > 0f) _text.Append(Loc.T("inspector.of_those_are_added_by_systems_operations", room.OpsLinksYesterday.ToString("0")));
+                _text.Append('\n');
+            }
             if (def.GoodsPerHour > 0f && def.StockCapacity > 0f && !def.IsKitchen)
             {
                 BalanceDef b = sim.Balance;
@@ -349,6 +358,8 @@ namespace Game.Presentation.UI
                 g.Fact(def.ManagedSectors.ToString(), Loc.T("inspector.funds_managed"), FundText.HouseRoomLines(sim, room));
             if (biz.Kitchen >= 0 && biz.Catered > 0f)
                 g.Stat(SignedMoney(biz.CateringSaved), biz.CateringSaved, Loc.T("inspector.staff_meals"), Loc.T("inspector.cooked_by_the_towers_kitchen_room", Percent(biz.Catered), biz.Kitchen));
+            if (biz.Relay >= 0 && biz.Linked > 0f)
+                g.Stat(SignedMoney(biz.DataSaved), biz.DataSaved, Loc.T("inspector.data_links"), Loc.T("inspector.carried_by_the_towers_relay_room", Percent(biz.Linked), biz.Relay));
             g.Fact(Percent(biz.FullMargin), Loc.T("inspector.margin_if_fully_hired"), Loc.T("inspector.it_hires_above_and_lets_staff", Percent(bb.MarginHireLow), Percent(bb.MarginFireHigh)));
 
             bool outsideInputs = def.Sector != SectorKind.None && def.InputSector != SectorKind.None;

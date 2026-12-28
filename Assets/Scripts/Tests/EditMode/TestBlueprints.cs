@@ -49,6 +49,8 @@ namespace Game.Tests
         /// <summary>Evening venues (Formulas.md 87): a place to dine, to dance, to train and to see a show.</summary>
         /// <summary>More shops (Formulas.md 88): a large food market, a shop for clothes and gear, and a bookshop.</summary>
         public const string MarketHall = "room.market_hall", Outfitter = "room.shop_outfitter", Bookshop = "room.shop_books";
+        /// <summary>Data links (Formulas.md 89): the tower's relay, and the tenant whose staff run it.</summary>
+        public const string DataRelay = "room.data_relay", SystemsOps = "room.office_systems_ops";
         public const string Restaurant = "room.restaurant", Club = "room.club", Gym = "room.gym", Theatre = "room.theatre";
         public const string SkyLobby = "room.sky_lobby";
         public const string ParkingGarage = "room.parking_garage";
@@ -156,7 +158,7 @@ namespace Game.Tests
         /// <summary>A room whose staff also earn research points (Formulas.md 53).</summary>
         private static RoomDef Researching(RoomDef def, float perStaff) { def.ResearchPerStaff = perStaff; return def; }
 
-        public const string UnlockLeisure = "unlock.leisure", UnlockVenues = "unlock.venues", UnlockRetail = "unlock.retail", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
+        public const string UnlockLeisure = "unlock.leisure", UnlockVenues = "unlock.venues", UnlockRetail = "unlock.retail", UnlockDataLinks = "unlock.data_links", UnlockHealth = "unlock.health", UnlockGrowing = "unlock.growing", UnlockKitchen = "unlock.kitchen",
             UnlockParking = "unlock.parking", UnlockTransit = "unlock.transit", UnlockDockingPort = "unlock.docking_port", UnlockElevatedRail = "unlock.elevated_rail", UnlockAirTaxi = "unlock.air_taxi", UnlockSkybridge = "unlock.skybridge", UnlockSchool = "unlock.school", UnlockUniversity = "unlock.university", UnlockFreightElevator = "unlock.freight_elevator", UnlockRepairServices = "unlock.repair_services",
             UnlockMarketing = "unlock.marketing", UnlockMedicalDevices = "unlock.medical_devices", UnlockVehicles = "unlock.vehicles", UnlockEstate = "unlock.estate", UnlockVault = "unlock.vault", UnlockDataHall = "unlock.data_hall",
             UnlockBanking = "unlock.banking", UnlockBrokerage = "unlock.brokerage", UnlockInvestmentHouse = "unlock.investment_house";
@@ -171,6 +173,7 @@ namespace Game.Tests
         {
             { Lounge, UnlockLeisure }, { Garden, UnlockLeisure },
             { MarketHall, UnlockRetail }, { Outfitter, UnlockRetail }, { Bookshop, UnlockRetail },
+            { DataRelay, UnlockDataLinks }, { SystemsOps, UnlockDataLinks },
             { Restaurant, UnlockVenues }, { Club, UnlockVenues }, { Gym, UnlockVenues }, { Theatre, UnlockVenues },
             { Clinic, UnlockHealth }, { Pharmacy, UnlockHealth },
             { Hydroponics, UnlockGrowing },
@@ -349,6 +352,7 @@ namespace Game.Tests
             {
                 Node("tech.leisure", 30, UnlockLeisure),
                 Node("tech.repair_services", 40, UnlockRepairServices),
+                When(Node("tech.data_links", 200, UnlockDataLinks), TechMetric.SectorStaff, 24, SectorKind.Software),
                 When(Node("tech.retail", 70, UnlockRetail), TechMetric.Shops, 4),
                 When(Node("tech.venues", 90, UnlockVenues, "tech.leisure"), TechMetric.Residents, 60),
                 When(Node("tech.health", 60, UnlockHealth), TechMetric.Residents, 60),
@@ -413,6 +417,21 @@ namespace Game.Tests
 
         /// <summary>An investment house manages sector funds for the owner (Formulas.md 76).</summary>
         private static RoomDef Manager(RoomDef def, int sectors) { def.ManagedSectors = sectors; return def; }
+
+        /// <summary>A business whose staff use data links (Formulas.md 89): so many a staffed job a day.</summary>
+        private static RoomDef UsesData(RoomDef def, float perStaff) { def.DataPerStaff = perStaff; return def; }
+
+        /// <summary>
+        /// Systems operations (Formulas.md 89): a software-sector tenant staffed by technicians. It supplies twice the clients a
+        /// software firm does for less revenue, and its staff add links to a relay whose floors they work on.
+        /// </summary>
+        private static RoomDef SystemsOperations()
+        {
+            RoomDef def = SectorOffice(SystemsOps, "room.office_systems_ops", SectorKind.Software, SectorKind.None, 13000, 4500, 1200, 0, 0, 3f, 0.05f, LevyKind.Subscriptions);
+            def.WorkerType = WorkerType.Technical; def.InteriorStyles = 2;
+            def.OpsLinksPerStaff = 15f; def.DataPerStaff = 1f;
+            return def;
+        }
 
         private static float[] Needs(float security, float medical, float maintenance) { return new[] { security, medical, maintenance }; }
 
@@ -626,6 +645,16 @@ namespace Game.Tests
                     RackSlots = 40, ServiceNeed = Needs(0f, 0f, 1f),
                     Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.6f, Radius = 8f } },
                 },
+                // The data relay (Formulas.md 89): carries the data links of businesses on the floors around it, who pay the tower in place of a
+                // carrier outside. High up, power hungry, and a fixed upkeep whether or not anyone is in reach to use it.
+                new RoomDef
+                {
+                    Id = DataRelay, PowerDemand = 30f, WaterDemand = 2f, DisplayNameKey = "room.data_relay.name", Category = RoomCategory.Structure,
+                    Width = 4, Depth = 1, Doors = new List<DoorDef>(south), PlacementRules = PlacementRules.MinFloor, MinFloor = 10,
+                    BuildCost = 4000000, BaseUpkeep = 45000, UpkeepIsFixed = true,
+                    LinkCapacity = 400, UtilityReachFloors = 12, ServiceNeed = Needs(0f, 0f, 1f),
+                    Emitters = new List<EmitterDef> { new EmitterDef { Kind = NuisanceKind.Noise, Strength = 0.3f, Radius = 4f } },
+                },
                 // Education (Formulas.md 63): rooms the tower runs, costly whatever their use, that raise the skills of residents who live within reach.
                 new RoomDef
                 {
@@ -797,14 +826,15 @@ namespace Game.Tests
                 },
                 SectorOffice(Construction, "room.office_construction", SectorKind.Construction, SectorKind.CivilEngineering, 14000, 4500, 500, 700, 1900, 0f, 0.4f),
                 SectorOffice(CivilEngineering, "room.office_civil_engineering", SectorKind.CivilEngineering, SectorKind.Software, 14500, 5000, 500, 600, 1700, 1.5f, 0.15f),
-                SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions),
+                UsesData(SectorOffice(SoftwareSystems, "room.office_software", SectorKind.Software, SectorKind.None, 15000, 5500, 1500, 0, 0, 1.5f, 0.08f, LevyKind.Subscriptions), 1f),
+                SystemsOperations(),
                 RepairOffice(),
                 // Finance (Formulas.md 72): three tenants that buy software and sell nothing to other tenants. Fewer jobs than an office, each worth more.
-                Bank(Finance(BankBranch, "room.bank_branch", 10, 60000, 900000, 18000, 6500, 2000, 0.2f), 30000000, 20f),
-                Broker(Finance(Brokerage, "room.brokerage", 8, 70000, 1000000, 26000, 9000, 3000, 0.4f), 0.07f, 3, 100000000),
-                Manager(Finance(InvestmentHouse, "room.investment_house", 6, 80000, 1200000, 40000, 14000, 4000, 0.35f), 3),
-                SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f),
-                Researching(SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f), 1f),
+                Bank(UsesData(Finance(BankBranch, "room.bank_branch", 10, 60000, 900000, 18000, 6500, 2000, 0.2f), 1f), 30000000, 20f),
+                Broker(UsesData(Finance(Brokerage, "room.brokerage", 8, 70000, 1000000, 26000, 9000, 3000, 0.4f), 1f), 0.07f, 3, 100000000),
+                Manager(UsesData(Finance(InvestmentHouse, "room.investment_house", 6, 80000, 1200000, 40000, 14000, 4000, 0.35f), 1f), 3),
+                UsesData(SectorOffice(Marketing, "room.office_marketing", SectorKind.Marketing, SectorKind.Software, 13500, 4500, 800, 500, 1500, 1.5f, 0.45f), 0.5f),
+                UsesData(Researching(SectorOffice(Laboratory, "room.lab", SectorKind.Laboratory, SectorKind.Software, 16500, 6000, 1500, 600, 1700, 1.5f, 0.1f), 1f), 0.5f),
                 Maker(SectorOffice(MedicalDevices, "room.office_medical_devices", SectorKind.MedicalDevices, SectorKind.Laboratory, 16500, 5500, 1000, 900, 2400, 0f, 0.05f, LevyKind.Goods), GoodsKind.Devices, 3f, 120f, 6, 1f, 80f),
                 // Vehicles (Formulas.md 44): three units of parts in, one vehicle out, all exported; a vehicle earns the tower four times a device's handling fee.
                 SecondInput(Maker(SectorOffice(Automotive, "room.office_automotive", SectorKind.Automotive, SectorKind.Marketing, 15500, 5000, 1200, 700, 2000, 0f, 0.45f, LevyKind.Goods), GoodsKind.Vehicles, 1f, 60f, 4, 3f, 120f, 4f), GoodsKind.General, 0.25f, 40f),
@@ -1044,7 +1074,7 @@ namespace Game.Tests
                 NearWorkRentPremium = 0.15f, LocalStaffBonus = 0.2f, LocalStaffFullShare = 0.25f, ClusterMixedHomeShare = 0.25f,
                 TypedHomeTierShare_1 = 0.6f, TypedHomeTierShare_2 = 0.8f, TypedHomeTierShare_3 = 1f,
                 UnskilledOutput = 0.5f, PartsOutsidePrice = 100, PartsInsidePrice = 80, VehiclesOutsidePrice = 900, VehiclesInsidePrice = 700, FleetShortShare = 0.5f, CycleTurnDeadband = 0.05f,
-                CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240,
+                CateringOutsidePerStaff = 300, CateringInsidePerStaff = 240, DataOutsidePerLink = 400, DataInsidePerLink = 300, OpsLinkGainMax = 0.5f,
                 FocusBonusMax = 0.2f, FocusRampDays = 30, FocusLinkedShare = 0.5f, FocusOtherCut = 0.25f, FocusRentPremium = 0.2f,
                 FreeTransitPoolGain = 0.25f, RecyclingCostPerRoom = 60, RecyclingWasteCut = 0.4f,
                 TrainingCostPerWorker = 500, TrainingSkillGain = 0.5f, RentControlCut = 0.08f, RentControlDemand = 0.2f,

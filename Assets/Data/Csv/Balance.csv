@@ -271,6 +271,9 @@ ClusterMixedHomeShare,0.25
 PartsOutsidePrice,100
 CateringOutsidePerStaff,300
 CateringInsidePerStaff,240
+DataOutsidePerLink,400
+DataInsidePerLink,300
+OpsLinkGainMax,0.5
 CycleTurnDeadband,0.05
 OutsidePullBase_R,0.3
 OutsidePullBase_W,0.3

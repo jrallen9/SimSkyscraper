@@ -31,6 +31,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.gallery | Structure | 6 | 12,000,000 | 40,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.vault | Structure | 5 | 15,000,000 | 50,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.data_hall | Structure | 6 | 25,000,000 | 80,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
+| room.data_relay | Structure | 4 | 4,000,000 | 45,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.school | Structure | 6 | 4,000,000 | 60,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.university | Structure | 12 | 14,000,000 | 150,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
 | room.maintenance_bay | Structure | 3 | 1,200,000 | 15,000 fixed | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -48,6 +49,7 @@ Money is shown as the game shows it. Upkeep and rent are per day.
 | room.office_construction | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_civil_engineering | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_software | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
+| room.office_systems_ops | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.office_repair | Workplace | 4 | 630,000 | 15,000 | 60,000 | 12 | 12 | 0 | 0 | 3 |
 | room.bank_branch | Workplace | 4 | 900,000 | 15,000 | 60,000 | 10 | 10 | 0 | 0 | 3 |
 | room.brokerage | Workplace | 4 | 1,000,000 | 15,000 | 70,000 | 8 | 8 | 0 | 0 | 3 |
@@ -92,6 +94,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.gallery | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.vault | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 1, 0, 0 |
 | room.data_hall | Noise 0.6 / 8 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 1 |
+| room.data_relay | Noise 0.3 / 4 | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 1 |
 | room.school | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.university | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
 | room.maintenance_bay | none | 0, 0, 0, 0 | 0, 0, 0, 0, 0 | 0, 0, 0 |
@@ -109,6 +112,7 @@ Emitters are strength / radius in cells. Sensitivity is how much each nuisance c
 | room.office_construction | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_civil_engineering | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_software | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
+| room.office_systems_ops | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.office_repair | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.bank_branch | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
 | room.brokerage | none | 0.5, 0, 0.3, 0 | 0.5, 2, 1, 1, 0.3 | 1, 0, 1 |
@@ -152,6 +156,7 @@ Bought with research points (Formulas.md 53).
 |---|---|---|---|---|---|---|
 | tech.leisure | Leisure rooms | 30 | nothing | nothing | unlock.leisure | room.garden, room.lounge |
 | tech.repair_services | Repair services | 40 | nothing | nothing | unlock.repair_services | room.office_repair |
+| tech.data_links | Data links | 200 | nothing | 24 staff in Software | unlock.data_links | room.data_relay, room.office_systems_ops |
 | tech.retail | Shopping floor | 70 | nothing | 4 shops | unlock.retail | room.market_hall, room.shop_outfitter, room.shop_books |
 | tech.venues | Evening venues | 90 | tech.leisure | 60 residents | unlock.venues | room.restaurant, room.club, room.gym, room.theatre |
 | tech.health | Health care | 60 | nothing | 60 residents | unlock.health | room.clinic, room.shop_pharmacy |
@@ -523,6 +528,9 @@ The formulas that use them are in `Formulas.md`.
 | PartsOutsidePrice | 100 |
 | CateringOutsidePerStaff | 300 |
 | CateringInsidePerStaff | 240 |
+| DataOutsidePerLink | 400 |
+| DataInsidePerLink | 300 |
+| OpsLinkGainMax | 0.5 |
 | CycleTurnDeadband | 0.05 |
 | OutsidePullBase_R | 0.3 |
 | OutsidePullBase_W | 0.3 |

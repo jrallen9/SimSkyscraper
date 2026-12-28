@@ -124,6 +124,9 @@ MonoBehaviour:
     ResearchPerStaff: 0
     UnlockId: unlock.medical_devices
     MealsPerDay: 0
+    LinkCapacity: 0
+    DataPerStaff: 0
+    OpsLinksPerStaff: 0
     InputKind: 2
     InputPerUnit: 1
     InputCapacity: 80
